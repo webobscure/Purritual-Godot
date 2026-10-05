@@ -1,0 +1,98 @@
+extends CanvasLayer
+## F1 debug readout plus prototype-only shortcuts.
+##
+## Separate from the HUD so the player-facing UI never depends on debug state.
+
+@onready var label: Label = $Panel/Label
+
+var _player: Node
+var _boss: Node
+var _pit: Node
+var _flow: Node
+var _frames: int = 0
+var _fps_accum: float = 0.0
+var _fps: float = 0.0
+var _level_state: String = "-"
+var _boss_state: String = "-"
+var _energy: int = 0
+var _carrying: bool = false
+
+func _ready() -> void:
+	visible = false   # HUD is the default view; debug is opt-in
+	Events.level_state_changed.connect(func(s: String) -> void: _level_state = s)
+	Events.boss_state_changed.connect(func(s: String) -> void: _boss_state = s)
+	Events.ritual_energy_changed.connect(func(e: int, _t: int) -> void: _energy = e)
+	Events.player_carry_changed.connect(func(c: bool) -> void: _carrying = c)
+	Events.boss_spawned.connect(func(b: Node3D) -> void: _boss = b)
+
+func bind(flow: Node, pit: Node) -> void:
+	_flow = flow
+	_pit = pit
+
+func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("toggle_debug"):
+		visible = not visible
+	if Input.is_action_just_pressed("restart"):
+		get_tree().reload_current_scene()
+	_handle_debug_keys()
+	if not visible:
+		return
+
+	_frames += 1
+	_fps_accum += delta
+	if _fps_accum >= 0.25:
+		_fps = float(_frames) / _fps_accum
+		_frames = 0
+		_fps_accum = 0.0
+
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player")
+
+	var lines: Array[String] = []
+	lines.append("PURRITUAL — 3D vertical slice")
+	lines.append("F1 debug  F2 +10 energy  F3 summon  F4 damage boss  R restart")
+	lines.append("F5 simplified  F6 lighting  F7 props  F8 particles")
+	lines.append(ViewModes.summary())
+	lines.append("")
+	lines.append("FPS            %d" % int(round(_fps)))
+	lines.append("Level state    %s" % _level_state)
+	lines.append("Ritual energy  %d / %d" % [_energy, Balance.RITUAL_TARGET])
+	lines.append("Active cats    %d" % get_tree().get_nodes_in_group("cats").size())
+	lines.append("Nodes          %d" % get_tree().get_node_count())
+	var res: Dictionary = Resources.stats()
+	lines.append("Shared meshes  %d     materials  %d" % [res["meshes"], res["materials"]])
+	lines.append("")
+	if _player != null and is_instance_valid(_player):
+		var ph: Health = _player.get_node_or_null("Health")
+		if ph != null:
+			lines.append("Player HP      %d / %d%s" % [ph.hp, ph.max_hp, "  (i-frames)" if ph.is_invulnerable() else ""])
+		var controllable: bool = _player.control_enabled if "control_enabled" in _player else true
+		lines.append("Player state   %s" % ("controllable" if controllable else "locked"))
+		lines.append("Carrying cat   %s" % ("yes" if _carrying else "no"))
+	lines.append("")
+	if _boss != null and is_instance_valid(_boss):
+		var bh: Health = _boss.get_node_or_null("Health")
+		if bh != null:
+			lines.append("Boss HP        %d / %d  (%d%%)" % [bh.hp, bh.max_hp, int(bh.fraction() * 100.0)])
+		lines.append("Boss state     %s" % _boss_state)
+		if "phase_index" in _boss:
+			var idx: int = _boss.phase_index
+			lines.append("Boss phase     %d — %s" % [idx + 1, Balance.PHASES[idx]["name"]])
+		var hb: AttackHitbox = _boss.get_node_or_null("PawAttackArea")
+		if hb != null:
+			lines.append("Paw hitbox     %s" % ("OPEN" if hb.is_open() else "closed"))
+	else:
+		lines.append("Boss           not summoned")
+	label.text = "\n".join(lines)
+
+## Prototype-only shortcuts. They route through LevelFlow rather than poking systems
+## directly, so a debug key can never put the level into a state the flow cannot reach.
+func _handle_debug_keys() -> void:
+	if _flow == null:
+		return
+	if Input.is_action_just_pressed("debug_energy"):
+		_flow.debug_add_energy(10)
+	if Input.is_action_just_pressed("debug_summon"):
+		_flow.debug_force_summon()
+	if Input.is_action_just_pressed("debug_damage_boss"):
+		_flow.debug_damage_boss(800)

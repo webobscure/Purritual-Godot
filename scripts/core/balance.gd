@@ -1,0 +1,158 @@
+extends Node
+## Balance numbers lifted verbatim from the Phaser build's src/core/GameConfig.ts and
+## src/bosses/BossRegistry.ts, converted to metres by Scale.
+##
+## They are copied, not imported: the prototype must not couple to the production project.
+## Each value carries the 2D original next to it so drift is visible in review.
+
+# --- player (GameConfig.player) -------------------------------------------------------
+const PLAYER_MAX_HP: int = 10                 # 10
+const PLAYER_SPEED_PX: float = 300.0          # 300 px/s
+const PLAYER_RADIUS_PX: float = 20.0          # 20 px
+const PLAYER_IFRAMES_MS: float = 750.0        # 750 ms
+const PLAYER_ACCEL: float = 55.0              # 3D only: reaching top speed in ~0.11 s
+const PLAYER_DECEL: float = 70.0
+const PLAYER_TURN_SPEED: float = 16.0         # rad/s toward movement direction
+
+# --- ordinary cat (GameConfig.cats) ---------------------------------------------------
+const CAT_RADIUS_PX: float = 16.0             # 16 px
+const CAT_DETECTION_PX: float = 215.0         # baseDetectionRadius 215 px
+const CAT_WANDER_SPEED_PX: float = 78.0       # 3D only: an unhurried amble
+const CAT_FLEE_SPEED_PX: float = 330.0        # slightly above the player, as in 2D
+const CAT_FLEE_STAMINA_MS: float = 3200.0     # fleeStaminaMs 3200
+const CAT_TIRED_MS: float = 1900.0            # tiredMs 1900
+const CAT_TIRED_MULTIPLIER: float = 0.45      # tiredFleeMultiplier 0.45
+const CAT_FLEE_MEMORY_MS: float = 2600.0      # fleeMemoryMs 2600
+
+# --- THE GREAT ONE (BossRegistry + GameConfig.finalBoss) ------------------------------
+const BOSS_MAX_HP: int = 4000                 # GameConfig.boss.maxHp
+const BOSS_BODY_RADIUS_PX: float = 150.0      # bodyRadius 150 px
+const BOSS_CONTACT_DAMAGE: int = 1            # contactDamage 1
+const BOSS_SCALE_UNITS: float = 6.5           # finalBoss.scaleUnits, player = 1
+
+# PawSwipe, from Boss.ts: reach = bodyRadius + 210, PAW_SPREAD = 0.62 rad
+const PAW_SWIPE_REACH_PX: float = 150.0 + 210.0
+const PAW_SWIPE_SPREAD_RAD: float = 0.62
+
+# Phase table (greatOnePhases() in BossRegistry.ts)
+const PHASES: Array[Dictionary] = [
+	{
+		"name": "THE AWAKENED CAT",
+		"hp_fraction": 1.0,
+		"move_speed_px": 96.0,
+		"attack_interval_ms": 2500.0,
+		"telegraph_ms": 950.0,
+		"aura": Palette.BOSS_AURA_P1,
+	},
+	{
+		"name": "THE PIT'S CHOSEN",
+		"hp_fraction": 0.65,                   # phase2HpFraction
+		"move_speed_px": 132.0,
+		"attack_interval_ms": 2000.0,
+		"telegraph_ms": 780.0,
+		"aura": Palette.BOSS_AURA_P2,
+	},
+	{
+		"name": "ABSOLUTELY DONE WITH THIS",
+		"hp_fraction": 0.3,                    # phase3HpFraction
+		"move_speed_px": 178.0,
+		"attack_interval_ms": 1450.0,
+		"telegraph_ms": 560.0,
+		"aura": Palette.BOSS_AURA_P3,
+	},
+]
+
+# Presentation windows (GameConfig.finalBoss). The 2D build fits sprite frame rates to
+# these; here they are animation lengths. Same numbers, so the fight keeps its rhythm.
+const BOSS_HIT_REACTION_MS: float = 140.0     # hitReactionMs
+const BOSS_DEFEAT_COLLAPSE_MS: float = 1800.0 # defeatCollapseMs
+const BOSS_BREATH_RATE_PER_MS: float = 0.0022 # breathRatePerMs
+
+## PawSwipe release: 8 frames at 16 fps = 500 ms, frame 0 is contact.
+## This is the contract the 2D sheet was being audited against, kept intact.
+const PAW_RELEASE_MS: float = 500.0
+const PAW_RECOVERY_MS: float = 260.0
+## Damage lands at the START of release, exactly as the 2D build does it
+## (telegraphMs hits 0 -> releaseAttack() -> onPawSwipe). The hitbox is open for this long.
+const PAW_HITBOX_ACTIVE_MS: float = 160.0
+
+# Colours belong in Palette, not here. The boss's colours, the world background and the
+# phase auras used to be duplicated in this file; PHASES now points at Palette for its
+# aura tints, so each phase still carries its colour without a second copy of it.
+
+# --- metre-space helpers --------------------------------------------------------------
+func player_speed() -> float: return Scale.px(PLAYER_SPEED_PX)
+func player_radius() -> float: return Scale.px(PLAYER_RADIUS_PX)
+func cat_radius() -> float: return Scale.px(CAT_RADIUS_PX)
+func cat_detection() -> float: return Scale.px(CAT_DETECTION_PX)
+func cat_wander_speed() -> float: return Scale.px(CAT_WANDER_SPEED_PX)
+func cat_flee_speed() -> float: return Scale.px(CAT_FLEE_SPEED_PX)
+func boss_body_radius() -> float: return Scale.px(BOSS_BODY_RADIUS_PX)
+func paw_reach() -> float: return Scale.px(PAW_SWIPE_REACH_PX)
+func phase_speed(index: int) -> float:
+	return Scale.px(float(PHASES[clampi(index, 0, PHASES.size() - 1)]["move_speed_px"]))
+
+# =========================================================================================
+# VERTICAL SLICE ADDITIONS
+# Numbers marked [2D] are copied from the Phaser build. Numbers marked [SLICE] are chosen
+# for this prototype only and have no 2D original — they are listed in the final report.
+# =========================================================================================
+
+# --- dash (GameConfig.player) ------------------------------------------------------------
+const DASH_DISTANCE_PX: float = 260.0         # [2D] dashDistance
+const DASH_DURATION_MS: float = 170.0         # [2D] dashDurationMs
+const DASH_COOLDOWN_MS: float = 1000.0        # [2D] dashCooldownMs
+const DASH_IFRAMES_MS: float = 220.0          # [2D] dashInvulnerabilityMs
+const DASH_CARRY_MULTIPLIER: float = 0.55     # [SLICE] dash is weaker while carrying
+
+# --- catching and carrying ----------------------------------------------------------------
+const CATCH_RANGE_PX: float = 92.0            # [2D] catchRange
+const CATCH_WINDUP_MS: float = 180.0          # [2D] catchWindupMs
+const CARRY_SPEED_MULTIPLIER: float = 0.82    # [SLICE] 2D uses 1.0; slowed so carrying reads
+const CARRY_BOB_HZ: float = 2.4               # [SLICE]
+
+# --- throwing -------------------------------------------------------------------------------
+const THROW_SPEED: float = 11.0               # [SLICE] m/s, ballistic
+const THROW_ARC_UP: float = 5.2               # [SLICE] m/s vertical at release
+const THROW_GRAVITY: float = 18.0             # [SLICE] m/s^2, stylized not physical
+const THROW_SPIN: float = 9.0                 # [SLICE] rad/s while airborne
+
+# --- ritual ------------------------------------------------------------------------------------
+const PIT_RADIUS_PX: float = 92.0             # [2D] world.pitRadius
+const PIT_INTERACT_RANGE_PX: float = 150.0    # [2D] world.pitInteractRange
+const RITUAL_TARGET: int = 30                 # [SLICE] 2D uses 155; three cats for testing
+const ENERGY_PER_COMMON_CAT: int = 10         # [SLICE] deliberately 1/3 of the target
+## Visual escalation thresholds as fractions of the target.
+const RITUAL_STAGES: Array[float] = [0.34, 0.67, 1.0]   # [SLICE] 10/30, 20/30, 30/30
+
+# --- cat spawning --------------------------------------------------------------------------------
+const CAT_MAX_ALIVE: int = 4                  # [SLICE] 2D allows 11; a small arena needs fewer
+const CAT_SPAWN_INTERVAL_MS: float = 3200.0   # [SLICE] 2D uses 5200 on a 4200 px map
+const CAT_MIN_PIT_DISTANCE: float = 5.0       # [SLICE] metres, keeps the hub walkable
+const CAT_MIN_PLAYER_DISTANCE: float = 4.5    # [SLICE] metres, no spawning on top of the player
+
+# --- combat feel (GameConfig.combat) ------------------------------------------------------------
+const HIT_FLASH_MS: float = 90.0              # [2D] hitFlashMs
+const HIT_STOP_SMALL_MS: float = 45.0         # [2D] hitStopSmallMs
+const HIT_STOP_BIG_MS: float = 130.0          # [2D] hitStopBigMs
+const DAMAGE_NUMBER_MS: float = 800.0         # [2D] damageNumberLifetimeMs
+const KNOCKBACK_DECAY: float = 0.86           # [2D] knockbackDecay
+
+# --- boss chase / summon --------------------------------------------------------------------------
+const BOSS_PREFERRED_RANGE_PX: float = 90.0   # [2D] Boss.ts: bodyRadius + 90
+const BOSS_SUMMON_MS: float = 4200.0          # [SLICE] cinematic length
+const BOSS_RISE_HEIGHT: float = 9.0           # [SLICE] metres it climbs out of the pit
+const BOSS_TELEGRAPH_FLARE_MS: float = 200.0  # [SLICE] brief asks for a brighter last ~200 ms
+
+# --- level flow -------------------------------------------------------------------------------------
+const INTRO_MS: float = 1400.0                # [SLICE]
+const RITUAL_COMPLETE_HOLD_MS: float = 1600.0 # [SLICE] beat before the summon starts
+const VICTORY_BEAT_MS: float = 1500.0         # [SLICE] pause between the victory lines
+
+# --- metre-space helpers ------------------------------------------------------------------------------
+func dash_distance() -> float: return Scale.px(DASH_DISTANCE_PX)
+func dash_speed() -> float: return dash_distance() / (DASH_DURATION_MS / 1000.0)
+func catch_range() -> float: return Scale.px(CATCH_RANGE_PX)
+func pit_radius() -> float: return Scale.px(PIT_RADIUS_PX)
+func pit_interact_range() -> float: return Scale.px(PIT_INTERACT_RANGE_PX)
+func boss_preferred_range() -> float: return boss_body_radius() + Scale.px(BOSS_PREFERRED_RANGE_PX)

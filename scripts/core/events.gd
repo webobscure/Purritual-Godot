@@ -1,0 +1,32 @@
+extends Node
+## One signal bus, so systems can talk without holding references to each other.
+##
+## The level flow, HUD, audio and effects all listen here. Nothing subscribes to another
+## system's internals, which keeps the cat, the pit and the boss independently testable.
+
+signal cat_spawned(cat: Node3D)
+signal cat_captured(cat: Node3D)
+signal cat_thrown(cat: Node3D)
+signal cat_sacrificed(cat: Node3D, energy: int)
+
+signal ritual_energy_changed(energy: int, target: int)
+signal ritual_stage_reached(stage: int)
+signal ritual_complete
+
+signal boss_summon_started
+signal boss_spawned(boss: Node3D)
+signal boss_hp_changed(hp: int, max_hp: int)
+signal boss_phase_changed(index: int, phase_name: String)
+signal boss_state_changed(state_name: String)
+signal boss_defeated
+
+signal player_hp_changed(hp: int, max_hp: int)
+signal player_carry_changed(carrying: bool)
+signal player_died
+
+signal level_state_changed(state_name: String)
+signal damage_number(world_position: Vector3, amount: int, colour: Color)
+signal camera_shake(strength: float)
+## 1.0 = normal lighting, lower dims the world. Used by the summon set-piece.
+signal world_dim(factor: float)
+signal hit_stop(milliseconds: float)

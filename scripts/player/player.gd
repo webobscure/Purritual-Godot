@@ -1,0 +1,325 @@
+extends CharacterBody3D
+## The cultist.
+##
+## Movement is the 2D build's feel in three dimensions: top speed 300 px/s (6 m/s),
+## normalised diagonals, short acceleration ramp, facing follows movement. Dash, carrying
+## and throwing are new to the slice.
+##
+## Gameplay timing is never read from an animation. The lean and the carry bob are
+## presentation and nothing depends on them.
+
+signal hp_changed(hp: int, max_hp: int)
+signal died
+
+@export var speed: float = 6.0
+@export var acceleration: float = 55.0
+@export var deceleration: float = 70.0
+@export var turn_speed: float = 16.0
+@export var knockback_speed: float = 7.0
+## Visual only: how far the body leans into acceleration.
+@export var lean_strength: float = 0.16
+
+const ATTACK_DAMAGE := 12                      # [2D] GameConfig.player.attackDamage
+const ATTACK_COOLDOWN_MS := 1000.0 / 2.2       # [2D] attackSpeed 2.2/s
+const ATTACK_WINDUP_MS := 70.0                 # [2D] attackWindupMs
+const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
+
+@onready var model_root: Node3D = $ModelRoot
+@onready var health: Health = $Health
+@onready var attack_area: AttackHitbox = $AttackArea
+@onready var carry_anchor: Node3D = $ModelRoot/CarryAnchor
+
+var _knockback := Vector3.ZERO
+var _hit_flash_left: float = 0.0
+var _attack_cooldown: float = 0.0
+var _attack_windup: float = 0.0
+var _attack_active: float = 0.0
+var _dash_left: float = 0.0
+var _dash_cooldown: float = 0.0
+var _dash_dir := Vector3.ZERO
+var _carried_cat: Node3D = null
+var _catch_windup: float = 0.0
+var _catch_target: Node3D = null
+var _trail: Array[Node3D] = []
+var _trail_timer: float = 0.0
+var _view: PlayerView
+var _camera_yaw: float = 0.0
+## Set false during the summon cinematic.
+var control_enabled: bool = true
+
+func _ready() -> void:
+	add_to_group("player")
+	speed = Balance.player_speed()
+	acceleration = Balance.PLAYER_ACCEL
+	deceleration = Balance.PLAYER_DECEL
+	turn_speed = Balance.PLAYER_TURN_SPEED
+	health.max_hp = Balance.PLAYER_MAX_HP
+	health.invulnerable_ms = Balance.PLAYER_IFRAMES_MS
+	health.hp = health.max_hp
+	health.damaged.connect(_on_damaged)
+	health.died.connect(func() -> void:
+		died.emit()
+		Events.player_died.emit())
+	_view = PlayerView.new()
+	_view.name = "PlayerView"
+	model_root.add_child(_view)
+	attack_area.damage = ATTACK_DAMAGE
+	_configure_attack_area()
+	hp_changed.emit(health.hp, health.max_hp)
+	Events.player_hp_changed.emit(health.hp, health.max_hp)
+
+func is_carrying() -> bool:
+	return _carried_cat != null
+
+func _physics_process(delta: float) -> void:
+	_tick_timers(delta)
+
+	var input := Vector2.ZERO
+	if control_enabled and health.is_alive():
+		input = Vector2(
+			Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+			Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
+		)
+		if input.length() > 1.0:
+			input = input.normalized()
+
+	# Movement is relative to the camera's yaw, so "up" is always away from the viewer even
+	# if the rig is rotated later. The rig does not rotate today, but wiring it now means
+	# changing the camera angle never inverts the controls.
+	var wish_dir := (Vector3(input.x, 0.0, input.y)).rotated(Vector3.UP, _camera_yaw)
+	var top_speed := speed * (Balance.CARRY_SPEED_MULTIPLIER if is_carrying() else 1.0)
+	var wish := wish_dir * top_speed
+
+	if _dash_left > 0.0:
+		velocity.x = _dash_dir.x * _dash_speed()
+		velocity.z = _dash_dir.z * _dash_speed()
+	else:
+		var rate := acceleration if wish.length_squared() > 0.001 else deceleration
+		velocity.x = move_toward(velocity.x, wish.x + _knockback.x, rate * delta)
+		velocity.z = move_toward(velocity.z, wish.z + _knockback.z, rate * delta)
+	velocity.y = 0.0
+
+	_knockback = _knockback.move_toward(Vector3.ZERO, 22.0 * delta)
+	move_and_slide()
+
+	if wish.length_squared() > 0.01:
+		var target_yaw := atan2(-wish.x, -wish.z)
+		model_root.rotation.y = lerp_angle(model_root.rotation.y, target_yaw, turn_speed * delta)
+
+	_apply_lean(wish, delta)
+	_update_view()
+	attack_area.rotation.y = model_root.rotation.y
+	_tick_flash(delta)
+	if _carried_cat != null and _carried_cat.has_method("carried_animate"):
+		_carried_cat.carried_animate(delta)
+
+func _unhandled_input(_event: InputEvent) -> void:
+	if not control_enabled or not health.is_alive():
+		return
+	if Input.is_action_just_pressed("dash"):
+		_try_dash()
+	if Input.is_action_just_pressed("interact"):
+		if is_carrying():
+			_throw_cat()
+		else:
+			_try_catch()
+	if Input.is_action_just_pressed("attack"):
+		_try_attack()
+
+func set_camera_yaw(yaw: float) -> void:
+	_camera_yaw = yaw
+
+# --- timers ----------------------------------------------------------------------------
+
+func _tick_timers(delta: float) -> void:
+	var ms := delta * 1000.0
+	if _attack_cooldown > 0.0: _attack_cooldown = maxf(0.0, _attack_cooldown - ms)
+	if _dash_cooldown > 0.0: _dash_cooldown = maxf(0.0, _dash_cooldown - ms)
+
+	if _attack_windup > 0.0:
+		_attack_windup -= ms
+		if _attack_windup <= 0.0:
+			attack_area.open()
+			_attack_active = ATTACK_ACTIVE_MS
+	elif _attack_active > 0.0:
+		_attack_active -= ms
+		if _attack_active <= 0.0:
+			attack_area.close()
+
+	if _dash_left > 0.0:
+		_dash_left -= ms
+		_trail_timer -= ms
+		if _trail_timer <= 0.0:
+			_spawn_trail_ghost()
+			_trail_timer = 28.0
+		if _dash_left <= 0.0:
+			_dash_left = 0.0
+
+	if _catch_windup > 0.0:
+		_catch_windup -= ms
+		if _catch_windup <= 0.0:
+			_resolve_catch()
+
+# --- attack ------------------------------------------------------------------------------
+
+func _configure_attack_area() -> void:
+	# Range 96 px = 1.92 m, arc 110 degrees. A box approximates the arc.
+	var reach := Scale.px(96.0)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(reach * 2.0 * sin(deg_to_rad(110.0) * 0.5), 2.0, reach)
+	var collision := attack_area.get_node("CollisionShape3D") as CollisionShape3D
+	collision.shape = shape
+	collision.position = Vector3(0.0, 1.0, -reach * 0.5)
+
+func _try_attack() -> void:
+	if _attack_cooldown > 0.0:
+		return
+	_attack_cooldown = ATTACK_COOLDOWN_MS
+	_attack_windup = ATTACK_WINDUP_MS
+	if _view != null:
+		_view.trigger_attack()
+	AudioManager.play("player_attack")
+
+# --- dash ---------------------------------------------------------------------------------
+
+func _dash_speed() -> float:
+	var base := Balance.dash_speed()
+	return base * (Balance.DASH_CARRY_MULTIPLIER if is_carrying() else 1.0)
+
+func _try_dash() -> void:
+	if _dash_cooldown > 0.0 or _dash_left > 0.0:
+		return
+	var facing := -model_root.global_transform.basis.z
+	facing.y = 0.0
+	if facing.length_squared() < 0.0001:
+		return
+	_dash_dir = facing.normalized()
+	_dash_left = Balance.DASH_DURATION_MS
+	_dash_cooldown = Balance.DASH_COOLDOWN_MS
+	# Prototype i-frames: exposed as a parameter rather than hard-coded into the dash.
+	health.grant_invulnerability(Balance.DASH_IFRAMES_MS)
+	_trail_timer = 0.0
+
+func _spawn_trail_ghost() -> void:
+	var ghost := Stylized.capsule(0.22, 0.9, Palette.PLAYER_ROBE_LIGHT)
+	# The ghost fades its own alpha, so it gets a private material.
+	var mat := Stylized.unique_material(Palette.PLAYER_ROBE_LIGHT)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color.a = 0.35
+	mat.emission_enabled = true
+	mat.emission = Palette.PLAYER_TRIM
+	mat.emission_energy_multiplier = 0.5
+	ghost.material_override = mat
+	get_parent().add_child(ghost)
+	ghost.global_position = global_position + Vector3.UP * 0.7
+	var tween := ghost.create_tween()
+	tween.tween_property(mat, "albedo_color:a", 0.0, 0.22)
+	tween.tween_callback(ghost.queue_free)
+
+# --- catching and carrying --------------------------------------------------------------------
+
+func _nearest_catchable() -> Node3D:
+	var best: Node3D = null
+	var best_dist := Balance.catch_range()
+	for cat in get_tree().get_nodes_in_group("cats"):
+		if not (cat is Node3D) or not cat.has_method("is_available") or not cat.is_available():
+			continue
+		var d := global_position.distance_to((cat as Node3D).global_position)
+		if d <= best_dist:
+			best_dist = d
+			best = cat as Node3D
+	return best
+
+func _try_catch() -> void:
+	if _catch_windup > 0.0:
+		return
+	var target := _nearest_catchable()
+	if target == null:
+		return
+	# A short window, not an instant grab — the cat gets a moment to bolt.
+	_catch_target = target
+	_catch_windup = Balance.CATCH_WINDUP_MS
+	if target.has_method("_alert"):
+		target.call("_alert")
+
+func _resolve_catch() -> void:
+	var target := _catch_target
+	_catch_target = null
+	if target == null or not is_instance_valid(target):
+		return
+	if not target.has_method("is_available") or not target.is_available():
+		return
+	# Still in range after the windup? For the slice this is the only failure condition.
+	if global_position.distance_to(target.global_position) > Balance.catch_range() * 1.35:
+		return
+	target.capture()
+	target.attach_to(carry_anchor)
+	_carried_cat = target
+	Events.player_carry_changed.emit(true)
+
+func _throw_cat() -> void:
+	if _carried_cat == null:
+		return
+	var cat := _carried_cat
+	_carried_cat = null
+	var facing := -model_root.global_transform.basis.z
+	var origin := carry_anchor.global_transform
+	cat.throw_from(origin, facing)
+	Events.player_carry_changed.emit(false)
+
+## Used when the run restarts or the cat is consumed out from under the player.
+func clear_carried(cat: Node3D) -> void:
+	if _carried_cat == cat:
+		_carried_cat = null
+		Events.player_carry_changed.emit(false)
+
+# --- damage and feedback -------------------------------------------------------------------------
+
+func apply_knockback(from: Vector3, strength: float = -1.0) -> void:
+	var dir := global_position - from
+	dir.y = 0.0
+	if dir.length_squared() < 0.0001:
+		dir = Vector3.FORWARD
+	_knockback = dir.normalized() * (knockback_speed if strength < 0.0 else strength)
+
+func _on_damaged(amount: int, remaining: int, source: Node) -> void:
+	hp_changed.emit(remaining, health.max_hp)
+	Events.player_hp_changed.emit(remaining, health.max_hp)
+	Events.damage_number.emit(global_position + Vector3.UP * 1.6, amount, Palette.DAMAGE_PLAYER)
+	Events.camera_shake.emit(0.34)
+	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
+	AudioManager.play("player_hit")
+	_hit_flash_left = Balance.PLAYER_IFRAMES_MS
+	if source is Node3D:
+		apply_knockback((source as Node3D).global_position)
+
+func _tick_flash(delta: float) -> void:
+	if _hit_flash_left > 0.0:
+		_hit_flash_left = maxf(0.0, _hit_flash_left - delta * 1000.0)
+		var on := int(_hit_flash_left / 60.0) % 2 == 0
+		model_root.visible = not (health.is_invulnerable() and on)
+	else:
+		model_root.visible = true
+
+## Tells the view what the player is doing. The view owns every visual consequence.
+func _update_view() -> void:
+	if _view == null:
+		return
+	var planar := Vector3(velocity.x, 0.0, velocity.z).length()
+	var speed01: float = clampf(planar / maxf(speed, 0.001), 0.0, 1.0)
+	var pose: String = PlayerView.POSE_IDLE
+	if _dash_left > 0.0:
+		pose = PlayerView.POSE_DASH
+	elif planar > 0.2:
+		pose = PlayerView.POSE_MOVE
+	_view.set_pose(pose, speed01, is_carrying())
+
+func _apply_lean(wish: Vector3, delta: float) -> void:
+	# Lean into acceleration. Presentation only.
+	var local := model_root.global_transform.basis.inverse() * (wish - Vector3(velocity.x, 0, velocity.z))
+	var target_pitch: float = clampf(-local.z * lean_strength * 0.12, -0.22, 0.22)
+	var target_roll: float = clampf(local.x * lean_strength * 0.12, -0.22, 0.22)
+	model_root.rotation.x = lerpf(model_root.rotation.x, target_pitch, 8.0 * delta)
+	model_root.rotation.z = lerpf(model_root.rotation.z, target_roll, 8.0 * delta)
+
+# --- placeholder model -----------------------------------------------------------------------------

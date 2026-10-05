@@ -1,0 +1,12 @@
+# Godot's import cache and editor state. Regenerated on open; never committed.
+.godot/
+*.translation
+
+# Tooling state that is not part of the prototype.
+.omc/
+
+# Blender writes a .blend1 backup on every save; the .blend next to it is the source.
+*.blend1
+
+# Bytecode Blender's Python writes when the tools import each other.
+__pycache__/

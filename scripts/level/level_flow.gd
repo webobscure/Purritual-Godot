@@ -1,0 +1,185 @@
+extends Node
+## The level's own state machine, separate from the boss's.
+##
+## INTRO -> HUNT -> RITUAL_COMPLETE -> BOSS_SUMMON -> BOSS_FIGHT -> VICTORY
+##
+## It owns sequencing only. It never applies damage, never moves anything, and never reads
+## an animation — it starts and stops systems and lets them run.
+
+enum State { INTRO, HUNT, RITUAL_COMPLETE, BOSS_SUMMON, BOSS_FIGHT, VICTORY, DEFEAT }
+
+const GREAT_ONE := preload("res://scenes/entities/great_one.tscn")
+
+var state: State = State.INTRO
+var boss: Node3D = null
+
+var _timer_ms: float = 0.0
+var _summon_done: bool = false
+var _victory_fired: bool = false
+var _pit: Node3D
+var _spawner: Node3D
+var _player: Node3D
+
+func _ready() -> void:
+	Events.ritual_complete.connect(_on_ritual_complete)
+	Events.boss_defeated.connect(_on_boss_defeated)
+
+func bind(pit: Node3D, spawner: Node3D, player: Node3D) -> void:
+	_pit = pit
+	_spawner = spawner
+	_player = player
+	_enter(State.INTRO)
+
+func state_name() -> String:
+	return State.keys()[state]
+
+func _enter(next: State) -> void:
+	state = next
+	Events.level_state_changed.emit(state_name())
+	match state:
+		State.INTRO:
+			_timer_ms = Balance.INTRO_MS
+			if _player != null:
+				_player.control_enabled = false
+		State.HUNT:
+			if _player != null:
+				_player.control_enabled = true
+			if _spawner != null:
+				_spawner.set_enabled(true)
+				# Seed the arena so there is something to chase immediately.
+				_spawner.spawn_one()
+				_spawner.spawn_one()
+		State.RITUAL_COMPLETE:
+			_timer_ms = Balance.RITUAL_COMPLETE_HOLD_MS
+			if _spawner != null:
+				_spawner.set_enabled(false)
+			if _player != null:
+				_player.control_enabled = false
+			Events.camera_shake.emit(0.6)
+		State.BOSS_SUMMON:
+			_timer_ms = Balance.BOSS_SUMMON_MS
+			_begin_summon()
+		State.BOSS_FIGHT:
+			if _player != null:
+				_player.control_enabled = true
+		State.VICTORY:
+			if _spawner != null:
+				_spawner.set_enabled(false)
+			AudioManager.play("victory")
+		State.DEFEAT:
+			pass
+
+func _process(delta: float) -> void:
+	var ms := delta * 1000.0
+	match state:
+		State.INTRO:
+			_timer_ms -= ms
+			if _timer_ms <= 0.0:
+				_enter(State.HUNT)
+		State.RITUAL_COMPLETE:
+			_timer_ms -= ms
+			if _timer_ms <= 0.0:
+				_enter(State.BOSS_SUMMON)
+		State.BOSS_SUMMON:
+			_timer_ms -= ms
+			_tick_summon(1.0 - clampf(_timer_ms / Balance.BOSS_SUMMON_MS, 0.0, 1.0))
+			if _timer_ms <= 0.0:
+				_finish_summon()
+		_:
+			pass
+
+func _on_ritual_complete() -> void:
+	if state == State.HUNT:
+		_enter(State.RITUAL_COMPLETE)
+
+# --- summon sequence --------------------------------------------------------------------
+
+func _begin_summon() -> void:
+	if _summon_done:
+		return
+	_summon_done = true
+	Events.boss_summon_started.emit()
+	boss = GREAT_ONE.instantiate()
+	get_tree().current_scene.add_child(boss)
+	# Starts buried in the pit and climbs out, so the scale lands as it rises.
+	boss.global_position = Vector3(0, -Balance.BOSS_RISE_HEIGHT, 0)
+	boss.set_fight_active(false)
+	boss.hp_changed.connect(func(hp: int, mx: int) -> void: Events.boss_hp_changed.emit(hp, mx))
+	boss.phase_changed.connect(func(i: int, n: String) -> void: Events.boss_phase_changed.emit(i, n))
+	boss.state_changed.connect(func(s: String) -> void: Events.boss_state_changed.emit(s))
+	boss.defeated.connect(func() -> void: Events.boss_defeated.emit())
+	Events.boss_spawned.emit(boss)
+
+## The summon, beat by beat, inside the existing 4.2 s window:
+##
+##   0.00-0.25  runes peak, the world dims, the pit floods with light
+##   0.25-0.55  particles are pulled inward, rumble builds
+##   0.55-0.88  the silhouette rises out of the hole
+##   0.88-1.00  it lands, the world snaps back
+##
+## No camera cuts and no control hand-off beyond the lock already in place — it stays a
+## set-piece rather than becoming a cutscene.
+func _tick_summon(t: float) -> void:
+	if _pit != null and _pit.has_method("set_summon_progress"):
+		_pit.set_summon_progress(t)
+
+	# The surroundings dim so the pit is the only bright thing, then come back.
+	var dim: float = 1.0
+	if t < 0.88:
+		dim = lerpf(1.0, 0.25, clampf(t / 0.35, 0.0, 1.0))
+	else:
+		dim = lerpf(0.25, 1.0, clampf((t - 0.88) / 0.12, 0.0, 1.0))
+	Events.world_dim.emit(dim)
+
+	if boss == null or not is_instance_valid(boss):
+		return
+
+	# It stays buried until the light has had time to build.
+	var rise_t: float = clampf((t - 0.55) / 0.33, 0.0, 1.0)
+	var eased := 1.0 - pow(1.0 - rise_t, 3.0)
+	boss.global_position.y = lerpf(-Balance.BOSS_RISE_HEIGHT, 0.0, eased)
+
+	# Rumble builds through the whole sequence, hardest as it breaches.
+	var rumble: float = 0.08 + 0.22 * t
+	if rise_t > 0.0:
+		rumble += 0.45 * sin(rise_t * PI)
+	Events.camera_shake.emit(rumble)
+
+func _finish_summon() -> void:
+	if boss != null and is_instance_valid(boss):
+		boss.global_position.y = 0.0
+		boss.set_fight_active(true)
+	if _pit != null and _pit.has_method("summon_finished"):
+		_pit.summon_finished()
+	Events.world_dim.emit(1.0)
+	# The landing: one hard impact, a beat of frozen time, then the fight.
+	Events.camera_shake.emit(1.3)
+	Events.hit_stop.emit(Balance.HIT_STOP_BIG_MS)
+	var fx := get_tree().current_scene.get_node_or_null("Effects")
+	if fx != null and fx.has_method("paw_impact"):
+		fx.paw_impact(boss.global_position + Vector3(0, 0.3, 0))
+	_enter(State.BOSS_FIGHT)
+
+func _on_boss_defeated() -> void:
+	if _victory_fired or state != State.BOSS_FIGHT:
+		return
+	_victory_fired = true
+	_enter(State.VICTORY)
+
+# --- debug ---------------------------------------------------------------------------------
+
+func debug_add_energy(amount: int) -> void:
+	if _pit != null and state == State.HUNT:
+		_pit.add_energy(amount)
+
+func debug_force_summon() -> void:
+	if state == State.HUNT:
+		if _pit != null:
+			_pit.set_accepting(false)
+		_enter(State.RITUAL_COMPLETE)
+
+func debug_damage_boss(amount: int) -> void:
+	if boss != null and is_instance_valid(boss):
+		var h: Health = boss.get_node_or_null("Health")
+		if h != null:
+			h.apply_damage(amount)

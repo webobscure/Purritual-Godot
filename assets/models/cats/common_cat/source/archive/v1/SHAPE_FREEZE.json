@@ -1,0 +1,24 @@
+{
+  "bounds_m": {
+    "x_max": 0.12652049958705902,
+    "x_min": -0.12652049958705902,
+    "y_max": 0.14832358062267303,
+    "y_min": -0.31345123052597046,
+    "z_max": 0.42090147733688354,
+    "z_min": 0.0
+  },
+  "dimensions_m": {
+    "body_height": 0.15,
+    "body_length": 0.185,
+    "body_width": 0.17,
+    "head_radius": 0.112,
+    "leg_length": 0.072,
+    "tail_length": 0.265
+  },
+  "mesh": {
+    "objects": 8,
+    "triangles": 2768,
+    "vertices": 1400
+  },
+  "version": "v1"
+}

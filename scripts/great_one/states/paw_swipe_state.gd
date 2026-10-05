@@ -1,0 +1,78 @@
+extends GreatOneState
+## PawSwipe: the attack the 2D pipeline kept failing to deliver.
+##
+## Windup -> Release -> Recovery, with damage authority held by gameplay exactly as in the
+## Phaser build: the telegraph counts down, and the instant it reaches zero the hitbox
+## opens. The animation illustrates that; it never triggers it.
+##
+##   windup    phase telegraph (950 / 780 / 560 ms), hitbox CLOSED
+##   release   500 ms, hitbox OPEN for the first PAW_HITBOX_ACTIVE_MS
+##   recovery  260 ms, hitbox CLOSED
+##
+## Interruptible by Hit and Defeat; the hitbox is closed on exit whatever the reason, so a
+## cancelled swipe can never leave a live damage volume behind.
+
+enum Phase { WINDUP, RELEASE, RECOVERY }
+
+var _phase: Phase = Phase.WINDUP
+var _left_ms: float = 0.0
+var _hitbox_ms: float = 0.0
+
+func enter(_previous: String) -> void:
+	_phase = Phase.WINDUP
+	_left_ms = boss.phase_value("telegraph_ms")
+	boss.close_hitbox()
+	# The clip is stretched to the phase's telegraph, so phase 3's faster attack is the
+	# same animation played faster rather than a second asset.
+	boss.model_play(BossModel.STATE_WINDUP, _left_ms)
+	boss.show_telegraph(true)
+
+func exit() -> void:
+	boss.close_hitbox()
+	boss.show_telegraph(false)
+
+func physics_update(delta: float) -> void:
+	var ms := delta * 1000.0
+	match _phase:
+		Phase.WINDUP:
+			# Still tracking during windup, so the attack direction stays readable, but
+			# slower — the player must be able to leave the wedge.
+			boss.face_target(delta, 0.35)
+			boss.drive(Vector3.ZERO, 0.0, delta)
+			_left_ms -= ms
+			# The telegraph flares in the final stretch, so the release is readable.
+			var flare: float = 1.0 - clampf(_left_ms / Balance.BOSS_TELEGRAPH_FLARE_MS, 0.0, 1.0)
+			boss.set_telegraph_intensity(flare)
+			if _left_ms <= 0.0:
+				_begin_release()
+		Phase.RELEASE:
+			boss.drive(Vector3.ZERO, 0.0, delta)
+			_left_ms -= ms
+			if _hitbox_ms > 0.0:
+				_hitbox_ms -= ms
+				if _hitbox_ms <= 0.0:
+					boss.close_hitbox()
+			if _left_ms <= 0.0:
+				_phase = Phase.RECOVERY
+				_left_ms = Balance.PAW_RECOVERY_MS
+				boss.model_play(BossModel.STATE_RECOVERY, _left_ms)
+		Phase.RECOVERY:
+			boss.drive(Vector3.ZERO, 0.0, delta)
+			_left_ms -= ms
+			if _left_ms <= 0.0:
+				go("idle")
+
+func _begin_release() -> void:
+	_phase = Phase.RELEASE
+	_left_ms = Balance.PAW_RELEASE_MS
+	# Damage first, presentation second — the same ordering as releaseAttack() in Boss.ts.
+	boss.open_hitbox()
+	_hitbox_ms = Balance.PAW_HITBOX_ACTIVE_MS
+	boss.model_play(BossModel.STATE_RELEASE, _left_ms)
+	boss.on_swipe_released()
+
+func on_damaged(_amount: int) -> bool:
+	# A swipe in progress is not cancelled by chip damage; the boss flashes and continues.
+	# Only lethal damage interrupts, and the controller handles that itself.
+	boss.model_flash()
+	return true
