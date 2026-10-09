@@ -135,6 +135,7 @@ const CAT_MAX_ALIVE: int = 4                  # [SLICE] 2D allows 11; a small ar
 const CAT_SPAWN_INTERVAL_MS: float = 3200.0   # [SLICE] 2D uses 5200 on a 4200 px map
 const CAT_MIN_PIT_DISTANCE: float = 5.0       # [SLICE] metres, keeps the hub walkable
 const CAT_MIN_PLAYER_DISTANCE: float = 4.5    # [SLICE] metres, no spawning on top of the player
+const CAT_SPAWN_MAX_PLAYER_PX: float = 1400.0  # [2D] cats.maxPlayerDistance: within reach, in a big world
 
 # --- combat feel (GameConfig.combat) ------------------------------------------------------------
 const HIT_FLASH_MS: float = 90.0              # [2D] hitFlashMs
@@ -159,4 +160,5 @@ func dash_speed() -> float: return dash_distance() / (DASH_DURATION_MS / 1000.0)
 func catch_range() -> float: return Scale.px(CATCH_RANGE_PX)
 func pit_radius() -> float: return Scale.px(PIT_RADIUS_PX)
 func pit_interact_range() -> float: return Scale.px(PIT_INTERACT_RANGE_PX)
+func cat_spawn_max_player_distance() -> float: return Scale.px(CAT_SPAWN_MAX_PLAYER_PX)
 func boss_preferred_range() -> float: return boss_body_radius() + Scale.px(BOSS_PREFERRED_RANGE_PX)

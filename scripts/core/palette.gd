@@ -71,6 +71,31 @@ const GREAT_ONE_MUZZLE := Color(0.98, 0.955, 0.912)
 # puts back the warmth without touching the arena's lighting.
 const GREAT_ONE_FUR_KEY := Color(1.0, 0.72, 0.44)
 
+# --- world zones (src/world/Zone.ts palettes) ------------------------------------------------
+# Ground, ground variation, two decor tones and an accent per zone, from the 2D build's zone
+# table. WorldLayout reads these; there is no other copy.
+const ZONE_FOREST_GROUND := Color("12241c")
+const ZONE_FOREST_GROUND_ALT := Color("18301f")
+const ZONE_FOREST_DECOR := Color("1d3f2c")
+const ZONE_FOREST_DECOR_ALT := Color("2a5c3d")
+const ZONE_FOREST_ACCENT := Color("53d68f")
+const ZONE_GRAVEYARD_GROUND := Color("1b1a26")
+const ZONE_GRAVEYARD_GROUND_ALT := Color("232232")
+const ZONE_GRAVEYARD_DECOR := Color("3c3a4d")
+const ZONE_GRAVEYARD_DECOR_ALT := Color("5c5a70")
+const ZONE_GRAVEYARD_ACCENT := Color("9fb6ff")
+const ZONE_RUINS_GROUND := Color("241d16")
+const ZONE_RUINS_GROUND_ALT := Color("2e251c")
+const ZONE_RUINS_DECOR := Color("4a3d2c")
+const ZONE_RUINS_DECOR_ALT := Color("6b5a42")
+const ZONE_RUINS_ACCENT := Color("ffc93c")
+const ZONE_SWAMP_GROUND := Color("17251f")
+const ZONE_SWAMP_GROUND_ALT := Color("1d3026")
+const ZONE_SWAMP_DECOR := Color("2b4433")
+const ZONE_SWAMP_DECOR_ALT := Color("d94f6e")
+const ZONE_SWAMP_ACCENT := Color("b6ff6b")
+const PATH_EARTH := Color(0.165, 0.150, 0.135)
+
 # --- UI --------------------------------------------------------------------------------------
 const UI_TEXT := Color(0.93, 0.91, 0.86)
 const UI_DIM := Color(0.62, 0.60, 0.58)

@@ -15,8 +15,6 @@ enum State { IDLE, WANDER, ALERT, FLEE, TIRED, CAPTURED, CARRIED, THROWN, GONE }
 @export var detection_radius: float = 4.3
 @export var wander_speed: float = 1.56
 @export var flee_speed: float = 6.6
-@export var arena_radius: float = 13.0
-@export var arena_centre := Vector3.ZERO
 ## Energy this cat is worth when sacrificed.
 @export var energy_value: int = 10
 
@@ -212,24 +210,24 @@ func _away_from_player() -> Vector3:
 	return dir.normalized()
 
 func _steer(dir: Vector3, target_speed: float, delta: float) -> void:
-	var wish := dir.normalized() * target_speed
+	# Round trees, stones and graves rather than into them, and back from the world's edge.
+	var wish := World.steer(global_position, dir, Balance.cat_radius()) * target_speed
 	velocity.x = move_toward(velocity.x, wish.x, 26.0 * delta)
 	velocity.z = move_toward(velocity.z, wish.z, 26.0 * delta)
 	velocity.y = 0.0
 
 ## Turns the cat away from the edge rather than clamping it — a cat sliding along an
-## invisible wall looks broken; one that veers looks like a cat.
+## invisible wall looks broken; one that veers looks like a cat. The edge is the world's
+## (World), not an arena radius of the cat's own.
 func _contain() -> void:
-	var offset := global_position - arena_centre
-	offset.y = 0.0
-	var limit := arena_radius - 1.2
-	if offset.length() > limit:
-		var inward := -offset.normalized()
+	var edge := World.distance_to_edge(global_position)
+	if edge < 1.2:
+		var inward := -Vector3(global_position.x, 0.0, global_position.z).normalized()
 		_wander_dir = inward
 		velocity.x = lerpf(velocity.x, inward.x * wander_speed, 0.35)
 		velocity.z = lerpf(velocity.z, inward.z * wander_speed, 0.35)
-		if offset.length() > arena_radius:
-			global_position = arena_centre + offset.normalized() * limit + Vector3.UP * global_position.y
+		if edge < 0.0:
+			global_position = World.contain(global_position, 1.2)
 
 func _face_motion(delta: float) -> void:
 	var planar := Vector3(velocity.x, 0.0, velocity.z)

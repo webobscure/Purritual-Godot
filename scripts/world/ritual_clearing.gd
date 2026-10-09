@@ -30,7 +30,6 @@ func _ready() -> void:
 	_fill_energy = ($Lighting/Fill as DirectionalLight3D).light_energy
 	_ambient_energy = ($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy
 	arena.arena_radius = arena_radius
-	spawner.arena_radius = arena_radius
 
 	player = PLAYER.instantiate()
 	add_child(player)
@@ -171,14 +170,13 @@ func _reveal_kitten() -> void:
 	_kitten.set_physics_process(false)
 	_kitten.global_position = rise + Vector3.DOWN * KITTEN_RISE_DEPTH
 	_kitten.scale = Vector3.ONE * KITTEN_SCALE
-	_kitten.arena_radius = arena_radius
 	# Lit for the close-up as THE GREAT ONE's pale fur is: the pit light (56 after the
 	# summon) reaches it through the pit's softer light from below the core, not the full
 	# one a metre above the ground — which clipped up to 99 % of a cream kitten standing
 	# across the pit from the camera. Its own layers come back when it is a cat again.
 	for v in _kitten.find_children("*", "VisualInstance3D", true, false):
 		_kitten_layers[v] = (v as VisualInstance3D).layers
-		(v as VisualInstance3D).layers = GreatOneModel.FUR_LAYER
+	_set_kitten_layers(func(_v: VisualInstance3D) -> int: return GreatOneModel.FUR_LAYER)
 	# The camera never rotates and always looks along -Z, so +Z (yaw PI) faces it.
 	_kitten.model_root.rotation.y = PI + KITTEN_TURN
 	camera_rig.showcase(kitten_shot_point(rise), KITTEN_CLOSEUP_BOOM_M)
@@ -203,12 +201,21 @@ func _reveal_kitten() -> void:
 		pit.fade_arcs(1.0, VICTORY_RETURN_S)
 		if is_instance_valid(_kitten):
 			_kitten.set_physics_process(true)   # just a cat now
-			for v in _kitten_layers:
-				if is_instance_valid(v):
-					(v as VisualInstance3D).layers = _kitten_layers[v]
+			_set_kitten_layers(func(v: VisualInstance3D) -> int: return _kitten_layers[v])
 		Events.victory_beat.emit("release"))
 	tween.tween_interval(VICTORY_RETURN_S)
 	tween.tween_callback(func() -> void: Events.victory_beat.emit("end"))
+
+## Moves the kitten's meshes between render layers. Done with the kitten hidden: changing
+## the layers of a mesh a light is already lighting leaves the renderer's light pairing
+## stale (Godot reports "indexing did not unpair geometries from light").
+func _set_kitten_layers(layer_for: Callable) -> void:
+	var was_visible := _kitten.visible
+	_kitten.visible = false
+	for v in _kitten_layers:
+		if is_instance_valid(v):
+			(v as VisualInstance3D).layers = layer_for.call(v)
+	_kitten.visible = was_visible
 
 ## Where the kitten comes up ("rise", inside the pit by its edge) and where it lands
 ## ("land", outside the rim). Candidates go round the pit. One is refused if the kitten,

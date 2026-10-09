@@ -1,12 +1,13 @@
 extends Node3D
 ## Keeps a small population of cats alive while the hunt is running.
 ##
-## The 2D build allows 11 alive on a 4200 px map; this arena is 28 m across, so the cap and
-## the interval are slice values, not ported ones.
+## The 2D build allows 11 alive on a 4200 px map; the slice keeps its own cap and interval.
+## Where a cat appears follows the 2D rule (GameConfig.cats): not too near the player, not
+## too far from them — so in a world 82 m across there is always one within reach — never
+## by the pit, and never inside a tree or a grave (World.is_free).
 
 const CAT := preload("res://scenes/entities/cat.tscn")
 
-@export var arena_radius: float = 14.0
 @export var max_alive: int = 4
 @export var interval_ms: float = 3200.0
 
@@ -38,22 +39,30 @@ func _process(delta: float) -> void:
 		if alive_count() < max_alive:
 			spawn_one()
 
-## Spawns away from the pit and away from the player, so a cat never appears underfoot.
 func spawn_one() -> Node3D:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
-	var spot := Vector3.ZERO
-	for attempt in range(24):
-		var a := randf() * TAU
-		var r := randf_range(Balance.CAT_MIN_PIT_DISTANCE, arena_radius - 2.0)
-		spot = Vector3(cos(a) * r, 0.0, sin(a) * r)
-		var ok: bool = spot.length() >= Balance.CAT_MIN_PIT_DISTANCE
-		if ok and player != null:
-			ok = spot.distance_to(player.global_position) >= Balance.CAT_MIN_PLAYER_DISTANCE
-		if ok:
-			break
 	var cat := CAT.instantiate()
 	get_tree().current_scene.add_child(cat)
-	cat.global_position = spot
-	cat.arena_radius = arena_radius
+	cat.global_position = spawn_point(player.global_position if player != null else Vector3.ZERO, player != null)
 	Events.cat_spawned.emit(cat)
 	return cat
+
+## A free spot inside the world, away from the pit, in the band round the player.
+func spawn_point(player_at: Vector3, near_player: bool) -> Vector3:
+	var spot := Vector3(0, 0, -Balance.CAT_MIN_PIT_DISTANCE - 1.0)
+	for attempt in range(48):
+		var a := randf() * TAU
+		var p: Vector3
+		if near_player:
+			var d := randf_range(Balance.CAT_MIN_PLAYER_DISTANCE, Balance.cat_spawn_max_player_distance())
+			p = player_at + Vector3(cos(a) * d, 0.0, sin(a) * d)
+		else:
+			var r := randf_range(Balance.CAT_MIN_PIT_DISTANCE, World.layout.world_radius - 2.0)
+			p = Vector3(cos(a) * r, 0.0, sin(a) * r)
+		p.y = 0.0
+		if Vector2(p.x, p.z).length() < Balance.CAT_MIN_PIT_DISTANCE:
+			continue
+		if not World.is_inside(p, 2.0) or not World.is_free(p, 0.7):
+			continue
+		return p
+	return spot

@@ -6,21 +6,28 @@ extends Node3D
 ## the brief's bar is "presentable", not "default cubes".
 ##
 ## Everything here is scenery. The only value gameplay reads is `arena_radius`.
+##
+## Since the world grew past the clearing, the clearing no longer owns the far treeline or
+## the walls — WorldBuilder builds those at the world's edge — and its ring of trees opens
+## where the paths lead out. Its random placement now comes from the world's seed, so one
+## seed is one clearing as well. Things lying on the ground cast no shadow: those shadows
+## could not be seen, and each was a draw in every shadow pass.
 
 @export var arena_radius: float = 14.0
 
 var _prop_roots: Array[Node3D] = []
+var _rng: RandomNumberGenerator
 var _particle_nodes: Array[GPUParticles3D] = []
 
 func _ready() -> void:
+	_rng = World.layout.rng_for("clearing")
 	ViewModes.props_changed.connect(_set_props_visible)
 	ViewModes.particles_changed.connect(_set_particles_enabled)
 	_build_ground()
+	_no_shadows(get_node("Ground"))
 	_build_trees()
-	_build_far_forest()
 	_build_stones_and_ruins()
 	_build_small_props()
-	_build_bounds()
 
 func _build_ground() -> void:
 	var ground := Node3D.new()
@@ -33,10 +40,10 @@ func _build_ground() -> void:
 	# Trodden patches and lighter clumps. A single flat colour over a whole arena is what
 	# makes a prototype look unfinished.
 	for i in range(30):
-		var angle := randf() * TAU
-		var radius := sqrt(randf()) * (arena_radius - 1.0)
-		var size := randf_range(1.1, 3.0)
-		var shade := Palette.GROUND_PATCH_A.lerp(Palette.GROUND_PATCH_B, randf())
+		var angle := _rng.randf() * TAU
+		var radius := sqrt(_rng.randf()) * (arena_radius - 1.0)
+		var size := _rng.randf_range(1.1, 3.0)
+		var shade := Palette.GROUND_PATCH_A.lerp(Palette.GROUND_PATCH_B, _rng.randf())
 		Stylized.place(ground, Stylized.cylinder(size, size, 0.06, shade),
 			Vector3(cos(angle) * radius, 0.01, sin(angle) * radius))
 
@@ -50,14 +57,14 @@ func _build_ground() -> void:
 			Vector3(cos(a0) * (arena_radius - 1.1), 0.02, sin(a0) * (arena_radius - 1.1)))
 
 	for i in range(70):
-		var a := randf() * TAU
-		var r := sqrt(randf()) * (arena_radius - 1.4)
+		var a := _rng.randf() * TAU
+		var r := sqrt(_rng.randf()) * (arena_radius - 1.4)
 		# Skip the pit apron so the ritual reads clean.
 		if Vector2(cos(a) * r, sin(a) * r).length() < 5.4:
 			continue
-		Stylized.place(ground, Stylized.cone(randf_range(0.07, 0.15), randf_range(0.2, 0.45), Palette.GRASS),
+		Stylized.place(ground, Stylized.cone(_rng.randf_range(0.07, 0.15), _rng.randf_range(0.2, 0.45), Palette.GRASS),
 			Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3.ONE,
-			Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2)))
+			Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2)))
 
 ## A ring of dark trees just outside the play area: they frame the fight and give the
 ## camera enclosure without blocking the top-down read.
@@ -68,48 +75,26 @@ func _build_trees() -> void:
 	_prop_roots.append(trees)
 	var count := 26
 	for i in range(count):
-		var a := TAU * float(i) / float(count) + randf_range(-0.10, 0.10)
-		var r := arena_radius + randf_range(1.2, 4.0)
-		var h := randf_range(4.5, 8.0)
+		var a := TAU * float(i) / float(count) + _rng.randf_range(-0.10, 0.10)
+		var r := arena_radius + _rng.randf_range(1.2, 4.0)
+		var h := _rng.randf_range(4.5, 8.0)
+		if World.layout.path_distance_xz(Vector2(cos(a) * r, sin(a) * r)) < World.layout.path_width * 0.5 + 1.2:
+			continue    # the way out to a zone
 		var trunk := Stylized.cylinder(0.16, 0.30, h, Palette.BARK)
+		# The ring stands between the camera and anyone walking out of the clearing:
+		# see-through, like the world's trees (shaders/world_decor.gdshader).
+		trunk.material_override = WorldBuilder.see_through_material(Palette.BARK)
 		Stylized.place(trees, trunk, Vector3(cos(a) * r, h * 0.5 - 0.2, sin(a) * r),
-			Vector3.ONE, Vector3(randf_range(-0.05, 0.05), 0, randf_range(-0.05, 0.05)))
+			Vector3.ONE, Vector3(_rng.randf_range(-0.05, 0.05), 0, _rng.randf_range(-0.05, 0.05)))
 		# Canopy: three stacked cones, darkest at the bottom.
 		for j in range(3):
 			var t := float(j) / 2.0
-			var cr := (1.5 - t * 0.55) * randf_range(0.9, 1.1)
-			Stylized.place(trees, Stylized.cone(cr, 1.7, Palette.FOLIAGE.lerp(Color(0.04, 0.07, 0.06), 1.0 - t)),
+			var cr := (1.5 - t * 0.55) * _rng.randf_range(0.9, 1.1)
+			var leaf := Palette.FOLIAGE.lerp(Color(0.04, 0.07, 0.06), 1.0 - t)
+			var canopy := Stylized.cone(cr, 1.7, leaf)
+			canopy.material_override = WorldBuilder.see_through_material(leaf)
+			Stylized.place(trees, canopy,
 				Vector3(cos(a) * r, h * 0.62 + float(j) * 0.95, sin(a) * r))
-
-## A second, much darker treeline well beyond the play area.
-##
-## Purely to kill the black void: without it the arena ends and the frame becomes empty,
-## which reads as a bug rather than as night. These are silhouettes — no lights, no
-## collision, and they do not extend where the player can go, because ArenaBounds is
-## unchanged.
-func _build_far_forest() -> void:
-	var far := Node3D.new()
-	far.name = "FarForest"
-	add_child(far)
-	_prop_roots.append(far)
-
-	# Two staggered rings, the outer one taller and darker, so the treeline has depth.
-	for ring in range(2):
-		var count := 34 + ring * 12
-		var radius := arena_radius + 8.0 + float(ring) * 7.0
-		var shade := Palette.FAR_FOREST.lerp(Color(0.018, 0.022, 0.036), float(ring))
-		for i in range(count):
-			var a := TAU * float(i) / float(count) + randf_range(-0.05, 0.05)
-			var r := radius + randf_range(-1.6, 1.6)
-			var h := randf_range(7.0, 13.0) + float(ring) * 3.0
-			var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
-			Stylized.place(far, Stylized.cylinder(0.18, 0.34, h * 0.45, shade, 6),
-				pos + Vector3(0, h * 0.22, 0))
-			# Two cones is enough at this distance; they are never seen up close.
-			Stylized.place(far, Stylized.cone(randf_range(1.5, 2.4), h * 0.55, shade, 7),
-				pos + Vector3(0, h * 0.52, 0))
-			Stylized.place(far, Stylized.cone(randf_range(1.0, 1.7), h * 0.40, shade, 7),
-				pos + Vector3(0, h * 0.78, 0))
 
 func _build_stones_and_ruins() -> void:
 	var props := Node3D.new()
@@ -122,10 +107,10 @@ func _build_stones_and_ruins() -> void:
 	for i in range(count):
 		var a := TAU * float(i) / float(count) + 0.35
 		var r := arena_radius - 1.4
-		var h := randf_range(1.9, 3.2)
-		Stylized.place(props, Stylized.box(Vector3(randf_range(0.5, 0.85), h, randf_range(0.45, 0.7)), Palette.STONE),
+		var h := _rng.randf_range(1.9, 3.2)
+		Stylized.place(props, Stylized.box(Vector3(_rng.randf_range(0.5, 0.85), h, _rng.randf_range(0.45, 0.7)), Palette.STONE),
 			Vector3(cos(a) * r, h * 0.5 - 0.1, sin(a) * r), Vector3.ONE,
-			Vector3(randf_range(-0.06, 0.06), a + randf_range(-0.4, 0.4), randf_range(-0.07, 0.07)))
+			Vector3(_rng.randf_range(-0.06, 0.06), a + _rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.07, 0.07)))
 		# Candle at the base of every other stone, with a small warm light.
 		if i % 2 == 0:
 			var cx := cos(a) * (r - 1.0)
@@ -158,23 +143,23 @@ func _build_small_props() -> void:
 		return
 	# Mushroom clusters, faintly glowing — the "cute" half of cute-occult.
 	for i in range(12):
-		var a := randf() * TAU
-		var r := randf_range(6.0, arena_radius - 1.8)
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(6.0, arena_radius - 1.8)
 		var centre := Vector3(cos(a) * r, 0.0, sin(a) * r)
-		for j in range(randi_range(2, 4)):
-			var off := Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
-			var sh := randf_range(0.10, 0.22)
-			Stylized.place(props, Stylized.cylinder(0.035, 0.045, sh, Palette.MUSHROOM_STEM), centre + off + Vector3(0, sh * 0.5, 0))
-			var cap := Stylized.sphere(randf_range(0.075, 0.13), Palette.MUSHROOM_CAP, 8, 10)
+		for j in range(_rng.randi_range(2, 4)):
+			var off := Vector3(_rng.randf_range(-0.35, 0.35), 0, _rng.randf_range(-0.35, 0.35))
+			var sh := _rng.randf_range(0.10, 0.22)
+			_flat(Stylized.place(props, Stylized.cylinder(0.035, 0.045, sh, Palette.MUSHROOM_STEM), centre + off + Vector3(0, sh * 0.5, 0)))
+			var cap := Stylized.sphere(_rng.randf_range(0.075, 0.13), Palette.MUSHROOM_CAP, 8, 10)
 			cap.material_override = Stylized.emissive(Palette.MUSHROOM_CAP, 0.6)
-			Stylized.place(props, cap, centre + off + Vector3(0, sh + 0.02, 0), Vector3(1.0, 0.6, 1.0))
+			_flat(Stylized.place(props, cap, centre + off + Vector3(0, sh + 0.02, 0), Vector3(1.0, 0.6, 1.0)))
 
 	# Scattered bones.
 	for i in range(16):
-		var a3 := randf() * TAU
-		var r3 := randf_range(5.2, arena_radius - 2.0)
-		Stylized.place(props, Stylized.capsule(0.05, randf_range(0.2, 0.42), Palette.BONE),
-			Vector3(cos(a3) * r3, 0.06, sin(a3) * r3), Vector3.ONE, Vector3(PI * 0.5, randf() * TAU, 0))
+		var a3 := _rng.randf() * TAU
+		var r3 := _rng.randf_range(5.2, arena_radius - 2.0)
+		_flat(Stylized.place(props, Stylized.capsule(0.05, _rng.randf_range(0.2, 0.42), Palette.BONE),
+			Vector3(cos(a3) * r3, 0.06, sin(a3) * r3), Vector3.ONE, Vector3(PI * 0.5, _rng.randf() * TAU, 0)))
 
 	# Low ground mist: wide, slow, nearly flat. Sits under the props and gives the clearing
 	# depth without hiding anything the player needs to see.
@@ -246,18 +231,10 @@ func _set_particles_enabled(on: bool) -> void:
 		if is_instance_valid(p):
 			p.emitting = on
 
-func _build_bounds() -> void:
-	var bounds := StaticBody3D.new()
-	bounds.name = "ArenaBounds"
-	add_child(bounds)
-	# A ring of thin walls: cheaper and more predictable than a cylinder, and invisible.
-	var segments := 22
-	for i in range(segments):
-		var a := TAU * float(i) / float(segments)
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(TAU * arena_radius / float(segments) + 0.4, 5.0, 0.5)
-		shape.shape = box
-		bounds.add_child(shape)
-		shape.position = Vector3(cos(a) * (arena_radius + 0.2), 2.5, sin(a) * (arena_radius + 0.2))
-		shape.rotation = Vector3(0, -a + PI * 0.5, 0)
+func _flat(node: Node3D) -> Node3D:
+	(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+func _no_shadows(root: Node) -> void:
+	for n in root.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -30,6 +30,10 @@ func _ready() -> void:
 	Events.boss_defeated.connect(func() -> void: boss_panel.visible = false)
 	Events.level_state_changed.connect(_on_level_state)
 	Events.victory_beat.connect(_on_victory_beat)
+	var compass := PitCompass.new()
+	compass.name = "PitCompass"
+	add_child(compass)
+	move_child(compass, 0)    # under every label
 	_on_energy(0, Balance.RITUAL_TARGET)
 
 func _process(delta: float) -> void:

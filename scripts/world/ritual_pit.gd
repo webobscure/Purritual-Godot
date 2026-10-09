@@ -44,11 +44,13 @@ const FIGHT_ARC_HEIGHT := 0.6
 const ARC_BLEND_S := 0.8
 var _arc_tween: Tween
 var _arc_fade_tween: Tween
+var _rng: RandomNumberGenerator
 
 func _ready() -> void:
 	add_to_group("ritual_pit")
 	pit_radius = Balance.pit_radius()
 	target_energy = Balance.RITUAL_TARGET
+	_rng = World.layout.rng_for("pit")    # the rim stones come from the world's seed
 	_build()
 	_apply_stage_visuals(0.0)
 	Events.level_state_changed.connect(_on_level_state)
@@ -242,11 +244,11 @@ func _build() -> void:
 	for i in range(14):
 		var a := TAU * float(i) / 14.0
 		var stone := Stylized.box(
-			Vector3(randf_range(0.30, 0.48), randf_range(0.34, 0.60), randf_range(0.30, 0.48)),
+			Vector3(_rng.randf_range(0.30, 0.48), _rng.randf_range(0.34, 0.60), _rng.randf_range(0.30, 0.48)),
 			Palette.STONE)
 		Stylized.place(self, stone,
 			Vector3(cos(a) * (pit_radius + 0.38), 0.12, sin(a) * (pit_radius + 0.38)),
-			Vector3.ONE, Vector3(0, a + randf_range(-0.3, 0.3), randf_range(-0.12, 0.12)))
+			Vector3.ONE, Vector3(0, a + _rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.12, 0.12)))
 
 	# Concentric rings, counter-rotating.
 	for i in range(3):
@@ -281,6 +283,11 @@ func _build() -> void:
 	_pit_light.omni_range = 19.0
 	_pit_light.shadow_enabled = true
 	_pit_light.light_cull_mask = 0xFFFFF & ~GreatOneModel.FUR_LAYER
+	# The forest and the zones around the clearing do not cast this light's shadow: each
+	# would be drawn into all six faces of its cube map, for shadows falling outward into
+	# the dark beyond the clearing. The clearing's own stones, the cats, the player and
+	# the god still cast it.
+	_pit_light.shadow_caster_mask = 0xFFFFFFFF & ~WorldBuilder.DECOR_LAYER
 	add_child(_pit_light)
 	_pit_light.position = Vector3(0, 1.0, 0)
 
