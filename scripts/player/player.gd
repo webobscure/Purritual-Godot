@@ -7,11 +7,15 @@ extends CharacterBody3D
 ##
 ## Gameplay timing is never read from an animation. The lean and the carry bob are
 ## presentation and nothing depends on them.
+##
+## The numbers an upgrade could change — speed, attack, dash, catch, carry, max HP — are
+## read from RunState's StatBlock where they are used, so a modifier applies on the next
+## frame; the two that live in other nodes (Health's max_hp, the attack area's damage and
+## shape) are pushed when their stat changes.
 
 signal hp_changed(hp: int, max_hp: int)
 signal died
 
-@export var speed: float = 6.0
 @export var acceleration: float = 55.0
 @export var deceleration: float = 70.0
 @export var turn_speed: float = 16.0
@@ -19,8 +23,6 @@ signal died
 ## Visual only: how far the body leans into acceleration.
 @export var lean_strength: float = 0.16
 
-const ATTACK_DAMAGE := 12                      # [2D] GameConfig.player.attackDamage
-const ATTACK_COOLDOWN_MS := 1000.0 / 2.2       # [2D] attackSpeed 2.2/s
 const ATTACK_WINDUP_MS := 70.0                 # [2D] attackWindupMs
 const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
 
@@ -49,22 +51,20 @@ var control_enabled: bool = true
 
 func _ready() -> void:
 	add_to_group("player")
-	speed = Balance.player_speed()
 	acceleration = Balance.PLAYER_ACCEL
 	deceleration = Balance.PLAYER_DECEL
 	turn_speed = Balance.PLAYER_TURN_SPEED
-	health.max_hp = Balance.PLAYER_MAX_HP
+	health.max_hp = _max_hp_stat()
 	health.invulnerable_ms = Balance.PLAYER_IFRAMES_MS
 	health.hp = health.max_hp
 	health.damaged.connect(_on_damaged)
-	health.died.connect(func() -> void:
-		died.emit()
-		Events.player_died.emit())
+	health.died.connect(_on_died)
 	_view = PlayerView.new()
 	_view.name = "PlayerView"
 	model_root.add_child(_view)
-	attack_area.damage = ATTACK_DAMAGE
-	_configure_attack_area()
+	_apply_attack_stats()
+	RunState.stat_changed.connect(_on_stat_changed)
+	RunState.run_started.connect(_on_run_started)
 	hp_changed.emit(health.hp, health.max_hp)
 	Events.player_hp_changed.emit(health.hp, health.max_hp)
 
@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	# if the rig is rotated later. The rig does not rotate today, but wiring it now means
 	# changing the camera angle never inverts the controls.
 	var wish_dir := (Vector3(input.x, 0.0, input.y)).rotated(Vector3.UP, _camera_yaw)
-	var top_speed := speed * (Balance.CARRY_SPEED_MULTIPLIER if is_carrying() else 1.0)
+	var top_speed := move_speed() * (RunState.value(RunState.CARRY_SPEED) if is_carrying() else 1.0)
 	var wish := wish_dir * top_speed
 
 	if _dash_left > 0.0:
@@ -160,13 +160,45 @@ func _tick_timers(delta: float) -> void:
 		if _catch_windup <= 0.0:
 			_resolve_catch()
 
+# --- stats ---------------------------------------------------------------------------------
+
+func move_speed() -> float:
+	return RunState.value(RunState.MOVE_SPEED)
+
+func _max_hp_stat() -> int:
+	return maxi(1, roundi(RunState.value(RunState.MAX_HP)))
+
+func _on_stat_changed(stat: StringName) -> void:
+	if stat == RunState.MAX_HP:
+		_apply_max_hp()
+	elif stat == RunState.ATTACK_DAMAGE or stat == RunState.ATTACK_RANGE:
+		_apply_attack_stats()
+
+## A new run while this player exists (tests do this): every pushed value back to default.
+func _on_run_started() -> void:
+	_apply_max_hp()
+	_apply_attack_stats()
+
+## Raising max HP heals by the same amount, as the 2D build's THICK ROBES does; lowering
+## it only trims current HP to fit.
+func _apply_max_hp() -> void:
+	var new_max := _max_hp_stat()
+	var gained := new_max - health.max_hp
+	health.max_hp = new_max
+	health.hp = clampi(health.hp + maxi(gained, 0), 0, new_max) if health.is_alive() else 0
+	hp_changed.emit(health.hp, health.max_hp)
+	Events.player_hp_changed.emit(health.hp, health.max_hp)
+
+func _apply_attack_stats() -> void:
+	attack_area.damage = maxi(0, roundi(RunState.value(RunState.ATTACK_DAMAGE)))
+	_configure_attack_area(RunState.value(RunState.ATTACK_RANGE))
+
 # --- attack ------------------------------------------------------------------------------
 
-func _configure_attack_area() -> void:
-	# Range 96 px = 1.92 m, arc 110 degrees. A box approximates the arc.
-	var reach := Scale.px(96.0)
+func _configure_attack_area(reach: float) -> void:
+	# Range 96 px = 1.92 m by default, arc 110 degrees. A box approximates the arc.
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(reach * 2.0 * sin(deg_to_rad(110.0) * 0.5), 2.0, reach)
+	shape.size = Vector3(reach * 2.0 * sin(deg_to_rad(Balance.PLAYER_ATTACK_ARC_DEG) * 0.5), 2.0, reach)
 	var collision := attack_area.get_node("CollisionShape3D") as CollisionShape3D
 	collision.shape = shape
 	collision.position = Vector3(0.0, 1.0, -reach * 0.5)
@@ -174,7 +206,8 @@ func _configure_attack_area() -> void:
 func _try_attack() -> void:
 	if _attack_cooldown > 0.0:
 		return
-	_attack_cooldown = ATTACK_COOLDOWN_MS
+	# 2D floors attack speed at 0.2/s so a debuff can never stop attacks altogether.
+	_attack_cooldown = 1000.0 / maxf(0.2, RunState.value(RunState.ATTACK_SPEED))
 	_attack_windup = ATTACK_WINDUP_MS
 	if _view != null:
 		_view.trigger_attack()
@@ -183,7 +216,7 @@ func _try_attack() -> void:
 # --- dash ---------------------------------------------------------------------------------
 
 func _dash_speed() -> float:
-	var base := Balance.dash_speed()
+	var base := RunState.value(RunState.DASH_DISTANCE) / (Balance.DASH_DURATION_MS / 1000.0)
 	return base * (Balance.DASH_CARRY_MULTIPLIER if is_carrying() else 1.0)
 
 func _try_dash() -> void:
@@ -195,7 +228,7 @@ func _try_dash() -> void:
 		return
 	_dash_dir = facing.normalized()
 	_dash_left = Balance.DASH_DURATION_MS
-	_dash_cooldown = Balance.DASH_COOLDOWN_MS
+	_dash_cooldown = RunState.value(RunState.DASH_COOLDOWN)
 	# Prototype i-frames: exposed as a parameter rather than hard-coded into the dash.
 	health.grant_invulnerability(Balance.DASH_IFRAMES_MS)
 	_trail_timer = 0.0
@@ -220,7 +253,7 @@ func _spawn_trail_ghost() -> void:
 
 func _nearest_catchable() -> Node3D:
 	var best: Node3D = null
-	var best_dist := Balance.catch_range()
+	var best_dist := RunState.value(RunState.CATCH_RANGE)
 	for cat in get_tree().get_nodes_in_group("cats"):
 		if not (cat is Node3D) or not cat.has_method("is_available") or not cat.is_available():
 			continue
@@ -238,7 +271,7 @@ func _try_catch() -> void:
 		return
 	# A short window, not an instant grab — the cat gets a moment to bolt.
 	_catch_target = target
-	_catch_windup = Balance.CATCH_WINDUP_MS
+	_catch_windup = Balance.CATCH_WINDUP_MS / maxf(0.1, RunState.value(RunState.CATCH_SPEED))
 	if target.has_method("_alert"):
 		target.call("_alert")
 
@@ -250,7 +283,7 @@ func _resolve_catch() -> void:
 	if not target.has_method("is_available") or not target.is_available():
 		return
 	# Still in range after the windup? For the slice this is the only failure condition.
-	if global_position.distance_to(target.global_position) > Balance.catch_range() * 1.35:
+	if global_position.distance_to(target.global_position) > RunState.value(RunState.CATCH_RANGE) * 1.35:
 		return
 	target.capture()
 	target.attach_to(carry_anchor)
@@ -274,6 +307,18 @@ func clear_carried(cat: Node3D) -> void:
 		Events.player_carry_changed.emit(false)
 
 # --- damage and feedback -------------------------------------------------------------------------
+
+## Dead: nothing already started may still land. A wind-up in flight would otherwise open
+## the attack area a few frames after death, and a catch would still resolve.
+func _on_died() -> void:
+	_attack_windup = 0.0
+	_attack_active = 0.0
+	attack_area.close()
+	_catch_windup = 0.0
+	_catch_target = null
+	_dash_left = 0.0
+	died.emit()
+	Events.player_died.emit()
 
 func apply_knockback(from: Vector3, strength: float = -1.0) -> void:
 	var dir := global_position - from
@@ -306,7 +351,7 @@ func _update_view() -> void:
 	if _view == null:
 		return
 	var planar := Vector3(velocity.x, 0.0, velocity.z).length()
-	var speed01: float = clampf(planar / maxf(speed, 0.001), 0.0, 1.0)
+	var speed01: float = clampf(planar / maxf(move_speed(), 0.001), 0.0, 1.0)
 	var pose: String = PlayerView.POSE_IDLE
 	if _dash_left > 0.0:
 		pose = PlayerView.POSE_DASH

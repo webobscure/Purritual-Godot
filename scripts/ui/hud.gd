@@ -61,6 +61,8 @@ func _on_level_state(state_name: String) -> void:
 			show_banner("THE RITUAL IS COMPLETE.", 2.0)
 		"BOSS_SUMMON":
 			show_banner("SOMETHING IS COMING UP.", 2.4)
+		"DEFEAT":
+			_show_defeat()
 		_:
 			pass
 
@@ -87,6 +89,23 @@ func _on_victory_beat(beat: String) -> void:
 ## For tests.
 func banner_text() -> String:
 	return banner.text
+
+## The run is lost: the world dims behind the line, which is the 2D results screen's
+## ("THE PIT REMAINS HUNGRY"), with the restart under it.
+const DEFEAT_LINE := "THE PIT REMAINS HUNGRY"
+
+func _show_defeat() -> void:
+	boss_panel.visible = false
+	carry_label.visible = false
+	var shade := ColorRect.new()
+	shade.name = "DefeatShade"
+	shade.color = Color(0.0, 0.0, 0.0, 0.0)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	move_child(shade, banner.get_index())   # under the banner, over everything else
+	create_tween().tween_property(shade, "color:a", 0.55, 0.8)
+	_set_banner(DEFEAT_LINE + "\n\nR — restart")
 
 func _set_banner(text: String) -> void:
 	banner.text = text

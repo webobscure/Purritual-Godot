@@ -55,6 +55,14 @@ echo "=== VICTORY PRESENTATION ==="
 "$HERE/run_tests.sh" res://tests/victory_presentation_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -40
 
 echo
+echo "=== RUN STATE / STAT BLOCK ==="
+"$HERE/run_tests.sh" res://tests/run_state_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -40
+
+echo
+echo "=== DEFEAT ==="
+"$HERE/run_tests.sh" res://tests/defeat_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
+
+echo
 echo "=== MAIN SCENE (4000 frames) ==="
 MAIN_LOG="$(mktemp)"
 "$GODOT" --headless --path "$HERE" --quit-after 4000 > "$MAIN_LOG" 2>&1

@@ -2,6 +2,7 @@ extends Node
 ## The level's own state machine, separate from the boss's.
 ##
 ## INTRO -> HUNT -> RITUAL_COMPLETE -> BOSS_SUMMON -> BOSS_FIGHT -> VICTORY
+##                         any of these -> DEFEAT, when the player dies
 ##
 ## It owns sequencing only. It never applies damage, never moves anything, and never reads
 ## an animation — it starts and stops systems and lets them run.
@@ -16,6 +17,7 @@ var boss: Node3D = null
 var _timer_ms: float = 0.0
 var _summon_done: bool = false
 var _victory_fired: bool = false
+var _defeat_fired: bool = false
 var _pit: Node3D
 var _spawner: Node3D
 var _player: Node3D
@@ -23,6 +25,7 @@ var _player: Node3D
 func _ready() -> void:
 	Events.ritual_complete.connect(_on_ritual_complete)
 	Events.boss_defeated.connect(_on_boss_defeated)
+	Events.player_died.connect(_on_player_died)
 	Events.victory_beat.connect(_on_victory_beat)
 
 func bind(pit: Node3D, spawner: Node3D, player: Node3D) -> void:
@@ -73,7 +76,19 @@ func _enter(next: State) -> void:
 				_player.control_enabled = false
 			AudioManager.play("victory")
 		State.DEFEAT:
-			pass
+			# The run is over: nothing moves the player, nothing new arrives, nothing
+			# still in the air scores, and the god stops mid-swing. Restart (R) is the
+			# debug overlay's and needs nothing from here.
+			if _player != null:
+				_player.control_enabled = false
+			if _spawner != null:
+				_spawner.set_enabled(false)
+			if _pit != null and _pit.has_method("set_accepting"):
+				_pit.set_accepting(false)
+			if boss != null and is_instance_valid(boss):
+				boss.set_fight_active(false)
+				boss.show_telegraph(false)
+			Events.world_dim.emit(1.0)
 
 func _process(delta: float) -> void:
 	var ms := delta * 1000.0
@@ -169,6 +184,13 @@ func _finish_summon() -> void:
 func _on_victory_beat(beat: String) -> void:
 	if beat == "release" and state == State.VICTORY and _player != null:
 		_player.control_enabled = true
+
+## Once, from any state but VICTORY: a run that is won stays won.
+func _on_player_died() -> void:
+	if _defeat_fired or state == State.VICTORY or state == State.DEFEAT:
+		return
+	_defeat_fired = true
+	_enter(State.DEFEAT)
 
 func _on_boss_defeated() -> void:
 	if _victory_fired or state != State.BOSS_FIGHT:

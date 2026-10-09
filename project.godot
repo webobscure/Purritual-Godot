@@ -25,6 +25,7 @@ Events="*res://scripts/core/events.gd"
 AudioManager="*res://scripts/core/audio_manager.gd"
 HitStop="*res://scripts/core/hit_stop.gd"
 ViewModes="*res://scripts/core/view_modes.gd"
+RunState="*res://scripts/core/run_state.gd"
 
 [display]
 

@@ -13,6 +13,10 @@ const PLAYER_IFRAMES_MS: float = 750.0        # 750 ms
 const PLAYER_ACCEL: float = 55.0              # 3D only: reaching top speed in ~0.11 s
 const PLAYER_DECEL: float = 70.0
 const PLAYER_TURN_SPEED: float = 16.0         # rad/s toward movement direction
+const PLAYER_ATTACK_DAMAGE: int = 12          # attackDamage 12
+const PLAYER_ATTACK_SPEED: float = 2.2        # attackSpeed 2.2 per second
+const PLAYER_ATTACK_RANGE_PX: float = 96.0    # attackRange 96 px
+const PLAYER_ATTACK_ARC_DEG: float = 110.0    # attackArcDegrees 110
 
 # --- ordinary cat (GameConfig.cats) ---------------------------------------------------
 const CAT_RADIUS_PX: float = 16.0             # 16 px
@@ -83,6 +87,7 @@ const PAW_HITBOX_ACTIVE_MS: float = 160.0
 # --- metre-space helpers --------------------------------------------------------------
 func player_speed() -> float: return Scale.px(PLAYER_SPEED_PX)
 func player_radius() -> float: return Scale.px(PLAYER_RADIUS_PX)
+func player_attack_range() -> float: return Scale.px(PLAYER_ATTACK_RANGE_PX)
 func cat_radius() -> float: return Scale.px(CAT_RADIUS_PX)
 func cat_detection() -> float: return Scale.px(CAT_DETECTION_PX)
 func cat_wander_speed() -> float: return Scale.px(CAT_WANDER_SPEED_PX)

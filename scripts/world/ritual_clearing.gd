@@ -22,6 +22,9 @@ var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
 
 func _ready() -> void:
+	# A run is this scene: fresh stats every time it starts, R-restart included, and
+	# before the player reads them.
+	RunState.begin_run()
 	randomize()
 	_moon_energy = ($Lighting/Moonlight as DirectionalLight3D).light_energy
 	_fill_energy = ($Lighting/Fill as DirectionalLight3D).light_energy
@@ -139,7 +142,10 @@ var _kitten: Node3D
 var _kitten_layers := {}
 
 func _on_victory() -> void:
-	if _victory_started:
+	# The god can still be struck down after the player has fallen (nothing stops its HP
+	# from reaching zero); a lost run stays lost. LevelFlow, which hears boss_defeated
+	# first, only enters VICTORY from the fight.
+	if _victory_started or flow.state_name() != "VICTORY":
 		return
 	_victory_started = true
 	var boss: Node3D = flow.boss
