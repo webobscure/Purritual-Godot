@@ -837,6 +837,36 @@ CLIPS = {
              ("Tail_01", "X", -22.0), ("Tail_02", "X", -14.0), ("Tail_03", "Z", -10.0)]),
         (12, [("Hips", "LOCZ", 0.020), ("Spine_01", "X", -5.0), ("Neck", "X", -5.0)]),
     ]),
+    # Run's stride with the panic turned up — and nothing else. The gait drives no speed:
+    # cat.gd moves the body and only scales this clip's playback, exactly as for run.
+    # Lower to the ground, head down and forward, ears flat back at every key, the tail
+    # swinging wider and streaming lower than in a run.
+    "flee": (16, [
+        (0, [("Leg_FrontL_Upper", "X", -38.0), ("Leg_FrontL_Lower", "X", 22.0),
+             ("Leg_BackR_Upper", "X", -34.0), ("Leg_BackR_Lower", "X", 20.0),
+             ("Leg_FrontR_Upper", "X", 38.0), ("Leg_FrontR_Lower", "X", -16.0),
+             ("Leg_BackL_Upper", "X", 34.0), ("Leg_BackL_Lower", "X", -16.0),
+             ("Spine_01", "X", 9.0), ("Spine_02", "X", -6.0), ("Hips", "LOCZ", 0.026),
+             ("Neck", "X", 10.0), ("Head", "X", 6.0),
+             ("Ear_L", "X", 30.0), ("Ear_R", "X", 30.0),
+             ("Tail_01", "X", -8.0), ("Tail_02", "X", -6.0),
+             ("Tail_03", "Z", 24.0), ("Tail_04", "Z", 28.0)]),
+        (4, [("Hips", "LOCZ", 0.018), ("Spine_01", "X", -3.0), ("Neck", "X", 6.0), ("Head", "X", 6.0),
+             ("Ear_L", "X", 34.0), ("Ear_R", "X", 34.0),
+             ("Tail_01", "X", -8.0), ("Tail_02", "X", -6.0)]),
+        (8, [("Leg_FrontL_Upper", "X", 38.0), ("Leg_FrontL_Lower", "X", -16.0),
+             ("Leg_BackR_Upper", "X", 34.0), ("Leg_BackR_Lower", "X", -16.0),
+             ("Leg_FrontR_Upper", "X", -38.0), ("Leg_FrontR_Lower", "X", 22.0),
+             ("Leg_BackL_Upper", "X", -34.0), ("Leg_BackL_Lower", "X", 20.0),
+             ("Spine_01", "X", 9.0), ("Spine_02", "X", -6.0), ("Hips", "LOCZ", 0.026),
+             ("Neck", "X", 10.0), ("Head", "X", 6.0),
+             ("Ear_L", "X", 30.0), ("Ear_R", "X", 30.0),
+             ("Tail_01", "X", -8.0), ("Tail_02", "X", -6.0),
+             ("Tail_03", "Z", -24.0), ("Tail_04", "Z", -28.0)]),
+        (12, [("Hips", "LOCZ", 0.018), ("Spine_01", "X", -3.0), ("Neck", "X", 6.0), ("Head", "X", 6.0),
+              ("Ear_L", "X", 34.0), ("Ear_R", "X", 34.0),
+              ("Tail_01", "X", -8.0), ("Tail_02", "X", -6.0)]),
+    ]),
     # Frozen, head up, ears forward, tail stiff. The tell before it bolts — so it is held
     # almost perfectly still, with only enough breath to show it is alive.
     "alert": (60, [
@@ -908,6 +938,33 @@ CLIPS = {
 # --------------------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------------------
+
+# The moment of capture: a one-shot startle, ~0.2 s. Legs snatched up under the body,
+# back arched, head up, ears forward, tail stiff. Not a pose of any gameplay state —
+# CAPTURED lasts zero frames, because the player captures and attaches in the same call —
+# so the view fires it once on the way into CARRIED, layered over the carried loop.
+#
+# It ends on the carried loop's own first pose, so the one-shot fades out into the loop
+# rather than snapping to it. Third element False: it plays once and is never looped.
+_CARRIED_START = CLIPS["carried"][1][0][1]
+_CAPTURED_NEUTRAL = [("Spine_01", "X", 0.0), ("Neck", "X", 0.0),
+                     ("Ear_L", "X", 0.0), ("Ear_R", "X", 0.0), ("Tail_01", "X", 0.0)]
+CLIPS["captured"] = (5, [
+    (0, [("Leg_FrontL_Upper", "X", 0.0), ("Leg_FrontR_Upper", "X", 0.0),
+         ("Leg_BackL_Upper", "X", 0.0), ("Leg_BackR_Upper", "X", 0.0)] + _CAPTURED_NEUTRAL),
+    # Folded at elbow and knee rather than swung at the hip: swinging the front legs back
+    # 55 degrees and the back legs forward 50 made the four paws meet under the belly and
+    # knot through each other. Folding raises them toward the body and keeps front in
+    # front of back.
+    (2, [("Leg_FrontL_Upper", "X", 18.0), ("Leg_FrontR_Upper", "X", 18.0),
+         ("Leg_FrontL_Lower", "X", -78.0), ("Leg_FrontR_Lower", "X", -78.0),
+         ("Leg_BackL_Upper", "X", -16.0), ("Leg_BackR_Upper", "X", -16.0),
+         ("Leg_BackL_Lower", "X", 74.0), ("Leg_BackR_Lower", "X", 74.0),
+         ("Spine_01", "X", -8.0), ("Neck", "X", -6.0),
+         ("Ear_L", "X", -20.0), ("Ear_R", "X", -20.0), ("Tail_01", "X", -50.0)]),
+    (5, list(_CARRIED_START) + _CAPTURED_NEUTRAL),
+], False)
+
 
 RIG_CHAIN = ["Root", "Hips", "Spine_01", "Spine_02", "Neck", "Head", "Jaw"]
 

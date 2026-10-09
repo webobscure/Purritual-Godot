@@ -18,6 +18,16 @@ signal defeated
 
 var body_radius: float
 var phase_index: int = 0
+## The direction of the current PawSwipe, as a yaw in the same convention set_facing
+## uses. Gameplay owns it: it is fixed when a swipe begins and held until the swipe ends,
+## and the hitbox, the telegraph and the model's facing are all set from it. Nothing
+## reads it back from a model or an animation.
+##
+## Before this existed the model turned to the player while the hitbox and telegraph,
+## children of a body that never rotates, stayed on the body's -Z: the swipe only ever
+## landed on a player who happened to stand there.
+var attack_yaw: float = 0.0
+var _telegraph_offset := Vector3.ZERO
 var _model: BossModel
 var _target: Node3D
 var _states: Dictionary = {}
@@ -99,6 +109,30 @@ func face_target(delta: float, rate: float = 1.0) -> void:
 		return
 	_model.set_facing(atan2(-to_target.x, -to_target.z), delta * rate)
 
+## Fixes the attack direction on the target, as the 2D build does at wind-up ("locked in
+## at wind-up, so it can be dodged"), and points the hitbox and telegraph along it. With
+## no target the previous direction is kept.
+func lock_attack_direction() -> void:
+	if _target != null:
+		var to_target := _target.global_position - global_position
+		to_target.y = 0.0
+		if to_target.length_squared() > 0.0001:
+			attack_yaw = atan2(-to_target.x, -to_target.z)
+	_aim_attack(attack_yaw)
+
+## Presentation follows the locked direction; it never sets it.
+func face_attack(delta: float, rate: float = 1.0) -> void:
+	if _model != null:
+		_model.set_facing(attack_yaw, delta * rate)
+
+## Both volumes are built pointing along local -Z, so one yaw about the body's origin
+## turns them together. The hitbox's Area3D sits on that origin, so rotating it is enough;
+## the telegraph is offset from it, so its position turns with it.
+func _aim_attack(yaw: float) -> void:
+	hitbox.rotation.y = yaw
+	telegraph.rotation.y = yaw
+	telegraph.position = Basis(Vector3.UP, yaw) * _telegraph_offset
+
 func drive(direction: Vector3, speed: float, delta: float) -> void:
 	var wish := direction * speed
 	velocity.x = move_toward(velocity.x, wish.x, 14.0 * delta)
@@ -123,7 +157,8 @@ func _build_telegraph(width: float, depth: float, centre: Vector3) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(width, 0.04, depth)
 	telegraph.mesh = mesh
-	telegraph.position = Vector3(centre.x, 0.03, centre.z)
+	_telegraph_offset = Vector3(centre.x, 0.03, centre.z)
+	telegraph.position = _telegraph_offset
 	# Flared every windup and recoloured per phase, so it cannot be shared.
 	var mat := Stylized.unique_emissive(Balance.PHASES[0]["aura"], 1.6)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

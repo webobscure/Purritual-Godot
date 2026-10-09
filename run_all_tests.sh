@@ -15,6 +15,10 @@ echo "=== PAWSWIPE PROBE ==="
 "$HERE/run_tests.sh" res://tests/probe.tscn 2>&1 | grep -E "HITBOX|state ->|cycle ran|hitbox opened|defeat is terminal" | tail -15
 
 echo
+echo "=== PAWSWIPE DIRECTION ==="
+"$HERE/run_tests.sh" res://tests/paw_swipe_direction_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -24
+
+echo
 echo "=== CAMERA FRAMING ==="
 "$HERE/run_tests.sh" res://tests/camera_framing_test.tscn 2>&1 | grep -E "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -16
 
@@ -27,8 +31,28 @@ echo "=== COMMON CAT RIG ==="
 "$HERE/run_tests.sh" res://tests/rig_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
 
 echo
+echo "=== COMMON CAT FULL CYCLE ==="
+"$HERE/run_tests.sh" res://tests/cat_cycle_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
+
+echo
+echo "=== COMMON CAT MODEL REVIEW ==="
+"$HERE/run_tests.sh" res://tests/model_review_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -8
+
+echo
 echo "=== GREAT ONE MODEL ==="
 "$HERE/run_tests.sh" res://tests/boss_model_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -32
+
+echo
+echo "=== GREAT ONE PRESENTATION ==="
+"$HERE/run_tests.sh" res://tests/boss_presentation_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
+
+echo
+echo "=== RITUAL PIT PRESENTATION ==="
+"$HERE/run_tests.sh" res://tests/ritual_pit_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
+
+echo
+echo "=== VICTORY PRESENTATION ==="
+"$HERE/run_tests.sh" res://tests/victory_presentation_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -40
 
 echo
 echo "=== MAIN SCENE (4000 frames) ==="

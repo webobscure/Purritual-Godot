@@ -17,6 +17,9 @@ extends Node3D
 ## The state names below are the contract. A production model must answer to all of them.
 
 const STATE_IDLE := "idle"
+## Closing the distance. Presentation only: GreatOne.drive() moves the boss; a model shows
+## the shuffle and never sets the speed.
+const STATE_CHASE := "chase"
 const STATE_WINDUP := "paw_swipe_windup"
 const STATE_RELEASE := "paw_swipe_release"
 const STATE_RECOVERY := "paw_swipe_recovery"
@@ -46,3 +49,9 @@ func set_phase_aura(_colour: Color) -> void:
 ## Brief visual reaction to taking a hit, independent of the Hit state.
 func flash_hit() -> void:
 	pass
+
+## Where the body is right now, as world-space spheres: xyz the centre, w the radius.
+## Presentation only — the victory uses it to keep the kitten clear of a fallen god. A
+## model without a skeleton answers with one sphere round itself.
+func body_points() -> Array[Vector4]:
+	return [Vector4(global_position.x, global_position.y + 2.0, global_position.z, 2.5)]

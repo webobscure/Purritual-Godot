@@ -22,6 +22,10 @@ func enter(_previous: String) -> void:
 	_phase = Phase.WINDUP
 	_left_ms = boss.phase_value("telegraph_ms")
 	boss.close_hitbox()
+	# The direction is decided here, once, and the telegraph shown below already points
+	# along it. It does not follow the player afterwards: the wedge is fixed so it can be
+	# read and dodged, as in the 2D build.
+	boss.lock_attack_direction()
 	# The clip is stretched to the phase's telegraph, so phase 3's faster attack is the
 	# same animation played faster rather than a second asset.
 	boss.model_play(BossModel.STATE_WINDUP, _left_ms)
@@ -35,9 +39,9 @@ func physics_update(delta: float) -> void:
 	var ms := delta * 1000.0
 	match _phase:
 		Phase.WINDUP:
-			# Still tracking during windup, so the attack direction stays readable, but
-			# slower — the player must be able to leave the wedge.
-			boss.face_target(delta, 0.35)
+			# The model turns to the locked direction rather than tracking the player, so
+			# what it shows and where the wedge lands cannot disagree.
+			boss.face_attack(delta)
 			boss.drive(Vector3.ZERO, 0.0, delta)
 			_left_ms -= ms
 			# The telegraph flares in the final stretch, so the release is readable.
@@ -46,6 +50,7 @@ func physics_update(delta: float) -> void:
 			if _left_ms <= 0.0:
 				_begin_release()
 		Phase.RELEASE:
+			boss.face_attack(delta)
 			boss.drive(Vector3.ZERO, 0.0, delta)
 			_left_ms -= ms
 			if _hitbox_ms > 0.0:

@@ -28,7 +28,7 @@ var _wander_dir := Vector3.FORWARD
 var _stamina_ms: float = 0.0
 var _tired_ms: float = 0.0
 var _player: Node3D
-var _view: CatModelView
+var _view: CatPresentation
 ## Ballistic state while THROWN.
 var _throw_velocity := Vector3.ZERO
 var _spin: float = 0.0
@@ -42,8 +42,8 @@ func _ready() -> void:
 	flee_speed = Balance.cat_flee_speed()
 	energy_value = Balance.ENERGY_PER_COMMON_CAT
 	_stamina_ms = Balance.CAT_FLEE_STAMINA_MS
-	_view = CatModelView.new()
-	_view.name = "CatView"
+	_view = CatPresentation.new()
+	_view.name = "Presentation"
 	model_root.add_child(_view)
 	_pick_wander()
 
@@ -128,6 +128,10 @@ func _tick_thrown(delta: float) -> void:
 		state = State.FLEE
 		_stamina_ms = Balance.CAT_FLEE_STAMINA_MS * 0.5
 		_contain()
+	# Without this the view was never told the cat had been thrown, and every cat flew
+	# in its carried pose: _animate() was only ever called from the AI tick. Last, so
+	# the landing frame already asks for the flee.
+	_animate(delta)
 
 func _tick_ai(delta: float) -> void:
 	if _player == null:
@@ -243,6 +247,9 @@ func _animate(_delta: float) -> void:
 	match state:
 		State.ALERT:
 			_view.set_pose(CatPose.ALERT)
+		State.FLEE:
+			# Its own look — lower, ears back — at the speed this script already set.
+			_view.set_pose(CatPose.FLEE, speed01)
 		State.TIRED:
 			_view.set_pose(CatPose.TIRED, speed01)
 		State.THROWN:

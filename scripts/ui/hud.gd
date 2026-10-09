@@ -29,6 +29,7 @@ func _ready() -> void:
 	Events.boss_phase_changed.connect(func(_i: int, n: String) -> void: boss_name.text = n)
 	Events.boss_defeated.connect(func() -> void: boss_panel.visible = false)
 	Events.level_state_changed.connect(_on_level_state)
+	Events.victory_beat.connect(_on_victory_beat)
 	_on_energy(0, Balance.RITUAL_TARGET)
 
 func _process(delta: float) -> void:
@@ -60,8 +61,6 @@ func _on_level_state(state_name: String) -> void:
 			show_banner("THE RITUAL IS COMPLETE.", 2.0)
 		"BOSS_SUMMON":
 			show_banner("SOMETHING IS COMING UP.", 2.4)
-		"VICTORY":
-			_play_victory()
 		_:
 			pass
 
@@ -72,16 +71,22 @@ func show_banner(text: String, seconds: float) -> void:
 	tween.tween_interval(seconds)
 	tween.tween_property(banner, "modulate:a", 0.0, 0.5)
 
-## The gag the whole run has been building toward.
-func _play_victory() -> void:
-	var tween := create_tween()
-	tween.tween_callback(func() -> void: _set_banner("THE RITUAL IS COMPLETE."))
-	tween.tween_interval(Balance.VICTORY_BEAT_MS / 1000.0)
-	tween.tween_callback(func() -> void: _set_banner("YOU HAVE SUMMONED..."))
-	tween.tween_interval(Balance.VICTORY_BEAT_MS / 1000.0)
-	tween.tween_callback(func() -> void: _set_banner("A CAT."))
-	tween.tween_interval(Balance.VICTORY_BEAT_MS / 1000.0 * 1.4)
-	tween.tween_callback(func() -> void: _set_banner("VERTICAL SLICE COMPLETE\n\nR — restart"))
+## The gag the whole run has been building toward. Each line lands on the event it names
+## rather than on a timer of its own, so the words cannot drift from the picture.
+const VICTORY_LINES := {
+	"fall": "THE RITUAL IS COMPLETE.",
+	"summoned": "YOU HAVE SUMMONED...",
+	"kitten": "A CAT.",
+	"end": "VERTICAL SLICE COMPLETE\n\nR — restart",
+}
+
+func _on_victory_beat(beat: String) -> void:
+	if VICTORY_LINES.has(beat):
+		_set_banner(VICTORY_LINES[beat])
+
+## For tests.
+func banner_text() -> String:
+	return banner.text
 
 func _set_banner(text: String) -> void:
 	banner.text = text

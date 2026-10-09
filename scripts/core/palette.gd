@@ -66,6 +66,10 @@ const GREAT_ONE_ACCENT := Color(0.906, 0.780, 0.627) # 0xe7c7a0
 const GREAT_ONE_EYES := Color(0.890, 0.675, 0.247)   # 0xe3ac3f
 const GREAT_ONE_NOSE := Color(0.72, 0.45, 0.45)
 const GREAT_ONE_MUZZLE := Color(0.98, 0.955, 0.912)
+# The warm key GreatOneModel lights its own fur with, and nothing else. The arena's
+# moonlight and ambient are blue, and a cream albedo under blue light reads lilac; this
+# puts back the warmth without touching the arena's lighting.
+const GREAT_ONE_FUR_KEY := Color(1.0, 0.72, 0.44)
 
 # --- UI --------------------------------------------------------------------------------------
 const UI_TEXT := Color(0.93, 0.91, 0.86)

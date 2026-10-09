@@ -8,16 +8,21 @@ extends Node
 ##   F6  lighting on / off
 ##   F7  environment props on / off
 ##   F8  particles on / off
+##   F9  cats: rigged model / procedural view
 
 signal simplified_changed(on: bool)
 signal lighting_changed(on: bool)
 signal props_changed(on: bool)
 signal particles_changed(on: bool)
+signal cat_presentation_changed(rigged: bool)
 
 var simplified: bool = false
 var lighting: bool = true
 var props: bool = true
 var particles: bool = true
+## Which view every cat shows. Switching is live: existing cats change too. Rigged by
+## default since one rigged cat passed the full gameplay cycle (tests/cat_cycle_test.gd).
+var rigged_cats: bool = true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -35,10 +40,20 @@ func _input(_event: InputEvent) -> void:
 	if Input.is_action_just_pressed("view_particles"):
 		particles = not particles
 		particles_changed.emit(particles)
+	if Input.is_action_just_pressed("view_cat_rig"):
+		set_rigged_cats(not rigged_cats)
+
+## The F9 switch, also callable from tests and the review scene.
+func set_rigged_cats(on: bool) -> void:
+	if on == rigged_cats:
+		return
+	rigged_cats = on
+	cat_presentation_changed.emit(on)
 
 func summary() -> String:
-	return "view: %s | light %s | props %s | fx %s" % [
+	return "view: %s | light %s | props %s | fx %s | cats %s" % [
 		"SIMPLE" if simplified else "normal",
 		"off" if not lighting else "on",
 		"off" if not props else "on",
-		"off" if not particles else "on"]
+		"off" if not particles else "on",
+		"RIGGED" if rigged_cats else "procedural"]

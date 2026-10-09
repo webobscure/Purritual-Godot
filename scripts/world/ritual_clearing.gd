@@ -76,15 +76,215 @@ func _set_simplified(on: bool) -> void:
 	ViewModes.particles = not on
 	ViewModes.particles_changed.emit(not on)
 
-## The kitten: the actual punchline. It climbs out of the pit once the god is gone.
+# --- victory ------------------------------------------------------------------------------
+#
+# The punchline, staged in about five seconds with the pieces that already exist: the
+# camera rig's showcase, the HUD's banner, the cat scene. No cutscene system — a tween.
+#
+#   0.00  the god starts to fall; the camera holds it, pulled back, the whole way down
+#         "THE RITUAL IS COMPLETE."                                        beat "fall"
+#   0.98  it hits the ground: a very light shake through camera_shake
+#   1.90  the fall has settled; a spot for the kitten is chosen clear of the body and the
+#         player; the camera moves in on the edge of the pit where it will come up
+#   2.30  the kitten starts to come up out of the pit         "YOU HAVE SUMMONED..."
+#   2.90  out; hops over the rim, the camera following, and lands turned three-quarters
+#         to the camera
+#         (the pit's arcs fade for the close-up and come back after it)
+#   3.20  meow                                                  "A CAT."    beat "kitten"
+#   4.50  the close-up lets go; the player gets control back; the kitten is a cat again
+#   5.30  the camera is back on the player          "VERTICAL SLICE COMPLETE / R"
+#
+# Gameplay is not involved: the boss, its collider and the defeat clip are untouched, and
+# restart (R) is the debug overlay's at every moment.
+
+const CAT_SCENE := preload("res://scenes/entities/cat.tscn")
+## Hips hit the ground at 0.98 s of the 1.8 s collapse (tools/build_great_one.py,
+## DEFEAT_CURVES), so the contact scales with BOSS_DEFEAT_COLLAPSE_MS.
+const VICTORY_CONTACT_SHARE := 0.98 / 1.8
+const VICTORY_CONTACT_SHAKE := 0.35       # the summon's landing is 1.3; this is a bump
+const VICTORY_FALL_HOLD_S := 1.9          # the 1.8 s collapse and a beat of stillness
+const VICTORY_FALL_FOCUS_HEIGHT := 1.6    # middle of the falling body, not its feet
+const VICTORY_PAN_LEAD_S := 0.4           # the camera is most of the way there first
+const VICTORY_RISE_S := 0.6
+const VICTORY_HOP_S := 0.35
+const VICTORY_HOP_HEIGHT := 0.65          # clears the rim stones
+const VICTORY_CLOSEUP_S := 1.3
+const VICTORY_RETURN_S := 0.8
+## Chosen on real Godot frames (1600x900): the planned 0.8 at 6 m gave a 35 px kitten,
+## seen from above as a head and nothing else. At 0.9 and 3 m, turned three-quarters to
+## the camera, it stands ~75 px tall with its face, ears, body and tail all reading.
+## (At 0.62 from the fight's framing it was ~10 px.)
+const KITTEN_SCALE := 0.9
+const KITTEN_CLOSEUP_BOOM_M := 3.0
+const KITTEN_TURN := 0.7                  # rad off facing the camera: face AND silhouette
+const KITTEN_FOCUS_HEIGHT := 0.22
+## The banner sits at the middle of the screen; the shot is aimed this far in front of the
+## kitten so the kitten stands above it, in the upper third, rather than under "A CAT."
+const KITTEN_FRAME_LEAD := 0.65
+const ARC_FADE := 0.05
+const ARC_FADE_S := 0.4
+const KITTEN_RISE_DEPTH := 0.9
+const KITTEN_RISE_AT := 0.8               # of the pit's radius: inside, by the edge
+## Beyond the rim stones and the first arc's circle (radius pit + 1.25): one arc fewer
+## sweeps over it, and the pit light (energy 56 after the summon) is far enough off not
+## to blow out the side it lights — at pit + 0.9 that side clipped 45 %.
+const KITTEN_LAND_OUT := 1.4
+const KITTEN_CLEARANCE := 0.35            # its own body and hop, beyond the god's skin
+## The player is not to stand in front of the close-up camera: a 1.8 m figure a metre from
+## the lens fills a third of the frame.
+const PLAYER_LENS_CLEARANCE := 1.7
+
+var _victory_started: bool = false
+var _kitten: Node3D
+var _kitten_layers := {}
+
 func _on_victory() -> void:
-	var kitten := preload("res://scenes/entities/cat.tscn").instantiate()
-	add_child(kitten)
-	kitten.global_position = Vector3(0, -1.0, 0)
-	kitten.scale = Vector3(0.62, 0.62, 0.62)
-	kitten.arena_radius = arena_radius
-	# It rises out of the hole, then behaves like any other cat.
+	if _victory_started:
+		return
+	_victory_started = true
+	var boss: Node3D = flow.boss
+	Events.victory_beat.emit("fall")
+	if boss != null and is_instance_valid(boss):
+		camera_rig.showcase(Vector3(boss.global_position.x, VICTORY_FALL_FOCUS_HEIGHT, boss.global_position.z))
+	var contact := Balance.BOSS_DEFEAT_COLLAPSE_MS / 1000.0 * VICTORY_CONTACT_SHARE
 	var tween := create_tween()
-	tween.tween_interval(Balance.VICTORY_BEAT_MS / 1000.0 * 2.0)
-	tween.tween_property(kitten, "global_position:y", 0.0, 1.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(func() -> void: AudioManager.play("cat_meow"))
+	tween.tween_interval(contact)
+	tween.tween_callback(func() -> void: Events.camera_shake.emit(VICTORY_CONTACT_SHAKE))
+	tween.tween_interval(VICTORY_FALL_HOLD_S - contact)
+	tween.tween_callback(_reveal_kitten)
+
+## The kitten: the actual punchline. It climbs out of the pit once the god is gone.
+func _reveal_kitten() -> void:
+	var spot := kitten_spot()
+	var rise: Vector3 = spot["rise"]
+	var land: Vector3 = spot["land"]
+	_kitten = CAT_SCENE.instantiate()
+	add_child(_kitten)
+	# Held while it is staged: no AI, no movement. Its view animates on its own, so it
+	# still breathes and blinks. Ordinary cats are not touched.
+	_kitten.set_physics_process(false)
+	_kitten.global_position = rise + Vector3.DOWN * KITTEN_RISE_DEPTH
+	_kitten.scale = Vector3.ONE * KITTEN_SCALE
+	_kitten.arena_radius = arena_radius
+	# Lit for the close-up as THE GREAT ONE's pale fur is: the pit light (56 after the
+	# summon) reaches it through the pit's softer light from below the core, not the full
+	# one a metre above the ground — which clipped up to 99 % of a cream kitten standing
+	# across the pit from the camera. Its own layers come back when it is a cat again.
+	for v in _kitten.find_children("*", "VisualInstance3D", true, false):
+		_kitten_layers[v] = (v as VisualInstance3D).layers
+		(v as VisualInstance3D).layers = GreatOneModel.FUR_LAYER
+	# The camera never rotates and always looks along -Z, so +Z (yaw PI) faces it.
+	_kitten.model_root.rotation.y = PI + KITTEN_TURN
+	camera_rig.showcase(kitten_shot_point(rise), KITTEN_CLOSEUP_BOOM_M)
+	pit.fade_arcs(ARC_FADE, ARC_FADE_S)
+
+	var tween := create_tween()
+	tween.tween_interval(VICTORY_PAN_LEAD_S)
+	tween.tween_callback(func() -> void: Events.victory_beat.emit("summoned"))
+	tween.tween_property(_kitten, "global_position:y", 0.0, VICTORY_RISE_S) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void: camera_rig.showcase(kitten_shot_point(land), KITTEN_CLOSEUP_BOOM_M))
+	tween.tween_method(func(u: float) -> void:
+		var at := rise.lerp(land, u)
+		at.y = sin(u * PI) * VICTORY_HOP_HEIGHT
+		_kitten.global_position = at, 0.0, 1.0, VICTORY_HOP_S)
+	tween.tween_callback(func() -> void:
+		AudioManager.play("cat_meow")
+		Events.victory_beat.emit("kitten"))
+	tween.tween_interval(VICTORY_CLOSEUP_S)
+	tween.tween_callback(func() -> void:
+		camera_rig.release()
+		pit.fade_arcs(1.0, VICTORY_RETURN_S)
+		if is_instance_valid(_kitten):
+			_kitten.set_physics_process(true)   # just a cat now
+			for v in _kitten_layers:
+				if is_instance_valid(v):
+					(v as VisualInstance3D).layers = _kitten_layers[v]
+		Events.victory_beat.emit("release"))
+	tween.tween_interval(VICTORY_RETURN_S)
+	tween.tween_callback(func() -> void: Events.victory_beat.emit("end"))
+
+## Where the kitten comes up ("rise", inside the pit by its edge) and where it lands
+## ("land", outside the rim). Candidates go round the pit. One is refused if the kitten,
+## its hop or the line from either close-up camera to its face would touch the fallen god.
+## Of the rest, the camera's side of the pit comes first (within 60 degrees of facing the
+## camera): there the pit light — 56 after the summon — falls on the kitten's back, while
+## across or beside the pit it lights the side the camera sees, clipping 34-99 % of it.
+## Within that, the most frontal spot wins; the player standing by the lens costs a spot
+## points but does not rule it out. Public for tests.
+func kitten_spot() -> Dictionary:
+	var centre := pit.global_position
+	centre.y = 0.0
+	var r: float = pit.pit_radius
+	var spheres: Array[Vector4] = []
+	var model := _boss_model(flow.boss)
+	if model != null:
+		spheres.append_array(model.body_points())
+	var player_at := Vector3(INF, INF, INF)
+	if player != null and is_instance_valid(player):
+		var p := player.global_position
+		spheres.append(Vector4(p.x, p.y + 0.9, p.z, 0.9))
+		player_at = p + Vector3.UP * 0.9
+	var best := {}
+	var best_score := -INF
+	var fallback := {}
+	var fallback_gap := -INF
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		var dir := Vector3(sin(a), 0.0, cos(a))        # a = 0 points at the camera
+		var rise := centre + dir * (r * KITTEN_RISE_AT)
+		var land := centre + dir * (r + KITTEN_LAND_OUT)
+		var gap := INF
+		var blocked := false
+		var player_in_lens := false
+		# Both shots: on the pit's edge while it comes up, and where it lands.
+		for at in [rise, land]:
+			var face: Vector3 = at + Vector3.UP * KITTEN_FOCUS_HEIGHT
+			var cam: Vector3 = camera_rig.camera_position_for(kitten_shot_point(at), KITTEN_CLOSEUP_BOOM_M)
+			for s in spheres:
+				if _segment_distance(cam, face, Vector3(s.x, s.y, s.z)) < s.w + 0.15:
+					blocked = true
+			if _segment_distance(cam, face, player_at) < PLAYER_LENS_CLEARANCE:
+				player_in_lens = true
+		for s in spheres:
+			gap = minf(gap, _flat_segment_distance(rise, land, Vector3(s.x, s.y, s.z)) - s.w)
+		var candidate := {"rise": rise, "land": land, "angle": a, "gap": gap}
+		if gap > fallback_gap:
+			fallback_gap = gap
+			fallback = candidate
+		if blocked or gap < KITTEN_CLEARANCE:
+			continue
+		var tier := 0 if cos(a) >= 0.5 else (1 if cos(a) >= 0.0 else 2)
+		var score := -10.0 * tier + cos(a) + 0.4 * minf(gap, 3.0) - (1.5 if player_in_lens else 0.0)
+		if score > best_score:
+			best_score = score
+			best = candidate
+	return best if not best.is_empty() else fallback
+
+## The point the close-up aims at for a kitten standing at `land`.
+func kitten_shot_point(land: Vector3) -> Vector3:
+	return land + Vector3(0.0, KITTEN_FOCUS_HEIGHT, KITTEN_FRAME_LEAD)
+
+func _boss_model(boss: Node) -> BossModel:
+	if boss == null or not is_instance_valid(boss):
+		return null
+	var root := boss.get_node_or_null("ModelRoot")
+	if root == null:
+		return null
+	for child in root.get_children():
+		if child is BossModel:
+			return child
+	return null
+
+func _flat_segment_distance(a: Vector3, b: Vector3, p: Vector3) -> float:
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var p2 := Vector2(p.x, p.z)
+	var ab := b2 - a2
+	var u := clampf((p2 - a2).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return p2.distance_to(a2 + ab * u)
+
+func _segment_distance(a: Vector3, b: Vector3, p: Vector3) -> float:
+	var ab := b - a
+	var u := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return p.distance_to(a + ab * u)

@@ -68,13 +68,20 @@ extends Node3D
 ## How quickly the summon pans from the player across to the pit.
 @export_range(0.2, 4.0, 0.05) var summon_pan_smoothing: float = 1.1
 
+@export_group("Showcase")
+## How quickly the rig moves and zooms onto a showcased point, and back to the player
+## when it lets go. Faster than the fight's framing: a showcase is a beat, not a drift.
+@export_range(1.0, 12.0, 0.1) var showcase_smoothing: float = 5.0
+
 @export_group("Shake")
 @export_range(0.0, 1.0, 0.01) var shake_strength: float = 0.20
 @export_range(0.5, 8.0, 0.1) var shake_decay: float = 2.6
 @export_range(10.0, 80.0, 1.0) var shake_frequency: float = 38.0
 @export_range(0.05, 1.5, 0.05) var shake_max_offset: float = 0.55
 
-enum Mode { PLAYER, SUMMON, BOSS }
+## SHOWCASE: the rig looks at one point the level asked for — the falling god, then the
+## kitten — instead of the player. Set by showcase(), ended by release().
+enum Mode { PLAYER, SUMMON, BOSS, SHOWCASE }
 
 @onready var pivot: Node3D = $Pivot
 @onready var camera: Camera3D = $Pivot/Camera3D
@@ -90,6 +97,11 @@ var _height_offset: float = 0.0
 var _distance_offset: float = 0.0
 ## 0 = framed on the player, 1 = framed on the summon/boss focus.
 var _focus_blend: float = 0.0
+var _showcase_point := Vector3.ZERO
+## Total boom length wanted while showcasing; negative keeps the fight's pull-back.
+var _showcase_boom: float = -1.0
+## After a showcase the zoom returns at the showcase rate, not the fight's slow one.
+var _returning: bool = false
 ## Guards the property setters against re-entering _apply_rig(), which would otherwise
 ## recurse: _apply_rig() writes the derived angle back into `pitch_degrees`, whose setter
 ## calls _apply_rig() again.
@@ -100,7 +112,6 @@ func _ready() -> void:
 	_apply_rig()
 	Events.camera_shake.connect(impulse)
 	Events.boss_spawned.connect(func(b: Node3D) -> void: _boss = b)
-	Events.boss_defeated.connect(func() -> void: _mode = Mode.PLAYER)
 	Events.level_state_changed.connect(_on_level_state)
 
 func _on_level_state(state_name: String) -> void:
@@ -109,9 +120,42 @@ func _on_level_state(state_name: String) -> void:
 			_mode = Mode.SUMMON
 		"BOSS_FIGHT":
 			_mode = Mode.BOSS
+		"VICTORY":
+			# The victory stages its own framing through showcase()/release(); a frame
+			# with no showcase asked for is player-centric, as before.
+			if _mode != Mode.SHOWCASE:
+				_mode = Mode.PLAYER
 		_:
-			# INTRO, HUNT, RITUAL_COMPLETE and VICTORY are all player-centric.
+			# INTRO, HUNT and RITUAL_COMPLETE are player-centric.
 			_mode = Mode.PLAYER
+
+## Points the rig at `point`. `boom` is the camera's distance from it in metres; leave it
+## negative to keep the current fight pull-back (used to hold the falling god in frame).
+func showcase(point: Vector3, boom: float = -1.0) -> void:
+	_showcase_point = point
+	_showcase_boom = boom
+	_mode = Mode.SHOWCASE
+	_returning = false
+
+## Ends a showcase: back to the player, at the showcase rate.
+func release() -> void:
+	if _mode == Mode.SHOWCASE:
+		_mode = Mode.PLAYER
+		_returning = true
+
+func is_showcasing() -> bool:
+	return _mode == Mode.SHOWCASE
+
+## Where the camera would sit looking at `point` from `boom` metres. The rig never
+## rotates, so this is exact; the victory uses it to check a point is unobstructed from
+## the camera that will actually look at it.
+func camera_position_for(point: Vector3, boom: float) -> Vector3:
+	var angle := deg_to_rad(pitch_degrees)
+	return point + Vector3(0.0, sin(angle), cos(angle)) * boom
+
+## The boom length in use right now.
+func current_boom() -> float:
+	return sqrt(height * height + distance * distance) + _distance_offset
 
 func _apply_rig() -> void:
 	if _applying:
@@ -160,9 +204,12 @@ func _process(delta: float) -> void:
 	# Dead zone on the ground plane only — vertical always tracks, so the rig never
 	# lags behind a change of framing.
 	var flat := Vector3(goal.x - global_position.x, 0.0, goal.z - global_position.z)
-	var k := clampf(follow_smoothing * delta, 0.0, 1.0)
-	if flat.length() > dead_zone:
-		var reduced := flat.normalized() * (flat.length() - dead_zone)
+	var fast := _mode == Mode.SHOWCASE or _returning
+	var k := clampf((showcase_smoothing if fast else follow_smoothing) * delta, 0.0, 1.0)
+	# A showcase lands exactly on its point; the dead zone is for a player's footsteps.
+	var zone := 0.0 if _mode == Mode.SHOWCASE else dead_zone
+	if flat.length() > zone:
+		var reduced := flat.normalized() * (flat.length() - zone)
 		var aim := global_position + reduced
 		global_position.x = lerpf(global_position.x, aim.x, k)
 		global_position.z = lerpf(global_position.z, aim.z, k)
@@ -193,6 +240,8 @@ func _focus_point() -> Vector3:
 			var pit_point := _pit.global_position if _pit != null and is_instance_valid(_pit) else Vector3.ZERO
 			pit_point.y = focus_height
 			return player_point.lerp(pit_point, _focus_blend)
+		Mode.SHOWCASE:
+			return _showcase_point
 		Mode.BOSS:
 			var boss_point := player_point
 			if _boss != null and is_instance_valid(_boss):
@@ -208,14 +257,25 @@ func _tick_framing(delta: float) -> void:
 	var want_blend := 0.0 if _mode == Mode.PLAYER else 1.0
 	_focus_blend = lerpf(_focus_blend, want_blend, clampf(summon_pan_smoothing * delta, 0.0, 1.0))
 
-	var pulled := _mode == Mode.BOSS or _mode == Mode.SUMMON
+	var pulled := _mode == Mode.BOSS or _mode == Mode.SUMMON \
+		or (_mode == Mode.SHOWCASE and _showcase_boom < 0.0)
 	var want_height := boss_extra_height if pulled else 0.0
 	var want_distance := boss_extra_distance if pulled else 0.0
-	var k := clampf(boss_frame_smoothing * delta, 0.0, 1.0)
+	var want_offset := sqrt(want_height * want_height + want_distance * want_distance)
+	var rate := boss_frame_smoothing
+	if _mode == Mode.SHOWCASE:
+		rate = showcase_smoothing
+		if _showcase_boom >= 0.0:
+			want_offset = _showcase_boom - sqrt(height * height + distance * distance)
+	elif _returning:
+		rate = showcase_smoothing
+		if absf(_distance_offset - want_offset) < 0.02:
+			_returning = false
+	var k := clampf(rate * delta, 0.0, 1.0)
 	_height_offset = lerpf(_height_offset, want_height, k)
 	var before := _distance_offset
 	# Pull-back rides the boom, so the aim point does not move when the frame widens.
-	_distance_offset = lerpf(_distance_offset, sqrt(want_height * want_height + want_distance * want_distance), k)
+	_distance_offset = lerpf(_distance_offset, want_offset, k)
 	if absf(_distance_offset - before) > 0.001:
 		camera.position.z = sqrt(height * height + distance * distance) + _distance_offset
 

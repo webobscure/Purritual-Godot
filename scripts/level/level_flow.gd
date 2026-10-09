@@ -23,6 +23,7 @@ var _player: Node3D
 func _ready() -> void:
 	Events.ritual_complete.connect(_on_ritual_complete)
 	Events.boss_defeated.connect(_on_boss_defeated)
+	Events.victory_beat.connect(_on_victory_beat)
 
 func bind(pit: Node3D, spawner: Node3D, player: Node3D) -> void:
 	_pit = pit
@@ -65,6 +66,11 @@ func _enter(next: State) -> void:
 		State.VICTORY:
 			if _spawner != null:
 				_spawner.set_enabled(false)
+			# The victory is a few seconds of staging: the player watches it, then gets
+			# control back on the "release" beat. Restart (R) is the debug overlay's and
+			# never depends on this.
+			if _player != null:
+				_player.control_enabled = false
 			AudioManager.play("victory")
 		State.DEFEAT:
 			pass
@@ -159,6 +165,10 @@ func _finish_summon() -> void:
 	if fx != null and fx.has_method("paw_impact"):
 		fx.paw_impact(boss.global_position + Vector3(0, 0.3, 0))
 	_enter(State.BOSS_FIGHT)
+
+func _on_victory_beat(beat: String) -> void:
+	if beat == "release" and state == State.VICTORY and _player != null:
+		_player.control_enabled = true
 
 func _on_boss_defeated() -> void:
 	if _victory_fired or state != State.BOSS_FIGHT:

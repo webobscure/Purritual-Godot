@@ -17,6 +17,7 @@ const GLB := "res://assets/models/great_one/export/great_one.glb"
 ## same cocked pose the windup ends on, so there is nothing to hide.
 const BLEND := {
 	STATE_IDLE: 0.25,
+	STATE_CHASE: 0.22,
 	STATE_WINDUP: 0.12,
 	STATE_RELEASE: 0.02,
 	STATE_RECOVERY: 0.04,
@@ -28,8 +29,19 @@ const PAW_TIP_BONE := "PawTip_R"
 const FUR_MATERIALS := ["GreatOne_Cream", "GreatOne_Apricot", "GreatOne_Pale"]
 const EYE_MATERIAL := "GreatOne_Eye"
 
+## The boss's meshes draw on this render layer and no other. The arena is lit blue, which
+## turns the cream fur lilac; a warm key that lights only this layer brings the cream back,
+## and the phase aura lights everything BUT this layer, so the fur is never tinted — the
+## aura shows on the ground around the boss and in the eyes. Cameras see every layer and
+## the arena's own lights reach every layer, so nothing else changes.
+const FUR_LAYER := 1 << 11
+const FUR_KEY_ENERGY := 2.6
+const FUR_KEY_RANGE := 11.0
+const FUR_KEY_POSITION := Vector3(-1.0, 4.4, -4.5)   # above, in front, a little to the left
+
 var _anim: AnimationPlayer
 var _skeleton: Skeleton3D
+var _layer: GreatOnePoseLayer
 var _paw_tip_bone: int = -1
 var _aura_lights: Array[OmniLight3D] = []
 var _fur_materials: Array[BaseMaterial3D] = []
@@ -70,6 +82,35 @@ func paw_tip_position() -> Vector3:
 	if _skeleton == null or _paw_tip_bone < 0:
 		return global_position
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_paw_tip_bone).origin
+
+## Spheres along the skeleton, sized to the skin round each bone (measured on the fallen
+## pose: the trunk lies 4.2 m thick, the head is 3.1 m across, the tail plume 1.4 m).
+const BODY_SPHERES := [
+	["Hips", 2.1], ["Spine_01", 2.1], ["Spine_02", 1.9], ["Neck", 1.6], ["Head", 1.55],
+	["Leg_FrontL_Lower", 0.55], ["Leg_FrontL_Paw", 0.5], ["Leg_FrontR_Lower", 0.55], ["Leg_FrontR_Paw", 0.5],
+	["Tail_01", 0.8], ["Tail_02", 0.75], ["Tail_03", 0.75], ["Tail_04", 0.75], ["Tail_05", 0.6],
+]
+
+func body_points() -> Array[Vector4]:
+	if _skeleton == null:
+		return super.body_points()
+	var out: Array[Vector4] = []
+	for entry in BODY_SPHERES:
+		var bone := _skeleton.find_bone(String(entry[0]))
+		if bone < 0:
+			continue
+		var pose := _skeleton.get_bone_global_pose(bone)
+		# The bone's middle as well as its head, so a long bone leaves no gap.
+		for along: float in [0.0, 0.5]:
+			var local: Vector3 = pose.origin + pose.basis.y * (along * _bone_length(bone))
+			var at: Vector3 = _skeleton.global_transform * local
+			out.append(Vector4(at.x, at.y, at.z, float(entry[1])))
+	return out
+
+func _bone_length(bone: int) -> float:
+	for child in _skeleton.get_bone_children(bone):
+		return _skeleton.get_bone_rest(child).origin.length()
+	return 0.3
 
 func set_facing(yaw: float, delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, yaw, clampf(6.0 * delta, 0.0, 1.0))
@@ -112,27 +153,48 @@ func _build() -> void:
 	if _skeleton != null:
 		_paw_tip_bone = _skeleton.find_bone(PAW_TIP_BONE)
 	if _anim != null:
-		# glTF has no loop flag. Only idle loops; every other state is a one-shot that
+		# glTF has no loop flag. Idle and chase loop; every other state is a one-shot that
 		# holds its last pose — a windup that looped would drop the paw just before the
 		# strike. Loop mode is the same for every boss, so the shared clip is the right
 		# place for it.
 		for name in _anim.get_animation_list():
 			_anim.get_animation(name).loop_mode = \
-				Animation.LOOP_LINEAR if name == STATE_IDLE else Animation.LOOP_NONE
+				Animation.LOOP_LINEAR if name in [STATE_IDLE, STATE_CHASE] else Animation.LOOP_NONE
 
 	_own_materials(model)
+	_set_fur_layer(model)
+
+	# Head tracking, cheek lag and the idle ear twitch, applied after the clips each frame.
+	if _skeleton != null:
+		_layer = GreatOnePoseLayer.new()
+		_layer.name = "PoseLayer"
+		_layer.model = self
+		_skeleton.add_child(_layer)
 
 	# Contact shadow — large and soft, the strongest single cue that this thing has weight.
 	var shadow := BlobShadow.create(3.4, 0.72)
 	add_child(shadow)
 	shadow.position = Vector3(0, 0.08, 0.25)
 
-	# Aura: two low lights, recoloured per phase, as the placeholder had.
+	# Warm key: the fur and nothing else.
+	var key := OmniLight3D.new()
+	key.name = "FurKey"
+	key.light_color = Palette.GREAT_ONE_FUR_KEY
+	key.light_energy = FUR_KEY_ENERGY
+	key.omni_range = FUR_KEY_RANGE
+	key.light_cull_mask = FUR_LAYER
+	key.shadow_enabled = false
+	add_child(key)
+	key.position = FUR_KEY_POSITION
+
+	# Aura: two low lights, recoloured per phase, as the placeholder had. They light the
+	# ground round the boss, never the fur.
 	for side in [-1.0, 1.0]:
 		var light := OmniLight3D.new()
 		light.light_color = Balance.PHASES[0]["aura"]
 		light.light_energy = 2.2
 		light.omni_range = 7.0
+		light.light_cull_mask = 0xFFFFF & ~FUR_LAYER
 		light.shadow_enabled = false
 		add_child(light)
 		light.position = Vector3(1.6 * side, 1.4, -0.5)
@@ -160,6 +222,12 @@ func _own_materials(node: Node) -> void:
 						_fur_materials.append(own)
 	for child in node.get_children():
 		_own_materials(child)
+
+func _set_fur_layer(node: Node) -> void:
+	if node is VisualInstance3D:
+		(node as VisualInstance3D).layers = FUR_LAYER
+	for child in node.get_children():
+		_set_fur_layer(child)
 
 func _find(node: Node, type_name: String) -> Node:
 	if node.get_class() == type_name:

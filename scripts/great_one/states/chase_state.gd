@@ -5,7 +5,7 @@ extends GreatOneState
 ## be given different approach behaviour per phase later without touching the attack logic.
 
 func enter(_previous: String) -> void:
-	boss.model_play(BossModel.STATE_IDLE)
+	boss.model_play(BossModel.STATE_CHASE)
 
 func physics_update(delta: float) -> void:
 	var target: Node3D = boss.get_target()

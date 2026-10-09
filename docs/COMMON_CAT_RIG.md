@@ -4,8 +4,9 @@ The current shape is **v2**, and it is frozen. v1 was frozen first as a technica
 correct placeholder so rigging, clips and the Godot integration could proceed; v2 then
 fixed its three shape defects against the same bone contract: the bone list, the clips
 and the `set_pose()` seam are unchanged, and the only game-side edit was the GLB's path
-when the version came out of the file names. v1 is archived, not deleted, under
-`source/archive/v1/` (`godot-prototype/` is not under version control).
+when the version came out of the file names. **v1's geometry no longer exists as a
+file**: `source/archive/v1/` holds v1's exact freeze record, but the `.blend`/`.glb` beside
+it are a v2 draft that was archived under v1's name by mistake — its README says so.
 
 The freeze is mechanical, not a promise in a document. `source/SHAPE_FREEZE.json` records
 the version, the dimension constants, the vertex and triangle counts and the bounding box;
@@ -144,52 +145,95 @@ v2 is 3472 triangles (v1: 2768), 0.398 m tall, 0.491 m long, 0.242 m wide.
 
 ## Clips
 
-Seven, one per pose `set_pose()` has always taken. The names are not a new contract: they
-are the vocabulary `CatView` used since the placeholder was written, now served by a rig.
-`CatPose` holds the single copy of them, shared by the state machine, both views and the
-clip names inside the GLB.
+Nine. Eight are poses — the vocabulary in `CatPose.ALL`, one copy shared by `cat.gd`, both
+views and the clip names in the GLB — and one is the capture startle.
 
-| clip | length | what it is |
-|---|---|---|
-| `idle` | 4.00 s | slow breathing, lazy tail, an occasional ear flick |
-| `walk` | 1.00 s | diagonal pairs, so it trots rather than hops |
-| `run` | 0.67 s | longer reach, more bounce, spine flexing, tail streaming |
-| `alert` | 2.50 s | held almost still: head up, ears forward, tail stiff |
-| `tired` | 2.50 s | heavy breathing, head low, ears back |
-| `carried` | 1.50 s | dangling, wriggling, tail whipping |
-| `thrown` | 1.00 s | splayed legs, tail streaming; the spin comes from the motion code |
+| clip | length | loops | what it is |
+|---|---|---|---|
+| `idle` | 4.00 s | yes | slow breathing, lazy tail, an occasional ear flick |
+| `walk` | 1.00 s | yes | diagonal pairs, so it trots rather than hops |
+| `run` | 0.67 s | yes | longer reach, more bounce, spine flexing, tail streaming |
+| `flee` | 0.67 s | yes | the run, panicking: 12 mm lower, head down, ears flat back, tail swinging wider |
+| `alert` | 2.50 s | yes | held almost still: head up, ears forward, tail stiff |
+| `tired` | 2.50 s | yes | heavy breathing, head low, ears back |
+| `carried` | 1.50 s | yes | dangling, wriggling, tail whipping |
+| `thrown` | 1.00 s | yes | splayed legs, tail streaming; the spin is gameplay's, not the clip's |
+| `captured` | 0.21 s | **no** | one-shot startle: legs folded up, back arched, ears forward |
 
-Every clip loops — the last keyframe is a copy of the first, appended by the build. Each
-clip keys **every bone it touches anywhere at every one of its keyframes**; keying only
-the bones a given frame mentions leaves the rest interpolating from whenever they were
-last touched, which turns a four-pose walk into a slow drift.
+Every clip is in place: no channel on `Root`, no horizontal translation anywhere, only a
+vertical bob on `Hips`. `walk`, `run` and `flee` play faster or slower with the speed
+`cat.gd` reports (0.75x-1.45x); nothing flows the other way.
 
-glTF carries no loop flag, so clips import as play-once and `CatModelView` sets
-`LOOP_LINEAR` on load. Export runs with `export_force_sampling=False`: sampling baked all
-27 bones into all seven clips — 81 channels each where `idle` touches seven bones, and a
-4x larger file.
+`flee` is not a second speed. `cat.gd` moves a fleeing cat exactly as fast as before; the
+clip only looks more frightened. `Hips` LOCZ is bone-local and the bone lies forward, so
++Z there is DOWN in the world — the first flee used a negative value and measured 15 mm
+*taller* than the run.
+
+`captured` exists because `CAPTURED` lasts **zero frames**: `player.gd` calls `capture()`
+and `attach_to()` in one go, so a clip tied to that state could never play. The startle is
+fired by the view on the way into CARRIED instead, once, as a OneShot over the carried
+loop, and ends on the carried loop's first pose so it fades out into it. Its first version
+swung the front legs back 55° and the back legs forward 50°, and the four paws knotted
+through each other under the belly; it now folds at elbow and knee, front paws staying
+11 cm ahead of the back ones.
+
+Each clip keys **every bone it touches anywhere at every one of its keyframes**; keying
+only the bones a given frame mentions leaves the rest interpolating from whenever they
+were last touched. glTF carries no loop flag, so `CatModelView` sets the loop mode on load:
+every pose loops, `captured` plays once. Export runs with `export_force_sampling=False`.
 
 ## In the game
 
-`cat.gd` now spawns `CatModelView`, which loads the GLB, sets the clips looping and drives
-them through an `AnimationTree`: seven `AnimationNodeAnimation` inputs into one
-`AnimationNodeTransition` (0.16 s cross-fade), then an `AnimationNodeTimeScale` that
-`speed01` drives between 0.75x and 1.45x. A state machine would need a transition per
-ordered pair to say the same thing.
+```
+Cat (cat.gd)
+└ ModelRoot          gameplay turns this to face the motion, and spins it in flight
+  └ Presentation     CatPresentation — the one node cat.gd creates
+    ├ RiggedCatView      CatModelView: the GLB, an AnimationTree, a contact shadow
+    └ ProceduralCatView  CatView: the procedural cat, a full fallback
+```
 
-The seam did not change: the cat's state machine still calls `set_pose(name, speed01)` and
-nothing else, and nothing in the view reaches back into the cat.
+`cat.gd` calls `set_pose(name, speed01)` on the presentation and nothing else. The
+presentation forwards it to whichever view is showing.
 
-**Facing.** The model faces **+Z** in its own space — the nose sits at z = +0.279 — while
-this game faces -Z. `CatModelView` holds the model under a child rotated 180°, and
-`rig_test.gd` pins *both* the model's native facing and the corrected facing, so a rebuild
-that flips the model cannot quietly leave every cat running backwards.
+**F9** (`ViewModes.set_rigged_cats`) switches every cat at once, including cats mid-flee,
+in the player's hands or in the air. The cat's state is never touched — it lives in
+`cat.gd` — and the view switched in is handed the current pose through `sync_pose()`,
+which does NOT fire the startle: a cat already being carried was not just caught. The view
+switched out is hidden with its processing and AnimationTree off; neither is ever rebuilt,
+so switching cannot grow the scene. Rigged is the default.
 
-`CatView`, the procedural placeholder, is no longer used by the game. It is kept as the
-comparison half of `scenes/dev/common_cat_model_review.tscn`.
+**The rigged view's graph**: eight pose clips into one `AnimationNodeTransition`, then a
+`OneShot` carrying `captured`, then a `TimeScale`. The cross-fade is set per transition,
+80-180 ms — short for reactions (the alert freeze, being grabbed, leaving the hands),
+longer for changes of pace. The startle fires on the change into CARRIED, so the
+`set_pose(CARRIED)` that `carried_animate()` makes every frame the cat is held never
+re-fires it.
+
+**`cat.gd` changes**, all of them: the presentation's type and constructor, a `FLEE`
+branch in `_animate()`, and an `_animate()` call at the end of `_tick_thrown()`. That last
+one was a bug older than the rig: `_animate()` was only ever called from the AI tick, so
+the view was never told a cat had been thrown, and every cat — procedural ones too —
+flew in its carried pose.
+
+**Facing.** The model faces **+Z** in its own space while the game faces -Z;
+`CatModelView` holds it under a child turned 180°, and `rig_test.gd` pins both facings.
+
+**Sharing.** Every cat uses the one imported mesh and its materials; nothing per cat is
+written into them. Each cat has its own skeleton, AnimationPlayer and AnimationTree.
+
+**Tests.** `tests/cat_cycle_test.gd` takes one rigged cat through spawn, idle, wander,
+alert, flee, tired, capture, carried, throw, landing and flee again, by the real gameplay
+code with a stand-in player, and checks the pose every frame, the startle firing exactly
+once, F9 in three states, the flee speed with both views, the throw spinning only at
+gameplay's rate, and exactly one visible contact shadow. `tests/model_review_test.gd`
+steps the review scene through all nine clips.
+
+**Review.** `scenes/dev/common_cat_model_review.tscn`: **A** switches to RIGGED ANIMATION
+REVIEW, **← →** step through the clips with both views side by side, **C** replays the
+capture. `tools/render_cat_clips.py` renders one frame of every clip to
+`review/clips_sheet.png`.
 
 ## Not done yet
 
-No `AnimationTree` state machine or layering (none is needed for seven exclusive poses),
-no root motion, no IK, no facial or eye-bone animation, and nothing is driven on THE GREAT
-ONE — the boss still uses `BossModel`.
+No state machine or layering in the AnimationTree (none is needed for exclusive poses),
+no root motion, no IK, no physics tail, no facial or eye-bone animation.

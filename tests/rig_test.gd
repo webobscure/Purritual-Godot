@@ -34,8 +34,8 @@ const SIZE_TOLERANCE_M := 0.005
 
 ## Clip names are the same strings `set_pose()` takes; CatPose owns them.
 const EXPECTED_CLIP_SECONDS := {
-	"idle": 4.0, "walk": 1.0, "run": 2.0 / 3.0, "alert": 2.5,
-	"tired": 2.5, "carried": 1.5, "thrown": 1.0,
+	"idle": 4.0, "walk": 1.0, "run": 2.0 / 3.0, "flee": 2.0 / 3.0, "alert": 2.5,
+	"tired": 2.5, "carried": 1.5, "thrown": 1.0, "captured": 5.0 / 24.0,
 }
 
 var checks: int = 0
@@ -265,7 +265,9 @@ func _check_clips(model: Node3D) -> void:
 	for pose in CatPose.ALL:
 		if not present.has(pose):
 			missing.append(pose)
-	check("one clip per pose in CatPose.ALL", missing.is_empty(),
+	if not present.has(CatPose.CAPTURED):
+		missing.append(CatPose.CAPTURED)
+	check("one clip per pose in CatPose.ALL, plus the capture startle", missing.is_empty(),
 		"missing=%s" % str(missing) if not missing.is_empty() else "clips=%d" % present.size())
 
 	var wrong: Array[String] = []
@@ -299,9 +301,10 @@ func _start_live_check() -> void:
 	var looping := player != null
 	if player != null:
 		for name in player.get_animation_list():
-			if player.get_animation(name).loop_mode != Animation.LOOP_LINEAR:
+			var want := Animation.LOOP_NONE if name == CatPose.CAPTURED else Animation.LOOP_LINEAR
+			if player.get_animation(name).loop_mode != want:
 				looping = false
-	check("the view loops every clip", looping)
+	check("every pose loops; the capture startle plays once", looping)
 
 	if _skeleton_in_view != null:
 		# The view rotates the model 180 degrees, so in the game's space the nose must

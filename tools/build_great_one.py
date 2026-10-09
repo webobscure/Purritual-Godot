@@ -391,7 +391,11 @@ def stage_colour_body(body, mats):
             idx = 1
         elif n.y < -0.45 and 1.3 < c.z < 3.0:
             idx = 2                                   # chest and ruff
-        elif n.z > 0.45 and c.z > 3.75:
+        elif c.z > 3.88:
+            # Crown: by height alone, so the edge runs along one ring loop of the head
+            # (between the rows at z 3.82 and 3.94). It used to also need n.z > 0.45, and
+            # the forehead's middle faces sit at exactly 0.45 while their neighbours sit
+            # at 0.46 — the middle stayed cream two rows higher, a stepped notch.
             idx = 1                                   # crown
         elif n.y > 0.35 and 0.6 < c.z < 3.4:
             idx = 1                                   # back
@@ -599,14 +603,107 @@ def _trunk_by_height(obj, layout):
     return changed
 
 
+def _ear_zone(obj):
+    """
+    Per side, the vertices an ear bone may weight: the ear itself (its extrusion's
+    tagged loops) plus the one ring of skull vertices its base sits on. Found from the
+    topology, so it is exact rather than a radius.
+    """
+    limbs, _rings = mk.limb_of(obj)
+    zones = {}
+    for side in ("L", "R"):
+        ear_id = LIMB_IDS["Ear" + side]
+        ear = {i for i, limb in enumerate(limbs) if limb == ear_id}
+        base = set()
+        for e in obj.data.edges:
+            a, b = e.vertices
+            if a in ear and b not in ear:
+                base.add(b)
+            elif b in ear and a not in ear:
+                base.add(a)
+        zones["Ear_" + side] = (ear, base)
+    return zones
+
+
+# How much of a base-ring vertex an ear may hold: enough for the base to bend with the
+# ear, not so much that the skull around it is dragged.
+EAR_BASE_MAX = 0.5
+
+
+def _confine_face_bones(obj):
+    """
+    Two latent weighting faults the audit measured, fixed from the topology:
+
+    * Ear_L/R held 142 body vertices each while an ear is 30. Bone heat had spread them
+      over a broad patch of the crown, so turning an ear dragged the top of the skull.
+      An ear bone now weights only its ear and, at most EAR_BASE_MAX, the ring of skull
+      vertices the ear stands on.
+    * Eye_L/R held 85 and 80 vertices of face skin. The eyes, pupils and catchlights are
+      separate rigid objects bound to those bones; the skin around them is the head's. An
+      eye bone now weights no body vertex at all.
+
+    Whatever an ear or eye bone gives up goes to Head, the bone those regions belong to.
+    """
+    zones = _ear_zone(obj)
+    head = obj.vertex_groups.get("Head") or obj.vertex_groups.new(name="Head")
+    name_of = {vg.index: vg.name for vg in obj.vertex_groups}
+    moved_ear = 0
+    moved_eye = 0
+    for v in obj.data.vertices:
+        give = 0.0
+        # Snapshot first: removing from v.groups while walking it shifts the elements
+        # under the loop, and the first version of this pass edited the wrong groups.
+        for index, weight in [(g.group, g.weight) for g in v.groups]:
+            name = name_of.get(index, "")
+            if weight <= 0.0:
+                continue
+            keep = weight
+            if name in zones:
+                ear, base = zones[name]
+                if v.index in ear:
+                    continue
+                keep = min(weight, EAR_BASE_MAX) if v.index in base else 0.0
+                if keep < weight:
+                    moved_ear += 1
+            elif name in ("Eye_L", "Eye_R"):
+                keep = 0.0
+                moved_eye += 1
+            else:
+                continue
+            give += weight - keep
+            if keep > 0.0:
+                obj.vertex_groups[index].add([v.index], keep, "REPLACE")
+            else:
+                obj.vertex_groups[index].remove([v.index])
+        if give > 0.0:
+            # To Head when the vertex already has it or has room for it; otherwise to its
+            # heaviest remaining group, so this pass never creates a fifth influence.
+            groups = [(g.group, g.weight) for g in v.groups if g.weight > 0.0]
+            has_head = any(index == head.index for index, _w in groups)
+            if has_head or len(groups) < MAX_INFLUENCES:
+                target = head.index
+            else:
+                target = max(groups, key=lambda item: item[1])[0]
+            current = 0.0
+            for index, weight in groups:
+                if index == target:
+                    current = weight
+            obj.vertex_groups[target].add([v.index], current + give, "REPLACE")
+    return moved_ear, moved_eye
+
+
 def stage_skin(body, parts, arm, layout):
     heat = mk.heat_bind(body, arm)
     trunk = _trunk_by_height(body, layout)
     rehomed = _rehome_limbs(body)
     stripped = mk.enforce_sides(body, layout)
     paws = _assign_paws(body)
+    ear_moved, eye_moved = _confine_face_bones(body)
     repaired = mk.repair_unweighted(body, layout)
     mk.tidy_weights(body, MAX_INFLUENCES)
+    # Again after normalising: dropping a fifth influence and renormalising can lift an
+    # ear's share of a base vertex back over EAR_BASE_MAX. Sums are preserved here.
+    _confine_face_bones(body)
     for obj in parts:
         bone = FACE_BONES.get(obj.name[len(OBJECT_PREFIX) + 1:])
         if bone is None:
@@ -618,7 +715,35 @@ def stage_skin(body, parts, arm, layout):
         "corrections    %d trunk verts split by height, %d verts moved to their own limb,"
         " %d side-bleed verts stripped, %d paw verts weighted directly, %d repaired by distance"
         % (trunk, rehomed, stripped, paws, repaired),
+        "face bones     %d skull verts released by the ears, %d face-skin verts released by"
+        " the eyes" % (ear_moved, eye_moved),
     ]
+
+
+def _face_bone_check(body):
+    """Ear bones stay on their ear and its base ring; eye bones hold no body vertex."""
+    def run():
+        zones = _ear_zone(body)
+        name_of = {vg.index: vg.name for vg in body.vertex_groups}
+        failures = []
+        stray = {"Ear_L": 0, "Ear_R": 0, "Eye_L": 0, "Eye_R": 0}
+        for v in body.data.vertices:
+            for g in v.groups:
+                name = name_of.get(g.group, "")
+                if g.weight <= 1e-4 or name not in stray:
+                    continue
+                if name in zones:
+                    ear, base = zones[name]
+                    if v.index in ear:
+                        continue
+                    if v.index in base and g.weight <= EAR_BASE_MAX + 1e-3:
+                        continue
+                stray[name] += 1
+        for name, count in stray.items():
+            if count:
+                failures.append("%s weights %d body vertices outside its zone" % (name, count))
+        return failures
+    return run
 
 
 def _limb_bleed_check(body):
@@ -708,6 +833,92 @@ RELAXED = [
     ("Tail_01", "Z", 0.0), ("Tail_02", "Z", 0.0),
 ]
 
+# --------------------------------------------------------------------------------------
+# Chase — a heavy shuffle
+# --------------------------------------------------------------------------------------
+#
+# A huge sitting cat with no hind legs shuffling after the player — not a walk. Judged
+# from the game's own camera, which sees the boss from the front and above: a paw
+# swinging forward and back is foreshortened to nothing there, and so is a vertical bob.
+# What does read from that camera is the silhouette tilting, a paw rising on screen,
+# and the head and tail arriving late. So the weight is made to SIT on each side (the
+# roll lingers at its extremes instead of swinging through), the free paw lifts by
+# folding at the elbow, the body drops onto each landing with a sharp bottom and a
+# little squash, and the head and tail follow the body's roll a beat behind.
+#
+# In place: only rotations, a squash, and a vertical bob of Hips. The Hips bone leans
+# 7.6 degrees, so the bob is split between its LOCY and LOCZ (0.991 and -0.132 of the
+# rise) to come out exactly vertical. The boss's movement is GreatOne.drive(); this
+# clip never feeds back into it. The cycle is slower than before (two steps in 1.17 s,
+# not 1.0 s) — a slower cadence over the same ground speed is most of what "heavy" is.
+#
+# Axes measured on this rig: Hips Z+ rolls the body toward -X, putting the weight on the
+# -X paw (FrontL); Leg Lower X+ folds the elbow and raises the paw; Spine/Neck Z tilt
+# the chest and head the same way as the hips; Tail Z sweeps the tail along the ground;
+# Cheek X+ lifts a cheek.
+
+CHASE_FRAMES = 28
+CHASE_ROLL = 7.0          # degrees; was 5, the lingering does more than the extra 2
+CHASE_RISE = 0.05         # metres
+
+
+def _signed_pow(x, p):
+    return math.copysign(abs(x) ** p, x)
+
+
+def _chase_roll(phase):
+    return CHASE_ROLL * _signed_pow(math.cos(phase), 0.7)
+
+
+def _chase_impact(phase):
+    """1 at the moment the body drops onto a newly placed paw, 0 away from it."""
+    return max(0.0, 1.0 - abs(math.cos(phase)) / 0.35) ** 2
+
+
+def chase_keys():
+    keys = []
+    for frame in range(CHASE_FRAMES):
+        phase = 2.0 * math.pi * frame / CHASE_FRAMES
+        roll = _chase_roll(phase)
+        rise = CHASE_RISE * abs(math.cos(phase))       # V-bottomed: lands hard, rounds over
+        impact = _chase_impact(phase)
+        late_impact = _chase_impact(phase - 0.35)
+        # The free paw lifts as the weight arrives on the other one, a little ahead of it.
+        lift_r = max(0.0, math.cos(phase + 0.35)) ** 1.5
+        lift_l = max(0.0, -math.cos(phase + 0.35)) ** 1.5
+        entries = [
+            ("Hips", "Z", roll),
+            ("Hips", "LOCY", 0.991 * rise), ("Hips", "LOCZ", -0.132 * rise),
+            ("Spine_01", "X", 4.0),                       # leaning in, after the player
+            ("Spine_01", "SCALEY", 1.0 - 0.025 * impact),
+            ("Spine_01", "SCALEX", 1.0 + 0.012 * impact),
+            ("Spine_01", "SCALEZ", 1.0 + 0.012 * impact),
+            # The chest stays a little more upright than the hips; the head carries on
+            # where the body WAS — 0.7 of the roll, 0.7 rad late.
+            ("Spine_02", "Z", -0.25 * roll),
+            ("Neck", "Z", 0.7 * _chase_roll(phase - 0.7) - 0.75 * roll),
+            ("Neck", "X", 3.0 * late_impact - 1.0),       # a nod after each landing
+            ("Leg_FrontR_Upper", "X", -16.0 * lift_r + 3.0 * lift_l),
+            ("Leg_FrontR_Lower", "X", 32.0 * lift_r),
+            ("Leg_FrontR_Paw", "X", 18.0 * lift_r),
+            ("Leg_FrontL_Upper", "X", -16.0 * lift_l + 3.0 * lift_r),
+            ("Leg_FrontL_Lower", "X", 32.0 * lift_l),
+            ("Leg_FrontL_Paw", "X", 18.0 * lift_l),
+            # A wave down the tail, each joint later than the last.
+            ("Tail_01", "Z", 3.0 * math.cos(phase - 0.8)),
+            ("Tail_02", "Z", 8.0 * math.cos(phase - 1.3)),
+            ("Tail_03", "Z", 8.0 * math.cos(phase - 1.9)),
+            ("Tail_04", "Z", 10.0 * math.cos(phase - 2.5)),
+            # Cheeks: swing late with the roll, and drop a little after each landing.
+            ("Cheek_L", "Z", 0.45 * _chase_roll(phase - 1.2)),
+            ("Cheek_R", "Z", 0.45 * _chase_roll(phase - 1.2)),
+            ("Cheek_L", "X", -4.0 * late_impact),
+            ("Cheek_R", "X", -4.0 * late_impact),
+        ]
+        keys.append((frame, entries))
+    return keys
+
+
 CLIPS = {
     # A very large cat, bored. Breath at the 2D build's rate, the tail drifting, the
     # cheeks a beat behind the head.
@@ -720,6 +931,9 @@ CLIPS = {
                              ("Head", "Y", 3.0), ("Tail_03", "Z", 8.0), ("Tail_04", "Z", 12.0),
                              ("Cheek_L", "Z", -2.0), ("Cheek_R", "Z", 2.0)]),
     ]),
+    # CHASE: a huge sitting cat with no hind legs shuffling after the player. Built by
+    # chase_keys() above; see there.
+    "chase": (CHASE_FRAMES, chase_keys()),
     # Ears flatten, the body twists away, the paw lifts and cocks. Held at the end: the
     # release starts from exactly this pose.
     "paw_swipe_windup": (f(TELEGRAPH_S), [
@@ -749,19 +963,225 @@ CLIPS = {
                     ("Spine_01", "SCALEZ", 1.0), ("Head", "X", 0.0),
                     ("Ear_L", "X", 0.0), ("Ear_R", "X", 0.0)]),
     ], False),
-    # 1800 ms: a slow topple onto its side, flattening as it goes. Held at the end.
-    "defeat": (f(DEFEAT_S), [
-        (0, [("Hips", "Y", 0.0), ("Hips", "X", 0.0), ("Head", "X", 0.0),
-             ("Ear_L", "X", 0.0), ("Ear_R", "X", 0.0), ("Tail_02", "Z", 0.0),
-             ("Leg_FrontL_Upper", "X", 0.0), ("Leg_FrontR_Upper", "X", 0.0)]),
-        (f(DEFEAT_S * 0.35), [("Hips", "Y", -10.0), ("Hips", "X", -6.0), ("Head", "X", 10.0),
-                              ("Ear_L", "X", -20.0), ("Ear_R", "X", -20.0),
-                              ("Leg_FrontL_Upper", "X", -10.0), ("Leg_FrontR_Upper", "X", -10.0)]),
-        (f(DEFEAT_S), [("Hips", "Y", 72.0), ("Hips", "X", 8.0), ("Head", "X", 22.0),
-                       ("Ear_L", "X", -28.0), ("Ear_R", "X", -28.0), ("Tail_02", "Z", -25.0),
-                       ("Leg_FrontL_Upper", "X", -40.0), ("Leg_FrontR_Upper", "X", -30.0)]),
-    ], False),
+    # 1800 ms: a heavy, slightly comic fall onto its side. Built below from curves, and
+    # grounded by _ground_defeat() once the skin exists. Held at the end.
+    "defeat": (f(DEFEAT_S), [], False),
 }
+
+
+# --------------------------------------------------------------------------------------
+# Defeat — a sideways fall
+# --------------------------------------------------------------------------------------
+#
+# The boss loses its balance, teeters, and goes over onto its side like a sack of flour:
+# the body leads, the head, paws and tail come a beat behind, everything lands, bounces
+# once, and lies still. Presentation only: the CharacterBody3D, its collider and every
+# gameplay number stay where they are; only the skeleton moves.
+#
+# Axes, measured on this rig (tools: probe in Blender, not assumed):
+#   Hips Z+       rolls the whole body toward -X (the side away from the tail)
+#   Spine/Neck/Head Z+   tip the head further toward -X
+#   Head X-       lifts the chin
+#   Leg Upper X-  lifts a paw forward and up; FrontR Upper Z- carries its paw toward +X,
+#                 which is UP once the body lies on its -X side
+#   FrontL Upper Z-  tucks the underneath paw in during the fall
+#   Tail_01/02 X+ lift the tail; it lies on the +X side, so it ends up on top
+#   Tail_01 X- with Z+   drop it off that flank and swing it out, clear of the body
+#   Tail_01 Z+    once the body is down, swings the tail back and DOWN off that top flank
+#   Spine_01 SCALEX  the body's thickness, which is vertical once it lies on its side
+#
+# The resting pose is SOLVED on the deformed skin, not set by eye (scratch solver,
+# measured against the ground the trunk lies on and against face-pair intersections
+# between body regions, with the rest pose's own touching as the baseline):
+#   head   Neck Z +13.5 and Head Z +9 beyond the first version: the head lay 0.41 m in
+#          the air; 22.5 degrees more roll, split 60/40, puts its side on the ground
+#   tail   it wraps the +X flank at rest, so after the fall it lay ON the body, 4 m up.
+#          Spread down the chain (Tail_01 X 50, Y -22, Z 55; Tail_02 X -58, Y 20, Z 50;
+#          Tail_03 X 53, Z 8; Tail_04 X 70) it comes down behind the haunch and the last
+#          three joints rest at the rest pose's own height. All of it at the root alone
+#          stretched the skin there 6x; spread out, 3.4x, inside the 4x gate
+#   paws   the underneath paw lies on the ground in front, elbow and wrist a little
+#          bent (Upper X -60, Z 40); the top paw cannot reach the ground without a
+#          stiff, straight leg, so it lies stacked on the bottom one (Upper X -50, Z 45)
+#
+# Each channel is a list of (seconds, value, ease into that point). Times assume the
+# 1.8 s collapse and are scaled to DEFEAT_S. The head is narrower than the haunches, so
+# lying on its side the body's axis tilts head-down: the neck and head finish the roll
+# that the hips alone cannot, and the head lands a beat after the body.
+
+DEFEAT_CURVES = {
+    # Teeter: a lean away, a lean toward, a catch — then over, accelerating.
+    ("Hips", "Z"): [(0.0, 0.0, "io"), (0.15, -5.0, "out"), (0.32, 4.0, "io"), (0.44, -1.0, "io"),
+                    (0.98, 92.0, "in"), (1.12, 84.0, "out"), (1.30, 90.0, "io"),
+                    (1.45, 87.5, "io"), (1.62, 88.5, "io"), (1.80, 88.5, "io")],
+    ("Spine_02", "Z"): [(0.0, 0.0, "io"), (0.15, 3.0, "io"), (0.32, -2.0, "io"), (0.70, -6.0, "io"),
+                        (1.02, 8.0, "in"), (1.18, 2.0, "out"), (1.40, 6.0, "io"), (1.80, 6.0, "io")],
+    ("Neck", "Z"): [(0.0, 0.0, "io"), (0.15, 4.0, "io"), (0.32, -3.0, "io"), (0.80, -14.0, "io"),
+                    (1.05, 24.0, "in"), (1.20, 16.0, "out"), (1.40, 23.0, "io"), (1.80, 22.5, "io")],
+    ("Head", "Z"): [(0.0, 0.0, "io"), (0.32, -2.0, "io"), (0.85, -10.0, "io"),
+                    (1.08, 16.0, "in"), (1.22, 9.0, "out"), (1.42, 15.0, "io"), (1.80, 15.0, "io")],
+    # Chin up in alarm as it teeters, then the head is just luggage.
+    ("Head", "X"): [(0.0, 0.0, "io"), (0.22, -10.0, "out"), (0.60, -8.0, "io"),
+                    (1.05, 6.0, "in"), (1.25, 2.0, "out"), (1.80, 3.0, "io")],
+    ("Ear_L", "X"): [(0.0, 0.0, "io"), (0.18, -30.0, "out"), (1.02, -34.0, "io"),
+                     (1.12, -24.0, "out"), (1.30, -30.0, "io"), (1.80, -30.0, "io")],
+    ("Ear_R", "X"): [(0.0, 0.0, "io"), (0.18, -30.0, "out"), (1.02, -34.0, "io"),
+                     (1.12, -24.0, "out"), (1.30, -30.0, "io"), (1.80, -30.0, "io")],
+    ("Cheek_L", "Z"): [(0.0, 0.0, "io"), (0.98, 0.0, "io"), (1.04, -7.0, "out"),
+                       (1.16, 4.0, "io"), (1.30, -1.0, "io"), (1.45, 0.0, "io"), (1.80, 0.0, "io")],
+    ("Cheek_R", "Z"): [(0.0, 0.0, "io"), (0.98, 0.0, "io"), (1.04, 7.0, "out"),
+                       (1.16, -4.0, "io"), (1.30, 1.0, "io"), (1.45, 0.0, "io"), (1.80, 0.0, "io")],
+    # Contact squash: thinner across the body, which is now vertical; a little longer.
+    ("Spine_01", "SCALEX"): [(0.0, 1.0, "io"), (0.96, 1.0, "io"), (1.02, 0.90, "in"),
+                             (1.14, 1.03, "out"), (1.30, 1.0, "io"), (1.80, 1.0, "io")],
+    ("Spine_01", "SCALEY"): [(0.0, 1.0, "io"), (0.96, 1.0, "io"), (1.02, 1.05, "in"),
+                             (1.14, 0.99, "out"), (1.30, 1.0, "io"), (1.80, 1.0, "io")],
+    ("Spine_01", "SCALEZ"): [(0.0, 1.0, "io"), (0.96, 1.0, "io"), (1.02, 1.04, "in"),
+                             (1.14, 0.99, "out"), (1.30, 1.0, "io"), (1.80, 1.0, "io")],
+    # Top paw (FrontR): "whoa" — up and flailing as it goes, sticks up stiff after the
+    # landing, then gives up and flops over onto the bottom paw.
+    ("Leg_FrontR_Upper", "X"): [(0.0, 0.0, "io"), (0.30, -35.0, "out"), (0.85, -60.0, "io"),
+                                (1.02, -72.0, "io"), (1.45, -66.0, "io"), (1.62, -46.0, "in"),
+                                (1.72, -52.0, "out"), (1.80, -50.0, "io")],
+    ("Leg_FrontR_Upper", "Z"): [(0.0, 0.0, "io"), (0.30, -8.0, "out"), (0.85, -30.0, "io"),
+                                (1.02, -48.0, "io"), (1.45, -44.0, "io"), (1.62, 38.0, "in"),
+                                (1.72, 43.0, "out"), (1.80, 45.0, "io")],
+    ("Leg_FrontR_Lower", "X"): [(0.0, 0.0, "io"), (0.30, 20.0, "out"), (0.85, 8.0, "io"),
+                                (1.02, 0.0, "io"), (1.45, 4.0, "io"), (1.62, 33.0, "in"),
+                                (1.80, 27.0, "io")],
+    ("Leg_FrontR_Paw", "X"): [(0.0, 0.0, "io"), (0.30, 15.0, "out"), (1.02, 25.0, "io"),
+                              (1.45, 20.0, "io"), (1.65, 26.0, "in"), (1.80, 21.0, "io")],
+    # Underneath paw (FrontL): flails with the other, tucked in as the body comes down,
+    # then slides out in front and lies there.
+    ("Leg_FrontL_Upper", "X"): [(0.0, 0.0, "io"), (0.30, -30.0, "out"), (0.80, -45.0, "io"),
+                                (1.02, -45.0, "io"), (1.30, -62.0, "out"), (1.80, -60.0, "io")],
+    ("Leg_FrontL_Upper", "Z"): [(0.0, 0.0, "io"), (0.30, 6.0, "out"), (0.80, -12.0, "io"),
+                                (1.02, 0.0, "io"), (1.30, 44.0, "out"), (1.80, 40.0, "io")],
+    ("Leg_FrontL_Lower", "X"): [(0.0, 0.0, "io"), (0.30, 25.0, "out"), (1.02, 30.0, "io"),
+                                (1.30, 22.0, "io"), (1.80, 25.0, "io")],
+    ("Leg_FrontL_Paw", "X"): [(0.0, 0.0, "io"), (0.30, 15.0, "out"), (1.80, 20.0, "io")],
+    # Tail: flung out and away from the flank as the body tips (lifting it would press it
+    # into the flank it rests against — measured, 12 intersecting face pairs at the
+    # landing), lashes on the landing, then slaps down off the top flank onto the ground
+    # behind — and one last flick of the tip, the only sign of life, before it lies still.
+    ("Tail_01", "X"): [(0.0, 0.0, "io"), (0.44, -6.0, "io"), (0.90, -14.0, "io"),
+                       (1.06, -20.0, "out"), (1.28, 54.0, "in"), (1.40, 47.0, "out"), (1.80, 50.0, "io")],
+    ("Tail_01", "Y"): [(0.0, 0.0, "io"), (1.06, 0.0, "io"), (1.28, -25.0, "in"),
+                       (1.40, -20.0, "out"), (1.80, -22.0, "io")],
+    ("Tail_01", "Z"): [(0.0, 0.0, "io"), (0.90, 8.0, "io"), (1.06, 15.0, "out"), (1.28, 60.0, "in"),
+                       (1.40, 53.0, "out"), (1.80, 55.0, "io")],
+    ("Tail_02", "X"): [(0.0, 0.0, "io"), (0.44, 4.0, "io"), (0.95, 8.0, "io"),
+                       (1.12, 10.0, "out"), (1.32, -64.0, "in"), (1.44, -55.0, "out"), (1.80, -58.0, "io")],
+    ("Tail_02", "Y"): [(0.0, 0.0, "io"), (1.12, 0.0, "io"), (1.32, 20.0, "in"), (1.80, 20.0, "io")],
+    ("Tail_02", "Z"): [(0.0, 0.0, "io"), (1.12, 0.0, "io"), (1.32, 54.0, "in"), (1.80, 50.0, "io")],
+    ("Tail_03", "X"): [(0.0, 0.0, "io"), (1.12, 0.0, "io"), (1.36, 53.0, "in"), (1.80, 53.0, "io")],
+    ("Tail_03", "Z"): [(0.0, 0.0, "io"), (1.12, 0.0, "io"), (1.36, 8.0, "in"), (1.80, 8.0, "io")],
+    ("Tail_04", "X"): [(0.0, 0.0, "io"), (1.12, 0.0, "io"), (1.36, 70.0, "in"), (1.80, 70.0, "io")],
+    ("Tail_04", "Z"): [(0.0, 0.0, "io"), (1.45, -5.0, "io"), (1.58, 23.0, "out"),
+                       (1.74, -5.0, "io"), (1.80, -5.0, "io")],
+}
+
+# Every bone another clip moves is keyed here too, at rest, so a defeat that lands in the
+# middle of a swipe or a chase step cross-fades every one of them back rather than
+# leaving one frozen where that clip left it.
+DEFEAT_REST_CHANNELS = [
+    ("Spine_01", "X"), ("Spine_02", "Y"), ("Head", "Y"), ("Neck", "X"),
+]
+
+
+def _ease(kind, u):
+    if kind == "in":
+        return u * u                       # accelerating: falling
+    if kind == "out":
+        return 1.0 - (1.0 - u) * (1.0 - u)  # decelerating: a rebound running out
+    return u * u * (3.0 - 2.0 * u)          # in and out
+
+
+def _sample_curve(points, seconds):
+    scale = DEFEAT_S / 1.8
+    if seconds <= points[0][0] * scale:
+        return points[0][1]
+    for (t0, v0, _e0), (t1, v1, e1) in zip(points, points[1:]):
+        t0, t1 = t0 * scale, t1 * scale
+        if seconds <= t1:
+            u = (seconds - t0) / (t1 - t0) if t1 > t0 else 1.0
+            return v0 + (v1 - v0) * _ease(e1, u)
+    return points[-1][1]
+
+
+def defeat_keys():
+    """The defeat's keys, one per frame, before grounding (no Hips translation yet)."""
+    length = f(DEFEAT_S)
+    frames = [float(i) for i in range(int(length) + 1)]
+    if frames[-1] < length:
+        frames.append(length)
+    keys = []
+    for frame in frames:
+        seconds = frame / FPS
+        entries = [(bone, ch, _sample_curve(points, seconds))
+                   for (bone, ch), points in DEFEAT_CURVES.items()]
+        entries += [(bone, ch, 0.0) for bone, ch in DEFEAT_REST_CHANNELS]
+        keys.append((frame, entries))
+    return keys
+
+
+def _ground_defeat(arm, body, keys):
+    """
+    Adds the Hips translation that keeps the falling body on the ground — not through it,
+    not floating — and rolling rather than sliding: frame to frame, the point it is resting
+    on stays put horizontally (it is the pivot), and the lowest point of the skin sits at
+    ground height. Solved on the actual deformed skin, so it holds for this mesh and these
+    weights; the clip it returns is in place (no root motion) and ends where the body lies.
+    """
+    deps = bpy.context.evaluated_depsgraph_get()
+    groups = {g.index: g.name for g in body.vertex_groups}
+    trunk = {"Hips", "Spine_01", "Spine_02", "Neck", "Head"}
+    support = []
+    for v in body.data.vertices:
+        if v.groups:
+            top = max(v.groups, key=lambda g: g.weight)
+            if groups.get(top.group) in trunk:
+                support.append(v.index)
+    rest_axes = arm.data.bones["Hips"].matrix_local.to_3x3()
+    out = []
+    pivot_index = None
+    pivot_x = 0.0
+    for frame, entries in keys:
+        _pose(arm, entries)
+        deps.update()
+        evaluated = body.evaluated_get(deps)
+        mesh = evaluated.to_mesh()
+        points = [body.matrix_world @ v.co for v in mesh.vertices]
+        evaluated.to_mesh_clear()
+        dx = 0.0 if pivot_index is None else pivot_x - points[pivot_index].x
+        dz = -min(p.z for p in points)
+        offset = Vector((dx, 0.0, dz))
+        pivot_index = min(support, key=lambda i: points[i].z)
+        pivot_x = points[pivot_index].x + dx
+        loc = rest_axes.transposed() @ offset
+        out.append((frame, entries + [("Hips", "LOCX", loc.x), ("Hips", "LOCY", loc.y),
+                                      ("Hips", "LOCZ", loc.z)]))
+    _pose(arm, [])
+    print("  defeat grounded: %d keys, body ends %.2f m to the side, %.2f m up"
+          % (len(out), out[-1][1][-3][2], dz))
+    return out
+
+
+def _pose(arm, entries):
+    for bone in arm.pose.bones:
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler = (0.0, 0.0, 0.0)
+        bone.location = (0.0, 0.0, 0.0)
+        bone.scale = (1.0, 1.0, 1.0)
+    for bone_name, channel, value in entries:
+        bone = arm.pose.bones[bone_name]
+        if channel in mk.LOC_INDEX:
+            bone.location[mk.LOC_INDEX[channel]] = value
+        elif channel in mk.SCALE_INDEX:
+            bone.scale[mk.SCALE_INDEX[channel]] = value
+        else:
+            bone.rotation_euler[mk.AXIS_INDEX[channel]] = math.radians(value)
+    bpy.context.view_layer.update()
 
 
 # --------------------------------------------------------------------------------------
@@ -798,9 +1218,10 @@ def main():
     arm = mk.build_armature(coll, ARM_NAME, layout)
     notes = stage_skin(body, parts, arm, layout)
     label = "THE GREAT ONE %s" % MODEL_VERSION
+    CLIPS["defeat"] = (f(DEFEAT_S), _ground_defeat(arm, body, defeat_keys()), False)
     mk.author_clips(arm, CLIPS, FPS, label)
     failures = mk.validate_rig(arm, all_objs, layout, RIG_CHAIN, label, notes=notes,
-                               extra_checks=[_limb_bleed_check(body)],
+                               extra_checks=[_limb_bleed_check(body), _face_bone_check(body)],
                                max_influences=MAX_INFLUENCES)
 
     mk.validate_mesh(all_objs, label)

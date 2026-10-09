@@ -147,7 +147,6 @@ const BOSS_TELEGRAPH_FLARE_MS: float = 200.0  # [SLICE] brief asks for a brighte
 # --- level flow -------------------------------------------------------------------------------------
 const INTRO_MS: float = 1400.0                # [SLICE]
 const RITUAL_COMPLETE_HOLD_MS: float = 1600.0 # [SLICE] beat before the summon starts
-const VICTORY_BEAT_MS: float = 1500.0         # [SLICE] pause between the victory lines
 
 # --- metre-space helpers ------------------------------------------------------------------------------
 func dash_distance() -> float: return Scale.px(DASH_DISTANCE_PX)

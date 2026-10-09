@@ -26,6 +26,24 @@ var _summoning: bool = false
 var _summon_t: float = 0.0
 var _rune_materials: Array[StandardMaterial3D] = []
 var _inrush: GPUParticles3D
+## The pit's light on THE GREAT ONE's fur. The pit light itself reaches everything except
+## the boss's fur layer; this one reaches only that layer, from below the glowing core at
+## the bottom of the shaft and at a share of the pit light's energy. The arena, the cats and
+## the player are lit exactly as before. Measured: with one light for all, the cream fur
+## blew out — 7-14 % of its pixels clipped on the side facing the pit once the boss
+## stood 3-8 m away, 45 % when it fell over the pit — because the pit light sits a metre
+## above the ground and the boss is the only large pale surface that comes that close.
+## From under the core it still lights the fur warm and follows the ritual's colour and
+## strength; fur clipping is 0.7 % at worst in the fight and under 3 % in the defeat.
+var _fur_light: OmniLight3D
+const FUR_LIGHT_SHARE := 0.25
+## During the fight the arcs stand lower, so they no longer cross the boss's face: at full
+## height they passed in front of it on 49 % of fight frames, at 0.6 on none. They keep
+## their spin and glow. HUNT and the summon see them at full height.
+const FIGHT_ARC_HEIGHT := 0.6
+const ARC_BLEND_S := 0.8
+var _arc_tween: Tween
+var _arc_fade_tween: Tween
 
 func _ready() -> void:
 	add_to_group("ritual_pit")
@@ -33,6 +51,36 @@ func _ready() -> void:
 	target_energy = Balance.RITUAL_TARGET
 	_build()
 	_apply_stage_visuals(0.0)
+	Events.level_state_changed.connect(_on_level_state)
+
+func _on_level_state(state_name: String) -> void:
+	var height := FIGHT_ARC_HEIGHT if state_name in ["BOSS_FIGHT", "VICTORY"] else 1.0
+	if _arc_tween != null:
+		_arc_tween.kill()
+	_arc_tween = create_tween().set_parallel(true)
+	for ring in _rings:
+		_arc_tween.tween_property(ring, "scale:z", height, ARC_BLEND_S) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+## Fades the arcs to `factor` of their own opacity over `seconds`, and back with 1.0. The
+## victory's close-up on the kitten is the one caller: the kitten stands inside the arcs'
+## circles, so as they spin they cross it; faded for those few seconds they stay in the
+## picture without covering the punchline. Height, spin and glow colour are untouched.
+func fade_arcs(factor: float, seconds: float) -> void:
+	if _arc_fade_tween != null:
+		_arc_fade_tween.kill()
+	_arc_fade_tween = create_tween().set_parallel(true)
+	for i in range(_rings.size()):
+		var mat := _rings[i].material_override as StandardMaterial3D
+		if mat != null:
+			_arc_fade_tween.tween_property(mat, "albedo_color:a", _ring_alpha(i) * factor, seconds)
+
+func _ring_alpha(i: int) -> float:
+	return 0.55 - float(i) * 0.12
+
+## Height of the arcs as a share of full; for tests.
+func arc_height() -> float:
+	return _rings[0].scale.z if not _rings.is_empty() else 1.0
 
 func _physics_process(_delta: float) -> void:
 	if not _accepting:
@@ -83,6 +131,7 @@ func set_summon_progress(t: float) -> void:
 		_pit_light.light_energy = 14.0 + e * 42.0
 		_pit_light.omni_range = 18.0 + e * 14.0
 		_pit_light.light_color = Palette.RITUAL_CHARGED.lerp(Palette.MAGIC_VIOLET, e * 0.55)
+	_sync_fur_light()
 	if _core_material != null:
 		_core_material.emission_energy_multiplier = 2.6 + e * 9.0
 	for mat in _rune_materials:
@@ -108,6 +157,13 @@ func summon_finished() -> void:
 			pm.radial_accel_min = 0.0
 			pm.radial_accel_max = 0.0
 
+func _sync_fur_light() -> void:
+	if _fur_light == null or _pit_light == null:
+		return
+	_fur_light.light_color = _pit_light.light_color
+	_fur_light.light_energy = _pit_light.light_energy * FUR_LIGHT_SHARE
+	_fur_light.omni_range = _pit_light.omni_range
+
 func fraction() -> float:
 	return 0.0 if target_energy <= 0 else clampf(float(energy) / float(target_energy), 0.0, 1.0)
 
@@ -131,6 +187,7 @@ func _apply_stage_visuals(f: float) -> void:
 	if _pit_light != null:
 		_pit_light.light_energy = 7.5 + f * 10.5
 		_pit_light.light_color = Palette.RITUAL_WARM.lerp(Palette.RITUAL_CHARGED, f)
+	_sync_fur_light()
 	if _embers != null:
 		_embers.amount = int(60 + f * 150.0)
 	if _core_material != null:
@@ -198,7 +255,7 @@ func _build() -> void:
 		# Each ring brightens independently with ritual progress.
 		var rmat := Stylized.unique_emissive(Palette.RITUAL_WARM, 1.0)
 		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		rmat.albedo_color.a = 0.55 - float(i) * 0.12
+		rmat.albedo_color.a = _ring_alpha(i)
 		ring_mesh.material_override = rmat
 		Stylized.place(self, ring_mesh, Vector3(0, 0.03 + float(i) * 0.01, 0), Vector3.ONE, Vector3(PI * 0.5, 0, 0))
 		_rings.append(ring_mesh)
@@ -223,8 +280,20 @@ func _build() -> void:
 	_pit_light.light_energy = 7.5
 	_pit_light.omni_range = 19.0
 	_pit_light.shadow_enabled = true
+	_pit_light.light_cull_mask = 0xFFFFF & ~GreatOneModel.FUR_LAYER
 	add_child(_pit_light)
 	_pit_light.position = Vector3(0, 1.0, 0)
+
+	_fur_light = OmniLight3D.new()
+	_fur_light.name = "PitFurLight"
+	_fur_light.light_cull_mask = GreatOneModel.FUR_LAYER
+	_fur_light.shadow_enabled = false
+	add_child(_fur_light)
+	# Below the core, so the boss never comes within a couple of metres of it — not even
+	# lying across the rim; at the core itself a body fallen beside the pit still clipped
+	# 7 % of the fur.
+	_fur_light.position = Vector3(0, -depth * 1.4, 0)
+	_sync_fur_light()
 
 	_embers = _make_particles(Palette.RITUAL_WARM, 60, 3.4, pit_radius * 0.8, 2.1, 0.35)
 	add_child(_embers)

@@ -73,6 +73,18 @@ POSES = {
 
 AXIS = {"X": 0, "Y": 1, "Z": 2}
 
+
+def _clip_pose(name, key_index):
+    """A pose straight from the common cat's clip table, rotations only."""
+    import build_common_cat as C
+    entries = C.CLIPS[name][1][key_index][1]
+    return [(bone, channel, value) for bone, channel, value in entries if channel in AXIS]
+
+# The two newest clips, measured from what actually ships: a flee stride and the peak of
+# the capture startle, the hardest bend any clip asks of the legs.
+POSES["flee_stride"] = _clip_pose("flee", 0)
+POSES["captured_peak"] = _clip_pose("captured", 1)
+
 # Which camera each pose is judged from; anything unlisted is shown from the side.
 # Another model's pose test overrides POSES and VIEWS and reuses everything else.
 VIEWS = {"rest": "three_quarter", "head_turn": "front"}

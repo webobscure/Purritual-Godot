@@ -116,6 +116,7 @@ func _check_asset(asset: Node3D) -> void:
 	# phase 1's telegraph; gameplay stretches it for the later phases.
 	var expected := {
 		BossModel.STATE_IDLE: TAU / (Balance.BOSS_BREATH_RATE_PER_MS * 1000.0),
+		BossModel.STATE_CHASE: 28.0 / 24.0,     # two heavy steps; presentation, not a gameplay number
 		BossModel.STATE_WINDUP: float(Balance.PHASES[0]["telegraph_ms"]) / 1000.0,
 		BossModel.STATE_RELEASE: Balance.PAW_RELEASE_MS / 1000.0,
 		BossModel.STATE_RECOVERY: Balance.PAW_RECOVERY_MS / 1000.0,
@@ -175,10 +176,11 @@ func _check_seam() -> void:
 
 	var looping := true
 	for name in model._anim.get_animation_list():
-		var want := Animation.LOOP_LINEAR if name == BossModel.STATE_IDLE else Animation.LOOP_NONE
+		var loops := name in [BossModel.STATE_IDLE, BossModel.STATE_CHASE]
+		var want := Animation.LOOP_LINEAR if loops else Animation.LOOP_NONE
 		if model._anim.get_animation(name).loop_mode != want:
 			looping = false
-	check("only idle loops; every other state holds its last pose", looping)
+	check("idle and chase loop; every other state holds its last pose", looping)
 
 	var jaw := model._skeleton.global_transform * model._skeleton.get_bone_global_rest(
 		model._skeleton.find_bone("Jaw")).origin

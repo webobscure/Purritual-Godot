@@ -4,10 +4,9 @@ extends Node3D
 ##
 ## Builds the placeholder body and animates it procedurally.
 ##
-## The game no longer uses this: `cat.gd` spawns `CatModelView`, which drives the rigged
-## COMMON CAT model through the same `set_pose()` seam. This is kept as the comparison
-## half of `scenes/dev/common_cat_model_review.tscn` — judging the model against what it
-## replaced needs the thing it replaced.
+## One of the two views CatPresentation can show (F9 switches), and a full fallback rather
+## than legacy code: it answers to every pose in CatPose.ALL, plays the same one-shot
+## startle on capture, and takes the same sync/activate calls as the rigged view.
 
 ## Pose names come from CatPose so this and the rigged view cannot drift apart.
 const POSE_IDLE := CatPose.IDLE
@@ -17,10 +16,15 @@ const POSE_ALERT := CatPose.ALERT
 const POSE_TIRED := CatPose.TIRED
 const POSE_CARRIED := CatPose.CARRIED
 const POSE_THROWN := CatPose.THROWN
+const POSE_FLEE := CatPose.FLEE
+
+## The capture startle, matching the rigged view's one-shot.
+const REACT_SECONDS := 0.21
 
 var _pose: String = POSE_IDLE
 var _speed01: float = 0.0
 var _t: float = 0.0
+var _react_left: float = 0.0
 
 var _body: Node3D
 var _head: Node3D
@@ -33,14 +37,34 @@ func _ready() -> void:
 
 ## `speed01` is 0..1 of top speed. The cat passes it so walk and run share one clip.
 func set_pose(pose: String, speed01: float = 0.0) -> void:
+	# Once, on the transition: cat.gd asks for CARRIED every frame the cat is held.
+	if pose == POSE_CARRIED and _pose != POSE_CARRIED:
+		_react_left = REACT_SECONDS
 	_pose = pose
 	_speed01 = clampf(speed01, 0.0, 1.0)
+
+## Switched in by CatPresentation: take the current pose without reacting to it.
+func sync_pose(pose: String, speed01: float = 0.0) -> void:
+	_pose = pose
+	_speed01 = clampf(speed01, 0.0, 1.0)
+	_react_left = 0.0
+
+func set_active(on: bool) -> void:
+	visible = on
+	set_process(on)
+
+func current_pose() -> String:
+	return _pose
+
+func is_reacting() -> bool:
+	return _react_left > 0.0
 
 func _process(delta: float) -> void:
 	_t += delta
 	match _pose:
 		POSE_IDLE: _anim_idle(delta)
 		POSE_WALK, POSE_RUN: _anim_move(delta)
+		POSE_FLEE: _anim_flee(delta)
 		POSE_ALERT: _anim_alert(delta)
 		POSE_TIRED: _anim_tired(delta)
 		POSE_CARRIED: _anim_carried(delta)
@@ -100,6 +124,17 @@ func _anim_tired(delta: float) -> void:
 	for leg in _legs:
 		leg.rotation.x = lerpf(leg.rotation.x, 0.0, 6.0 * delta)
 
+func _anim_flee(delta: float) -> void:
+	# The run, panicking: lower, ears pinned back, the tail thrashing. Speed is cat.gd's;
+	# this only reads it to pace the legs, exactly as the run does.
+	_anim_move(delta)
+	_body.position.y -= 0.025
+	_tail.rotation.z = sin(_t * (6.0 + _speed01 * 9.0)) * 0.75
+	_tail.rotation.x = -0.25
+	for ear in _ears:
+		ear.rotation.x = lerpf(ear.rotation.x, 0.55, 12.0 * delta)
+	_head.position.y = lerpf(_head.position.y, 0.25, 10.0 * delta)
+
 func _anim_carried(delta: float) -> void:
 	# Dangling and wriggling, tail whipping — visibly unhappy about it.
 	var w := sin(_t * 5.0)
@@ -111,6 +146,16 @@ func _anim_carried(delta: float) -> void:
 	_tail.rotation.x = -0.25
 	for i in range(_legs.size()):
 		_legs[i].rotation.x = sin(_t * 6.0 + float(i)) * 0.45
+	# The capture startle over the first moments: legs snatched up, ears forward, body
+	# bunched — then it settles into the dangle above.
+	if _react_left > 0.0:
+		_react_left = maxf(0.0, _react_left - delta)
+		var k := sin((1.0 - _react_left / REACT_SECONDS) * PI)
+		for i in range(_legs.size()):
+			_legs[i].rotation.x = lerpf(_legs[i].rotation.x, 1.1 if i < 2 else -1.1, k)
+		for ear in _ears:
+			ear.rotation.x = lerpf(ear.rotation.x, -0.3, k)
+		_body.scale = Vector3.ONE.lerp(Vector3(1.06, 0.9, 1.06), k)
 
 func _anim_thrown(delta: float) -> void:
 	# Splayed legs, tail streaming. The rotation itself is applied by the cat's motion code.

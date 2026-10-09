@@ -2,14 +2,20 @@ extends Node3D
 ## COMMON CAT — model review.
 ##
 ## A development scene only. It touches nothing in the game: no gameplay script is loaded,
-## no autoload state is changed, and the procedural CatView it shows is a fresh instance
-## used purely for a size comparison.
+## no autoload state is changed, and the views it shows are fresh instances.
+##
+## Two modes. MODEL shows the static GLB beside the procedural view, for shape and size.
+## RIGGED ANIMATION REVIEW shows the rigged view and the procedural view side by side,
+## both playing the same clip, stepped through one at a time with its name on screen.
 ##
 ## Keys
 ##   1..5   front / side / back / top / gameplay 3-4 camera
+##   A      MODEL  <->  RIGGED ANIMATION REVIEW
+##   < >    previous / next clip (animation review)
+##   C      replay the capture startle (animation review)
 ##   L      neutral studio lighting  <->  PURRITUAL arena lighting
 ##   T      turntable on / off
-##   P      show / hide the procedural placeholder next to the model
+##   P      show / hide the procedural view next to the model
 ##   G      show / hide the ground grid
 ##   R      reset rotation
 
@@ -28,6 +34,20 @@ const GLB_PATH := "res://assets/models/cats/common_cat/export/common_cat.glb"
 var _spin: bool = true
 var _studio_mode: bool = true
 var _view: String = "3/4"
+
+## The review order: every pose, then the capture startle, which is not a pose but a
+## one-shot played on the way into CARRIED — so it is shown the way the game shows it.
+const REVIEW_CLIPS: Array[String] = [
+	CatPose.IDLE, CatPose.WALK, CatPose.RUN, CatPose.FLEE, CatPose.ALERT,
+	CatPose.TIRED, CatPose.CAPTURED, CatPose.CARRIED, CatPose.THROWN,
+]
+## Locomotion clips are reviewed at a mid speed, the way a wandering or fleeing cat plays.
+const REVIEW_SPEED01 := 0.6
+
+var _animating: bool = false
+var _clip_index: int = 0
+var _anim_rigged: CatModelView
+var _anim_procedural: CatView
 var _model: Node3D
 var _missing: bool = false
 
@@ -97,6 +117,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	match (event as InputEventKey).physical_keycode:
+		KEY_A: set_animation_review(not _animating)
+		KEY_RIGHT: show_clip(_clip_index + 1)
+		KEY_LEFT: show_clip(_clip_index - 1)
+		KEY_C: show_clip(REVIEW_CLIPS.find(CatPose.CAPTURED))
 		KEY_L: _set_lighting(not _studio_mode)
 		KEY_T: _spin = not _spin
 		KEY_P: placeholder_slot.visible = not placeholder_slot.visible
@@ -133,6 +157,45 @@ func _set_lighting(studio_on: bool) -> void:
 		e.fog_enabled = true
 		e.glow_enabled = true
 
+## RIGGED ANIMATION REVIEW on or off. Public so a test can drive the scene.
+func set_animation_review(on: bool) -> void:
+	_animating = on
+	if _model != null:
+		_model.visible = not on
+	for child in placeholder_slot.get_children():
+		if child != _anim_procedural:
+			child.visible = not on
+	if on:
+		if _anim_rigged == null:
+			_anim_rigged = CatModelView.new()
+			_anim_rigged.name = "AnimatedRigged"
+			model_slot.add_child(_anim_rigged)
+			_anim_procedural = CatView.new()
+			_anim_procedural.name = "AnimatedProcedural"
+			placeholder_slot.add_child(_anim_procedural)
+		show_clip(_clip_index)
+	if _anim_rigged != null:
+		_anim_rigged.set_active(on)
+		_anim_procedural.set_active(on)
+
+## Plays one clip on both views. The startle is shown as the game shows it: from a
+## standing pose into CARRIED, which fires it once over the carried loop.
+func show_clip(index: int) -> void:
+	_clip_index = wrapi(index, 0, REVIEW_CLIPS.size())
+	if not _animating or _anim_rigged == null:
+		return
+	var clip := REVIEW_CLIPS[_clip_index]
+	if clip == CatPose.CAPTURED:
+		for view in [_anim_rigged, _anim_procedural]:
+			view.sync_pose(CatPose.IDLE)
+			view.set_pose(CatPose.CARRIED)
+	else:
+		for view in [_anim_rigged, _anim_procedural]:
+			view.set_pose(clip, REVIEW_SPEED01)
+
+func current_clip() -> String:
+	return REVIEW_CLIPS[_clip_index]
+
 func _update_label() -> void:
 	var lines: Array[String] = []
 	lines.append("COMMON CAT — model review")
@@ -141,13 +204,23 @@ func _update_label() -> void:
 		lines.append("MODEL NOT FOUND")
 		lines.append(GLB_PATH)
 		lines.append("run:  blender --background --python tools/build_common_cat.py")
+	elif _animating:
+		var clip := current_clip()
+		var shown := "captured  (one-shot into carried)" if clip == CatPose.CAPTURED else clip
+		lines.append("RIGGED ANIMATION REVIEW      clip %d/%d" % [_clip_index + 1, REVIEW_CLIPS.size()])
+		lines.append("")
+		lines.append("    %s" % shown.to_upper())
+		lines.append("")
+		lines.append("left: rigged     right: procedural — both playing the same clip")
+		lines.append("view %s   lighting %s   turntable %s" % [_view,
+			"studio" if _studio_mode else "arena", "on" if _spin else "off"])
 	else:
 		lines.append("view        %s        lighting  %s" % [_view, "studio" if _studio_mode else "PURRITUAL arena"])
-		lines.append("turntable   %s        placeholder  %s" % ["on" if _spin else "off",
+		lines.append("turntable   %s        procedural view  %s" % ["on" if _spin else "off",
 			"visible" if placeholder_slot.visible else "hidden"])
 		lines.append("")
-		lines.append("left: NEW GLB     right: procedural CatView (what the game uses today)")
+		lines.append("left: static GLB     right: procedural CatView")
 	lines.append("")
 	lines.append("1 front  2 side  3 back  4 top  5 gameplay 3/4")
-	lines.append("L lighting   T turntable   P placeholder   G grid   R reset")
+	lines.append("A animation review   < > clip   C capture   L lighting   T turntable   P   G   R")
 	label.text = "\n".join(lines)

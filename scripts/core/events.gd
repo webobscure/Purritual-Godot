@@ -19,6 +19,11 @@ signal boss_hp_changed(hp: int, max_hp: int)
 signal boss_phase_changed(index: int, phase_name: String)
 signal boss_state_changed(state_name: String)
 signal boss_defeated
+## The victory's beats, in order: "fall" (the god starts to go over), "summoned" (the
+## kitten starts to come out), "kitten" (it is out, facing the camera, meowing),
+## "release" (the close-up lets go, the player gets control back), "end" (the camera is
+## back on the player). RitualClearing emits them; the HUD and LevelFlow only listen.
+signal victory_beat(beat: String)
 
 signal player_hp_changed(hp: int, max_hp: int)
 signal player_carry_changed(carrying: bool)
