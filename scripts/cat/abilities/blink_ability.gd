@@ -15,7 +15,7 @@ var _roll_wait: float = 0.0
 func setup() -> void:
 	# 2D starts each cat's ability cooldown at 1.2-3.4 s, so a pack of black cats does not
 	# blink in unison.
-	_cooldown = randf_range(1.2, 3.4)
+	_cooldown = rng.randf_range(1.2, 3.4)
 
 func physics(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -27,7 +27,7 @@ func physics(delta: float) -> void:
 	if _roll_wait > 0.0:
 		return
 	_roll_wait = 0.2
-	if randf() >= float(params.get("chance", 0.55)):
+	if rng.randf() >= float(params.get("chance", 0.55)):
 		return
 	var dest := _destination()
 	if dest == Vector3.INF:
@@ -46,7 +46,7 @@ func _destination() -> Vector3:
 	var heading: Vector3 = cat.away_from_player()
 	var distance := float(params.get("distance", 3.8))
 	for attempt in 6:
-		var offset: Vector3 = heading.rotated(Vector3.UP, randf_range(-0.8, 0.8)) * distance
+		var offset: Vector3 = heading.rotated(Vector3.UP, rng.randf_range(-0.8, 0.8)) * distance
 		var at: Vector3 = cat.global_position + offset
 		if World.is_free(at, 0.45):
 			return at

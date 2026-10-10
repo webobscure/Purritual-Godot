@@ -11,7 +11,10 @@ extends Node
 ##     numbers (10 HP, 6 m/s, carrying at 0.82x) — not the 2D table, so starting a run
 ##     changes nothing about how the slice plays.
 ##
-## Upgrades, run statistics and seeds arrive with the stages that need them.
+## Upgrades and run statistics arrive with the stages that need them.
+##
+## Every run has a seed, and every random decision in it draws from a named stream derived
+## from that seed (see rng() and make_rng()), so one seed replays one run's choices.
 ##
 ## A run begins when the level scene starts (RitualClearing calls begin_run(), which also
 ## covers R-restart); the autoload starts one of its own as well, so a test that builds a
@@ -41,8 +44,27 @@ const LUCK := &"luck"                       # pushes cat rarity rolls, as in 2D
 const RITUAL_ENERGY_GAIN := &"ritual_energy_gain"   # multiplies energy from each sacrifice
 const CAT_DETECTION := &"cat_detection"     # how far away cats notice the player
 
+## Named random streams. One stream per system that makes a sequence of decisions in turn
+## (rng()); per-entity streams are made from a tag and the entity's serial (make_rng()).
+const STREAM_CATS_SPAWN := &"cats_spawn"             # which species, in spawn order
+const STREAM_CATS_SPAWN_POINT := &"cats_spawn_point" # where a cat appears
+const STREAM_CATS_PERSONALITY := &"cats_personality" # per cat: temperament, speed variance
+const STREAM_CATS_BEHAVIOR := &"cats_behavior"       # per cat: idle, wander, reactions
+const STREAM_CAT_ABILITIES := &"cat_abilities"       # per cat and ability: blink, phase
+const STREAM_SACRIFICE_EFFECTS := &"sacrifice_effects"
+const STREAM_ENEMIES := &"enemies"                   # placement; per enemy: its own rolls
+const STREAM_WAVES := &"future_waves"
+const STREAM_UPGRADES := &"future_upgrades"
+
 var requested_mode: Mode = Mode.RUN
 var mode: Mode = Mode.RUN
+## The seed the next runs start from; -1 draws a fresh one every run. Tests and debug set
+## it, and so does `-- --run-seed=N` on the command line.
+var requested_seed: int = -1
+## This run's seed.
+var run_seed: int = 0
+var _streams: Dictionary = {}
+var _serials: Dictionary = {}
 ## Unique species already out in this run.
 var unique_spawned: Dictionary = {}
 
@@ -50,12 +72,22 @@ var stats: StatBlock
 var run_number: int = 0
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--run-seed="):
+			requested_seed = int(arg.get_slice("=", 1))
 	begin_run()
 
-## Fresh stats at their defaults. Listeners hear run_started, then nothing else: a new
-## block has no modifiers, so every value is its default.
-func begin_run(run_mode: Mode = requested_mode) -> void:
+## Fresh stats at their defaults, a seed, and every random stream back at its start.
+## Listeners hear run_started, then nothing else: a new block has no modifiers, so every
+## value is its default. A run also starts unpaused and at full speed, whatever the last
+## one was doing when it ended.
+func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> void:
 	mode = run_mode
+	run_seed = seed if seed >= 0 else _fresh_seed()
+	_streams.clear()
+	_serials.clear()
+	Pause.clear_all()
+	HitStop.reset()
 	unique_spawned.clear()
 	if stats != null and stats.changed.is_connected(_relay):
 		stats.changed.disconnect(_relay)
@@ -66,6 +98,32 @@ func begin_run(run_mode: Mode = requested_mode) -> void:
 
 func value(stat: StringName) -> float:
 	return stats.value(stat)
+
+## The run's stream for `tag`: the same generator on every call, so successive draws carry
+## on one sequence (they do not start it again). Different tags never share numbers.
+func rng(tag: StringName) -> RandomNumberGenerator:
+	if not _streams.has(tag):
+		_streams[tag] = make_rng(tag)
+	return _streams[tag]
+
+## A new generator for one thing's own sequence — `index` is its serial — seeded from the
+## run, the tag and the index only. The caller keeps it: asking again starts it again.
+func make_rng(tag: StringName, index: int = -1) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%d:%s:%d" % [run_seed, tag, index])
+	return r
+
+## 0, 1, 2 ... per kind, in the order things of that kind are made in this run: a stable
+## identity for a cat or an enemy, unlike an instance id.
+func next_serial(kind: StringName) -> int:
+	var n: int = _serials.get(kind, 0)
+	_serials[kind] = n + 1
+	return n
+
+static func _fresh_seed() -> int:
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return r.randi() & 0x7fffffff
 
 func is_slice() -> bool:
 	return mode == Mode.SLICE

@@ -35,6 +35,11 @@ signal boss_defeated
 ## back on the player). RitualClearing emits them; the HUD and LevelFlow only listen.
 signal victory_beat(beat: String)
 
+signal enemy_spawned(enemy: Node3D)
+## An enemy has died, once. `xp` is what it is worth; the future ExperienceSystem banks it
+## from here, and nothing else hands out kill rewards.
+signal enemy_died(enemy: Node3D, xp: int)
+
 signal player_hp_changed(hp: int, max_hp: int)
 signal player_carry_changed(carrying: bool)
 signal player_died

@@ -17,6 +17,8 @@ const PLAYER := preload("res://scenes/entities/player.tscn")
 @onready var fade: ColorRect = $Fade/Rect
 
 var player: Node3D
+## Enemies in and out of the world (debug and tests today; waves later).
+var enemy_spawner: EnemySpawner
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
@@ -37,6 +39,10 @@ func _ready() -> void:
 	player = PLAYER.instantiate()
 	add_child(player)
 	player.global_position = Vector3(0, 0, 7.5)
+
+	enemy_spawner = EnemySpawner.new()
+	enemy_spawner.name = "EnemySpawner"
+	add_child(enemy_spawner)
 
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)

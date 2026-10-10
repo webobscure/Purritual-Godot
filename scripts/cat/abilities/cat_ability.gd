@@ -7,6 +7,9 @@ extends RefCounted
 
 var cat: CharacterBody3D
 var params: Dictionary = {}
+## This ability's own random numbers, for this cat (RunState.make_rng with the cat's serial),
+## so its chances do not depend on anything else that is random.
+var rng: RandomNumberGenerator
 
 ## Ability ids to scripts. Adding an ability is adding a line here and a file beside it.
 const MODULES := {
@@ -14,7 +17,7 @@ const MODULES := {
 	&"phase": "res://scripts/cat/abilities/phase_ability.gd",
 }
 
-static func create(spec: Dictionary, owner_cat: CharacterBody3D) -> CatAbility:
+static func create(spec: Dictionary, owner_cat: CharacterBody3D, stream: RandomNumberGenerator = null) -> CatAbility:
 	var path: String = MODULES.get(spec.get("id", &""), "")
 	if path == "":
 		push_error("CatAbility: no module '%s'" % spec.get("id", &""))
@@ -22,6 +25,7 @@ static func create(spec: Dictionary, owner_cat: CharacterBody3D) -> CatAbility:
 	var ability: CatAbility = load(path).new()
 	ability.cat = owner_cat
 	ability.params = spec
+	ability.rng = stream if stream != null else RunState.make_rng(RunState.STREAM_CAT_ABILITIES)
 	ability.setup()
 	return ability
 

@@ -322,7 +322,9 @@ func clear_carried(cat: Node3D) -> void:
 # --- damage and feedback -------------------------------------------------------------------------
 
 ## Dead: nothing already started may still land. A wind-up in flight would otherwise open
-## the attack area a few frames after death, and a catch would still resolve.
+## the attack area a few frames after death, and a catch would still resolve. A cat in
+## the player's arms falls to the ground beside them — loose, not thrown, so it scores
+## nothing — and the hands are empty.
 func _on_died() -> void:
 	_attack_windup = 0.0
 	_attack_active = 0.0
@@ -330,8 +332,19 @@ func _on_died() -> void:
 	_catch_windup = 0.0
 	_catch_target = null
 	_dash_left = 0.0
+	_drop_carried()
 	died.emit()
 	Events.player_died.emit()
+
+func _drop_carried() -> void:
+	var cat := _carried_cat
+	_carried_cat = null
+	if cat == null or not is_instance_valid(cat):
+		return
+	var beside := global_position - model_root.global_transform.basis.z * 0.7
+	if cat.has_method("drop_at"):
+		cat.drop_at(beside)
+	Events.player_carry_changed.emit(false)
 
 func apply_knockback(from: Vector3, strength: float = -1.0) -> void:
 	var dir := global_position - from

@@ -16,8 +16,7 @@ const IMPLEMENTED: Array[StringName] = [
 
 static func apply(effect_id: StringName, player: Node, rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null:
-		rng = RandomNumberGenerator.new()
-		rng.randomize()
+		rng = RunState.rng(RunState.STREAM_SACRIFICE_EFFECTS)
 	var s := RunState.stats
 	match effect_id:
 		&"speed_surge":

@@ -20,6 +20,10 @@ enum State { IDLE, WANDER, ALERT, FLEE, TIRED, APPROACH, CAPTURED, CARRIED, THRO
 ## Set before the cat enters the tree (the spawner does); null means the mode's default.
 var definition: CatDefinition
 var personality_id: StringName = &""
+## Its place in the run's order of cats (RunState.next_serial; the spawner sets it). Its
+## random numbers — temperament, behaviour, abilities — follow from it alone, so what one
+## cat does never changes what another one rolls.
+var serial: int = -1
 
 @export var detection_radius: float = 4.3
 @export var wander_speed: float = 1.56
@@ -40,8 +44,9 @@ var _stamina_ms: float = 0.0
 var _stamina_full_ms: float = 0.0
 var _tired_ms: float = 0.0
 var _player: Node3D
+var _player_health: Health
 var _view: CatPresentation
-var _rng := RandomNumberGenerator.new()
+var _rng: RandomNumberGenerator
 ## Ballistic state while THROWN.
 var _throw_velocity := Vector3.ZERO
 var _spin: float = 0.0
@@ -50,13 +55,16 @@ var _scored: bool = false
 
 func _ready() -> void:
 	add_to_group("cats")
-	_rng.randomize()
+	if serial < 0:
+		serial = RunState.next_serial(&"cat")
+	_rng = RunState.make_rng(RunState.STREAM_CATS_BEHAVIOR, serial)
+	var traits := RunState.make_rng(RunState.STREAM_CATS_PERSONALITY, serial)
 	if definition == null:
 		definition = CatRegistry.default_for_mode()
 	if personality_id == &"":
-		personality_id = CatRegistry.roll_personality(definition, _rng)
+		personality_id = CatRegistry.roll_personality(definition, traits)
 	personality = CatPersonality.of(personality_id)
-	var variance := 1.0 if RunState.is_slice() else _rng.randf_range(Balance.CAT_SPEED_VARIANCE.x, Balance.CAT_SPEED_VARIANCE.y)
+	var variance := 1.0 if RunState.is_slice() else traits.randf_range(Balance.CAT_SPEED_VARIANCE.x, Balance.CAT_SPEED_VARIANCE.y)
 	detection_radius = Balance.cat_detection() * personality.detection_multiplier
 	wander_speed = definition.wander_speed() * personality.wander_speed_multiplier * variance
 	flee_speed = definition.flee_speed() * variance
@@ -71,7 +79,8 @@ func _ready() -> void:
 	_view.look_id = definition.id
 	model_root.add_child(_view)
 	for spec in definition.abilities:
-		var ability := CatAbility.create(spec, self)
+		var ability := CatAbility.create(spec, self,
+			RunState.make_rng(StringName("%s:%s" % [RunState.STREAM_CAT_ABILITIES, spec.get("id", &"")]), serial))
 		if ability != null:
 			abilities.append(ability)
 	_pick_wander()
@@ -162,6 +171,27 @@ func consume() -> bool:
 	visible = false
 	return true
 
+## Out of the hands of a player who has died: it lands on the ground beside them as an
+## ordinary loose cat — not thrown, so the pit never sees it and it is worth nothing until
+## it is caught again.
+func drop_at(at: Vector3) -> void:
+	if state != State.CARRIED and state != State.CAPTURED:
+		return
+	var world := get_tree().current_scene
+	var parent := get_parent()
+	if parent != null:
+		parent.remove_child(self)
+	world.add_child(self)
+	global_position = World.contain(Vector3(at.x, 0.0, at.z), 1.0)
+	rotation = Vector3.ZERO
+	model_root.rotation = Vector3.ZERO
+	velocity = Vector3.ZERO
+	set_collision_layer_value(3, true)
+	state = State.IDLE
+	_timer = personality.idle_duration(_rng.randf())
+	for a in abilities:
+		a.on_landed()
+
 ## Moves the cat at once (a blink). Abilities call this; nothing else should.
 func teleport_to(at: Vector3) -> void:
 	global_position = Vector3(at.x, 0.0, at.z)
@@ -206,9 +236,12 @@ func _tick_thrown(delta: float) -> void:
 func _tick_ai(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Node3D
+		_player_health = _player.get_node_or_null("Health") as Health if _player != null else null
 
 	var dist := INF
-	if _player != null:
+	# A fallen cultist is no threat: once the player is dead the cats calm down and
+	# go about their business.
+	if _player != null and (_player_health == null or _player_health.is_alive()):
 		dist = global_position.distance_to(_player.global_position)
 	var notice := detection_radius * RunState.value(RunState.CAT_DETECTION)
 
@@ -317,11 +350,11 @@ func _recover(delta: float) -> void:
 
 func _relax() -> void:
 	state = State.IDLE
-	_timer = randf_range(0.6, 1.6) if personality.idle_time != Vector2.ZERO else personality.idle_duration(_rng.randf())
+	_timer = _rng.randf_range(0.6, 1.6) if personality.idle_time != Vector2.ZERO else personality.idle_duration(_rng.randf())
 
 func _pick_wander() -> void:
-	_timer = personality.wander_duration(randf())
-	var angle := randf() * TAU
+	_timer = personality.wander_duration(_rng.randf())
+	var angle := _rng.randf() * TAU
 	_wander_dir = Vector3(cos(angle), 0.0, sin(angle))
 
 func _away_from_player() -> Vector3:

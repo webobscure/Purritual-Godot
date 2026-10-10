@@ -384,7 +384,7 @@ func _sacrifice_effect(at: Vector3) -> void:
 	add_child(burst)
 	burst.global_position = at
 	burst.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
+	get_tree().create_timer(1.6, false).timeout.connect(burst.queue_free)
 
 	var flash := OmniLight3D.new()
 	flash.light_color = Palette.RITUAL_CHARGED

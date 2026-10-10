@@ -13,10 +13,8 @@ const CAT := preload("res://scenes/entities/cat.tscn")
 
 var _timer: float = 0.0
 var _enabled: bool = false
-var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
-	_rng.randomize()
 	if RunState.is_slice():
 		max_alive = Balance.CAT_MAX_ALIVE
 		interval_ms = Balance.CAT_SPAWN_INTERVAL_MS
@@ -51,6 +49,7 @@ func spawn_one(species: CatDefinition = null) -> Node3D:
 	var at := spawn_point(player.global_position if player != null else Vector3.ZERO, player != null)
 	var cat := CAT.instantiate()
 	cat.definition = species if species != null else choose_species(at)
+	cat.serial = RunState.next_serial(&"cat")
 	if cat.definition.unique:
 		RunState.unique_spawned[cat.definition.id] = true
 	get_tree().current_scene.add_child(cat)
@@ -68,7 +67,7 @@ func choose_species(at: Vector3) -> CatDefinition:
 	var pit := get_tree().get_first_node_in_group("ritual_pit")
 	var progress: float = pit.fraction() if pit != null else 0.0
 	return CatRegistry.pick(World.layout.zone_data_at(at), RunState.value(RunState.LUCK), progress,
-		_rng, RunState.unique_spawned)
+		RunState.rng(RunState.STREAM_CATS_SPAWN), RunState.unique_spawned)
 
 func min_pit_distance() -> float:
 	return Balance.CAT_MIN_PIT_DISTANCE if RunState.is_slice() else Balance.run_cat_min_pit_distance()
@@ -79,14 +78,15 @@ func min_player_distance() -> float:
 ## A free spot inside the world, away from the pit, in the band round the player.
 func spawn_point(player_at: Vector3, near_player: bool) -> Vector3:
 	var spot := Vector3(0, 0, -min_pit_distance() - 1.0)
+	var rng := RunState.rng(RunState.STREAM_CATS_SPAWN_POINT)
 	for attempt in range(48):
-		var a := randf() * TAU
+		var a := rng.randf() * TAU
 		var p: Vector3
 		if near_player:
-			var d := randf_range(min_player_distance(), Balance.cat_spawn_max_player_distance())
+			var d := rng.randf_range(min_player_distance(), Balance.cat_spawn_max_player_distance())
 			p = player_at + Vector3(cos(a) * d, 0.0, sin(a) * d)
 		else:
-			var r := randf_range(min_pit_distance(), World.layout.world_radius - 2.0)
+			var r := rng.randf_range(min_pit_distance(), World.layout.world_radius - 2.0)
 			p = Vector3(cos(a) * r, 0.0, sin(a) * r)
 		p.y = 0.0
 		if Vector2(p.x, p.z).length() < min_pit_distance():

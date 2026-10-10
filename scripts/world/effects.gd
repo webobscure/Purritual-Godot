@@ -45,4 +45,5 @@ func _burst(at: Vector3, colour: Color, amount: int, speed: float, life: float, 
 	p.global_position = at
 	p.emitting = true
 	# Self-cleaning, so a long fight does not accumulate hundreds of dead emitters.
-	get_tree().create_timer(life + 0.6).timeout.connect(p.queue_free)
+	# Game time, not wall time: a pause holds the puff and its clean-up together.
+	get_tree().create_timer(life + 0.6, false).timeout.connect(p.queue_free)

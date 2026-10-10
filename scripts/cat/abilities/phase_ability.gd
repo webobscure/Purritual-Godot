@@ -54,4 +54,4 @@ func _set_ethereal(on: bool) -> void:
 	Events.cat_phased.emit(cat, on)
 
 func _rand(range_s: Vector2) -> float:
-	return randf_range(range_s.x, range_s.y)
+	return rng.randf_range(range_s.x, range_s.y)

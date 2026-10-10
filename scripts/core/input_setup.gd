@@ -24,6 +24,10 @@ const ACTIONS := {
 	"view_particles": [KEY_F8],
 	"view_cat_rig": [KEY_F9],
 	"toggle_mode": [KEY_F10],
+	# Enemies, debug only, and only while the debug overlay (F1) is open.
+	"debug_enemy_spawn": [KEY_N],
+	"debug_enemy_group": [KEY_J],
+	"debug_enemy_clear": [KEY_K],
 }
 
 func _enter_tree() -> void:

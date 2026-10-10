@@ -81,6 +81,36 @@ grep -E "ERROR" "$SPECIES_LOG" | sort | uniq -c | sort -rn | head -5
 rm -f "$SPECIES_LOG"
 
 echo
+echo "=== RUN FOUNDATION (seed, streams, pause) ==="
+FOUNDATION_LOG="$(mktemp)"
+"$HERE/run_tests.sh" res://tests/run_foundation_test.tscn > "$FOUNDATION_LOG" 2>&1
+grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$FOUNDATION_LOG" | tail -30
+echo "errors: $(grep -cE 'ERROR' "$FOUNDATION_LOG")"
+rm -f "$FOUNDATION_LOG"
+
+echo
+echo "=== SHADOW CREATURE ==="
+ENEMY_LOG="$(mktemp)"
+"$HERE/run_tests.sh" res://tests/enemy_test.tscn > "$ENEMY_LOG" 2>&1
+grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$ENEMY_LOG" | tail -30
+echo "errors: $(grep -cE 'ERROR' "$ENEMY_LOG")"
+grep -E "ERROR" "$ENEMY_LOG" | sort | uniq -c | sort -rn | head -5
+rm -f "$ENEMY_LOG"
+
+echo
+echo "=== PLAYER DEATH WITH A CAT ==="
+DEATH_LOG="$(mktemp)"
+"$HERE/run_tests.sh" res://tests/player_death_carry_test.tscn > "$DEATH_LOG" 2>&1
+grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$DEATH_LOG" | tail -20
+echo "errors: $(grep -cE 'ERROR' "$DEATH_LOG")"
+grep -E "ERROR" "$DEATH_LOG" | sort | uniq -c | sort -rn | head -5
+rm -f "$DEATH_LOG"
+
+echo
+echo "=== ENEMY LOAD (headless) ==="
+"$HERE/run_tests.sh" res://tests/enemy_load_test.tscn 2>&1 | grep -E "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -12
+
+echo
 echo "=== MAIN SCENE (4000 frames) ==="
 MAIN_LOG="$(mktemp)"
 "$GODOT" --headless --path "$HERE" --quit-after 4000 > "$MAIN_LOG" 2>&1
