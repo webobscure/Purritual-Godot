@@ -31,6 +31,9 @@ func check(name: String, condition: bool, detail: String = "") -> void:
 		("   " + detail) if detail != "" else ""])
 
 func _ready() -> void:
+	# The vertical slice's economy and its one Common Cat: what this test was written for.
+	RunState.requested_mode = RunState.Mode.SLICE
+	RunState.begin_run()
 	print("=== VICTORY PRESENTATION ===")
 	check("R is bound to restart", InputMap.has_action("restart")
 		and InputMap.action_get_events("restart").size() > 0)

@@ -16,6 +16,9 @@ var _forced: bool = false
 var _baseline: int = 0
 
 func _ready() -> void:
+	# The vertical slice's economy and its one Common Cat: what this test was written for.
+	RunState.requested_mode = RunState.Mode.SLICE
+	RunState.begin_run()
 	world = MAIN.instantiate()
 	add_child(world)
 

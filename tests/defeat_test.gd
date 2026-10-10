@@ -18,6 +18,9 @@ func check(name: String, condition: bool, detail: String = "") -> void:
 		("   " + detail) if detail != "" else ""])
 
 func _ready() -> void:
+	# The vertical slice's economy and its one Common Cat: what this test was written for.
+	RunState.requested_mode = RunState.Mode.SLICE
+	RunState.begin_run()
 	print("=== DEFEAT ===")
 	Events.level_state_changed.connect(func(s: String) -> void:
 		if s == "DEFEAT":

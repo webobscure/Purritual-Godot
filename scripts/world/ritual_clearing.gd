@@ -21,10 +21,13 @@ var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
 
-func _ready() -> void:
-	# A run is this scene: fresh stats every time it starts, R-restart included, and
-	# before the player reads them.
+## A run is this scene: fresh stats and mode every time it starts, R-restart included.
+## In _enter_tree, which runs before any child is ready, so the pit, the spawner and the
+## player all see this run's mode from their first frame.
+func _enter_tree() -> void:
 	RunState.begin_run()
+
+func _ready() -> void:
 	randomize()
 	_moon_energy = ($Lighting/Moonlight as DirectionalLight3D).light_energy
 	_fill_energy = ($Lighting/Fill as DirectionalLight3D).light_energy

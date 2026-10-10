@@ -49,7 +49,7 @@ var _rng: RandomNumberGenerator
 func _ready() -> void:
 	add_to_group("ritual_pit")
 	pit_radius = Balance.pit_radius()
-	target_energy = Balance.RITUAL_TARGET
+	target_energy = RunState.ritual_target()
 	_rng = World.layout.rng_for("pit")    # the rim stones come from the world's seed
 	_build()
 	_apply_stage_visuals(0.0)
@@ -105,6 +105,16 @@ func _swallow(cat: Node3D) -> void:
 		return
 	var value: int = cat.energy_value if "energy_value" in cat else Balance.ENERGY_PER_COMMON_CAT
 	_sacrifice_effect(cat.global_position)
+	# The species' own sacrifice effect, then the energy: base plus any bonus, times the
+	# player's energy gain — the 2D order ("the bonus rides the same multipliers").
+	var bonus := 0
+	var definition: CatDefinition = cat.get("definition")
+	if definition != null and definition.sacrifice_effect != &"":
+		var result := SacrificeEffects.apply(definition.sacrifice_effect, get_tree().get_first_node_in_group("player"))
+		bonus = int(result.get("bonus_energy", 0))
+		if not (result.get("labels", []) as Array).is_empty():
+			Events.sacrifice_effect.emit(result["labels"])
+	value = roundi(float(value + bonus) * RunState.value(RunState.RITUAL_ENERGY_GAIN))
 	add_energy(value)
 	Events.cat_sacrificed.emit(cat, value)
 	cat.queue_free()
@@ -374,8 +384,7 @@ func _sacrifice_effect(at: Vector3) -> void:
 	add_child(burst)
 	burst.global_position = at
 	burst.emitting = true
-	get_tree().create_timer(1.6).timeout.connect(func() -> void:
-		if is_instance_valid(burst): burst.queue_free())
+	get_tree().create_timer(1.6).timeout.connect(burst.queue_free)
 
 	var flash := OmniLight3D.new()
 	flash.light_color = Palette.RITUAL_CHARGED

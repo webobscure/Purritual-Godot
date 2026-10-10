@@ -34,6 +34,10 @@ func _process(delta: float) -> void:
 		visible = not visible
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
+	if Input.is_action_just_pressed("toggle_mode"):
+		# RUN <-> SLICE, and a fresh run in it.
+		RunState.requested_mode = RunState.Mode.SLICE if RunState.requested_mode == RunState.Mode.RUN else RunState.Mode.RUN
+		get_tree().reload_current_scene()
 	_handle_debug_keys()
 	if not visible:
 		return
@@ -51,12 +55,12 @@ func _process(delta: float) -> void:
 	var lines: Array[String] = []
 	lines.append("PURRITUAL — 3D vertical slice")
 	lines.append("F1 debug  F2 +10 energy  F3 summon  F4 damage boss  R restart")
-	lines.append("F5 simplified  F6 lighting  F7 props  F8 particles")
+	lines.append("F5 simplified  F6 lighting  F7 props  F8 particles  F9 cat rig  F10 RUN/SLICE")
 	lines.append(ViewModes.summary())
 	lines.append("")
 	lines.append("FPS            %d" % int(round(_fps)))
 	lines.append("Level state    %s" % _level_state)
-	lines.append("Ritual energy  %d / %d" % [_energy, Balance.RITUAL_TARGET])
+	lines.append("Ritual energy  %d / %d   (%s)" % [_energy, RunState.ritual_target(), RunState.mode_name()])
 	lines.append("Active cats    %d" % get_tree().get_nodes_in_group("cats").size())
 	lines.append("Nodes          %d" % get_tree().get_node_count())
 	var res: Dictionary = Resources.stats()

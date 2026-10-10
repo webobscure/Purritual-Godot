@@ -23,6 +23,7 @@ const ACTIONS := {
 	"view_props": [KEY_F7],
 	"view_particles": [KEY_F8],
 	"view_cat_rig": [KEY_F9],
+	"toggle_mode": [KEY_F10],
 }
 
 func _enter_tree() -> void:

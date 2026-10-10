@@ -15,6 +15,12 @@ extends CanvasLayer
 @onready var banner: Label = $Banner
 
 var _hint_left: float = 7.0
+var _toast: Label
+var _toast_tween: Tween
+## A rare cat's arrival gets its own line, high up: the centre banner would sit on the
+## player and the beacon that points the way.
+var _announce: Label
+var _announce_tween: Tween
 
 func _ready() -> void:
 	boss_panel.visible = false
@@ -34,7 +40,38 @@ func _ready() -> void:
 	compass.name = "PitCompass"
 	add_child(compass)
 	move_child(compass, 0)    # under every label
-	_on_energy(0, Balance.RITUAL_TARGET)
+	var beacon := CatBeacon.new()
+	beacon.name = "CatBeacon"
+	add_child(beacon)
+	move_child(beacon, 1)
+	_toast = Label.new()
+	_toast.name = "Toast"
+	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast.position = Vector2(-300, 96)
+	_toast.size = Vector2(600, 30)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.add_theme_color_override("font_color", Palette.UI_TEXT)
+	_toast.add_theme_font_size_override("font_size", 20)
+	_toast.modulate.a = 0.0
+	add_child(_toast)
+	_announce = Label.new()
+	_announce.name = "Announce"
+	_announce.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_announce.position = Vector2(-420, 128)
+	_announce.size = Vector2(840, 56)
+	_announce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_announce.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
+	_announce.add_theme_font_size_override("font_size", 36)
+	_announce.add_theme_constant_override("outline_size", 6)
+	_announce.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.02, 0.85))
+	_announce.modulate.a = 0.0
+	add_child(_announce)
+	Events.cat_announced.connect(func(_cat: Node3D, text: String) -> void:
+		show_announcement(text, 2.6)
+		AudioManager.play("ritual_pulse"))
+	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
+	Events.cat_escaped.connect(func(_cat: Node3D) -> void: show_toast("SLIPPED AWAY!", 0.9))
+	_on_energy(0, RunState.ritual_target())
 
 func _process(delta: float) -> void:
 	if _hint_left > 0.0:
@@ -69,6 +106,32 @@ func _on_level_state(state_name: String) -> void:
 			_show_defeat()
 		_:
 			pass
+
+## A smaller line under the boss bar: what a sacrifice did, a cat that slipped away.
+func show_toast(text: String, seconds: float) -> void:
+	_toast.text = text
+	_toast.modulate.a = 1.0
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(seconds)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+func toast_text() -> String:
+	return _toast.text if _toast.modulate.a > 0.0 else ""
+
+func show_announcement(text: String, seconds: float) -> void:
+	_announce.text = text
+	_announce.modulate.a = 1.0
+	if _announce_tween != null:
+		_announce_tween.kill()
+	_announce_tween = create_tween()
+	_announce_tween.tween_interval(seconds)
+	_announce_tween.tween_property(_announce, "modulate:a", 0.0, 0.5)
+
+## For tests.
+func announcement_text() -> String:
+	return _announce.text if _announce.modulate.a > 0.0 else ""
 
 func show_banner(text: String, seconds: float) -> void:
 	banner.text = text

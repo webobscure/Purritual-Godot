@@ -14,14 +14,18 @@ func player_hit(at: Vector3) -> void:
 func boss_hit(at: Vector3) -> void:
 	_burst(at, Color(1.0, 0.86, 0.55), 14, 2.0, 0.26)
 
-func _burst(at: Vector3, colour: Color, amount: int, speed: float, life: float) -> void:
+## A soft puff, where a cat blinked out and where it came back: legible, not a flash.
+func puff(at: Vector3, colour: Color) -> void:
+	_burst(at, colour, 18, 1.4, 0.45, 0.4)
+
+func _burst(at: Vector3, colour: Color, amount: int, speed: float, life: float, gravity: float = -6.0) -> void:
 	var p := GPUParticles3D.new()
 	var mat := ParticleProcessMaterial.new()
 	mat.direction = Vector3(0, 1, 0)
 	mat.spread = 70.0
 	mat.initial_velocity_min = speed * 0.4
 	mat.initial_velocity_max = speed
-	mat.gravity = Vector3(0, -6.0, 0)
+	mat.gravity = Vector3(0, gravity, 0)
 	mat.scale_min = 0.04
 	mat.scale_max = 0.13
 	mat.color = colour
@@ -41,6 +45,4 @@ func _burst(at: Vector3, colour: Color, amount: int, speed: float, life: float) 
 	p.global_position = at
 	p.emitting = true
 	# Self-cleaning, so a long fight does not accumulate hundreds of dead emitters.
-	get_tree().create_timer(life + 0.6).timeout.connect(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free())
+	get_tree().create_timer(life + 0.6).timeout.connect(p.queue_free)

@@ -14,15 +14,30 @@ extends Node3D
 ## it in flight. Both views sit under it, so both inherit exactly that and add none of
 ## their own.
 
+## The species' look (CatDefinition.look), set by cat.gd before this enters the tree, and
+## the species id it belongs to (materials are shared per species). Empty: the Common Cat
+## exactly as modelled.
+var look: Dictionary = {}
+var look_id: StringName = &""
+
 var _rigged: CatModelView
 var _procedural: CatView
 var _active: Node3D
 var _pose: String = CatPose.IDLE
 var _speed01: float = 0.0
 
+var _solidity: float = 1.0
+var _trail: GPUParticles3D
+var _sparkle: GPUParticles3D
+
 func _ready() -> void:
+	scale = look.get("scale", Vector3.ONE)
 	ViewModes.cat_presentation_changed.connect(_show)
 	_show(ViewModes.rigged_cats)
+	if look.has("trail"):
+		_trail = _motes(look["trail"], 24, 0.9, 0.05, false)
+	if look.has("sparkle"):
+		_sparkle = _motes(look["sparkle"], 14, 1.1, 0.25, true)
 
 ## The only call cat.gd makes. Forwarded to whichever view is showing.
 func set_pose(pose: String, speed01: float = 0.0) -> void:
@@ -30,6 +45,50 @@ func set_pose(pose: String, speed01: float = 0.0) -> void:
 	_speed01 = speed01
 	if _active != null:
 		_active.set_pose(pose, speed01)
+	if _trail != null:
+		_trail.emitting = pose in CatPose.LOCOMOTION and speed01 > 0.15 and _solidity > 0.5
+
+## 1 solid, 0 ethereal (the Ghost Cat's phase). Both views follow.
+func set_solidity(amount: float) -> void:
+	_solidity = amount
+	for view in [_rigged, _procedural]:
+		if view != null:
+			view.set_solidity(amount)
+
+func solidity() -> float:
+	return _solidity
+
+## Motes in the species' colour: a trail left behind while it runs, or a sparkle round it.
+func _motes(colour: Color, amount: int, life: float, radius: float, always: bool) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "Sparkle" if always else "Trail"
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = radius
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 60.0
+	mat.initial_velocity_min = 0.05
+	mat.initial_velocity_max = 0.25
+	mat.gravity = Vector3(0, 0.15 if always else -0.1, 0)
+	mat.scale_min = 0.5
+	mat.scale_max = 1.0
+	mat.color = colour
+	p.process_material = mat
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.025
+	mesh.height = 0.05
+	mesh.radial_segments = 5
+	mesh.rings = 3
+	p.draw_pass_1 = mesh
+	p.material_override = Stylized.emissive(colour, 2.4)
+	p.amount = amount
+	p.lifetime = life
+	p.local_coords = always
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = always
+	add_child(p)
+	p.position = Vector3(0, 0.22, 0.05)
+	return p
 
 func is_rigged() -> bool:
 	return _active != null and _active == _rigged
@@ -47,6 +106,7 @@ func _show(rigged: bool) -> void:
 	_active = target
 	_active.set_active(true)
 	_active.sync_pose(_pose, _speed01)
+	_active.set_solidity(_solidity)
 
 ## Built on first use and then kept: switching back and forth never rebuilds a view, so
 ## F9 cannot grow the scene tree.
@@ -55,6 +115,7 @@ func _ensure_rigged() -> CatModelView:
 		_rigged = CatModelView.new()
 		_rigged.name = "RiggedCatView"
 		add_child(_rigged)
+		_rigged.apply_look(look, look_id)
 	return _rigged
 
 func _ensure_procedural() -> CatView:
@@ -62,4 +123,5 @@ func _ensure_procedural() -> CatView:
 		_procedural = CatView.new()
 		_procedural.name = "ProceduralCatView"
 		add_child(_procedural)
+		_procedural.apply_look(look)
 	return _procedural

@@ -58,6 +58,16 @@ func _init(p_seed: int = DEFAULT_SEED) -> void:
 			Palette.ZONE_RUINS_GROUND, Palette.ZONE_RUINS_GROUND_ALT, Palette.ZONE_RUINS_ACCENT,
 			{&"pillar": 4.0, &"broken_pillar": 2.0, &"rock": 3.0, &"statue": 2.0, &"rune": 3.0, &"wall": 2.0}, 0.95),
 	]
+	# Which cats live where — Zone.ts catWeights, catBlocklist and rarityModifiers.
+	# Rarity indices are CatDefinition.Rarity: 0 common ... 4 legendary.
+	_cats(FOREST, {&"normal_cat": 1.6, &"orange_cat": 1.3, &"fat_cat": 1.1, &"ghost_cat": 0.6},
+		[&"skeleton_cat"], {0: 1.15})
+	_cats(GRAVEYARD, {&"skeleton_cat": 3.0, &"ghost_cat": 2.2, &"black_cat": 1.6, &"normal_cat": 0.5},
+		[&"mushroom_cat"], {2: 1.35, 3: 1.2})
+	_cats(RUINS, {&"golden_cat": 2.5, &"gregory": 2.0, &"black_cat": 1.4, &"star_cat": 2.0, &"normal_cat": 0.35},
+		[], {2: 1.4, 3: 1.5, 4: 1.8})
+	_cats(SWAMP, {&"mushroom_cat": 3.5, &"fat_cat": 1.6, &"ghost_cat": 1.2, &"normal_cat": 0.7},
+		[&"skeleton_cat"], {1: 1.4, 3: 1.1})
 	var rng := rng_for("paths")
 	for z in zones:
 		var c: Vector2 = z["centre"]
@@ -72,6 +82,22 @@ func _zone(id: StringName, name: String, dir: Vector2, dist: float, radius: floa
 		ground: Color, ground_alt: Color, accent: Color, decor: Dictionary, density: float) -> Dictionary:
 	return {"id": id, "name": name, "centre": dir.normalized() * dist, "radius": radius,
 		"ground": ground, "ground_alt": ground_alt, "accent": accent, "decor": decor, "density": density}
+
+func _cats(id: StringName, weights: Dictionary, blocklist: Array, rarity_mods: Dictionary) -> void:
+	var z := zone(id)
+	z["cat_weights"] = weights
+	z["cat_blocklist"] = blocklist
+	z["rarity_mods"] = rarity_mods
+
+## The clearing has no cats of its own in 2D (its tables are empty); a spawn that lands in
+## it rolls on these neutral weights.
+func clearing_zone() -> Dictionary:
+	return {"id": CLEARING, "cat_weights": {}, "cat_blocklist": [], "rarity_mods": {}}
+
+## A zone's data for a ground point, the clearing included.
+func zone_data_at(p: Vector3) -> Dictionary:
+	var id := zone_at(p)
+	return clearing_zone() if id == CLEARING else zone(id)
 
 ## A generator for one named part of the world. The same seed and tag always give the
 ## same numbers, and no part of the world shares a sequence with another — adding trees

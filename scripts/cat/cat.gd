@@ -1,32 +1,47 @@
 extends CharacterBody3D
-## COMMON CAT.
+## A cat. Which cat is data: a CatDefinition (species) and a CatPersonality (temperament),
+## both chosen before it enters the world; with neither given it is the current mode's
+## Common Cat.
 ##
-## IDLE -> WANDER -> ALERT -> FLEE -> (CAPTURED) -> CARRIED -> THROWN -> sacrificed
+## IDLE -> WANDER -> ALERT -> FLEE / APPROACH -> TIRED ... (CAPTURED) -> CARRIED -> THROWN
 ##
-## Behaviour numbers come from the 2D build (detection 215 px, stamina 3200 ms, tired
-## multiplier 0.45). Carrying and throwing are new to the slice; the 2D game carries a cat
-## as a held entity too, but its throw is not ballistic.
+## The behaviour is the 2D build's (src/cats/CatAI.ts) on this state machine: detection
+## from a base radius times the personality's multiplier; flight that is hardest when the
+## player is close; sprints that tire it (longer for harder species); a chance, while
+## nervous, to walk TOWARD the player instead; idle and wander rhythms per personality.
+## SLICE's Common Cat has the SLICE_DEFAULT personality, which is the slice exactly as it
+## always behaved.
 ##
-## Steering is hand-rolled rather than NavigationAgent3D: the arena is a flat disc with no
-## obstacles to path around, so a bake step would add a failure mode for nothing.
+## Whatever a species can do beyond that (blink, phase, ...) is an ability module from its
+## definition, run through CatAbility's hooks. This script never asks which species it is.
 
-enum State { IDLE, WANDER, ALERT, FLEE, TIRED, CAPTURED, CARRIED, THROWN, GONE }
+enum State { IDLE, WANDER, ALERT, FLEE, TIRED, APPROACH, CAPTURED, CARRIED, THROWN, GONE }
+
+## Set before the cat enters the tree (the spawner does); null means the mode's default.
+var definition: CatDefinition
+var personality_id: StringName = &""
 
 @export var detection_radius: float = 4.3
 @export var wander_speed: float = 1.56
 @export var flee_speed: float = 6.6
-## Energy this cat is worth when sacrificed.
+## Energy this cat is worth when sacrificed, before the player's energy-gain stat.
 @export var energy_value: int = 10
 
 @onready var model_root: Node3D = $ModelRoot
 
 var state: State = State.IDLE
+var personality: CatPersonality
+var abilities: Array[CatAbility] = []
 var _timer: float = 0.0
+var _decide: float = 0.0
+var _jitter_angle: float = 0.0
 var _wander_dir := Vector3.FORWARD
 var _stamina_ms: float = 0.0
+var _stamina_full_ms: float = 0.0
 var _tired_ms: float = 0.0
 var _player: Node3D
 var _view: CatPresentation
+var _rng := RandomNumberGenerator.new()
 ## Ballistic state while THROWN.
 var _throw_velocity := Vector3.ZERO
 var _spin: float = 0.0
@@ -35,20 +50,36 @@ var _scored: bool = false
 
 func _ready() -> void:
 	add_to_group("cats")
-	detection_radius = Balance.cat_detection()
-	wander_speed = Balance.cat_wander_speed()
-	flee_speed = Balance.cat_flee_speed()
-	energy_value = Balance.ENERGY_PER_COMMON_CAT
-	_stamina_ms = Balance.CAT_FLEE_STAMINA_MS
+	_rng.randomize()
+	if definition == null:
+		definition = CatRegistry.default_for_mode()
+	if personality_id == &"":
+		personality_id = CatRegistry.roll_personality(definition, _rng)
+	personality = CatPersonality.of(personality_id)
+	var variance := 1.0 if RunState.is_slice() else _rng.randf_range(Balance.CAT_SPEED_VARIANCE.x, Balance.CAT_SPEED_VARIANCE.y)
+	detection_radius = Balance.cat_detection() * personality.detection_multiplier
+	wander_speed = definition.wander_speed() * personality.wander_speed_multiplier * variance
+	flee_speed = definition.flee_speed() * variance
+	energy_value = definition.ritual_energy
+	_stamina_full_ms = Balance.CAT_FLEE_STAMINA_MS
+	if not RunState.is_slice():
+		_stamina_full_ms += definition.catch_difficulty * Balance.CAT_FLEE_STAMINA_PER_DIFFICULTY_MS
+	_stamina_ms = _stamina_full_ms
 	_view = CatPresentation.new()
 	_view.name = "Presentation"
+	_view.look = definition.look
+	_view.look_id = definition.id
 	model_root.add_child(_view)
+	for spec in definition.abilities:
+		var ability := CatAbility.create(spec, self)
+		if ability != null:
+			abilities.append(ability)
 	_pick_wander()
 
 # --- public API used by the player and the pit -------------------------------------------
 
 func is_available() -> bool:
-	return state in [State.IDLE, State.WANDER, State.ALERT, State.FLEE, State.TIRED]
+	return state in [State.IDLE, State.WANDER, State.ALERT, State.FLEE, State.TIRED, State.APPROACH]
 
 func is_carried() -> bool:
 	return state == State.CARRIED
@@ -56,8 +87,36 @@ func is_carried() -> bool:
 func is_thrown() -> bool:
 	return state == State.THROWN
 
+func is_tired() -> bool:
+	return state == State.TIRED
+
+func is_alarmed() -> bool:
+	return state in [State.ALERT, State.FLEE, State.TIRED, State.APPROACH]
+
 func has_scored() -> bool:
 	return _scored
+
+## Whether a catch finishing now can close on it — every ability must agree.
+func can_be_caught() -> bool:
+	if not is_available():
+		return false
+	for a in abilities:
+		if not a.can_be_caught():
+			return false
+	return true
+
+## How much longer than an ordinary cat it takes to grab: the 2D rule in RUN
+## (0.5 + difficulty * 2.2), an even 1 in SLICE.
+func catch_windup_factor() -> float:
+	if RunState.is_slice():
+		return 1.0
+	return Balance.CATCH_WINDUP_BASE_SHARE + definition.catch_difficulty * Balance.CATCH_WINDUP_PER_DIFFICULTY
+
+func carry_speed_multiplier() -> float:
+	return definition.carry_speed_multiplier
+
+func presentation() -> CatPresentation:
+	return _view
 
 ## Called by the player when a catch attempt succeeds.
 func capture() -> void:
@@ -66,6 +125,8 @@ func capture() -> void:
 	state = State.CAPTURED
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, false)   # stop colliding while held
+	for a in abilities:
+		a.on_captured()
 	Events.cat_captured.emit(self)
 
 func attach_to(holder: Node3D) -> void:
@@ -77,7 +138,7 @@ func attach_to(holder: Node3D) -> void:
 	position = Vector3.ZERO
 	rotation = Vector3.ZERO
 
-## Released from the player's hands into a ballistic arc.
+## Released from the player's hands into a ballistic arc. A heavy cat flies shorter.
 func throw_from(world_transform: Transform3D, direction: Vector3) -> void:
 	var world := get_tree().current_scene
 	var parent := get_parent()
@@ -86,7 +147,7 @@ func throw_from(world_transform: Transform3D, direction: Vector3) -> void:
 	world.add_child(self)
 	global_position = world_transform.origin
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
-	_throw_velocity = flat * Balance.THROW_SPEED + Vector3.UP * Balance.THROW_ARC_UP
+	_throw_velocity = flat * Balance.THROW_SPEED * definition.throw_multiplier + Vector3.UP * Balance.THROW_ARC_UP
 	_spin = Balance.THROW_SPIN
 	state = State.THROWN
 	Events.cat_thrown.emit(self)
@@ -100,6 +161,15 @@ func consume() -> bool:
 	set_physics_process(false)
 	visible = false
 	return true
+
+## Moves the cat at once (a blink). Abilities call this; nothing else should.
+func teleport_to(at: Vector3) -> void:
+	global_position = Vector3(at.x, 0.0, at.z)
+	velocity = Vector3.ZERO
+
+## The direction away from the player, on the ground.
+func away_from_player() -> Vector3:
+	return _away_from_player()
 
 # --- simulation -------------------------------------------------------------------------
 
@@ -124,7 +194,9 @@ func _tick_thrown(delta: float) -> void:
 		_throw_velocity = Vector3.ZERO
 		set_collision_layer_value(3, true)
 		state = State.FLEE
-		_stamina_ms = Balance.CAT_FLEE_STAMINA_MS * 0.5
+		_stamina_ms = _stamina_full_ms * 0.5
+		for a in abilities:
+			a.on_landed()
 		_contain()
 	# Without this the view was never told the cat had been thrown, and every cat flew
 	# in its carried pose: _animate() was only ever called from the AI tick. Last, so
@@ -138,65 +210,117 @@ func _tick_ai(delta: float) -> void:
 	var dist := INF
 	if _player != null:
 		dist = global_position.distance_to(_player.global_position)
+	var notice := detection_radius * RunState.value(RunState.CAT_DETECTION)
 
 	match state:
 		State.IDLE:
 			_timer -= delta
 			velocity = velocity.move_toward(Vector3.ZERO, 9.0 * delta)
+			_recover(delta)
 			if _timer <= 0.0:
 				state = State.WANDER
 				_pick_wander()
-			if dist < detection_radius:
+			if dist < notice:
 				_alert()
 		State.WANDER:
 			_timer -= delta
 			_steer(_wander_dir, wander_speed, delta)
+			_recover(delta)
 			if _timer <= 0.0:
-				state = State.IDLE
-				_timer = randf_range(0.7, 2.1)
-			if dist < detection_radius:
+				if personality.idle_chance >= 1.0 or _rng.randf() < personality.idle_chance:
+					state = State.IDLE
+					_timer = personality.idle_duration(_rng.randf())
+				else:
+					_pick_wander()
+			if dist < notice:
 				_alert()
 		State.ALERT:
 			# A beat of alarm before bolting — the tell that makes the chase readable.
 			_timer -= delta
 			velocity = velocity.move_toward(Vector3.ZERO, 14.0 * delta)
 			if _timer <= 0.0:
-				state = State.FLEE
+				_choose_reaction(dist)
 		State.FLEE:
 			_stamina_ms -= delta * 1000.0
-			_steer(_away_from_player(), flee_speed, delta)
+			_steer(_flee_heading(), _flee_speed_at(dist, notice), delta)
+			_reconsider(delta, dist)
 			if _stamina_ms <= 0.0:
 				state = State.TIRED
 				_tired_ms = Balance.CAT_TIRED_MS
-			elif dist > detection_radius * 2.2:
+			elif dist > notice * 2.2:
+				_relax()
+		State.APPROACH:
+			# Curious, or bold: it comes to have a look. Easy to catch — if it stays.
+			if dist > 1.6:
+				var toward := -_away_from_player()
+				_steer(toward, wander_speed * 1.1, delta)
+			else:
+				velocity = velocity.move_toward(Vector3.ZERO, 12.0 * delta)
+			_reconsider(delta, dist)
+			if dist > notice * 2.2:
 				_relax()
 		State.TIRED:
 			_tired_ms -= delta * 1000.0
-			_steer(_away_from_player(), flee_speed * Balance.CAT_TIRED_MULTIPLIER, delta)
+			_steer(_flee_heading(), flee_speed * Balance.CAT_TIRED_MULTIPLIER, delta)
 			if _tired_ms <= 0.0:
-				_stamina_ms = Balance.CAT_FLEE_STAMINA_MS
-				if dist < detection_radius:
+				_stamina_ms = _stamina_full_ms
+				if dist < notice:
 					state = State.FLEE
 				else:
 					_relax()
 
+	for a in abilities:
+		a.physics(delta)
 	_contain()
 	move_and_slide()
 	_face_motion(delta)
 	_animate(delta)
 
 func _alert() -> void:
-	if state in [State.ALERT, State.FLEE, State.TIRED]:
+	if is_alarmed():
 		return
 	state = State.ALERT
 	_timer = 0.18
 
+## After the alarm: run, or (sometimes, for some personalities) come closer.
+func _choose_reaction(dist: float) -> void:
+	_decide = personality.decision_interval * _rng.randf_range(0.7, 1.3)
+	_jitter_angle = _rng.randf_range(-personality.jitter, personality.jitter) * 0.25
+	if personality.approach_chance > 0.0 and dist > 1.8 and _rng.randf() < personality.approach_chance:
+		state = State.APPROACH
+	else:
+		state = State.FLEE
+
+## While nervous it reconsiders every so often, as the 2D brain does.
+func _reconsider(delta: float, dist: float) -> void:
+	if personality.approach_chance <= 0.0 and personality.jitter <= 0.0:
+		return
+	_decide -= delta
+	if _decide <= 0.0:
+		_choose_reaction(dist)
+
+## 2D flight speed: panic grows as the player closes in, so a cornered cat sprints and a
+## distant one trots. SLICE_DEFAULT runs flat out, as the slice always did.
+func _flee_speed_at(dist: float, notice: float) -> float:
+	if not personality.proximity_panic:
+		return flee_speed
+	var panic := maxf(0.35, 1.0 - dist / maxf(1.0, notice))
+	return flee_speed * personality.flee_intensity * (0.55 + panic * 0.6)
+
+func _flee_heading() -> Vector3:
+	return _away_from_player().rotated(Vector3.UP, _jitter_angle)
+
+## Out of breath recovers while it is not running (2D: twice as fast as it is spent).
+func _recover(delta: float) -> void:
+	if personality.proximity_panic:
+		_stamina_ms = minf(_stamina_full_ms, _stamina_ms + delta * 2000.0)
+
 func _relax() -> void:
 	state = State.IDLE
-	_timer = randf_range(0.6, 1.6)
+	_timer = randf_range(0.6, 1.6) if personality.idle_time != Vector2.ZERO else personality.idle_duration(_rng.randf())
 
 func _pick_wander() -> void:
-	_timer = randf_range(1.1, 2.8)
+	_timer = personality.wander_duration(randf())
 	var angle := randf() * TAU
 	_wander_dir = Vector3(cos(angle), 0.0, sin(angle))
 
@@ -209,9 +333,15 @@ func _away_from_player() -> Vector3:
 		return _wander_dir
 	return dir.normalized()
 
+func _ignores_obstacles() -> bool:
+	for a in abilities:
+		if a.ignores_obstacles():
+			return true
+	return false
+
 func _steer(dir: Vector3, target_speed: float, delta: float) -> void:
 	# Round trees, stones and graves rather than into them, and back from the world's edge.
-	var wish := World.steer(global_position, dir, Balance.cat_radius()) * target_speed
+	var wish := World.steer(global_position, dir, Balance.cat_radius(), 2.4, _ignores_obstacles()) * target_speed
 	velocity.x = move_toward(velocity.x, wish.x, 26.0 * delta)
 	velocity.z = move_toward(velocity.z, wish.z, 26.0 * delta)
 	velocity.y = 0.0

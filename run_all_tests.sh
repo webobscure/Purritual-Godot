@@ -67,6 +67,20 @@ echo "=== WORLD ==="
 "$HERE/run_tests.sh" res://tests/world_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
 
 echo
+echo "=== CAT REGISTRY ==="
+"$HERE/run_tests.sh" res://tests/cat_registry_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
+
+echo
+echo "=== CAT SPECIES (RUN) ==="
+SPECIES_LOG="$(mktemp)"
+"$HERE/run_tests.sh" res://tests/cat_species_test.tscn > "$SPECIES_LOG" 2>&1
+grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$SPECIES_LOG" | tail -30
+# Every species runs on the shipped scene here, so its log is held to the main scene's bar.
+echo "errors: $(grep -cE 'ERROR' "$SPECIES_LOG")"
+grep -E "ERROR" "$SPECIES_LOG" | sort | uniq -c | sort -rn | head -5
+rm -f "$SPECIES_LOG"
+
+echo
 echo "=== MAIN SCENE (4000 frames) ==="
 MAIN_LOG="$(mktemp)"
 "$GODOT" --headless --path "$HERE" --quit-after 4000 > "$MAIN_LOG" 2>&1

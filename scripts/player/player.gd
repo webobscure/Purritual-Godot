@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	# if the rig is rotated later. The rig does not rotate today, but wiring it now means
 	# changing the camera angle never inverts the controls.
 	var wish_dir := (Vector3(input.x, 0.0, input.y)).rotated(Vector3.UP, _camera_yaw)
-	var top_speed := move_speed() * (RunState.value(RunState.CARRY_SPEED) if is_carrying() else 1.0)
+	var top_speed := move_speed() * (_carry_factor() if is_carrying() else 1.0)
 	var wish := wish_dir * top_speed
 
 	if _dash_left > 0.0:
@@ -164,6 +164,13 @@ func _tick_timers(delta: float) -> void:
 
 func move_speed() -> float:
 	return RunState.value(RunState.MOVE_SPEED)
+
+## Carrying speed: the player's carry stat times how heavy this particular cat is.
+func _carry_factor() -> float:
+	var heavy := 1.0
+	if _carried_cat != null and _carried_cat.has_method("carry_speed_multiplier"):
+		heavy = _carried_cat.carry_speed_multiplier()
+	return RunState.value(RunState.CARRY_SPEED) * heavy
 
 func _max_hp_stat() -> int:
 	return maxi(1, roundi(RunState.value(RunState.MAX_HP)))
@@ -271,7 +278,9 @@ func _try_catch() -> void:
 		return
 	# A short window, not an instant grab — the cat gets a moment to bolt.
 	_catch_target = target
-	_catch_windup = Balance.CATCH_WINDUP_MS / maxf(0.1, RunState.value(RunState.CATCH_SPEED))
+	# Harder species take longer to grab (2D: 0.5 + difficulty * 2.2 of the base).
+	var factor: float = target.catch_windup_factor() if target.has_method("catch_windup_factor") else 1.0
+	_catch_windup = Balance.CATCH_WINDUP_MS * factor / maxf(0.1, RunState.value(RunState.CATCH_SPEED))
 	if target.has_method("_alert"):
 		target.call("_alert")
 
@@ -281,6 +290,10 @@ func _resolve_catch() -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	if not target.has_method("is_available") or not target.is_available():
+		return
+	# It slipped away during the wind-up: a ghost turned ethereal, say.
+	if target.has_method("can_be_caught") and not target.can_be_caught():
+		Events.cat_escaped.emit(target)
 		return
 	# Still in range after the windup? For the slice this is the only failure condition.
 	if global_position.distance_to(target.global_position) > RunState.value(RunState.CATCH_RANGE) * 1.35:

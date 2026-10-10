@@ -8,6 +8,16 @@ signal cat_spawned(cat: Node3D)
 signal cat_captured(cat: Node3D)
 signal cat_thrown(cat: Node3D)
 signal cat_sacrificed(cat: Node3D, energy: int)
+## A cat blinked from one spot to another (Black Cat).
+signal cat_blinked(cat: Node3D, from: Vector3, to: Vector3)
+## A cat turned ethereal (true) or solid again (false) (Ghost Cat).
+signal cat_phased(cat: Node3D, ethereal: bool)
+## A catch finished on a cat that could no longer be held.
+signal cat_escaped(cat: Node3D)
+## A rare cat has come into the world and wants it known.
+signal cat_announced(cat: Node3D, text: String)
+## What a sacrifice did beyond its energy, for the HUD.
+signal sacrifice_effect(labels: Array)
 
 signal ritual_energy_changed(energy: int, target: int)
 signal ritual_stage_reached(stage: int)

@@ -80,13 +80,14 @@ func is_free(p: Vector3, radius: float) -> bool:
 ## turns back from the edge of the world. Returns a unit vector on the ground plane (or
 ## zero for zero). A plain steering rule — enough for cats that flee and wander; anything
 ## that must path across the map gets real pathfinding when it exists.
-func steer(p: Vector3, wanted: Vector3, radius: float, look: float = 2.4) -> Vector3:
+## With `through_obstacles` (a ghost, phasing) only the edge is avoided.
+func steer(p: Vector3, wanted: Vector3, radius: float, look: float = 2.4, through_obstacles: bool = false) -> Vector3:
 	var dir := Vector3(wanted.x, 0.0, wanted.z)
 	if dir.length_squared() < 1e-6:
 		return Vector3.ZERO
 	dir = dir.normalized()
 	var push := Vector3.ZERO
-	for o: Vector3 in obstacles_near(p, look + radius):
+	for o: Vector3 in ([] if through_obstacles else obstacles_near(p, look + radius)):
 		var to := Vector3(o.x - p.x, 0.0, o.y - p.z)
 		var ahead := to.dot(dir)
 		if ahead <= 0.0:

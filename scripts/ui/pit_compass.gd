@@ -45,7 +45,9 @@ func strength() -> float:
 	return _alpha
 
 func _draw() -> void:
-	if _alpha <= 0.01:
+	# Off screen (the camera has not caught up with a teleport): unproject_position is
+	# meaningless there, and far enough out the chevron is too big a number to triangulate.
+	if _alpha <= 0.01 or not get_viewport_rect().grow(RING * 2.0).has_point(_anchor):
 		return
 	var c := Color(Palette.RITUAL_WARM, 0.75 * _alpha)
 	var tip := _anchor + _dir * (RING + SIZE)

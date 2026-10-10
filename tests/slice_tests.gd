@@ -38,6 +38,9 @@ var _pit: Node3D
 var _flow: Node
 
 func _ready() -> void:
+	# The vertical slice's economy and its one Common Cat: what this test was written for.
+	RunState.requested_mode = RunState.Mode.SLICE
+	RunState.begin_run()
 	world = MAIN.instantiate()
 	add_child(world)
 	Events.ritual_complete.connect(func() -> void: ritual_complete_count += 1)

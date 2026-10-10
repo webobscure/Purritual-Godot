@@ -53,6 +53,9 @@ func check(name: String, condition: bool, detail: String = "") -> void:
 		("   " + detail) if detail != "" else ""])
 
 func _ready() -> void:
+	# The vertical slice's economy and its one Common Cat: what this test was written for.
+	RunState.requested_mode = RunState.Mode.SLICE
+	RunState.begin_run()
 	print("=== COMMON CAT — FULL CYCLE, ONE RIGGED CAT ===")
 	# This test's one cat is the only cat in the process, so the global switch selects
 	# rigged for it and for nothing else.

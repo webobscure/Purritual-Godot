@@ -130,6 +130,25 @@ const ENERGY_PER_COMMON_CAT: int = 10         # [SLICE] deliberately 1/3 of the 
 ## Visual escalation thresholds as fractions of the target.
 const RITUAL_STAGES: Array[float] = [0.34, 0.67, 1.0]   # [SLICE] 10/30, 20/30, 30/30
 
+# --- RUN: the full game, on the 2D build's numbers (GameConfig.ritual / .cats) -------------------
+# SLICE keeps the slice's own economy above (three Common Cats of 10 for a target of 30).
+const RUN_RITUAL_TARGET: int = 155            # [2D] ritual.target
+const RUN_CAT_MAX_ALIVE: int = 11             # [2D] cats.maxAlive
+const RUN_CAT_SPAWN_INTERVAL_MS: float = 5200.0  # [2D] cats.spawnIntervalMs
+const RUN_CAT_MIN_PIT_PX: float = 420.0       # [2D] cats.minPitDistance
+const RUN_CAT_MIN_PLAYER_PX: float = 360.0    # [2D] cats.minPlayerDistance
+const CAT_FLEE_STAMINA_PER_DIFFICULTY_MS: float = 2600.0  # [2D] cats.fleeStaminaPerDifficultyMs
+## The catch wind-up in RUN: catchWindupMs * (0.5 + difficulty * 2.2)   [2D] GameScene.beginCatch
+const CATCH_WINDUP_BASE_SHARE: float = 0.5
+const CATCH_WINDUP_PER_DIFFICULTY: float = 2.2
+const CAT_SPEED_VARIANCE := Vector2(0.9, 1.12)  # [2D] CatFactory speedVariance
+## Common, Uncommon, Rare, Epic, Legendary.                             [2D] RaritySelector
+const RARITY_WEIGHTS: Array[float] = [660.0, 250.0, 72.0, 15.0, 3.0]
+const RARITY_LUCK_INFLUENCE: Array[float] = [-0.45, 0.1, 0.9, 1.6, 2.6]
+## [3D] How much a full ritual raises each rarity's weight (1 + progress * boost): rare
+## cats can turn up from the start, and more often as the ritual fills.
+const RARITY_PROGRESS_BOOST: Array[float] = [0.0, 0.5, 1.5, 2.5, 3.5]
+
 # --- cat spawning --------------------------------------------------------------------------------
 const CAT_MAX_ALIVE: int = 4                  # [SLICE] 2D allows 11; a small arena needs fewer
 const CAT_SPAWN_INTERVAL_MS: float = 3200.0   # [SLICE] 2D uses 5200 on a 4200 px map
@@ -161,4 +180,6 @@ func catch_range() -> float: return Scale.px(CATCH_RANGE_PX)
 func pit_radius() -> float: return Scale.px(PIT_RADIUS_PX)
 func pit_interact_range() -> float: return Scale.px(PIT_INTERACT_RANGE_PX)
 func cat_spawn_max_player_distance() -> float: return Scale.px(CAT_SPAWN_MAX_PLAYER_PX)
+func run_cat_min_pit_distance() -> float: return Scale.px(RUN_CAT_MIN_PIT_PX)
+func run_cat_min_player_distance() -> float: return Scale.px(RUN_CAT_MIN_PLAYER_PX)
 func boss_preferred_range() -> float: return boss_body_radius() + Scale.px(BOSS_PREFERRED_RANGE_PX)

@@ -89,7 +89,85 @@ func _set_rate(pose: String, speed01: float) -> void:
 	var rate := 1.0
 	if pose in CatPose.LOCOMOTION:
 		rate = lerpf(SLOWEST, FASTEST, clampf(speed01, 0.0, 1.0))
-	_tree.set("parameters/speed/scale", rate)
+	_tree.set("parameters/speed/scale", rate * _rate_multiplier)
+
+# --- species look ---------------------------------------------------------------------------
+#
+# A species is the same rig in other colours: each of the model's material slots (Fur,
+# FurGinger, Pink, Eye) can take the species' colour, the fur a faint glow, the eyes a
+# brighter one, and the whole a transparency. Materials are made once per species and
+# shared by every cat of it; a see-through species (whose transparency each cat changes
+# on its own) gets its own. The Common Cat's look is empty and it keeps the imported
+# materials untouched.
+
+static var _species_materials: Dictionary = {}
+var _rate_multiplier: float = 1.0
+var _own_alpha_materials: Array[StandardMaterial3D] = []
+var _base_alpha: float = 1.0
+
+func apply_look(look: Dictionary, look_id: StringName) -> void:
+	_rate_multiplier = float(look.get("anim_speed", 1.0))
+	if look.is_empty():
+		return
+	_base_alpha = float(look.get("alpha", 1.0))
+	var per_cat := _base_alpha < 1.0
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if not bool(look.get("shadow", true)):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mi.mesh.get_surface_count():
+			var source := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if source == null:
+				continue
+			var slot := _slot(source.resource_name)
+			if slot == "":
+				continue
+			var key := "%s:%s" % [look_id, source.resource_name]
+			var mat: StandardMaterial3D
+			if per_cat:
+				mat = _recolour(source, slot, look)
+				_own_alpha_materials.append(mat)
+			else:
+				if not _species_materials.has(key):
+					_species_materials[key] = _recolour(source, slot, look)
+				mat = _species_materials[key]
+			mi.set_surface_override_material(i, mat)
+
+func _slot(material_name: String) -> String:
+	if material_name.ends_with("FurGinger"):
+		return "marking"
+	if material_name.ends_with("Fur"):
+		return "fur"
+	if material_name.ends_with("Pink"):
+		return "pink"
+	if material_name.ends_with("Eye"):
+		return "eye"
+	if material_name.ends_with("Pupil") or material_name.ends_with("Catchlight"):
+		return "keep_alpha"
+	return ""
+
+func _recolour(source: StandardMaterial3D, slot: String, look: Dictionary) -> StandardMaterial3D:
+	var mat := source.duplicate() as StandardMaterial3D
+	if look.has(slot):
+		mat.albedo_color = look[slot]
+	if slot == "eye" and look.has("eye_glow"):
+		mat.emission_enabled = true
+		mat.emission = look.get("eye", mat.albedo_color)
+		mat.emission_energy_multiplier = float(look["eye_glow"])
+	if (slot == "fur" or slot == "marking") and look.has("glow"):
+		mat.emission_enabled = true
+		mat.emission = look["glow"]
+		mat.emission_energy_multiplier = float(look.get("glow_energy", 0.3))
+	if float(look.get("alpha", 1.0)) < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color.a = float(look["alpha"])
+		mat.disable_receive_shadows = true
+	return mat
+
+## 1 solid, 0 ethereal: a see-through species fades further while it phases.
+func set_solidity(amount: float) -> void:
+	for mat in _own_alpha_materials:
+		mat.albedo_color.a = lerpf(_base_alpha * 0.22, _base_alpha, amount)
 
 func _build() -> void:
 	var packed := load(GLB) as PackedScene

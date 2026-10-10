@@ -75,6 +75,9 @@ func _defaults() -> void:
 		RunState.CATCH_RANGE: 1.84,
 		RunState.CATCH_SPEED: 1.0,
 		RunState.CARRY_SPEED: 0.82,
+		RunState.LUCK: 0.0,
+		RunState.RITUAL_ENERGY_GAIN: 1.0,
+		RunState.CAT_DETECTION: 1.0,
 	}
 	var wrong := []
 	for stat in want:
@@ -90,6 +93,9 @@ func _frames(n: int) -> void:
 		await get_tree().physics_frame
 
 func _player_live() -> void:
+	# SLICE: the cat used below is the slice's Common Cat, whose wind-up factor is an even 1,
+	# so the catch-speed stat is all that moves it.
+	RunState.requested_mode = RunState.Mode.SLICE
 	RunState.begin_run()
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()

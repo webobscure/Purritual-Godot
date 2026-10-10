@@ -165,6 +165,45 @@ func _anim_thrown(delta: float) -> void:
 	_tail.rotation.z = sin(_t * 12.0) * 0.4
 	_body.scale = _body.scale.lerp(Vector3(0.94, 1.08, 0.94), 6.0 * delta)
 
+var _look: Dictionary = {}
+var _alpha_materials: Array[StandardMaterial3D] = []
+var _base_alpha: float = 1.0
+
+## The procedural stand-in takes a species' fur, pale and eye colours and its
+## transparency, so F9 shows the same species in the old view.
+func apply_look(look: Dictionary) -> void:
+	_look = look
+	if look.is_empty() or not is_inside_tree():
+		return
+	_base_alpha = float(look.get("alpha", 1.0))
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var source := mi.material_override as StandardMaterial3D
+		if source == null:
+			source = mi.mesh.surface_get_material(0) as StandardMaterial3D if mi.mesh != null else null
+		if source == null:
+			continue
+		var colour := source.albedo_color
+		var mat := source.duplicate() as StandardMaterial3D
+		if colour.is_equal_approx(Palette.CAT_FUR) and look.has("fur"):
+			mat.albedo_color = look["fur"]
+		elif colour.is_equal_approx(Palette.CAT_FUR_PALE) and look.has("marking"):
+			mat.albedo_color = (look["marking"] as Color).lightened(0.25)
+		elif colour.is_equal_approx(Palette.CAT_EYES) and look.has("eye"):
+			mat.albedo_color = look["eye"]
+			mat.emission = look["eye"]
+		if _base_alpha < 1.0:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_color.a = _base_alpha
+			_alpha_materials.append(mat)
+		if not bool(look.get("shadow", true)):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = mat
+
+func set_solidity(amount: float) -> void:
+	for mat in _alpha_materials:
+		mat.albedo_color.a = lerpf(_base_alpha * 0.22, _base_alpha, amount)
+
 func _build() -> void:
 	var fur := Palette.CAT_FUR
 	var pale := Palette.CAT_FUR_PALE
