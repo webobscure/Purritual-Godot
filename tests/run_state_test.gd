@@ -78,6 +78,10 @@ func _defaults() -> void:
 		RunState.LUCK: 0.0,
 		RunState.RITUAL_ENERGY_GAIN: 1.0,
 		RunState.CAT_DETECTION: 1.0,
+		# Stage C1: the XP magnet, the carry relief and the weapons' cooldown multiplier.
+		RunState.XP_MAGNET: 3.0,
+		RunState.CARRY_RELIEF: 0.0,
+		RunState.WEAPON_COOLDOWN: 1.0,
 	}
 	var wrong := []
 	for stat in want:

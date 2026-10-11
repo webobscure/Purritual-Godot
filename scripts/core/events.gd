@@ -36,6 +36,8 @@ signal boss_defeated
 signal victory_beat(beat: String)
 
 signal enemy_spawned(enemy: Node3D)
+## An upgrade was taken (Stage C1): its id and the level it is now at.
+signal upgrade_taken(id: StringName, level: int)
 ## The WaveDirector's rhythm moved on: "BUILDUP", "PEAK" or "BREATHER", in cycle `cycle`.
 signal wave_phase_changed(phase_name: String, cycle: int)
 ## An enemy has died, once. `xp` is what it is worth; the future ExperienceSystem banks it

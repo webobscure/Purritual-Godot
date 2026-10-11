@@ -20,6 +20,9 @@ var player: Node3D
 ## Enemies in and out of the world, and the waves that decide when (RUN's hunt only).
 var enemy_spawner: EnemySpawner
 var waves: WaveDirector
+## Experience on the ground, and the level-up choice (Stage C1).
+var xp_field: XpField
+var level_up: LevelUpScreen
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
@@ -48,6 +51,12 @@ func _ready() -> void:
 	waves.name = "WaveDirector"
 	add_child(waves)
 	waves.bind(enemy_spawner, pit)
+	xp_field = XpField.new()
+	xp_field.name = "XpField"
+	add_child(xp_field)
+	level_up = LevelUpScreen.new()
+	level_up.name = "LevelUpScreen"
+	add_child(level_up)
 
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)

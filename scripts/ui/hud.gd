@@ -23,6 +23,11 @@ var _announce: Label
 var _announce_tween: Tween
 ## RUN's clock, top right: how long the hunt has run (WaveDirector.run_time).
 var _clock: Label
+## Level and experience, under the HP (RUN only).
+var _level_label: Label
+var _xp_bar: ColorRect
+var _xp_fill: ColorRect
+const XP_BAR_WIDTH := 210.0
 
 func _ready() -> void:
 	boss_panel.visible = false
@@ -82,11 +87,38 @@ func _ready() -> void:
 	_clock.add_theme_font_size_override("font_size", 22)
 	_clock.visible = not RunState.is_slice()
 	add_child(_clock)
+	_level_label = Label.new()
+	_level_label.name = "Level"
+	_level_label.position = Vector2(24, 54)
+	_level_label.add_theme_color_override("font_color", Color(0.42, 1.0, 0.72))
+	_level_label.add_theme_font_size_override("font_size", 18)
+	_level_label.visible = not RunState.is_slice()
+	add_child(_level_label)
+	# A thin bar: a dark track and a mint fill (the orbs' colour), not a ProgressBar, which
+	# sizes itself to its font.
+	_xp_bar = ColorRect.new()
+	_xp_bar.name = "XpBar"
+	_xp_bar.position = Vector2(24, 82)
+	_xp_bar.size = Vector2(XP_BAR_WIDTH, 7)
+	_xp_bar.color = Color(0.1, 0.06, 0.16, 0.9)
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_bar.visible = not RunState.is_slice()
+	add_child(_xp_bar)
+	_xp_fill = ColorRect.new()
+	_xp_fill.name = "Fill"
+	_xp_fill.size = Vector2(0, 7)
+	_xp_fill.color = Color(0.42, 1.0, 0.72)
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_bar.add_child(_xp_fill)
 	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
 	Events.cat_escaped.connect(func(_cat: Node3D) -> void: show_toast("SLIPPED AWAY!", 0.9))
 	_on_energy(0, RunState.ritual_target())
 
 func _process(delta: float) -> void:
+	if _xp_bar.visible and RunState.experience != null:
+		var ex := RunState.experience
+		_level_label.text = "LV %d" % ex.level
+		_xp_fill.size.x = XP_BAR_WIDTH * clampf(float(ex.xp) / float(maxi(1, ex.to_next())), 0.0, 1.0)
 	if _clock.visible:
 		var director := get_tree().get_first_node_in_group("wave_director")
 		var t: float = director.run_time if director != null else 0.0
@@ -133,6 +165,10 @@ func show_toast(text: String, seconds: float) -> void:
 	_toast_tween = create_tween()
 	_toast_tween.tween_interval(seconds)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+## For tests.
+func level_text() -> String:
+	return _level_label.text if _level_label.visible else ""
 
 ## For tests.
 func clock_text() -> String:

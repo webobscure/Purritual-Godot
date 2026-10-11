@@ -1,0 +1,168 @@
+extends Node3D
+## SPIRIT BOLT: every volley, bolts seek the nearest enemies in range (one bolt per target,
+## nearest first, ties by serial — no randomness). In the boss fight they seek THE GREAT ONE.
+## A bolt is a point with a velocity, steering toward its target; it hits when it reaches
+## the target's body, or, if the target is gone, anything hostile it flies into; it is gone
+## after BOLT_LIFE_S either way. At most MAX_BOLTS fly at once. Damage goes through the
+## target's Health like any other hit; cats and the player are never targets.
+##
+##   level  bolts  damage  volley every
+##     1      1      10      1.5 s
+##     2      1      14      1.5
+##     3      2      14      1.5
+##     4      2      14      1.15
+##     5      3      18      1.15         (times the weapon-cooldown stat)
+
+const RANGE := 10.0
+const BOSS_RANGE := 16.0
+const SPEED := 13.0
+const TURN := 9.0
+const BOLT_LIFE_S := 1.6
+const MAX_BOLTS := 12
+const HIT_SLACK := 0.25
+const LEVELS := [
+	{}, {"count": 1, "damage": 10, "every": 1.5},
+	{"count": 1, "damage": 14, "every": 1.5},
+	{"count": 2, "damage": 14, "every": 1.5},
+	{"count": 2, "damage": 14, "every": 1.15},
+	{"count": 3, "damage": 18, "every": 1.15},
+]
+
+var loadout: Node
+var level: int = 0
+var fired: int = 0
+var hits: int = 0
+var _timer: float = 0.4
+var _bolts: Array[Dictionary] = []     # {node, target, pos, vel, life}
+var _pool: Array[MeshInstance3D] = []
+
+static var _mat: StandardMaterial3D
+
+func _ready() -> void:
+	name = "SpiritBolt"
+	top_level = true
+
+func set_level(l: int) -> void:
+	level = clampi(l, 1, LEVELS.size() - 1)
+
+func stats() -> Dictionary:
+	return LEVELS[level]
+
+func in_flight() -> int:
+	return _bolts.size()
+
+func _physics_process(delta: float) -> void:
+	var player: Node3D = loadout.player if loadout != null else null
+	var on: bool = loadout != null and loadout.armed()
+	if not on:
+		_clear()
+	if player == null or level <= 0:
+		return
+	_fly(delta)
+	if not on:
+		return
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = float(LEVELS[level]["every"]) * RunState.value(RunState.WEAPON_COOLDOWN)
+		_volley(player)
+
+## The targets of one volley: THE GREAT ONE in the fight, else the nearest enemies.
+func pick_targets(player: Node3D, n: int) -> Array:
+	if loadout.level_state == "BOSS_FIGHT":
+		var boss := get_tree().get_first_node_in_group("boss") as Node3D
+		var bh: Health = boss.get_node_or_null("Health") if boss != null else null
+		if bh != null and bh.is_alive() and boss.global_position.distance_to(player.global_position) <= BOSS_RANGE:
+			return [boss]
+		return []
+	var found := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Enemy
+		if en == null or en.is_dead() or en.is_leaving():
+			continue
+		var d := en.global_position.distance_to(player.global_position)
+		if d <= RANGE:
+			found.append([d, en.serial, en])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	return found.slice(0, n).map(func(f: Array) -> Node3D: return f[2])
+
+func _volley(player: Node3D) -> void:
+	var s: Dictionary = LEVELS[level]
+	for t in pick_targets(player, int(s["count"])):
+		if _bolts.size() >= MAX_BOLTS:
+			return
+		var from := player.global_position + Vector3.UP * 1.3
+		var aim: Vector3 = (t.global_position + Vector3.UP * 0.6 - from).normalized()
+		var node := _take_node()
+		_bolts.append({"node": node, "target": t, "pos": from, "vel": aim * SPEED, "life": BOLT_LIFE_S, "damage": int(s["damage"])})
+		fired += 1
+
+func _fly(delta: float) -> void:
+	var player: Node3D = loadout.player
+	var i := _bolts.size() - 1
+	while i >= 0:
+		var b: Dictionary = _bolts[i]
+		b["life"] -= delta
+		var target: Node3D = b["target"] if is_instance_valid(b["target"]) else null
+		if target != null and (target is Enemy) and ((target as Enemy).is_dead() or (target as Enemy).is_leaving()):
+			target = null
+		if target != null:
+			var aim: Vector3 = (target.global_position + Vector3.UP * 0.6 - b["pos"]).normalized()
+			b["vel"] = (b["vel"] as Vector3).lerp(aim * SPEED, minf(1.0, TURN * delta)).normalized() * SPEED
+		b["pos"] += b["vel"] * delta
+		var struck := _struck(b["pos"], target)
+		if struck != null:
+			var h: Health = struck.get_node_or_null("Health")
+			if h != null and h.apply_damage(b["damage"], player):
+				hits += 1
+			_drop(i)
+		elif b["life"] <= 0.0:
+			_drop(i)
+		else:
+			var node: MeshInstance3D = b["node"]
+			var dir: Vector3 = (b["vel"] as Vector3).normalized()
+			var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD
+			# The capsule lies along its Y: turn it to lie along the flight.
+			node.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI * 0.5), b["pos"])
+		i -= 1
+
+## What a bolt at `p` has reached: its target, or any enemy if the target is gone.
+func _struck(p: Vector3, target: Node3D) -> Node3D:
+	if target != null:
+		var r := Balance.boss_body_radius() if not (target is Enemy) else (target as Enemy).definition.body_radius()
+		if Vector2(p.x - target.global_position.x, p.z - target.global_position.z).length() <= r + HIT_SLACK:
+			return target
+		return null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Enemy
+		if en == null or en.is_dead() or en.is_leaving():
+			continue
+		if Vector2(p.x - en.global_position.x, p.z - en.global_position.z).length() <= en.definition.body_radius() + HIT_SLACK:
+			return en
+	return null
+
+func _take_node() -> MeshInstance3D:
+	var n: MeshInstance3D
+	if not _pool.is_empty():
+		n = _pool.pop_back()
+	else:
+		if _mat == null:
+			_mat = Resources.emissive(Color(0.55, 0.85, 1.0), 4.5)
+		n = MeshInstance3D.new()
+		n.mesh = Resources.capsule(0.09, 0.5)
+		n.material_override = _mat
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.top_level = true
+		add_child(n)
+	n.visible = true
+	n.rotation = Vector3.ZERO
+	return n
+
+func _drop(i: int) -> void:
+	var node: MeshInstance3D = _bolts[i]["node"]
+	node.visible = false
+	_pool.append(node)
+	_bolts.remove_at(i)
+
+func _clear() -> void:
+	while not _bolts.is_empty():
+		_drop(_bolts.size() - 1)

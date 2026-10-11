@@ -43,6 +43,9 @@ const CARRY_SPEED := &"carry_speed"         # move speed multiplier while carryi
 const LUCK := &"luck"                       # pushes cat rarity rolls, as in 2D
 const RITUAL_ENERGY_GAIN := &"ritual_energy_gain"   # multiplies energy from each sacrifice
 const CAT_DETECTION := &"cat_detection"     # how far away cats notice the player
+const XP_MAGNET := &"xp_magnet"             # m: how far experience is pulled to the player
+const CARRY_RELIEF := &"carry_relief"       # share of the carrying slow-down taken away
+const WEAPON_COOLDOWN := &"weapon_cooldown" # multiplier on the extra weapons' cooldowns
 
 ## Named random streams. One stream per system that makes a sequence of decisions in turn
 ## (rng()); per-entity streams are made from a tag and the entity's serial (make_rng()).
@@ -56,7 +59,8 @@ const STREAM_ENEMIES := &"enemies"                   # placement; per enemy: its
 const STREAM_WAVES := &"future_waves"             # the wave schedule
 const STREAM_WAVE_KINDS := &"wave_kinds"            # which enemy kind each spawn is
 const STREAM_WAVE_POINTS := &"wave_points"          # where each wave spawn appears
-const STREAM_UPGRADES := &"future_upgrades"
+const STREAM_UPGRADES := &"upgrade_offers"          # which cards a level-up offers
+const STREAM_XP_VISUALS := &"xp_visuals"              # orb shimmer phases (looks only)
 
 var requested_mode: Mode = Mode.RUN
 var mode: Mode = Mode.RUN
@@ -72,6 +76,9 @@ var unique_spawned: Dictionary = {}
 
 var stats: StatBlock
 var run_number: int = 0
+## This run's experience and the upgrades taken (Stage C1); both new in every begin_run().
+var experience: ExperienceSystem
+var upgrades: UpgradeManager
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -95,6 +102,8 @@ func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> v
 		stats.changed.disconnect(_relay)
 	stats = StatBlock.new(default_stats())
 	stats.changed.connect(_relay)
+	experience = ExperienceSystem.new()
+	upgrades = UpgradeManager.new()
 	run_number += 1
 	run_started.emit()
 
@@ -153,6 +162,9 @@ static func default_stats() -> Dictionary:
 		LUCK: 0.0,
 		RITUAL_ENERGY_GAIN: 1.0,
 		CAT_DETECTION: 1.0,
+		XP_MAGNET: 3.0,
+		CARRY_RELIEF: 0.0,
+		WEAPON_COOLDOWN: 1.0,
 	}
 
 func _process(delta: float) -> void:

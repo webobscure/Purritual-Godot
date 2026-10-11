@@ -106,7 +106,8 @@ echo "errors: $(grep -cE 'ERROR' "$DEATH_LOG")"
 grep -E "ERROR" "$DEATH_LOG" | sort | uniq -c | sort -rn | head -5
 rm -f "$DEATH_LOG"
 
-for SUITE in "AUTO ATTACK:auto_attack_test" "WAVE DIRECTOR:wave_director_test" "SURVIVORS LOOP (bot):survivors_loop_test"; do
+for SUITE in "AUTO ATTACK:auto_attack_test" "WAVE DIRECTOR:wave_director_test" "SURVIVORS LOOP (bot):survivors_loop_test" \
+		"EXPERIENCE:experience_test" "UPGRADES:upgrade_test" "WEAPONS:weapons_test" "LEVEL UP:level_up_test"; do
 	echo
 	echo "=== ${SUITE%%:*} ==="
 	SUITE_LOG="$(mktemp)"

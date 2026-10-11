@@ -65,6 +65,8 @@ var auto_attack: bool = true
 ## The direction of the swing under way.
 var attack_yaw: float = 0.0
 var _level_state: String = ""
+## The extra weapons upgrades give (Stage C1).
+var weapons: WeaponLoadout
 
 signal attack_started(yaw: float, target: Node3D)
 
@@ -81,6 +83,9 @@ func _ready() -> void:
 	_view = PlayerView.new()
 	_view.name = "PlayerView"
 	model_root.add_child(_view)
+	weapons = WeaponLoadout.new()
+	weapons.player = self
+	add_child(weapons)
 	_apply_attack_stats()
 	RunState.stat_changed.connect(_on_stat_changed)
 	RunState.run_started.connect(_on_run_started)
@@ -190,12 +195,15 @@ func _tick_timers(delta: float) -> void:
 func move_speed() -> float:
 	return RunState.value(RunState.MOVE_SPEED)
 
-## Carrying speed: the player's carry stat times how heavy this particular cat is.
+## Carrying speed: the player's carry stat times how heavy this particular cat is, with
+## the carry relief (STRONG ARMS) taking that share of the slow-down away.
 func _carry_factor() -> float:
 	var heavy := 1.0
 	if _carried_cat != null and _carried_cat.has_method("carry_speed_multiplier"):
 		heavy = _carried_cat.carry_speed_multiplier()
-	return RunState.value(RunState.CARRY_SPEED) * heavy
+	var factor := RunState.value(RunState.CARRY_SPEED) * heavy
+	var relief := clampf(RunState.value(RunState.CARRY_RELIEF), 0.0, 1.0)
+	return 1.0 - (1.0 - factor) * (1.0 - relief)
 
 func _max_hp_stat() -> int:
 	return maxi(1, roundi(RunState.value(RunState.MAX_HP)))

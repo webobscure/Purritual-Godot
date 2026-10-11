@@ -64,6 +64,16 @@ func add_modifier(stat: StringName, kind: StringName, value: float, source: Stri
 	_invalidate(stat)
 	return mod_id
 
+## Sets an existing modifier's value in place (one change, one `changed`); false if there is
+## no modifier with that id.
+func set_modifier_value(id: StringName, new_value: float) -> bool:
+	for mod in _modifiers:
+		if mod["id"] == id:
+			mod["value"] = new_value
+			_invalidate(mod["stat"])
+			return true
+	return false
+
 func remove_modifier(id: StringName) -> void:
 	for i in _modifiers.size():
 		if _modifiers[i]["id"] == id:

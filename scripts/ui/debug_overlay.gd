@@ -79,6 +79,12 @@ func _process(delta: float) -> void:
 		lines.append("Waves          %s  %s  cycle %d  target %d  t %.0f s" % ["on" if waves.active else "off",
 			WaveDirector.phase_name(waves.phase), waves.cycle_index, waves.current_target() if waves.active else 0, waves.run_time])
 		lines.append("               spawned %d  failed %d  moved %d  culled %d" % [waves.spawned, waves.spawn_failures, waves.repositioned, waves.despawned])
+	var field := get_tree().get_first_node_in_group("xp_field")
+	if field != null and RunState.experience != null:
+		var ex := RunState.experience
+		lines.append("Level          %d   xp %d / %d   total %d   queued %d" % [ex.level, ex.xp, ex.to_next(), ex.total_xp, ex.pending])
+		lines.append("XP orbs        %d holding %d   dropped %d banked %d merges %d" % [field.count(), field.on_ground(), field.dropped, field.banked, field.merges])
+		lines.append("Upgrades       %s" % str(RunState.upgrades.owned()))
 	lines.append("Run seed       %d%s" % [RunState.run_seed, "   PAUSED %s" % str(Pause.reasons()) if Pause.is_paused() else ""])
 	lines.append("Nodes          %d" % get_tree().get_node_count())
 	var res: Dictionary = Resources.stats()
