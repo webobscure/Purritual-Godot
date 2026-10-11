@@ -34,7 +34,9 @@ func alive_count() -> int:
 			n += 1
 	return n
 
-func _process(delta: float) -> void:
+## On physics ticks (Stage C2): thieves act on cats, so when a cat appears is part of what one
+## seed must replay, and frame time is not.
+func _physics_process(delta: float) -> void:
 	if not _enabled:
 		return
 	_timer -= delta * 1000.0

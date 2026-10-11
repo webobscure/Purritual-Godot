@@ -4,6 +4,9 @@ extends RefCounted
 ## unless marked; a kind is added here and nowhere else.
 
 const SHADOW_CREATURE := &"shadow_creature"
+const FAST_SHADOW := &"fast_shadow"
+const SKELETON_CULTIST := &"skeleton_cultist"
+const TINY_DEMON := &"tiny_demon"
 
 static var _all: Dictionary = {}
 
@@ -39,4 +42,94 @@ static func _build() -> void:
 		"body": Color("1a1230"), "accent": Color("6b3dff"), "eyes": Color("ff5c7a"),
 		"height": 1.15, "width": 0.62,
 	}
+	shadow.look["shape"] = &"blob"
 	_all[shadow.id] = shadow
+
+	# [3D] Not in the 2D build. A narrower, quicker shadow that closes distance in short
+	# lunges: it chases slower than the player (4.4 against 6 m/s) and is dangerous only in
+	# its dash — a 450 ms aimed wind-up, then 3.5 m at 11 m/s, then a stagger.
+	var fast := EnemyDefinition.new()
+	fast.id = FAST_SHADOW
+	fast.display_name = "Fast Shadow"
+	fast.max_hp = 18
+	fast.damage = 1
+	fast.move_speed_px = 70.0
+	fast.chase_speed_px = 220.0               # 4.4 m/s
+	fast.detection_radius_px = 520.0
+	fast.attack_range_px = 0.0
+	fast.attack_kind = &"lunge"
+	fast.attack_windup_ms = 450.0
+	fast.attack_cooldown_ms = 2200.0
+	fast.recovery_ms = 650.0
+	fast.lunge_speed_m = 11.0
+	fast.lunge_ms = 320.0
+	fast.lunge_trigger_m = 4.0
+	fast.body_radius_px = 18.0
+	fast.knockback_resistance = 0.1
+	fast.xp_value = 2
+	fast.target_weights = {EnemyDefinition.Target.PLAYER: 1.0}
+	fast.spawn = {"from_s": 60.0, "full_s": 180.0, "weight": 0.35, "ritual_weight": 0.0,
+		"breather_mult": 0.3, "cap": 20, "zone_mult": {}}
+	fast.look = {"shape": &"slim", "body": Color("120d24"), "accent": Color("8b5cff"), "eyes": Color("6bffd4"),
+		"height": 1.05, "width": 0.42}
+	_all[fast.id] = fast
+
+	# [2D] body and HP from skeleton_cultist (52 HP, 135 px/s, body 25 px, essence 2); in 2D
+	# it fights hand to hand. Its ranged attack is the 2D possessed_mushroom's rules (keeps
+	# 340 px, 620 ms wind-up, 2100 ms cooldown, a 260 px/s shot): the brief makes the
+	# cultist the shooter.
+	var skel := EnemyDefinition.new()
+	skel.id = SKELETON_CULTIST
+	skel.display_name = "Skeleton Cultist"
+	skel.max_hp = 52
+	skel.damage = 1
+	skel.move_speed_px = 48.0
+	skel.chase_speed_px = 135.0               # 2.7 m/s
+	skel.detection_radius_px = 460.0
+	skel.attack_kind = &"ranged"
+	skel.attack_range_px = 0.0
+	skel.preferred_range_px = 340.0           # 6.8 m
+	skel.attack_windup_ms = 620.0
+	skel.attack_cooldown_ms = 2100.0
+	skel.recovery_ms = 400.0
+	skel.projectile_speed_px = 260.0          # 5.2 m/s
+	skel.projectile_life_s = 2.6
+	skel.body_radius_px = 25.0
+	skel.knockback_resistance = 0.45
+	skel.xp_value = 2
+	skel.target_weights = {EnemyDefinition.Target.PLAYER: 1.0}
+	skel.spawn = {"from_s": 150.0, "full_s": 300.0, "weight": 0.22, "ritual_weight": 0.0,
+		"breather_mult": 0.3, "cap": 6, "zone_mult": {&"graveyard": 2.0, &"ruins": 1.3}}
+	skel.look = {"shape": &"skeleton", "body": Color("d8d2c0"), "accent": Color("4a3f66"), "eyes": Color("64ffcf"),
+		"height": 1.3, "width": 0.5}
+	_all[skel.id] = skel
+
+	# [2D] tiny_demon: 22 HP, 2 damage, 250 px/s, a 200 ms bite at 46 px, 850 ms cooldown,
+	# body 17 px, essence 3, and an appetite for cats (2D weights 20 / 80 / 60 / 45). The
+	# theft itself is [3D]: in 2D an enemy only shoos a loose cat and knocks a carried one
+	# loose; here it grabs a loose cat and runs off with it.
+	var demon := EnemyDefinition.new()
+	demon.id = TINY_DEMON
+	demon.display_name = "Tiny Demon"
+	demon.max_hp = 22
+	demon.damage = 2
+	demon.move_speed_px = 90.0
+	demon.chase_speed_px = 250.0              # 5 m/s: slower than the player, faster than a carrier
+	demon.detection_radius_px = 520.0
+	demon.attack_range_px = 46.0              # 0.92 m
+	demon.attack_windup_ms = 200.0
+	demon.attack_cooldown_ms = 850.0
+	demon.recovery_ms = 260.0
+	demon.body_radius_px = 17.0
+	demon.knockback_resistance = 0.05
+	demon.xp_value = 3
+	demon.steals_cats = true
+	demon.target_weights = {EnemyDefinition.Target.PLAYER: 20.0, EnemyDefinition.Target.CARRIED_CAT: 80.0,
+		EnemyDefinition.Target.LOOSE_CAT: 60.0}
+	# From 1:30, full by 3:30: a run reaches the summon in 3–5 minutes (bot, C2), so a later
+	# ramp left the thieves all but unseen.
+	demon.spawn = {"from_s": 90.0, "full_s": 210.0, "weight": 0.10, "ritual_weight": 0.10,
+		"breather_mult": 0.25, "cap": 3, "zone_mult": {}}
+	demon.look = {"shape": &"imp", "body": Color("b3243f"), "accent": Color("ff8a2b"), "eyes": Color("ffe066"),
+		"height": 0.62, "width": 0.36}
+	_all[demon.id] = demon

@@ -219,6 +219,10 @@ func _spawn_log(cats: bool) -> Array:
 	Events.level_state_changed.disconnect(on_state)
 	if not cats:
 		main.spawner.set_enabled(false)
+	# Stage C2: Tiny Demons act on cats, so with them the cats would rightly change the run;
+	# this check is about the waves themselves, so thieves are left out.
+	var no_thieves: Array[StringName] = [EnemyRegistry.SHADOW_CREATURE, EnemyRegistry.FAST_SHADOW, EnemyRegistry.SKELETON_CULTIST]
+	main.waves.allowed_kinds = no_thieves
 	main.player.control_enabled = false
 	main.player.get_node("Health").grant_invulnerability(1e12)
 	var w: WaveDirector = main.waves

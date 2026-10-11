@@ -35,6 +35,13 @@ extends Node
 ## more than 22 m off while the count is over the target are taken out. None of this is a
 ## kill: no Events.enemy_died, no reward.
 ##
+## Kinds (Stage C2): each spawn's spot is found first, then its kind is drawn from every
+## registered EnemyDefinition by its spawn weights (EnemyDefinition.spawn_weight: run time,
+## ritual progress, breather or not, the zone of the spot), skipping kinds at their own cap.
+## The Shadow Creature weighs 1 from the start; Fast Shadows come in from 1:00, Skeleton
+## Cultists from 2:30, Tiny Demons from 2:30 rising with the ritual — none of it a hard
+## schedule, just weights. Specials are thinned in a breather.
+##
 ## Random numbers: three streams of the run's (schedule, enemy kinds, spawn points), so the
 ## cats — or anything else — cannot shift the waves.
 
@@ -90,6 +97,10 @@ var repositioned: int = 0
 var despawned: int = 0
 var last_attempts: int = 0
 var max_spawned_in_a_tick: int = 0
+## Kinds this director may spawn; empty means all (the balance bots narrow it).
+var allowed_kinds: Array[StringName] = []
+## Spawns per kind (tests, bots).
+var spawned_by_kind: Dictionary = {}
 
 var _spawner: EnemySpawner
 var _pit: Node3D
@@ -196,35 +207,60 @@ func _physics_process(delta: float) -> void:
 		_tend(target)
 
 func _spawn_one() -> Enemy:
-	var definition := _pick_kind()
 	var at := spawn_point()
 	if at == Vector3.INF:
 		spawn_failures += 1
 		return null
+	var definition := pick_kind(at)
+	if definition == null:
+		spawn_failures += 1
+		return null
 	spawned += 1
+	spawned_by_kind[definition.id] = int(spawned_by_kind.get(definition.id, 0)) + 1
 	return _spawner.spawn(definition, at)
 
-## Which kind next: by weight from every registered enemy kind (only one today).
-func _pick_kind() -> EnemyDefinition:
+## Which kind a spawn at `at` is: by every registered kind's spawn weight now, kinds at their
+## cap left out. One draw from the kinds stream either way, so the sequence of draws does
+## not depend on which kinds happened to be capped.
+func pick_kind(at: Vector3) -> EnemyDefinition:
 	var kinds := EnemyRegistry.all()
 	kinds.sort_custom(func(a: EnemyDefinition, b: EnemyDefinition) -> bool: return String(a.id) < String(b.id))
-	var rng := RunState.rng(RunState.STREAM_WAVE_KINDS)
+	var alive := {}
+	for e in _spawner.alive():
+		alive[e.definition.id] = int(alive.get(e.definition.id, 0)) + 1
+	var breather := phase == Phase.BREATHER
+	var zone := World.zone_at(at)
+	var weights := []
 	var total := 0.0
 	for k: EnemyDefinition in kinds:
-		total += k.wave_weight
-	var roll := rng.randf() * total
-	for k: EnemyDefinition in kinds:
-		roll -= k.wave_weight
-		if roll <= 0.0:
-			return k
-	return kinds[-1]
+		var w := k.spawn_weight(run_time, _progress_of_ritual(), breather, zone)
+		if not allowed_kinds.is_empty() and not allowed_kinds.has(k.id):
+			w = 0.0
+		if k.cap() > 0 and int(alive.get(k.id, 0)) >= k.cap():
+			w = 0.0
+		weights.append(w)
+		total += w
+	var roll := RunState.rng(RunState.STREAM_WAVE_KINDS).randf() * total
+	if total <= 0.0:
+		return null
+	for i in kinds.size():
+		roll -= weights[i]
+		if roll <= 0.0 and weights[i] > 0.0:
+			return kinds[i]
+	for i in range(kinds.size() - 1, -1, -1):
+		if weights[i] > 0.0:
+			return kinds[i]
+	return null
 
 ## A spawn point for the next enemy, or Vector3.INF if none was found in SPAWN_ATTEMPTS.
-func spawn_point() -> Vector3:
+## A free, unseen spot on the ring round the player. New spawns draw from the wave-points
+## stream; relocations (Stage C2) from their own, so how many enemies got stuck does not
+## move where the next wave lands.
+func spawn_point(stream: StringName = RunState.STREAM_WAVE_POINTS) -> Vector3:
 	var player := _player()
 	if player == null:
 		return Vector3.INF
-	var rng := RunState.rng(RunState.STREAM_WAVE_POINTS)
+	var rng := RunState.rng(stream)
 	var centre := player.global_position
 	var pit_at := _pit.global_position if _pit != null else Vector3.ZERO
 	var keep_from_pit := Balance.pit_radius() + PIT_CLEARANCE
@@ -296,7 +332,7 @@ func _tend(target: int) -> void:
 		var stuck: bool = e.engaged and dist > 4.0 and track[1] >= STUCK_S
 		var buried := not World.is_free(e.global_position, 0.05)
 		if dist > FAR_M or stuck or buried:
-			var to := spawn_point()
+			var to := spawn_point(RunState.STREAM_WAVE_RELOCATE)
 			if to != Vector3.INF:
 				e.teleport_to(to)
 				_progress[e.serial] = [Vector2(to.x - pp.x, to.z - pp.z).length(), 0.0]

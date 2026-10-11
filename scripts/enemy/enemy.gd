@@ -2,9 +2,21 @@ class_name Enemy
 extends CharacterBody3D
 ## A hostile. Which kind is an EnemyDefinition, set before it enters the world.
 ##
-## SPAWNING -> NOTICE -> CHASE -> WINDUP -> RECOVER -> CHASE ...      any -> DEAD
+## SPAWNING -> NOTICE -> CHASE -> WINDUP -> (DASH ->) RECOVER -> CHASE ...      any -> DEAD
 ##            RETREAT  (a breather: drifting away from the player, no strikes)
+##            HOLDING  (a Tiny Demon running off with a stolen cat)
 ##            PULLED   (the ritual completed: drawn into the pit, then gone; no reward)
+##
+## How it attacks is its definition's attack_kind, not its id (Stage C2):
+##   melee   a wind-up, then one blow in an arc (Shadow Creature; the Tiny Demon's bite)
+##   lunge   a wind-up aimed along a line, then a 3.5 m dash that hits what it meets once
+##           (Fast Shadow); the dash stops at obstacles
+##   ranged  keeps its distance, needs a clear line, winds up, fires a slow shot at where the
+##           player stands (Skeleton Cultist); EnemyProjectiles flies it
+## and an enemy that steals_cats (Tiny Demon) chooses, every DECIDE_S and whenever its aim
+## is gone, between a loose cat it may take (CatThreats), the cat in the player's arms, and
+## the player — in that order — and keeps the choice for at least that long.
+## At most MAX_RANGED_AIMING shooters wind up at once, and MAX_LUNGING lunges.
 ##
 ## The rules are the 2D build's (src/enemies/EnemyAI.ts): a beat of noticing before it
 ## commits (DETECT, 320 ms), a chase at chaseSpeed, and a strike that is a wind-up, then a
@@ -20,7 +32,8 @@ extends CharacterBody3D
 ## by steering, which is a fraction of the physics cost: tests/enemy_test.gd measures it),
 ## not with the player (a crowd must not shove the player about), not with cats.
 
-enum State { SPAWNING, IDLE, NOTICE, CHASE, WINDUP, RECOVER, RETREAT, PULLED, DEAD }
+enum State { SPAWNING, IDLE, NOTICE, CHASE, WINDUP, DASH, RECOVER, RETREAT, HOLDING, PULLED, DEAD }
+enum Goal { PLAYER, LOOSE_CAT, CARRIED_CAT }
 
 const SPAWN_MS := 380.0
 const NOTICE_MS := 320.0                  # [2D] DETECT_DURATION_MS
@@ -28,6 +41,11 @@ const KNOCKBACK_PX := 420.0               # [2D] the player's swing shoves at 42
 const KNOCKBACK_DECAY := 0.86             # [2D] combat.knockbackDecay, per 60 Hz frame
 const CROWD_CELL := 1.0                   # about the spacing kept (2.2 body radii)
 const ACCEL := 30.0
+const MAX_RANGED_AIMING := 3
+const MAX_LUNGING := 4
+const DECIDE_S := 1.4
+const GRAB_REACH_M := 0.95
+const FAR_FROM_PLAYER_M := 30.0
 
 ## Set before the enemy enters the tree; null means a Shadow Creature.
 var definition: EnemyDefinition
@@ -60,6 +78,31 @@ var _strikes: int = 0
 var last_strike: String = ""
 var _push := Vector3.ZERO
 var _push_frame: int = -1
+# Its own physics ticks: what staggers re-planning and the crowd push. Not the engine's frame
+# count, which runs on across restarts, so one seed would not replay one run.
+var _ticks: int = 0
+## Stage C2 behaviour state.
+var _ability_rng: RandomNumberGenerator
+var _windup_kind: StringName = &""
+var _dash_left: float = 0.0
+var _dash_hit: bool = false
+var goal: Goal = Goal.PLAYER
+var _goal_cat: Node3D = null
+var _decide_left: float = 0.0
+var _held_cat: Node3D = null
+var _hold_s: float = 0.0
+var _hold_damage: int = 0
+var _carry_anchor: Node3D
+## Counts, for tests and the balance bots.
+var lunges: int = 0
+var shots: int = 0
+var steals: int = 0
+var snatches: int = 0
+## Run-wide tallies of what enemies did ("lunges", "lunge_hits", "shots", "steals",
+## "snatches"), for the balance bots; reset with reset_totals().
+static var totals: Dictionary = {}
+static var _aiming: Dictionary = {}       # serial -> true, shooters winding up
+static var _lunging: Dictionary = {}      # serial -> true
 
 ## Cell -> indices into _crowd_pos / _crowd_ids.
 static var _crowd: Dictionary = {}
@@ -74,6 +117,8 @@ func _ready() -> void:
 	if serial < 0:
 		serial = RunState.next_serial(&"enemy")
 	_rng = RunState.make_rng(RunState.STREAM_ENEMIES, serial)
+	# A thief's choices come from the cat-threat stream; everything else's from abilities.
+	_ability_rng = RunState.make_rng(RunState.STREAM_CAT_THREATS if definition.steals_cats else RunState.STREAM_ENEMY_ABILITIES, serial)
 	health.max_hp = definition.max_hp
 	health.hp = definition.max_hp
 	health.invulnerable_ms = 0.0
@@ -83,9 +128,20 @@ func _ready() -> void:
 	_view.name = "View"
 	_view.look = definition.look
 	model_root.add_child(_view)
+	if definition.steals_cats:
+		_carry_anchor = Node3D.new()
+		_carry_anchor.name = "CarryAnchor"
+		_carry_anchor.position = Vector3(0.0, float(definition.look.get("height", 0.6)) + 0.15, 0.0)
+		model_root.add_child(_carry_anchor)
+	_decide_left = _ability_rng.randf_range(0.0, DECIDE_S)
 	_timer = SPAWN_MS
 	# A little individuality in the pursuit, so a pack does not move as one block.
 	_cooldown = _rng.randf_range(0.0, definition.attack_cooldown_ms * 0.5)
+
+## However it leaves (freed by a despawn, a clear, a restart), it hands back an aiming or a
+## lunging slot it held: a leaked slot would leave the others unable to shoot or lunge.
+func _exit_tree() -> void:
+	_end_attack()
 
 # --- public ---------------------------------------------------------------------------------
 
@@ -96,7 +152,34 @@ func is_dead() -> bool:
 func windup_progress() -> float:
 	if state != State.WINDUP:
 		return 0.0
-	return clampf(1.0 - _timer / definition.attack_windup_ms, 0.0, 1.0)
+	return clampf(1.0 - _timer / _windup_length(), 0.0, 1.0)
+
+func windup_kind() -> StringName:
+	return _windup_kind if state == State.WINDUP else &""
+
+func _windup_length() -> float:
+	match _windup_kind:
+		&"grab":
+			return definition.steal_windup_ms
+		&"snatch":
+			return definition.snatch_windup_ms
+	return definition.attack_windup_ms
+
+func is_grabbing() -> bool:
+	return state == State.WINDUP and _windup_kind == &"grab"
+
+func is_holding() -> bool:
+	return _held_cat != null and is_instance_valid(_held_cat)
+
+func held_cat() -> Node3D:
+	return _held_cat if is_holding() else null
+
+func goal_cat() -> Node3D:
+	return _goal_cat if _goal_cat != null and is_instance_valid(_goal_cat) else null
+
+## The dash direction it locked when its wind-up began (lunge), for the telegraph.
+func aim_dir() -> Vector3:
+	return _strike_dir
 
 ## Strikes released so far (tests).
 func strike_count() -> int:
@@ -106,7 +189,9 @@ func set_active(on: bool) -> void:
 	active = on
 	if not on:
 		velocity = Vector3.ZERO
-		if state == State.WINDUP:
+		release_cat()
+		if state == State.WINDUP or state == State.DASH:
+			_end_attack()
 			state = State.RECOVER
 			_timer = definition.recovery_ms
 
@@ -128,10 +213,11 @@ func set_engaged(on: bool) -> void:
 ## Whether the WaveDirector may move or remove it now: not mid-strike, not dying, not
 ## being drawn into the pit, not still rising out of the ground.
 func may_be_moved() -> bool:
-	return not _died and state in [State.IDLE, State.NOTICE, State.CHASE, State.RETREAT]
+	return not _died and not is_holding() and state in [State.IDLE, State.NOTICE, State.CHASE, State.RETREAT]
 
 ## Elsewhere at once (the WaveDirector moving a straggler somewhere the camera cannot see).
 func teleport_to(at: Vector3) -> void:
+	release_cat()
 	global_position = Vector3(at.x, 0.0, at.z)
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO
@@ -145,6 +231,8 @@ func teleport_to(at: Vector3) -> void:
 func pull_into(at: Vector3, seconds: float) -> void:
 	if _died or state == State.PULLED:
 		return
+	release_cat()
+	_end_attack()
 	state = State.PULLED
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO
@@ -168,17 +256,53 @@ func pull_into(at: Vector3, seconds: float) -> void:
 func is_leaving() -> bool:
 	return state == State.PULLED
 
-## What it is after right now. Only the player today; the other EnemyDefinition.Target
-## kinds (the cat in the player's arms, a loose cat, the route to the pit) slot in here
-## with the 2D targeting's weighted pick when an enemy that wants them exists.
+## What it is after right now.
 func current_target() -> EnemyDefinition.Target:
+	match goal:
+		Goal.LOOSE_CAT:
+			return EnemyDefinition.Target.LOOSE_CAT
+		Goal.CARRIED_CAT:
+			return EnemyDefinition.Target.CARRIED_CAT
 	return EnemyDefinition.Target.PLAYER
+
+## Lets go of a stolen cat where it stands (death, the ritual, DEFEAT, being moved,
+## enough damage, holding too long). The cat is never lost with its thief. `why` is only
+## counted (Enemy.totals "freed_<why>").
+func release_cat(why: String = "other") -> void:
+	if is_holding():
+		_tally("freed_" + why)
+		var c := _held_cat
+		_held_cat = null
+		var ahead := -model_root.global_transform.basis.z
+		c.release_from_holder(global_position + Vector3(ahead.x, 0.0, ahead.z) * 0.6)
+	_held_cat = null
+	_hold_s = 0.0
+	_hold_damage = 0
+	if definition.steals_cats and is_inside_tree():
+		CatThreats.of(get_tree()).release_claim(self)
+	_goal_cat = null
+	if goal == Goal.LOOSE_CAT:
+		goal = Goal.PLAYER
+
+static func reset_totals() -> void:
+	totals = {}
+	_aiming = {}
+	_lunging = {}
+
+static func _tally(key: String) -> void:
+	totals[key] = int(totals.get(key, 0)) + 1
+
+func _end_attack() -> void:
+	_aiming.erase(serial)
+	_lunging.erase(serial)
+	_dash_left = 0.0
 
 # --- simulation ----------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	if _died or state == State.PULLED:
 		return
+	_ticks += 1
 	if not active:
 		velocity = Vector3.ZERO
 		_view.update(self, delta)
@@ -193,6 +317,17 @@ func _physics_process(delta: float) -> void:
 		to = _player.global_position - global_position
 		to.y = 0.0
 		dist = to.length()
+
+	if definition.steals_cats:
+		_decide(delta)
+	# What it is closing on: the player, or (a cat thief) the loose cat it has claimed.
+	var gto := to
+	var gdist := dist
+	var gc := goal_cat()
+	if goal == Goal.LOOSE_CAT and gc != null:
+		gto = gc.global_position - global_position
+		gto.y = 0.0
+		gdist = gto.length()
 
 	var wish := Vector3.ZERO
 	match state:
@@ -213,20 +348,27 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			if not hunting or (not definition.pursue_beyond_detection and dist > definition.detection_radius() * 1.5):
 				state = State.IDLE
-			elif dist <= definition.attack_range() and _cooldown <= 0.0:
-				state = State.WINDUP
-				_timer = definition.attack_windup_ms
-				_strike_dir = to.normalized() if dist > 0.01 else -model_root.global_transform.basis.z
-			elif dist <= definition.attack_range() * 0.9:
-				# In reach and cooling down: hold its ground rather than push into the
-				# player, so a pack rings the player instead of piling onto one spot.
-				wish = Vector3.ZERO
 			else:
-				wish = _pursue(to, delta) * definition.chase_speed()
+				wish = _chase(to, dist, gto, gdist, delta)
 		State.WINDUP:
 			_timer -= ms
+			if _windup_kind == &"grab" and gc != null:
+				_strike_dir = gto.normalized() if gdist > 0.01 else _strike_dir
 			if _timer <= 0.0:
-				_strike()
+				_release()
+		State.DASH:
+			_dash_left -= ms
+			wish = _strike_dir * definition.lunge_speed_m
+			if not _dash_hit and hunting:
+				var reach := definition.lunge_hit_radius_m + Balance.player_radius()
+				if dist <= reach:
+					_dash_hit = true
+					last_strike = "hit" if _player_health.apply_damage(definition.damage, self) else "blocked"
+					_tally("lunge_hits" if last_strike == "hit" else "lunge_blocked")
+			if _dash_left <= 0.0 or _hit_a_wall():
+				if not _dash_hit:
+					last_strike = "missed"
+				_end_attack()
 				state = State.RECOVER
 				_timer = definition.recovery_ms
 				_cooldown = definition.attack_cooldown_ms
@@ -241,6 +383,18 @@ func _physics_process(delta: float) -> void:
 			# Backing off for a breather: away from the player, at its wandering pace.
 			if hunting and dist > 0.01:
 				wish = _pursue(-to, delta) * definition.move_speed() * 1.4
+		State.HOLDING:
+			wish = _run_off(to, dist, delta)
+
+	# A dash goes where it was aimed: no separation, no steering.
+	if state == State.DASH:
+		velocity.x = wish.x
+		velocity.z = wish.z
+		velocity.y = 0.0
+		move_and_slide()
+		_face(_strike_dir, delta)
+		_view.update(self, delta)
+		return
 
 	# Kept apart by steering: the push from close neighbours, and when they are in the way
 	# (the push runs against where it wants to go) it eases off, so the back of a pack
@@ -260,8 +414,166 @@ func _physics_process(delta: float) -> void:
 	_knockback *= pow(KNOCKBACK_DECAY, delta * 60.0)
 	if World.distance_to_edge(global_position) < 0.0:
 		global_position = World.contain(global_position, 0.5)
-	_face(to if state in [State.CHASE, State.NOTICE] else (-to if state == State.RETREAT else _strike_dir), delta)
+	var look := _strike_dir
+	if state in [State.CHASE, State.NOTICE]:
+		look = gto
+	elif state in [State.RETREAT, State.HOLDING]:
+		look = velocity
+	_face(look, delta)
 	_view.update(self, delta)
+
+## CHASE, by attack kind: close in and start the wind-up when the moment comes.
+func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) -> Vector3:
+	if definition.steals_cats and goal == Goal.LOOSE_CAT and goal_cat() != null:
+		if gdist <= GRAB_REACH_M and _cooldown <= 0.0:
+			_begin(&"grab", gto)
+			return Vector3.ZERO
+		return _pursue(gto, delta) * definition.chase_speed()
+	if definition.steals_cats and goal == Goal.CARRIED_CAT:
+		if dist <= definition.attack_range() * 1.15 and _cooldown <= 0.0 and _player.has_method("can_be_snatched") and _player.can_be_snatched():
+			_begin(&"snatch", to)
+			return Vector3.ZERO
+		return _pursue(to, delta) * definition.chase_speed()
+	match definition.attack_kind:
+		&"lunge":
+			if dist <= definition.lunge_trigger_m and _cooldown <= 0.0 and _lunging.size() < MAX_LUNGING:
+				_lunging[serial] = true
+				_begin(&"lunge", to)
+				return Vector3.ZERO
+			return _pursue(to, delta) * definition.chase_speed()
+		&"ranged":
+			var keep := definition.preferred_range()
+			var clear := World.segment_clear(global_position, _player.global_position, definition.projectile_radius_m)
+			if dist <= keep + 1.5 and dist >= keep - 2.5 and clear and _cooldown <= 0.0 \
+					and _aiming.size() < MAX_RANGED_AIMING and EnemyProjectiles.of(get_tree()).has_room():
+				_aiming[serial] = true
+				_begin(&"ranged", to)
+				return Vector3.ZERO
+			if dist > keep + 0.5 or not clear:
+				# Closer, or round to where the line is clear.
+				var side := Vector3(-to.z, 0.0, to.x).normalized() * (1.0 if serial % 2 == 0 else -1.0)
+				var want := to.normalized() if dist > keep + 0.5 else side
+				return _pursue(want, delta) * definition.chase_speed()
+			if dist < keep - 2.0:
+				return _pursue(-to, delta) * definition.chase_speed() * 0.8
+			return Vector3.ZERO
+	# melee
+	if dist <= definition.attack_range() and _cooldown <= 0.0:
+		_begin(&"melee", to)
+		return Vector3.ZERO
+	if dist <= definition.attack_range() * 0.9:
+		# In reach and cooling down: hold its ground rather than push into the player, so a
+		# pack rings the player instead of piling onto one spot.
+		return Vector3.ZERO
+	return _pursue(to, delta) * definition.chase_speed()
+
+## Whether the last move ran into something upright (a trunk, a stone, the edge) — not
+## the ground it slides along.
+func _hit_a_wall() -> bool:
+	for i in get_slide_collision_count():
+		if absf(get_slide_collision(i).get_normal().y) < 0.5:
+			return true
+	return false
+
+func _begin(kind: StringName, toward: Vector3) -> void:
+	_windup_kind = kind
+	state = State.WINDUP
+	_timer = _windup_length()
+	_strike_dir = toward.normalized() if toward.length_squared() > 1e-4 else -model_root.global_transform.basis.z
+
+## The end of the wind-up.
+func _release() -> void:
+	match _windup_kind:
+		&"lunge":
+			lunges += 1
+			_tally("lunges")
+			_strikes += 1
+			state = State.DASH
+			_dash_left = definition.lunge_ms
+			_dash_hit = false
+			return
+		&"ranged":
+			_aiming.erase(serial)
+			_strikes += 1
+			if _player != null and _player_health != null and _player_health.is_alive():
+				var at := _player.global_position - global_position
+				if EnemyProjectiles.of(get_tree()).fire(global_position + _strike_dir * 0.4, at, definition.projectile_speed(),
+						definition.projectile_life_s, definition.projectile_radius_m, definition.damage, self):
+					shots += 1
+					_tally("shots")
+		&"grab":
+			var c := goal_cat()
+			var threats := CatThreats.of(get_tree())
+			if c != null and c.global_position.distance_to(global_position) <= GRAB_REACH_M * 1.5 \
+					and threats.claimant_of(c) == self and threats.may_steal(c, definition.steal_max_rarity) \
+					and threats.stolen_count() < CatThreats.MAX_STOLEN and c.steal_by(self, _carry_anchor):
+				_held_cat = c
+				_hold_s = 0.0
+				_hold_damage = 0
+				steals += 1
+				_tally("steals")
+				state = State.HOLDING
+				return
+		&"snatch":
+			if _player != null and _player.has_method("knock_cat_loose") and _player.global_position.distance_to(global_position) \
+					<= definition.attack_range() * definition.strike_reach_share + Balance.player_radius():
+				if _player.knock_cat_loose(self):
+					snatches += 1
+					_tally("snatches")
+			_strikes += 1
+			_decide_left = 0.0
+		_:
+			_strike()
+	state = State.RECOVER
+	_timer = definition.recovery_ms
+	_cooldown = definition.attack_cooldown_ms
+
+## A thief's choice, re-made every DECIDE_S (or when what it was after is gone): a loose cat
+## it may take, then the cat in the player's arms, then the player.
+func _decide(delta: float) -> void:
+	if is_holding() or state in [State.WINDUP, State.DASH, State.PULLED]:
+		return
+	_decide_left -= delta
+	var threats := CatThreats.of(get_tree())
+	var gc := goal_cat()
+	var lost := goal == Goal.LOOSE_CAT and (gc == null or not threats.may_steal(gc, definition.steal_max_rarity) or threats.claimant_of(gc) != self)
+	lost = lost or (goal == Goal.CARRIED_CAT and (_player == null or not _player.has_method("is_carrying") or not _player.is_carrying()))
+	if _decide_left > 0.0 and not lost:
+		return
+	_decide_left = DECIDE_S * _ability_rng.randf_range(0.85, 1.15)
+	# A cat it has claimed and can still take stays its aim: the choice holds until it is gone.
+	if goal == Goal.LOOSE_CAT and not lost:
+		return
+	var c := threats.claim_nearest(self, global_position, definition.steal_search(), definition.steal_max_rarity)
+	if c != null:
+		goal = Goal.LOOSE_CAT
+		_goal_cat = c
+		return
+	threats.release_claim(self)
+	_goal_cat = null
+	if _player != null and _player.has_method("can_be_snatched") and _player.can_be_snatched():
+		goal = Goal.CARRIED_CAT
+	else:
+		goal = Goal.PLAYER
+
+## HOLDING: off with the cat, away from the pit and the player, slowed by it; it gives up
+## after hold_max_s or when the player is far behind.
+func _run_off(to: Vector3, dist: float, delta: float) -> Vector3:
+	_hold_s += delta
+	if not is_holding() or _hold_s >= definition.hold_max_s or dist > FAR_FROM_PLAYER_M:
+		release_cat("gave_up")
+		state = State.RECOVER
+		_timer = definition.recovery_ms
+		_cooldown = definition.attack_cooldown_ms
+		return Vector3.ZERO
+	var pit := get_tree().get_first_node_in_group("ritual_pit") as Node3D
+	var away := -to.normalized() if dist > 0.01 else Vector3.RIGHT
+	if pit != null:
+		var from_pit := global_position - pit.global_position
+		from_pit.y = 0.0
+		if from_pit.length_squared() > 1e-4:
+			away = (away + from_pit.normalized()).normalized()
+	return _pursue(away, delta) * definition.chase_speed() * definition.carry_speed_share
 
 func _find_player() -> void:
 	if _player != null and is_instance_valid(_player):
@@ -273,7 +585,7 @@ func _find_player() -> void:
 ## by serial, which is most of what keeps a hundred of them cheap.
 func _pursue(to: Vector3, _delta: float) -> Vector3:
 	var every := maxi(1, definition.steer_every_frames)
-	if _steer_dir == Vector3.ZERO or (Engine.get_physics_frames() + serial) % every == 0:
+	if _steer_dir == Vector3.ZERO or (_ticks + serial) % every == 0:
 		_steer_dir = World.steer(global_position, to, definition.body_radius(), 1.8)
 	return _steer_dir
 
@@ -301,9 +613,9 @@ func _strike() -> void:
 ## inner loop never asks a node for its transform; each enemy recomputes its push every
 ## other frame (staggered by serial) and reuses it in between.
 func _separation() -> Vector3:
-	if (Engine.get_physics_frames() + serial) % 2 == 1 and _push_frame >= 0:
+	if (_ticks + serial) % 2 == 1 and _push_frame >= 0:
 		return _push
-	_push_frame = Engine.get_physics_frames()
+	_push_frame = _ticks
 	_build_crowd()
 	var here := Vector2(global_position.x, global_position.z)
 	var me := Vector2i(floori(here.x / CROWD_CELL), floori(here.y / CROWD_CELL))
@@ -368,7 +680,19 @@ func _face(dir: Vector3, delta: float) -> void:
 # --- getting hurt -----------------------------------------------------------------------------
 
 func _on_damaged(amount: int, _remaining: int, source: Node) -> void:
-	Events.damage_number.emit(global_position + Vector3.UP * 1.4, amount, Palette.DAMAGE_BOSS)
+	Events.enemy_hit_number.emit(self, amount)
+	# A thief's grab or swipe is broken by any hit; a held cat is let go after enough.
+	if state == State.WINDUP and _windup_kind in [&"grab", &"snatch"]:
+		state = State.RECOVER
+		_timer = definition.recovery_ms
+		_cooldown = definition.attack_cooldown_ms * 0.5
+	if is_holding():
+		_hold_damage += amount
+		if _hold_damage >= definition.drop_damage:
+			release_cat("hit")
+			state = State.RECOVER
+			_timer = definition.recovery_ms
+			_cooldown = definition.attack_cooldown_ms
 	if Balance.HIT_STOP_ENEMY_HIT_MS > 0.0:
 		Events.hit_stop_minor.emit(Balance.HIT_STOP_ENEMY_HIT_MS)
 	if source is Node3D:
@@ -384,6 +708,8 @@ func _on_died() -> void:
 	if _died:
 		return
 	_died = true
+	release_cat("killed")
+	_end_attack()
 	state = State.DEAD
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO

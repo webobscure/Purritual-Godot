@@ -54,6 +54,10 @@ func _ready() -> void:
 	xp_field = XpField.new()
 	xp_field.name = "XpField"
 	add_child(xp_field)
+	add_child(EnemyProjectiles.new())
+	var threats := CatThreats.new()
+	threats.name = "CatThreats"
+	add_child(threats)
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUpScreen"
 	add_child(level_up)

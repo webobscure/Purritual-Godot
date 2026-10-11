@@ -18,6 +18,13 @@ signal cat_escaped(cat: Node3D)
 signal cat_announced(cat: Node3D, text: String)
 ## What a sacrifice did beyond its energy, for the HUD.
 signal sacrifice_effect(labels: Array)
+## Stage C2's cat threats: an enemy took a loose cat, let one go, or knocked the player's
+## cat out of their arms.
+signal cat_stolen(cat: Node3D, by: Node3D)
+signal cat_freed(cat: Node3D, by: Node3D)
+signal cat_snatched(cat: Node3D, by: Node3D)
+## A hit on an enemy, for the damage numbers (they add a target's hits up for a moment).
+signal enemy_hit_number(enemy: Node3D, amount: int)
 
 signal ritual_energy_changed(energy: int, target: int)
 signal ritual_stage_reached(stage: int)

@@ -61,6 +61,8 @@ func alive_count() -> int:
 
 ## One enemy out of the world, without a reward.
 func remove(e: Node) -> void:
+	if e.has_method("release_cat"):
+		e.release_cat()                 # a thief never takes its cat out of the world with it
 	e.remove_from_group("enemies")
 	e.queue_free()
 

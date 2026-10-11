@@ -1,0 +1,162 @@
+class_name CatThreats
+extends Node3D
+## Which cats a Tiny Demon may go after, and who has called which: one index for every
+## demon, rebuilt REFRESH_S apart, so no demon searches the cats every tick.
+##
+## A cat is up for theft when it is loose and could be caught right now (a Ghost in its
+## ethereal phase cannot), is no rarer than the demon will take (Golden, Legendary, never
+## is), is not by the pit, and is within NEAR_PLAYER_M of the player — a theft happens where
+## the player can see it and answer it, never across the map. One demon per cat (claims); at most MAX_STOLEN cats in
+## demons' hands at once. A cat under threat — claimed by a demon close to it, being grabbed,
+## or held — shows a warning mark above it; nothing else does.
+
+const REFRESH_S := 0.4
+const PIT_CLEARANCE := 3.0
+const MAX_STOLEN := 2
+const WARN_RADIUS := 7.0
+const NEAR_PLAYER_M := 16.0
+
+var _candidates: Array = []         # cats, by serial
+var _claims: Dictionary = {}        # cat instance id -> demon
+var _claimed_by: Dictionary = {}    # demon instance id -> cat
+var _left: float = 0.0
+var _marks: Dictionary = {}         # cat instance id -> Label3D
+
+static func of(tree: SceneTree) -> CatThreats:
+	var found := tree.get_first_node_in_group("cat_threats") as CatThreats
+	if found == null:
+		found = CatThreats.new()
+		tree.current_scene.add_child(found)
+	return found
+
+func _ready() -> void:
+	add_to_group("cat_threats")
+
+func stolen_count() -> int:
+	var n := 0
+	for c in get_tree().get_nodes_in_group("cats"):
+		if c.has_method("is_stolen") and c.is_stolen():
+			n += 1
+	return n
+
+func may_steal(cat: Node3D, max_rarity: int) -> bool:
+	if cat == null or not is_instance_valid(cat) or not cat.is_inside_tree():
+		return false
+	if not cat.can_be_caught() or cat.definition.rarity > max_rarity:
+		return false
+	var pit := get_tree().get_first_node_in_group("ritual_pit") as Node3D
+	if pit != null:
+		var d := Vector2(cat.global_position.x - pit.global_position.x, cat.global_position.z - pit.global_position.z).length()
+		if d < Balance.pit_radius() + PIT_CLEARANCE:
+			return false
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and cat.global_position.distance_to(player.global_position) > NEAR_PLAYER_M:
+		return false
+	return World.is_inside(cat.global_position, 1.0)
+
+## The nearest unclaimed cat within `radius` of `at` that `demon` may take, claimed for it;
+## null if none (or too many are already stolen).
+func claim_nearest(demon: Node3D, at: Vector3, radius: float, max_rarity: int) -> Node3D:
+	_refresh_if_due()
+	if stolen_count() >= MAX_STOLEN:
+		return null
+	var best: Node3D = null
+	var best_d := radius
+	for cat in _candidates:
+		var owner = _claims.get(cat.get_instance_id())
+		if (owner != null and owner != demon) or not may_steal(cat, max_rarity):
+			continue
+		var d: float = cat.global_position.distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = cat
+	if best != null:
+		release_claim(demon)
+		_claims[best.get_instance_id()] = demon
+		_claimed_by[demon.get_instance_id()] = best
+	return best
+
+func claim_of(demon: Node3D) -> Node3D:
+	var c: Node3D = _claimed_by.get(demon.get_instance_id())
+	return c if c != null and is_instance_valid(c) else null
+
+func release_claim(demon: Node3D) -> void:
+	var c = _claimed_by.get(demon.get_instance_id())
+	_claimed_by.erase(demon.get_instance_id())
+	if c != null and is_instance_valid(c):
+		_claims.erase(c.get_instance_id())
+	else:
+		for k in _claims.keys():
+			if _claims[k] == demon:
+				_claims.erase(k)
+
+func claimant_of(cat: Node3D) -> Node3D:
+	var d = _claims.get(cat.get_instance_id())
+	return d if d != null and is_instance_valid(d) else null
+
+func _refresh_if_due() -> void:
+	if _left > 0.0 and not _candidates.is_empty():
+		return
+	_left = REFRESH_S
+	_candidates = []
+	for c in get_tree().get_nodes_in_group("cats"):
+		if c.has_method("is_available") and c.is_available():
+			_candidates.append(c)
+	_candidates.sort_custom(func(a, b) -> bool: return a.serial < b.serial)
+
+## On physics ticks, as the demons that ask it: its refreshes and dropped claims fall on the
+## same ticks for one seed (frame time would not).
+func _physics_process(delta: float) -> void:
+	_left -= delta
+	# Claims on cats or demons that are gone are dropped.
+	for k in _claims.keys():
+		var d = _claims[k]
+		if d == null or not is_instance_valid(d) or d.is_dead() or d.is_leaving():
+			_claims.erase(k)
+	for k in _claimed_by.keys():
+		var c = _claimed_by[k]
+		if c == null or not is_instance_valid(c):
+			_claimed_by.erase(k)
+	_update_marks()
+
+## The warning: above a cat that is held, being grabbed, or claimed by a demon within
+## WARN_RADIUS. Pooled Label3Ds; none for cats nobody is after.
+func _update_marks() -> void:
+	var want := {}
+	for c in get_tree().get_nodes_in_group("cats"):
+		if not is_instance_valid(c):
+			continue
+		var threat := ""
+		if c.has_method("is_stolen") and c.is_stolen():
+			threat = "held"
+		else:
+			var d := claimant_of(c)
+			if d != null and d.global_position.distance_to(c.global_position) < WARN_RADIUS:
+				threat = "grab" if d.is_grabbing() else "near"
+		if threat != "":
+			want[c.get_instance_id()] = [c, threat]
+	for k in _marks.keys():
+		if not want.has(k):
+			_marks[k].queue_free()
+			_marks.erase(k)
+	for k in want:
+		var c: Node3D = want[k][0]
+		var mark: Label3D = _marks.get(k)
+		if mark == null:
+			mark = Label3D.new()
+			mark.text = "!"
+			mark.font_size = 96
+			mark.pixel_size = 0.006
+			mark.outline_size = 18
+			mark.outline_modulate = Color(0.1, 0.0, 0.0, 0.9)
+			mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			mark.no_depth_test = true
+			add_child(mark)
+			_marks[k] = mark
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+		mark.modulate = Color(1.0, 0.35, 0.25) if want[k][1] != "near" else Color(1.0, 0.75, 0.3, 0.75)
+		mark.scale = Vector3.ONE * (1.0 + (0.25 * pulse if want[k][1] != "near" else 0.0))
+		mark.global_position = c.global_position + Vector3.UP * 1.2
+
+func mark_count() -> int:
+	return _marks.size()

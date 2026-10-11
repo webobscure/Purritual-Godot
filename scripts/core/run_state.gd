@@ -57,8 +57,11 @@ const STREAM_CAT_ABILITIES := &"cat_abilities"       # per cat and ability: blin
 const STREAM_SACRIFICE_EFFECTS := &"sacrifice_effects"
 const STREAM_ENEMIES := &"enemies"                   # placement; per enemy: its own rolls
 const STREAM_WAVES := &"future_waves"             # the wave schedule
-const STREAM_WAVE_KINDS := &"wave_kinds"            # which enemy kind each spawn is
+const STREAM_WAVE_KINDS := &"enemy_type_selection"  # which enemy kind each spawn is
+const STREAM_ENEMY_ABILITIES := &"enemy_abilities"    # per enemy: its timing jitter, choices
+const STREAM_CAT_THREATS := &"cat_threats"            # per thief: when it re-decides
 const STREAM_WAVE_POINTS := &"wave_points"          # where each wave spawn appears
+const STREAM_WAVE_RELOCATE := &"wave_relocate"      # where a stuck or far enemy is moved to
 const STREAM_UPGRADES := &"upgrade_offers"          # which cards a level-up offers
 const STREAM_XP_VISUALS := &"xp_visuals"              # orb shimmer phases (looks only)
 
@@ -97,6 +100,7 @@ func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> v
 	_serials.clear()
 	Pause.clear_all()
 	HitStop.reset()
+	Enemy.reset_totals()
 	unique_spawned.clear()
 	if stats != null and stats.changed.is_connected(_relay):
 		stats.changed.disconnect(_relay)

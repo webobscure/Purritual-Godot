@@ -163,6 +163,7 @@ func set_camera_yaw(yaw: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	var ms := delta * 1000.0
+	if _snatch_grace_ms > 0.0: _snatch_grace_ms = maxf(0.0, _snatch_grace_ms - ms)
 	if _attack_cooldown > 0.0: _attack_cooldown = maxf(0.0, _attack_cooldown - ms)
 	if _dash_cooldown > 0.0: _dash_cooldown = maxf(0.0, _dash_cooldown - ms)
 
@@ -414,15 +415,47 @@ func _on_died() -> void:
 	died.emit()
 	Events.player_died.emit()
 
-func _drop_carried() -> void:
+## The one way a cat leaves the player's arms other than a throw: dying (above) or an
+## enemy knocking it loose (knock_cat_loose). It lands beside the player, loose.
+func _drop_carried(away_from: Vector3 = Vector3.INF) -> Node3D:
 	var cat := _carried_cat
 	_carried_cat = null
 	if cat == null or not is_instance_valid(cat):
-		return
-	var beside := global_position - model_root.global_transform.basis.z * 0.7
+		return null
+	var side := -model_root.global_transform.basis.z
+	if away_from != Vector3.INF:
+		side = global_position - away_from
+		side.y = 0.0
+		side = side.normalized() if side.length_squared() > 1e-4 else Vector3.RIGHT
+	var beside := global_position + side * 0.9
 	if cat.has_method("drop_at"):
 		cat.drop_at(beside)
 	Events.player_carry_changed.emit(false)
+	return cat
+
+## A Tiny Demon's swipe (the 2D build's snatchCarriedCat): the cat is knocked out of the
+## player's arms — no damage, the cat is the cost — the player is shoved, gets a short
+## grace from i-frames, and cannot be robbed again for SNATCH_GRACE_MS.
+const SNATCH_GRACE_MS := 9000.0               # [2D] catThreat.dropGraceMs
+const SNATCH_IFRAMES_MS := 900.0              # [2D] catThreat.dropInvulnerabilityMs
+var _snatch_grace_ms: float = 0.0
+
+func can_be_snatched() -> bool:
+	return is_carrying() and _snatch_grace_ms <= 0.0 and health.is_alive()
+
+func knock_cat_loose(by: Node3D) -> bool:
+	if not can_be_snatched():
+		return false
+	var cat := _drop_carried(by.global_position if by != null else Vector3.INF)
+	if cat == null:
+		return false
+	_snatch_grace_ms = SNATCH_GRACE_MS
+	health.grant_invulnerability(SNATCH_IFRAMES_MS)
+	if by != null:
+		apply_knockback(by.global_position, Scale.px(420.0))       # [2D] catThreat.dropKnockback
+	Events.cat_snatched.emit(cat, by)
+	Events.camera_shake.emit(0.3)
+	return true
 
 func apply_knockback(from: Vector3, strength: float = -1.0) -> void:
 	var dir := global_position - from

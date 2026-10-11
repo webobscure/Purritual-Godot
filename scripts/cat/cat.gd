@@ -15,7 +15,7 @@ extends CharacterBody3D
 ## Whatever a species can do beyond that (blink, phase, ...) is an ability module from its
 ## definition, run through CatAbility's hooks. This script never asks which species it is.
 
-enum State { IDLE, WANDER, ALERT, FLEE, TIRED, APPROACH, CAPTURED, CARRIED, THROWN, GONE }
+enum State { IDLE, WANDER, ALERT, FLEE, TIRED, APPROACH, CAPTURED, CARRIED, THROWN, GONE, STOLEN }
 
 ## Set before the cat enters the tree (the spawner does); null means the mode's default.
 var definition: CatDefinition
@@ -24,6 +24,10 @@ var personality_id: StringName = &""
 ## random numbers — temperament, behaviour, abilities — follow from it alone, so what one
 ## cat does never changes what another one rolls.
 var serial: int = -1
+## Whoever is holding it when it is STOLEN (a Tiny Demon); null otherwise. One holder at a
+## time: a stolen cat is not available, so neither the player nor another demon can take
+## it, and the pit never sees it (only THROWN cats score).
+var holder: Node3D = null
 
 @export var detection_radius: float = 4.3
 @export var wander_speed: float = 1.56
@@ -95,6 +99,63 @@ func is_carried() -> bool:
 
 func is_thrown() -> bool:
 	return state == State.THROWN
+
+func is_stolen() -> bool:
+	return state == State.STOLEN
+
+## Taken by an enemy (Stage C2): off the ground and onto `anchor`, out of everyone else's
+## reach. False (and nothing changes) unless it could be caught right now.
+func steal_by(by: Node3D, anchor: Node3D) -> bool:
+	if not can_be_caught():
+		return false
+	state = State.STOLEN
+	holder = by
+	velocity = Vector3.ZERO
+	set_collision_layer_value(3, false)
+	for a in abilities:
+		a.on_captured()
+	var parent := get_parent()
+	if parent != null:
+		parent.remove_child(self)
+	anchor.add_child(self)
+	position = Vector3.ZERO
+	rotation = Vector3.ZERO
+	Events.cat_stolen.emit(self, by)
+	return true
+
+## Let go by whoever held it: back on safe ground, winded (TIRED) for a moment so the player
+## who freed it can catch it. Worth nothing until it is caught and thrown in.
+func release_from_holder(at: Vector3) -> void:
+	if state != State.STOLEN:
+		return
+	var by := holder
+	holder = null
+	var world := get_tree().current_scene
+	var parent := get_parent()
+	if parent != null:
+		parent.remove_child(self)
+	world.add_child(self)
+	var spot := World.contain(Vector3(at.x, 0.0, at.z), 1.0)
+	if not World.is_free(spot, 0.35):
+		spot = _free_spot_near(spot)
+	global_position = spot
+	rotation = Vector3.ZERO
+	model_root.rotation = Vector3.ZERO
+	velocity = Vector3.ZERO
+	set_collision_layer_value(3, true)
+	state = State.TIRED
+	_tired_ms = Balance.CAT_TIRED_MS
+	for a in abilities:
+		a.on_landed()
+	Events.cat_freed.emit(self, by)
+
+func _free_spot_near(p: Vector3) -> Vector3:
+	for ring in [0.8, 1.6, 2.4]:
+		for k in 8:
+			var q := World.contain(p + Vector3(cos(k * TAU / 8.0) * ring, 0.0, sin(k * TAU / 8.0) * ring), 1.0)
+			if World.is_free(q, 0.35):
+				return q
+	return p
 
 func is_tired() -> bool:
 	return state == State.TIRED
@@ -206,6 +267,10 @@ func away_from_player() -> Vector3:
 func _physics_process(delta: float) -> void:
 	match state:
 		State.CAPTURED, State.CARRIED, State.GONE:
+			return
+		State.STOLEN:
+			if _view != null:
+				_view.set_pose(CatPose.CARRIED)
 			return
 		State.THROWN:
 			_tick_thrown(delta)

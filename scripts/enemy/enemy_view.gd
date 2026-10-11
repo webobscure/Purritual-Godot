@@ -1,7 +1,9 @@
 class_name EnemyView
 extends Node3D
-## How an enemy looks: a hooded wisp of shadow with two hot eyes, built from shared
-## primitives. Presentation only — it is told what the enemy is doing (update()) and never
+## How an enemy looks, by its look's `shape` (Stage C2): &"blob", the round Shadow
+## Creature; &"slim", the narrow Fast Shadow; &"skeleton", a bone-white cultist with a
+## glowing staff; &"imp", the small red Tiny Demon with horns and a tail. All built from
+## shared primitives. Presentation only — it is told what the enemy is doing (update()) and never
 ## changes it, and the strike lands when enemy.gd says, whatever this is showing.
 ##
 ## Built to be cheap in a crowd: every part uses Resources' shared meshes and this script's
@@ -32,12 +34,17 @@ var _lunge: float = 0.0
 var _was_winding: bool = false
 var _height: float = 1.15
 var _width: float = 0.62
+var _shape: StringName = &"blob"
+var _line: MeshInstance3D          # lunge telegraph: the dash's path on the ground
+var _orb: MeshInstance3D           # the cultist's staff orb, swelling before a shot
+var _tether: MeshInstance3D        # a thief's line to the cat it is grabbing
 
 static var _materials: Dictionary = {}
 
 func _ready() -> void:
 	_height = float(look.get("height", 1.15))
 	_width = float(look.get("width", 0.62))
+	_shape = look.get("shape", &"blob")
 	_phase = randf_range(0.0, TAU)   # presentation only; gameplay draws from RunState
 	_build()
 	scale = Vector3.ONE * 0.05
@@ -52,26 +59,67 @@ func _build() -> void:
 
 	_body = MeshInstance3D.new()
 	_body.name = "Body"
-	_body.mesh = Resources.sphere(0.5, 10, 14)
 	_body.material_override = _body_material(body_col, accent)
-	_body.scale = Vector3(_width, _height * 0.78, _width * 0.9)
-	_body.position.y = _height * 0.55
+	match _shape:
+		&"slim":
+			_body.mesh = Resources.capsule(0.5, 2.0)
+			_body.scale = Vector3(_width, _height * 0.5, _width * 0.8)
+			_body.position.y = _height * 0.6
+			_body.rotation.x = -0.35          # leaning forward, always about to go
+		&"skeleton":
+			_body.mesh = Resources.cylinder(0.32, 0.5, 1.0, 10)
+			_body.scale = Vector3(_width * 1.6, _height * 0.62, _width * 1.4)
+			_body.position.y = _height * 0.34
+		&"imp":
+			_body.mesh = Resources.sphere(0.5, 10, 14)
+			_body.scale = Vector3(_width * 1.1, _height * 0.95, _width)
+			_body.position.y = _height * 0.48
+		_:
+			_body.mesh = Resources.sphere(0.5, 10, 14)
+			_body.scale = Vector3(_width, _height * 0.78, _width * 0.9)
+			_body.position.y = _height * 0.55
 	_pivot.add_child(_body)
+	if _shape == &"skeleton":
+		var skull := MeshInstance3D.new()
+		skull.mesh = Resources.sphere(0.2, 8, 12)
+		skull.material_override = _flat_lit(body_col.lightened(0.15))
+		skull.position = Vector3(0, _height * 0.82, -0.04)
+		_pivot.add_child(skull)
+		var hood := MeshInstance3D.new()
+		hood.mesh = Resources.cylinder(0.05, 0.27, 0.32, 10)
+		hood.material_override = _flat_lit(accent)
+		hood.position = Vector3(0, _height * 0.9, 0.03)
+		hood.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pivot.add_child(hood)
+		var staff := MeshInstance3D.new()
+		staff.mesh = Resources.cylinder(0.03, 0.03, 1.3, 6)
+		staff.material_override = _flat_lit(Color("5a4630"))
+		staff.position = Vector3(_width * 0.6, 0.65, -0.1)
+		_pivot.add_child(staff)
+		_orb = MeshInstance3D.new()
+		_orb.mesh = Resources.sphere(0.11, 8, 10)
+		_orb.material_override = Resources.emissive(look.get("eyes", Color("64ffcf")), 4.0)
+		_orb.position = Vector3(_width * 0.6, 1.36, -0.1)
+		_orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pivot.add_child(_orb)
 
 	_tail = MeshInstance3D.new()
 	_tail.name = "Tail"
-	_tail.mesh = Resources.cylinder(0.24, 0.02, 0.55, 8)
+	_tail.mesh = Resources.cylinder(0.24, 0.02, 0.55, 8) if _shape != &"imp" else Resources.cylinder(0.05, 0.01, 0.5, 6)
 	_tail.material_override = _body.material_override
 	_tail.position = Vector3(0.0, _height * 0.2, 0.12)
 	_tail.rotation.x = 0.5
 	_tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pivot.add_child(_tail)
 
+	if _shape == &"skeleton":
+		_tail.visible = false
 	for side in [-1.0, 1.0]:
 		var horn := MeshInstance3D.new()
-		horn.mesh = Resources.cylinder(0.0, 0.07, 0.24, 6)
-		horn.material_override = _body.material_override
+		horn.mesh = Resources.cylinder(0.0, 0.07, 0.24, 6) if _shape != &"imp" else Resources.cylinder(0.0, 0.06, 0.26, 6)
+		horn.material_override = _body.material_override if _shape != &"imp" else Resources.emissive(accent, 1.4)
 		horn.position = Vector3(side * _width * 0.24, _height * 0.92, 0.02)
+		horn.visible = _shape != &"skeleton"
 		horn.rotation = Vector3(-0.25, 0.0, -side * 0.45)
 		horn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_pivot.add_child(horn)
@@ -80,6 +128,11 @@ func _build() -> void:
 		eye.mesh = Resources.sphere(0.065, 6, 8)
 		eye.material_override = Resources.emissive(eyes_col, 5.0)
 		eye.position = Vector3(side * _width * 0.2, _height * 0.66, -_width * 0.4)
+		if _shape == &"skeleton":
+			eye.position = Vector3(side * 0.07, _height * 0.84, -0.17)
+			eye.scale = Vector3(0.8, 0.8, 0.6)
+		elif _shape == &"imp":
+			eye.position = Vector3(side * _width * 0.22, _height * 0.62, -_width * 0.44)
 		eye.scale = Vector3(1.25, 0.8, 0.7)
 		eye.rotation.z = side * 0.35
 		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -95,6 +148,22 @@ func _build() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+	# The lunge's path: an opaque glowing strip along the dash, filling as the wind-up runs.
+	_line = MeshInstance3D.new()
+	_line.name = "LungeLine"
+	_line.mesh = Resources.box(Vector3(1, 1, 1))
+	_line.material_override = _unshaded(eyes_col.lerp(Color(1, 0.2, 0.2), 0.3))
+	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_line.visible = false
+	add_child(_line)
+	_tether = MeshInstance3D.new()
+	_tether.name = "Tether"
+	_tether.mesh = Resources.box(Vector3(1, 1, 1))
+	_tether.material_override = _unshaded(Color(1.0, 0.45, 0.2))
+	_tether.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tether.top_level = true
+	_tether.visible = false
+	add_child(_tether)
 
 func _body_material(body_col: Color, accent: Color) -> StandardMaterial3D:
 	var key := "body|%s|%s" % [body_col.to_html(), accent.to_html()]
@@ -111,6 +180,9 @@ func _body_material(body_col: Color, accent: Color) -> StandardMaterial3D:
 	m.emission_energy_multiplier = 0.14
 	_materials[key] = m
 	return m
+
+func _flat_lit(colour: Color) -> StandardMaterial3D:
+	return Resources.material(colour, 0.8)
 
 func _unshaded(colour: Color) -> StandardMaterial3D:
 	var key := "flat|%s" % colour.to_html()
@@ -139,12 +211,16 @@ func flash() -> void:
 ## Mid-wind-up when the ritual took it: no ring, no lunge.
 func calm() -> void:
 	_ring.visible = false
+	_line.visible = false
+	_tether.visible = false
 	_lunge = 0.0
 	_was_winding = false
 
 func die() -> void:
 	_dying = true
 	_ring.visible = false
+	_line.visible = false
+	_tether.visible = false
 	# Dark again for the fall: the hit flash must not freeze on as a white blob.
 	_body.material_override = _body_material(look.get("body", Color("1a1230")), look.get("accent", Color("6b3dff")))
 	var tween := create_tween().set_parallel(true)
@@ -179,19 +255,36 @@ func update(enemy: Enemy, delta: float) -> void:
 	var swell := 1.0
 	var eye_scale := 1.0
 	var winding := s == Enemy.State.WINDUP
+	var kind := enemy.windup_kind()
+	_line.visible = false
+	_tether.visible = false
+	if _orb != null:
+		_orb.scale = Vector3.ONE
 	if winding:
 		var w := enemy.windup_progress()
 		lean = 0.35 * w                 # rears back
 		swell = 1.0 + 0.16 * w
 		eye_scale = 1.0 + 0.9 * w
-		_ring.visible = true
-		var reach := enemy.definition.attack_range() * enemy.definition.strike_reach_share
-		var r := lerpf(0.25, reach, w)
-		_ring.scale = Vector3(r, 0.02, r)
+		_ring.visible = kind in [&"melee", &"snatch"]
+		if _ring.visible:
+			var reach := enemy.definition.attack_range() * enemy.definition.strike_reach_share
+			var r := lerpf(0.25, reach, w)
+			_ring.scale = Vector3(r, 0.02, r)
+		if kind == &"lunge":
+			var length := enemy.definition.lunge_speed_m * enemy.definition.lunge_ms / 1000.0
+			_line.visible = true
+			_line.scale = Vector3(0.42 + 0.18 * w, 0.02, length * (0.3 + 0.7 * w))
+			_line.position = Vector3(0, 0.04, -_line.scale.z * 0.5)
+		if kind == &"ranged" and _orb != null:
+			_orb.scale = Vector3.ONE * (1.0 + 2.2 * w)
+		if kind == &"grab" and enemy.goal_cat() != null:
+			_show_tether(enemy.global_position, enemy.goal_cat().global_position, w)
 	else:
 		if _was_winding:
 			_lunge = 1.0
 		_ring.visible = false
+	if s == Enemy.State.DASH:
+		lean = -0.6
 	_was_winding = winding
 	if _lunge > 0.0:
 		_lunge = maxf(0.0, _lunge - delta * 5.0)
@@ -202,3 +295,15 @@ func update(enemy: Enemy, delta: float) -> void:
 	_tail.rotation.z = sin(_t * 3.1 + _phase) * 0.25
 	for eye in _eyes:
 		eye.scale = Vector3(1.25, 0.8, 0.7) * eye_scale
+
+## The thief's line to the cat it is reaching for: a thin glowing strip, thicker as the grab
+## closes.
+func _show_tether(from: Vector3, to: Vector3, w: float) -> void:
+	var a := Vector3(from.x, 0.55, from.z)
+	var b := Vector3(to.x, 0.45, to.z)
+	var d := a.distance_to(b)
+	if d < 0.05:
+		return
+	_tether.visible = true
+	var basis := Basis.looking_at((b - a).normalized(), Vector3.UP)
+	_tether.global_transform = Transform3D(basis.scaled(Vector3(0.04 + 0.05 * w, 0.04 + 0.05 * w, d)), (a + b) * 0.5)

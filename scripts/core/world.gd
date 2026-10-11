@@ -106,5 +106,19 @@ func steer(p: Vector3, wanted: Vector3, radius: float, look: float = 2.4, throug
 	var out := dir + push * 1.6
 	return out.normalized() if out.length_squared() > 1e-6 else dir
 
+## Whether a body of `radius` can travel straight from `a` to `b` without touching an
+## obstacle (the ground plane only). Stage C2's shooters ask this before they fire.
+func segment_clear(a: Vector3, b: Vector3, radius: float = 0.0) -> bool:
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var mid := (a2 + b2) * 0.5
+	var half := a2.distance_to(b2) * 0.5
+	for o: Vector3 in obstacles_near(Vector3(mid.x, 0.0, mid.y), half + radius):
+		var c := Vector2(o.x, o.y)
+		var closest := Geometry2D.get_closest_point_to_segment(c, a2, b2)
+		if closest.distance_to(c) < o.z + radius:
+			return false
+	return true
+
 func _cell(p: Vector2) -> Vector2i:
 	return Vector2i(floori(p.x / CELL), floori(p.y / CELL))
