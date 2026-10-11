@@ -65,3 +65,14 @@ after a sound did.
 before quitting. The game itself is unchanged: closing the window during a sound can still
 print the warning in a debug console. It is harmless (the process is ending), and a fix
 would mean delaying the application's own exit.
+
+**It reaches the regression's MAIN SCENE step (measured at Stage D1-B).** That step runs the
+real main scene for 4000 frames and stops it with `--quit-after`, which is the abrupt exit
+above: when a placeholder sound happens to be playing at that moment, the step reports
+`WARNING: 2 ObjectDB instances were leaked at exit` — `AudioStreamWAV` and its
+`AudioStreamPlaybackWAV` (identified with `--verbose`) — and fails, as it must (warnings are
+neither silenced nor excluded). Ten runs of the step each: at D0 (`4fa35ee`) 1 in 10, with
+Stage D1's Ritual Blessings 2 in 10, the same two objects every time. D1 adds no sound, so an
+effect of D1 on the rate is not shown; ten runs cannot tell 1 from 2 in 10. The last full
+regression of D1-B was 34 suites, 672 checks, 1 failed — MAIN SCENE, this warning — and is
+not a green run.

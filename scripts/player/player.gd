@@ -357,6 +357,11 @@ func _try_catch() -> void:
 		return
 	# A short window, not an instant grab — the cat gets a moment to bolt.
 	_catch_target = target
+	# PURRING SNARE (Stage D1): a tired cat is taken at once. Everything after the wind-up
+	# still applies — a Ghost that has phased slips away as ever.
+	if target.has_method("is_tired") and target.is_tired() and BlessingRules.level(BlessingRegistry.PURRING_SNARE) >= 1:
+		_resolve_catch()
+		return
 	# Harder species take longer to grab (2D: 0.5 + difficulty * 2.2 of the base).
 	var factor: float = target.catch_windup_factor() if target.has_method("catch_windup_factor") else 1.0
 	_catch_windup = Balance.CATCH_WINDUP_MS * factor / maxf(0.1, RunState.value(RunState.CATCH_SPEED))
@@ -441,7 +446,19 @@ const SNATCH_IFRAMES_MS := 900.0              # [2D] catThreat.dropInvulnerabili
 var _snatch_grace_ms: float = 0.0
 
 func can_be_snatched() -> bool:
-	return is_carrying() and _snatch_grace_ms <= 0.0 and health.is_alive()
+	return is_carrying() and _snatch_grace_ms <= 0.0 and health.is_alive() and not is_anchored()
+
+## HEAVY DEVOTION (Stage D1): a Fat Cat in the arms cannot be knocked loose. Only that —
+## the carrier still takes every hit, and still drops it on dying.
+func is_anchored() -> bool:
+	if _carried_cat == null or not is_instance_valid(_carried_cat) or BlessingRules.level(BlessingRegistry.HEAVY_DEVOTION) < 1:
+		return false
+	var d: CatDefinition = _carried_cat.get("definition")
+	return d != null and d.id == CatRegistry.FAT
+
+## Whether a catch is being wound up on `cat` right now (GHOST WHISPERER asks).
+func is_grabbing(cat: Node3D) -> bool:
+	return _catch_windup > 0.0 and _catch_target == cat
 
 func knock_cat_loose(by: Node3D) -> bool:
 	if not can_be_snatched():

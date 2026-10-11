@@ -52,6 +52,11 @@ func may_steal(cat: Node3D, max_rarity: int) -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null and cat.global_position.distance_to(player.global_position) > NEAR_PLAYER_M:
 		return false
+	# SALT CIRCLE (Stage D1): loose cats this close to the player are under their protection.
+	# Asked here, so it holds for a demon choosing, keeping its claim, and closing its grab.
+	var salt: float = BlessingRules.at(BlessingRules.SALT_RADIUS_M, BlessingRegistry.SALT_CIRCLE)
+	if salt > 0.0 and player != null and cat.global_position.distance_to(player.global_position) <= salt:
+		return false
 	return World.is_inside(cat.global_position, 1.0)
 
 ## The nearest unclaimed cat within `radius` of `at` that `demon` may take, claimed for it;

@@ -144,7 +144,7 @@ func release_from_holder(at: Vector3) -> void:
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, true)
 	state = State.TIRED
-	_tired_ms = Balance.CAT_TIRED_MS
+	_tired_ms = BlessingRules.tired_ms()     # PURRING SNARE II lengthens it
 	for a in abilities:
 		a.on_landed()
 	Events.cat_freed.emit(self, by)
@@ -344,7 +344,7 @@ func _tick_ai(delta: float) -> void:
 			_reconsider(delta, dist)
 			if _stamina_ms <= 0.0:
 				state = State.TIRED
-				_tired_ms = Balance.CAT_TIRED_MS
+				_tired_ms = BlessingRules.tired_ms()     # PURRING SNARE II lengthens it
 			elif dist > notice * 2.2:
 				_relax()
 		State.APPROACH:

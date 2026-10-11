@@ -24,10 +24,23 @@ func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
 
+## One seed for the whole test, so every random roll in it — a cat's temperament and speed
+## variance, its blinks and phases, the shipped scene's spawns — replays the same each run.
+## `-- --species-seed=N` runs it on another seed (to check nothing hangs on this one).
+const SEED := 4040
+
+func _seed() -> int:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--species-seed="):
+			return int(arg.get_slice("=", 1))
+	return SEED
+
 func _ready() -> void:
 	print("=== CAT SPECIES (RUN) ===")
 	RunState.requested_mode = RunState.Mode.RUN
+	RunState.requested_seed = _seed()
 	RunState.begin_run()
+	print("  seed %d" % RunState.run_seed)
 	_world = Node3D.new()
 	add_child(_world)
 	var floor_body := StaticBody3D.new()
@@ -52,6 +65,7 @@ func _ready() -> void:
 	print("checks: %d    failures: %d" % [checks, failures])
 	print("RESULT: %s" % ("ALL PASS" if failures == 0 else "FAILURES PRESENT"))
 	print("=================================")
+	RunState.requested_seed = -1
 	TestExit.quit(get_tree(), 0 if failures == 0 else 1)
 
 func _cat(id: StringName, at: Vector3, personality: StringName = &"") -> CharacterBody3D:
@@ -93,15 +107,22 @@ func _flight() -> void:
 			if cat.state == cat.State.TIRED:
 				tired_at = t
 		var stamina: float = (Balance.CAT_FLEE_STAMINA_MS + cat.definition.catch_difficulty * Balance.CAT_FLEE_STAMINA_PER_DIFFICULTY_MS) / 1000.0
-		results[spec[0]] = [peak, tired_at - fled_at, stamina]
+		# Each cat's speed is its species' times its own variance (0.9-1.12, the 2D
+		# CatFactory roll), and its temperament shapes the flight on top. The species are
+		# compared on their base — the variance taken out, the same temperament (COWARD) for
+		# all but the Fat Cat, which only knows LAZY — so the order no longer hangs on two
+		# rolls: a Golden at 0.9 and a Black at 1.12 overlapped before (7.6 vs 8.1 m/s).
+		var variance: float = cat.flee_speed / cat.definition.flee_speed()
+		results[spec[0]] = [peak, tired_at - fled_at, stamina, peak / variance]
 		cat.queue_free()
 		await _frames(2)
 	var line := []
 	for id in results:
-		line.append("%s %.1f m/s, tires after %.2f s (2D %.2f)" % [id, results[id][0], results[id][1], results[id][2]])
-	check("flight speeds: Fat crawls, Common is slower than the player, Black and Golden outrun them",
-		results[CatRegistry.FAT][0] < 1.5 and results[CatRegistry.NORMAL][0] < 6.0
-		and results[CatRegistry.BLACK][0] > 6.2 and results[CatRegistry.GOLDEN][0] > results[CatRegistry.BLACK][0],
+		line.append("%s %.1f m/s (base %.1f), tires after %.2f s (2D %.2f)" % [id, results[id][0], results[id][3], results[id][1], results[id][2]])
+	var base := func(id: StringName) -> float: return results[id][3]
+	check("flight speeds (base, variance taken out): Fat crawls, Common is slower than the player, Black and Golden outrun them, Golden fastest",
+		base.call(CatRegistry.FAT) < 1.5 and base.call(CatRegistry.NORMAL) < Balance.player_speed()
+		and base.call(CatRegistry.BLACK) > Balance.player_speed() + 0.2 and base.call(CatRegistry.GOLDEN) > base.call(CatRegistry.BLACK),
 		"; ".join(line))
 	var stamina_ok := true
 	for id in [CatRegistry.NORMAL, CatRegistry.BLACK, CatRegistry.GOLDEN]:
@@ -340,6 +361,10 @@ func _full_cycles() -> void:
 	while main.flow.state_name() != "HUNT":
 		await get_tree().process_frame
 	main.spawner.set_enabled(false)
+	# Stage D1: four offerings cross the first Ritual Blessing threshold, and the choice
+	# would pause the game; this test is about the species, so no window opens here (the
+	# blessings are ritual_blessing_test's and blessing_modal_test's).
+	main.modals.process_mode = Node.PROCESS_MODE_DISABLED
 	for c in get_tree().get_nodes_in_group("cats"):
 		c.queue_free()
 	var player: CharacterBody3D = main.player

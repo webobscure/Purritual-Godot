@@ -70,6 +70,11 @@ var _player_health: Health
 var _steer_dir := Vector3.ZERO
 var _strike_dir := Vector3.FORWARD
 var _knockback := Vector3.ZERO
+## Ritual Blessings' passing effects (Stage D1), all on game time and all this enemy's own,
+## so they end with it: a stun (no moving, no attacking), and a slow (a share of its speed).
+var _stun_left: float = 0.0
+var _slow_left: float = 0.0
+var _slow_mult: float = 1.0
 var _view: EnemyView
 var _died: bool = false
 var _strikes: int = 0
@@ -142,6 +147,55 @@ func _ready() -> void:
 ## lunging slot it held: a leaked slot would leave the others unable to shoot or lunge.
 func _exit_tree() -> void:
 	_end_attack()
+
+## HEAVY DEVOTION's blast (Stage D1): it stands where it is for `seconds` — a wind-up or a
+## dash in flight is called off — and does nothing else to it. A thief keeps its cat.
+func stun(seconds: float) -> void:
+	if _died or state == State.PULLED or seconds <= 0.0:
+		return
+	_stun_left = maxf(_stun_left, seconds)
+	if state == State.WINDUP or state == State.DASH:
+		_end_attack()
+		state = State.RECOVER
+		_timer = definition.recovery_ms
+		_cooldown = maxf(_cooldown, definition.attack_cooldown_ms * 0.5)
+
+## A shove away from `from` at `speed` m/s, decaying like a hit's knockback; its own
+## resistance applies.
+func shove(from: Vector3, speed: float) -> void:
+	if _died or state == State.PULLED:
+		return
+	var away := global_position - from
+	away.y = 0.0
+	if away.length_squared() < 1e-4:
+		away = Vector3.RIGHT.rotated(Vector3.UP, float(serial))
+	_knockback = away.normalized() * speed * (1.0 - definition.knockback_resistance)
+
+## CONSECRATED GROUND (Stage D1): `share` slower for `seconds`. A second slow keeps the
+## stronger and the longer; nothing about the enemy changes for good.
+func slow(share: float, seconds: float) -> void:
+	if _died or state == State.PULLED or seconds <= 0.0:
+		return
+	if _slow_left <= 0.0:
+		_slow_mult = 1.0
+	_slow_mult = minf(_slow_mult, 1.0 - share)
+	_slow_left = maxf(_slow_left, seconds)
+
+func is_stunned() -> bool:
+	return _stun_left > 0.0
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+## Its pace now: the strongest slow on it wins (they never multiply) — a Consecrated slow,
+## or WARDING BELL's on a thief with a cat.
+func speed_factor() -> float:
+	var f := 1.0
+	if _slow_left > 0.0:
+		f = minf(f, _slow_mult)
+	if is_holding() and BlessingRules.level(BlessingRegistry.WARDING_BELL) >= 1:
+		f = minf(f, 1.0 - BlessingRules.BELL_SLOW)
+	return f
 
 # --- public ---------------------------------------------------------------------------------
 
@@ -310,6 +364,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var ms := delta * 1000.0
 	_cooldown = maxf(0.0, _cooldown - ms)
+	if _slow_left > 0.0:
+		_slow_left = maxf(0.0, _slow_left - delta)
+		if _slow_left <= 0.0:
+			_slow_mult = 1.0
 	_find_player()
 	var to := Vector3.ZERO
 	var dist := INF
@@ -331,7 +389,10 @@ func _physics_process(delta: float) -> void:
 		gdist = gto.length()
 
 	var wish := Vector3.ZERO
-	match state:
+	var stunned := _stun_left > 0.0
+	if stunned:
+		_stun_left = maxf(0.0, _stun_left - delta)
+	match state if not stunned else -1:
 		State.SPAWNING:
 			_timer -= ms
 			if _timer <= 0.0:
@@ -387,6 +448,7 @@ func _physics_process(delta: float) -> void:
 		State.HOLDING:
 			wish = _run_off(to, dist, delta)
 
+	wish *= speed_factor()
 	# A dash goes where it was aimed: no separation, no steering.
 	if state == State.DASH:
 		velocity.x = wish.x
@@ -557,11 +619,17 @@ func _decide(delta: float) -> void:
 	else:
 		goal = Goal.PLAYER
 
+## How long it keeps a stolen cat: its own hold_max_s, or WARDING BELL II's 6 s.
+func hold_limit() -> float:
+	if BlessingRules.level(BlessingRegistry.WARDING_BELL) >= 2:
+		return minf(definition.hold_max_s, BlessingRules.BELL_HOLD_S)
+	return definition.hold_max_s
+
 ## HOLDING: off with the cat, away from the pit and the player, slowed by it; it gives up
 ## after hold_max_s or when the player is far behind.
 func _run_off(to: Vector3, dist: float, delta: float) -> Vector3:
 	_hold_s += delta
-	if not is_holding() or _hold_s >= definition.hold_max_s or dist > FAR_FROM_PLAYER_M:
+	if not is_holding() or _hold_s >= hold_limit() or dist > FAR_FROM_PLAYER_M:
 		release_cat("gave_up")
 		state = State.RECOVER
 		_timer = definition.recovery_ms

@@ -15,6 +15,8 @@ extends CanvasLayer
 @onready var banner: Label = $Banner
 
 var _hint_left: float = 7.0
+## While a choice screen covers the world, the control hints stay out from behind it.
+var _hints_suppressed: bool = false
 var _toast: Label
 var _toast_tween: Tween
 ## A rare cat's arrival gets its own line, high up: the centre banner would sit on the
@@ -28,8 +30,22 @@ var _level_label: Label
 var _xp_bar: ColorRect
 var _xp_fill: ColorRect
 const XP_BAR_WIDTH := 210.0
+## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
+## up top, two progressions in two places: four rune sockets over the energy bar, the
+## thresholds marked on the bar, and how far the next one is. RUN only (DR-3).
+var _ritual_row: PanelContainer
+var _runes: Array[BlessingRune] = []
+var _ticks: Array[ColorRect] = []
+## The next threshold, marked on the bar itself: a small diamond over its tick (hollow while
+## the first blessing still waits for the third delivery). No line of text competes with the
+## energy.
+var _next_mark: Control
+var _next_at: int = -1
+var _next_waits: bool = false
+const RUNE_SIZE := 40.0
 
 func _ready() -> void:
+	add_to_group("hud")
 	boss_panel.visible = false
 	carry_label.visible = false
 	banner.text = ""
@@ -110,6 +126,13 @@ func _ready() -> void:
 	_xp_fill.color = Color(0.42, 1.0, 0.72)
 	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_xp_bar.add_child(_xp_fill)
+	_build_ritual_row()
+	Events.blessing_taken.connect(func(_id: StringName, _lv: int) -> void: _refresh_ritual())
+	# The energy signal comes from inside the pit's add_energy, before the RitualLedger has the
+	# offering; offering_made comes after it, so the thresholds shown are never one behind.
+	Events.offering_made.connect(func(_o: Dictionary) -> void: _refresh_ritual())
+	Events.blessing_skipped.connect(func(_why: String) -> void: show_toast("THE PIT HAS NOTHING LEFT TO GIVE", 1.6))
+	energy_bar.resized.connect(_place_ticks)
 	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
 	Events.cat_escaped.connect(func(_cat: Node3D) -> void: show_toast("SLIPPED AWAY!", 0.9))
 	_on_energy(0, RunState.ritual_target())
@@ -123,11 +146,20 @@ func _process(delta: float) -> void:
 		var director := get_tree().get_first_node_in_group("wave_director")
 		var t: float = director.run_time if director != null else 0.0
 		_clock.text = "%02d:%02d" % [int(t) / 60, int(t) % 60]
-	if _hint_left > 0.0:
+	if _hints_suppressed:
+		hints.visible = false
+	elif _hint_left > 0.0:
+		hints.visible = true
 		_hint_left -= delta
 		hints.modulate.a = clampf(_hint_left / 2.0, 0.0, 1.0)
 		if _hint_left <= 0.0:
 			hints.visible = false
+
+## The Ritual Blessing screen hides the control hints while it is up (they showed through
+## behind its tablets), and gives them back — if they have not run out — when it goes.
+func set_hints_hidden(on: bool) -> void:
+	_hints_suppressed = on
+	hints.visible = not on and _hint_left > 0.0
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
 	hp_label.text = "HP  %d / %d" % [hp, max_hp]
@@ -136,6 +168,133 @@ func _on_energy(energy: int, target: int) -> void:
 	energy_label.text = "RITUAL ENERGY  %d / %d" % [energy, target]
 	energy_bar.max_value = float(target)
 	energy_bar.value = float(energy)
+	_refresh_ritual()
+
+func _build_ritual_row() -> void:
+	var rows := energy_label.get_parent()
+	# The blessings: four sockets in a small dark panel of their own, a gap above the energy.
+	_ritual_row = PanelContainer.new()
+	_ritual_row.name = "RitualBlessings"
+	_ritual_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_ritual_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ritual_row.add_theme_stylebox_override("panel", _backing(Color(0.06, 0.02, 0.09, 0.5), 12, Vector4(10, 5, 10, 5)))
+	var sockets := HBoxContainer.new()
+	sockets.add_theme_constant_override("separation", 10)
+	sockets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ritual_row.add_child(sockets)
+	for i in RitualLedger.RUN_THRESHOLDS.size():
+		var r := BlessingRune.new()
+		r.custom_minimum_size = Vector2(RUNE_SIZE, RUNE_SIZE)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sockets.add_child(r)
+		_runes.append(r)
+	rows.add_child(_ritual_row)
+	rows.move_child(_ritual_row, 0)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_child(gap)
+	rows.move_child(gap, 1)
+	# The energy: its label and bar on a soft backing, so the pit's bright arcs behind them
+	# do not cut through the numbers.
+	var energy_box := PanelContainer.new()
+	energy_box.name = "EnergyBacking"
+	energy_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	energy_box.add_theme_stylebox_override("panel", _backing(Color(0.04, 0.01, 0.06, 0.45), 10, Vector4(14, 4, 14, 8)))
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 8)        # room for the next-threshold mark
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	energy_box.add_child(inner)
+	var at := energy_label.get_index()
+	rows.add_child(energy_box)
+	rows.move_child(energy_box, at)
+	energy_label.reparent(inner)
+	energy_bar.reparent(inner)
+	for i in RitualLedger.RUN_THRESHOLDS.size():
+		var t := ColorRect.new()
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		energy_bar.add_child(t)
+		_ticks.append(t)
+	_next_mark = Control.new()
+	_next_mark.name = "NextBlessingMark"
+	_next_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_next_mark.size = Vector2(14, 10)
+	_next_mark.draw.connect(_draw_next_mark)
+	energy_bar.add_child(_next_mark)
+	var slice := RunState.is_slice()
+	_ritual_row.visible = not slice
+	for t in _ticks:
+		t.visible = not slice
+	_next_mark.visible = not slice
+	_place_ticks()
+	_refresh_ritual()
+
+static func _backing(colour: Color, radius: int, pad: Vector4) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = colour
+	b.set_corner_radius_all(radius)
+	b.content_margin_left = pad.x
+	b.content_margin_top = pad.y
+	b.content_margin_right = pad.z
+	b.content_margin_bottom = pad.w
+	return b
+
+func _draw_next_mark() -> void:
+	var c := Vector2(_next_mark.size.x * 0.5, _next_mark.size.y * 0.5)
+	var pts := PackedVector2Array([c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 5), c + Vector2(-5, 0), c + Vector2(0, -5)])
+	var col := Color(0.86, 0.72, 1.0)
+	if _next_waits:
+		_next_mark.draw_polyline(pts, col, 1.5)
+	else:
+		_next_mark.draw_colored_polygon(pts, col)
+
+func _place_ticks() -> void:
+	var L := RunState.ledger
+	if L == null or _ticks.is_empty():
+		return
+	for i in _ticks.size():
+		if i >= L.thresholds.size():
+			_ticks[i].visible = false
+			continue
+		var x := energy_bar.size.x * float(L.thresholds[i]) / float(maxi(1, L.target))
+		var tall := L.thresholds[i] == _next_at
+		_ticks[i].position = Vector2(x - 1.0, -3.0 if tall else -1.0)
+		_ticks[i].size = Vector2(2, energy_bar.size.y + (6.0 if tall else 2.0))
+	if _next_mark != null:
+		_next_mark.visible = _next_at > 0 and not RunState.is_slice()
+		if _next_at > 0:
+			var nx := energy_bar.size.x * float(_next_at) / float(maxi(1, L.target))
+			_next_mark.position = Vector2(nx - _next_mark.size.x * 0.5, -_next_mark.size.y - 1.0)
+			_next_mark.queue_redraw()
+
+func _refresh_ritual() -> void:
+	var L := RunState.ledger
+	if _ritual_row == null or L == null or RunState.blessings == null:
+		return
+	var order := RunState.blessings.order
+	for i in _runes.size():
+		_runes[i].blessing = order[i] if i < order.size() else &""
+		_runes[i].level = RunState.blessings.level_of(order[i]) if i < order.size() else 0
+	_next_at = -1 if L.closed else L.next_threshold()
+	# Hollow while the first blessing still waits for its third delivery.
+	_next_waits = L.granted == 0 and L.deliveries < RitualLedger.FIRST_AFTER_DELIVERIES
+	for i in _ticks.size():
+		if i < L.thresholds.size():
+			var t := L.thresholds[i]
+			if L.crossed.has(t):
+				_ticks[i].color = Color(1.0, 0.72, 0.3, 0.95)
+			elif t == _next_at:
+				_ticks[i].color = Color(0.9, 0.78, 1.0, 1.0)
+			else:
+				_ticks[i].color = Color(0.7, 0.55, 0.95, 0.5)
+	_place_ticks()
+
+func ritual_runes() -> Array:
+	return _runes.map(func(r: BlessingRune) -> StringName: return r.blessing)
+
+## The threshold the bar marks as next (-1: none — all given, the ritual done, or SLICE).
+func next_blessing_at() -> int:
+	return _next_at if _next_mark != null and _next_mark.visible else -1
 
 func _on_carry(carrying: bool) -> void:
 	carry_label.visible = carrying
@@ -146,6 +305,9 @@ func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.value = float(hp)
 
 func _on_level_state(state_name: String) -> void:
+	# The ritual's completion, DEFEAT and VICTORY close the blessings (the ModalDirector does,
+	# on this same signal, after this node): look again once it has.
+	_refresh_ritual.call_deferred()
 	match state_name:
 		"RITUAL_COMPLETE":
 			show_banner("THE RITUAL IS COMPLETE.", 2.0)

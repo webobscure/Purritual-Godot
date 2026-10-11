@@ -26,6 +26,14 @@ signal cat_snatched(cat: Node3D, by: Node3D)
 ## A hit on an enemy, for the damage numbers (they add a target's hits up for a moment).
 signal enemy_hit_number(enemy: Node3D, amount: int)
 
+## One offering, completed (Stage D1): {id, species, effect, energy, before, after, manual},
+## raised once by RitualPit after its energy is in and the RitualLedger has it.
+signal offering_made(offering: Dictionary)
+## Ritual Blessings (Stage D1): one taken (its level now); a granted one that found no
+## tablet to offer (every blessing at its max) and was closed without a screen.
+signal blessing_taken(id: StringName, level: int)
+signal blessing_skipped(reason: String)
+
 signal ritual_energy_changed(energy: int, target: int)
 signal ritual_stage_reached(stage: int)
 signal ritual_complete

@@ -40,6 +40,16 @@ func _ready() -> void:
 	Events.level_state_changed.disconnect(on_state)
 	_player = _main.player
 	await _play(75.0)
+	# A blessing granted by the last offering may still be waiting, and a level-up behind it
+	# (the director hands the pause straight over): answer both first.
+	var waited := 0.0
+	while waited < 3.0 and (_main.blessing_screen.is_open() or _main.level_up.is_open() or get_tree().paused):
+		if _main.blessing_screen.is_open():
+			_main.blessing_screen.choose(0)
+		elif _main.level_up.is_open():
+			_main.level_up.choose(0)
+		await get_tree().create_timer(0.05, true, false, true).timeout     # real time: the tablet's fall
+		waited += 0.05
 	await _die_carrying()
 	RunState.requested_seed = -1
 	for a in ["move_left", "move_right", "move_up", "move_down"]:
@@ -98,6 +108,12 @@ func _play(seconds: float) -> void:
 		# Stage C1: a level-up pauses for a choice; the bot takes the first card.
 		if _main.level_up.is_open():
 			_main.level_up.choose(0)
+			await get_tree().process_frame
+			continue
+		# Stage D1: a Ritual Blessing pauses for a choice too; the bot takes the first tablet
+		# and waits for it to fall.
+		if _main.blessing_screen.is_open():
+			_main.blessing_screen.choose(0)
 			await get_tree().process_frame
 			continue
 		var p := _player.global_position
@@ -174,12 +190,26 @@ func _play(seconds: float) -> void:
 	check("nothing hung: no carry lasted forever, the run is still hunting", longest_carry < 20.0 and _main.flow.state_name() == "HUNT",
 		"longest carry %.1f s" % longest_carry)
 
+## Any choice that has come up (a blessing, a level-up) is answered with its first card, so
+## the horde gets its chance; true if one was.
+func _answer_windows() -> bool:
+	if _main.blessing_screen.is_open():
+		_main.blessing_screen.choose(0)
+		return true
+	if _main.level_up.is_open():
+		_main.level_up.choose(0)
+		return true
+	return get_tree().paused
+
 func _die_carrying() -> void:
 	# Catch the nearest cat, then let the horde finish the player.
 	var hp: Health = _player.get_node("Health")
 	var cat: Node3D = null
 	var t := 0.0
 	while t < 30.0 and not _player.is_carrying():
+		if _answer_windows():
+			await get_tree().create_timer(0.05, true, false, true).timeout
+			continue
 		var best := INF
 		for c in get_tree().get_nodes_in_group("cats"):
 			if c.is_available() and c.global_position.distance_to(_player.global_position) < best:
@@ -200,6 +230,9 @@ func _die_carrying() -> void:
 	hp.hp = 1
 	var t2 := 0.0
 	while t2 < 20.0 and hp.is_alive():
+		if _answer_windows():
+			await get_tree().create_timer(0.05, true, false, true).timeout
+			continue
 		await get_tree().physics_frame
 		t2 += 1.0 / 60.0
 	await get_tree().create_timer(0.5).timeout

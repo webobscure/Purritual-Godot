@@ -23,6 +23,11 @@ var waves: WaveDirector
 ## Experience on the ground, and the level-up choice (Stage C1).
 var xp_field: XpField
 var level_up: LevelUpScreen
+## What the Ritual Blessings do in the world (Stage D1).
+var blessing_effects: BlessingEffects
+## The Ritual Blessing choice, and the one rule it and the level-up share (Stage D1).
+var blessing_screen: BlessingScreen
+var modals: ModalDirector
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
@@ -61,6 +66,17 @@ func _ready() -> void:
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUpScreen"
 	add_child(level_up)
+	blessing_effects = BlessingEffects.new()
+	blessing_effects.name = "BlessingEffects"
+	add_child(blessing_effects)
+	blessing_screen = BlessingScreen.new()
+	blessing_screen.name = "BlessingScreen"
+	add_child(blessing_screen)
+	# Last, so on each tick it sees what the pit and the fight did on that tick.
+	modals = ModalDirector.new()
+	modals.name = "ModalDirector"
+	add_child(modals)
+	modals.bind(level_up, blessing_screen)
 
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)

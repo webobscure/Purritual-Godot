@@ -24,6 +24,10 @@ const RARITY_COLOURS := {
 const RARITY_NAMES := ["COMMON", "UNCOMMON", "RARE", "EPIC"]
 
 var offers: Array = []
+## Who decides when it opens (Stage D1): with a ModalDirector bound, this screen never opens
+## itself — the director asks wants_open() and calls open(), so it and the Ritual Blessing
+## screen take turns under one rule. Without one it keeps its own C1 rule.
+var director: Node = null
 var _open: bool = false
 var _state: String = ""
 var _state_time: float = 0.0
@@ -57,8 +61,19 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused and not _open:
 		return                                    # someone else's pause: wait it out
 	_state_time += delta
-	if not _open and RunState.experience.pending > 0 and _may_open():
+	if director != null:
+		return                                    # the director opens it
+	if wants_open():
 		_next()
+
+## Whether a choice is queued and may open now (the rules above).
+func wants_open() -> bool:
+	return not _open and RunState.experience.pending > 0 and _may_open()
+
+## Opens the next queued choice (the director's call); false if none could be shown.
+func open() -> bool:
+	_next()
+	return _open
 
 func _may_open() -> bool:
 	var player := get_tree().get_first_node_in_group("player")
@@ -91,9 +106,14 @@ func _show(level: int) -> void:
 			_fill(card, offers[i], i)
 
 func _close() -> void:
+	var was_open := _open
 	_open = false
 	offers = []
 	_root.visible = false
+	# The next window, if one is waiting, opens before this one lets go of the pause: no
+	# tick of play between two choices.
+	if was_open and director != null:
+		director.handoff(self)
 	Pause.release(&"level_up")
 
 ## Takes card `index` (0-based). Ignored if there is no such card or the screen is shut.
@@ -150,7 +170,8 @@ func _build() -> void:
 	_heading.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.0, 0.9))
 	column.add_child(_heading)
 	var sub := Label.new()
-	sub.text = "THE PIT OFFERS A GIFT.  CHOOSE ONE."
+	# Stage D1: the pit's gifts are the Ritual Blessings now; a level is the cultist's own.
+	sub.text = "YOUR POWER GROWS.  CHOOSE ONE."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 18)
 	sub.add_theme_color_override("font_color", Color(0.82, 0.74, 0.98))

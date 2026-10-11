@@ -105,6 +105,8 @@ suite "LEVEL UP" level_up_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "RITUAL BLESSINGS (D1)" ritual_blessing_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 80 yes
+suite "BLESSING SCREEN / MODALS (D1)" blessing_modal_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 30 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then

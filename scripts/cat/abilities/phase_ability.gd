@@ -11,6 +11,7 @@ extends CatAbility
 var _ethereal: bool = false
 var _left: float = 0.0
 var _blend: float = 1.0      # 1 = solid, 0 = ethereal, eased for the look
+var _span: float = 1.0
 
 func setup() -> void:
 	_left = _rand(params.get("solid_time", Vector2(1.7, 2.5)))
@@ -23,7 +24,7 @@ func physics(delta: float) -> void:
 		if _ethereal:
 			_set_ethereal(false)
 		_left = _rand(params.get("solid_time", Vector2(1.7, 2.5)))
-	else:
+	elif not _held():
 		_left -= delta
 		if _left <= 0.0:
 			_set_ethereal(not _ethereal)
@@ -31,6 +32,25 @@ func physics(delta: float) -> void:
 	var view: CatPresentation = cat.presentation()
 	if view != null:
 		view.set_solidity(_blend)
+
+## GHOST WHISPERER (Stage D1): solid and being grabbed by the player, its clock stops — it
+## cannot phase out of a grab begun while it was solid. The hold ends the moment the grab
+## does (taken, cancelled, out of reach, the player down), and only ever while solid.
+func _held() -> bool:
+	if _ethereal or BlessingRules.level(BlessingRegistry.GHOST_WHISPERER) < 1:
+		return false
+	var p := cat.get_tree().get_first_node_in_group("player") if cat.is_inside_tree() else null
+	return p != null and p.has_method("is_grabbing") and p.is_grabbing(cat)
+
+func is_held() -> bool:
+	return _held()
+
+## Time to its next change, and how long this phase lasts in all (the whisperer's ring).
+func phase_left() -> float:
+	return _left
+
+func phase_span() -> float:
+	return _span
 
 func can_be_caught() -> bool:
 	return not _ethereal
@@ -54,4 +74,5 @@ func _set_ethereal(on: bool) -> void:
 	Events.cat_phased.emit(cat, on)
 
 func _rand(range_s: Vector2) -> float:
-	return rng.randf_range(range_s.x, range_s.y)
+	_span = rng.randf_range(range_s.x, range_s.y)
+	return _span

@@ -63,6 +63,7 @@ const STREAM_CAT_THREATS := &"cat_threats"            # per thief: when it re-de
 const STREAM_WAVE_POINTS := &"wave_points"          # where each wave spawn appears
 const STREAM_WAVE_RELOCATE := &"wave_relocate"      # where a stuck or far enemy is moved to
 const STREAM_UPGRADES := &"upgrade_offers"          # which cards a level-up offers
+const STREAM_BLESSINGS := &"blessing_offers"        # which tablets a Ritual Blessing offers
 const STREAM_XP_VISUALS := &"xp_visuals"              # orb shimmer phases (looks only)
 
 var requested_mode: Mode = Mode.RUN
@@ -82,6 +83,10 @@ var run_number: int = 0
 ## This run's experience and the upgrades taken (Stage C1); both new in every begin_run().
 var experience: ExperienceSystem
 var upgrades: UpgradeManager
+## The ritual's progression (Stage D1): offerings and blessing thresholds, and the Ritual
+## Blessings taken. Both new in every begin_run(); SLICE has no thresholds (DR-3).
+var ledger: RitualLedger
+var blessings: BlessingManager
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -108,6 +113,8 @@ func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> v
 	stats.changed.connect(_relay)
 	experience = ExperienceSystem.new()
 	upgrades = UpgradeManager.new()
+	ledger = RitualLedger.new(run_mode == Mode.SLICE, ritual_target())
+	blessings = BlessingManager.new()
 	run_number += 1
 	run_started.emit()
 

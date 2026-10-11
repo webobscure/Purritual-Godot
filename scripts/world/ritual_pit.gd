@@ -115,9 +115,33 @@ func _swallow(cat: Node3D) -> void:
 		if not (result.get("labels", []) as Array).is_empty():
 			Events.sacrifice_effect.emit(result["labels"])
 	value = roundi(float(value + bonus) * RunState.value(RunState.RITUAL_ENERGY_GAIN))
+	var before := energy
 	add_energy(value)
+	# Stage D1: the offering, whole, to the RitualLedger — once, here, the one place energy
+	# comes in — then to whoever shows or answers it. The public signals keep their order.
+	var serial: int = cat.get("serial") if cat.get("serial") != null else -1
+	var offering := {
+		"id": serial if serial >= 0 else cat.get_instance_id(),
+		"species": definition.id if definition != null else &"",
+		"effect": definition.sacrifice_effect if definition != null else &"",
+		"energy": value, "before": before, "after": energy, "manual": true,
+	}
+	var result := RunState.ledger.record(offering)
+	if result["echo"] != &"":
+		_echo(result["echo"])
 	Events.cat_sacrificed.emit(cat, value)
+	Events.offering_made.emit(offering)
 	cat.queue_free()
+
+## THE PIT REMEMBERS (Stage D1): the previous offering's effect again — its labels, its
+## stats — and never its energy: bonus_energy is dropped here, and nothing is offered,
+## counted or recorded, so it cannot echo itself or reach a threshold.
+func _echo(effect_id: StringName) -> void:
+	var r := SacrificeEffects.apply(effect_id, get_tree().get_first_node_in_group("player"))
+	var labels: Array = r.get("labels", [])
+	if not labels.is_empty():
+		labels[0] = "THE PIT REMEMBERS: " + String(labels[0])
+		Events.sacrifice_effect.emit(labels)
 
 func add_energy(amount: int) -> void:
 	if not _accepting:

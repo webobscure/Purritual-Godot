@@ -14,6 +14,15 @@ const IMPLEMENTED: Array[StringName] = [
 	&"spore_mend", &"wild_magic", &"golden_blessing", &"gregory_knows",
 ]
 
+## Effects THE PIT REMEMBERS (Stage D1) may repeat: fixed and free of energy, healing and
+## randomness. Left out: wild_magic (rolls energy or healing, and draws from the sacrifice
+## stream), golden_blessing (rolls +25% ritual energy among others, same stream),
+## gregory_knows (bonus energy), spore_mend (healing — no pit healing, DR-10), and
+## hearty_offering (its +1 max HP heals by as much: the pit would heal, DR-10).
+const ECHO_SAFE: Array[StringName] = [
+	&"speed_surge", &"fortune_favours", &"void_step", &"sharpened_bones",
+]
+
 static func apply(effect_id: StringName, player: Node, rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null:
 		rng = RunState.rng(RunState.STREAM_SACRIFICE_EFFECTS)
@@ -47,7 +56,7 @@ static func apply(effect_id: StringName, player: Node, rng: RandomNumberGenerato
 			return _wild(rng, player)
 		&"golden_blessing":
 			var r := _golden(rng, player)
-			r["labels"].push_front("GOLDEN BLESSING")
+			r["labels"].push_front("GOLDEN BOON")    # DR-8: "blessing" is the ritual's word now
 			return r
 		&"gregory_knows":
 			var g := _golden(rng, player)
