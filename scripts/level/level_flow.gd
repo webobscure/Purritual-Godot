@@ -90,7 +90,11 @@ func _enter(next: State) -> void:
 				boss.show_telegraph(false)
 			Events.world_dim.emit(1.0)
 
-func _process(delta: float) -> void:
+## The level's clocks run on game time (Stage D0): physics ticks, which a pause stops and a
+## hit-stop slows (Engine.time_scale scales their delta), so the intro lasts the same number
+## of ticks whatever the frame rate — and one seed meets the hunt with the cats where it
+## always does. Each transition is taken once: _enter() moves the state on.
+func _physics_process(delta: float) -> void:
 	var ms := delta * 1000.0
 	match state:
 		State.INTRO:
@@ -103,11 +107,17 @@ func _process(delta: float) -> void:
 				_enter(State.BOSS_SUMMON)
 		State.BOSS_SUMMON:
 			_timer_ms -= ms
-			_tick_summon(1.0 - clampf(_timer_ms / Balance.BOSS_SUMMON_MS, 0.0, 1.0))
 			if _timer_ms <= 0.0:
+				_tick_summon(1.0)
 				_finish_summon()
 		_:
 			pass
+
+## The summon's look follows the clock every drawn frame (smooth at any refresh rate); it
+## only reads the time, never moves it on.
+func _process(_delta: float) -> void:
+	if state == State.BOSS_SUMMON:
+		_tick_summon(1.0 - clampf(_timer_ms / Balance.BOSS_SUMMON_MS, 0.0, 1.0))
 
 func _on_ritual_complete() -> void:
 	if state == State.HUNT:

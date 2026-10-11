@@ -65,4 +65,4 @@ func _finish() -> void:
 	print("checks: %d    failures: %d" % [checks, failures])
 	print("RESULT: %s" % ("ALL PASS" if failures == 0 else "FAILURES PRESENT"))
 	print("=================================")
-	get_tree().quit(0 if failures == 0 else 1)
+	TestExit.quit(get_tree(), 0 if failures == 0 else 1)

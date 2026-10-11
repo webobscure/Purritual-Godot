@@ -16,7 +16,10 @@ var _invuln_left: float = 0.0
 func _ready() -> void:
 	hp = max_hp
 
-func _process(delta: float) -> void:
+## I-frames run on game time (Stage D0): physics ticks, whose delta Engine.time_scale already
+## scales (a hit-stop slows them with everything else) and which stop while the tree is
+## paused (a pause never spends them). Frame time would make them depend on the frame rate.
+func _physics_process(delta: float) -> void:
 	if _invuln_left > 0.0:
 		_invuln_left = maxf(0.0, _invuln_left - delta * 1000.0)
 

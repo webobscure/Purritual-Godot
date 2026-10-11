@@ -45,6 +45,11 @@ func play(event_name: String) -> void:
 func set_enabled(on: bool) -> void:
 	_enabled = on
 
+## Every sound stopped at once (a test's exit: see tests/test_exit.gd).
+func stop_all() -> void:
+	for p in _players:
+		p.stop()
+
 # --- procedural placeholder tones ------------------------------------------------------
 
 func _build_bank() -> void:

@@ -81,7 +81,7 @@ func pull_all_into(at: Vector3) -> void:
 	for e in alive():
 		var d: float = e.global_position.distance_to(at)
 		e.pull_into(at, clampf(0.45 + d / 22.0, 0.45, pull_max_s()))
-	get_tree().create_timer(pull_max_s() + 0.05, false).timeout.connect(clear)
+	get_tree().create_timer(pull_max_s() + 0.05, false, true).timeout.connect(clear)   # on physics ticks
 
 func freeze_all() -> void:
 	for e in alive():

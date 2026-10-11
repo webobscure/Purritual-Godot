@@ -108,6 +108,7 @@ var _cycles: Array[Dictionary] = []
 var _budget: float = 0.0
 var _upkeep: float = 0.0
 var _progress := {}           # serial -> [best distance, seconds without getting closer]
+var _view: Camera3D           # never current: only asked where things would be on screen
 
 func _ready() -> void:
 	add_to_group("wave_director")
@@ -282,10 +283,37 @@ func spawn_point(stream: StringName = RunState.STREAM_WAVE_POINTS) -> Vector3:
 
 ## Whether the camera can see anything of an enemy standing at `p` (its feet, middle or
 ## top), with a margin round the screen's edge.
+##
+## Asked of the follow camera's steady positions (CameraRig.steady_focuses, Stage D0), not of
+## the smoothed camera itself: that one moves on frame time, so where a wave could appear
+## depended on the frame rate. On screen from any of them counts as seen. Outside the plain
+## follow, or without a rig, the real camera answers as before.
 func is_visible(p: Vector3) -> bool:
 	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if cam == null:
 		return false
+	var rig := cam.get_parent().get_parent() if cam.get_parent() != null else null
+	var focuses: Array[Vector3] = []
+	if rig != null and rig.has_method("steady_focuses"):
+		focuses = rig.steady_focuses()
+	if focuses.is_empty():
+		return _seen_by(cam, p)
+	if _view == null:
+		_view = Camera3D.new()
+		_view.name = "VisibilityView"
+		add_child(_view)
+		_view.current = false
+	_view.fov = cam.fov
+	_view.near = cam.near
+	_view.far = cam.far
+	_view.keep_aspect = cam.keep_aspect
+	for f in focuses:
+		_view.global_transform = rig.view_from(f)
+		if _seen_by(_view, p):
+			return true
+	return false
+
+func _seen_by(cam: Camera3D, p: Vector3) -> bool:
 	var rect := get_viewport().get_visible_rect().grow(80.0)
 	for h in [0.0, 0.7, 1.4]:
 		var q: Vector3 = p + Vector3.UP * h

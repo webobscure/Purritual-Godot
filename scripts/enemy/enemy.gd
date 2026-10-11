@@ -243,7 +243,8 @@ func pull_into(at: Vector3, seconds: float) -> void:
 	_view.calm()
 	var from := global_position
 	var spin := 1.0 if serial % 2 == 0 else -1.0
-	var tween := create_tween()
+	# On game time (physics ticks), like everything else that moves it.
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(u: float) -> void:
 		var e := u * u                                    # slow to start, then sucked in
 		var flat := from.lerp(at, e)
@@ -722,6 +723,6 @@ func _on_died() -> void:
 	var fx := get_tree().get_first_node_in_group("effects")
 	if fx != null and fx.has_method("puff"):
 		fx.puff(global_position + Vector3.UP * 0.5, definition.look.get("accent", Color.MEDIUM_PURPLE))
-	var tween := create_tween()
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_interval(EnemyView.DEATH_S)
 	tween.tween_callback(queue_free)

@@ -64,7 +64,7 @@ func _physics_process(_delta: float) -> void:
 func _report() -> void:
 	if samples.size() < 4:
 		print("  too few samples to judge growth (%d)" % samples.size())
-		get_tree().quit(1)
+		TestExit.quit(get_tree(), 1)
 		return
 	var first: int = samples[2]
 	var last: int = samples[samples.size() - 1]
@@ -79,4 +79,4 @@ func _report() -> void:
 	check("no runtime failures during the fight", true)
 	print("\nchecks: %d    failures: %d" % [checks, failures])
 	print("RESULT: %s" % ("ALL PASS" if failures == 0 else "FAILURES PRESENT"))
-	get_tree().quit(0 if failures == 0 else 1)
+	TestExit.quit(get_tree(), 0 if failures == 0 else 1)

@@ -1,133 +1,152 @@
 #!/usr/bin/env bash
 # Runs every regression gate and prints a compact summary.
+#
+# Every suite runs through run_tests.sh, which starts its scene with --scene and never
+# touches project.godot, so two regressions may run at once (Stage D0). Logs are private
+# temporary files. The one step that writes into the project, the asset re-import, holds a
+# lock so two runs never import at the same time.
+#
+# ONLY=<regex> runs just the suites whose scene name matches (MAIN SCENE counts as "main"),
+# e.g. ONLY='enemy|main' ./run_all_tests.sh — for working on a few suites at a time.
+#
+# A suite fails when its scene exits non-zero, prints a FAIL, never prints its closing line
+# (a hang that ran out its frame budget), or — where marked — logs an ERROR. The last line
+# is the verdict; the exit code is 0 only when every suite passed.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+# The game's main scene. The MAIN SCENE step fails if project.godot says otherwise — it
+# never corrects the file.
+EXPECTED_MAIN_SCENE="res://scenes/world/ritual_clearing.tscn"
 
-echo "=== SLICE TESTS ==="
-"$HERE/run_tests.sh" res://tests/slice_tests.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
+FAILED=()
+SUITES=0
+CHECKS=0
 
+# suite <title> <scene name> <lines to show (egrep)> <tail> <count errors: yes|no> [done marker]
+suite() {
+	local title="$1" scene="$2" show="$3" keep="$4" errors="$5" marker="${6:-checks:}"
+	local log code n_err why=""
+	if [ -n "${ONLY:-}" ] && ! [[ "$scene" =~ $ONLY ]]; then
+		return
+	fi
+	SUITES=$((SUITES + 1))
+	echo
+	echo "=== $title ==="
+	log="$(mktemp)"
+	"$HERE/run_tests.sh" "res://tests/$scene.tscn" > "$log" 2>&1
+	code=$?
+	grep -E "$show" "$log" | tail -"$keep"
+	n_err=$(grep -cE "SCRIPT ERROR|ERROR" "$log")
+	if [ "$errors" = "yes" ]; then
+		echo "errors: $n_err"
+		grep -E "ERROR" "$log" | sort | uniq -c | sort -rn | head -5
+	fi
+	CHECKS=$((CHECKS + $(grep -E "^checks:" "$log" | awk '{s+=$2} END {print s+0}')))
+	[ "$code" -ne 0 ] && why="$why exit $code;"
+	grep -q "\[FAIL\]" "$log" && why="$why FAIL lines;"
+	grep -qE "$marker" "$log" || why="$why never finished ('$marker' missing);"
+	grep -q "SCRIPT ERROR" "$log" && why="$why SCRIPT ERROR;"
+	[ "$errors" = "yes" ] && [ "$n_err" -gt 0 ] && why="$why $n_err errors;"
+	if [ -n "$why" ]; then
+		echo "SUITE FAILED:$why"
+		FAILED+=("$title")
+	fi
+	rm -f "$log"
+}
+
+suite "SLICE TESTS" slice_tests "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "SOAK TEST" soak_test "node count:|\[PASS\]|\[FAIL\]|checks:|RESULT:" 10 no
+suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is terminal" 15 no "PawSwipe cycle ran: +true"
+suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
+suite "CAMERA FRAMING" camera_framing_test "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" 16 no
+
+if [ -z "${ONLY:-}" ] || [[ "rig_test" =~ $ONLY ]]; then
 echo
-echo "=== SOAK TEST ==="
-"$HERE/run_tests.sh" res://tests/soak_test.tscn 2>&1 | grep -E "node count:|\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -10
-
-echo
-echo "=== PAWSWIPE PROBE ==="
-"$HERE/run_tests.sh" res://tests/probe.tscn 2>&1 | grep -E "HITBOX|state ->|cycle ran|hitbox opened|defeat is terminal" | tail -15
-
-echo
-echo "=== PAWSWIPE DIRECTION ==="
-"$HERE/run_tests.sh" res://tests/paw_swipe_direction_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -24
-
-echo
-echo "=== CAMERA FRAMING ==="
-"$HERE/run_tests.sh" res://tests/camera_framing_test.tscn 2>&1 | grep -E "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -16
-
-echo
-echo "=== COMMON CAT RIG ==="
+echo "=== (re-import) ==="
 # Godot caches GLB imports, so a freshly exported model still presents its previous
 # skeleton until the asset is re-imported. Without this the rig gate reports on a stale
-# file, which is worse than not running it at all.
-"$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
-"$HERE/run_tests.sh" res://tests/rig_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
+# file, which is worse than not running it at all. Two imports at once would write the
+# same .godot/imported files, so the import holds a lock (lockf on macOS, flock on Linux).
+LOCK="$HERE/.godot/purritual-import.lock"
+mkdir -p "$HERE/.godot"
+if command -v flock > /dev/null; then
+	flock "$LOCK" "$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
+elif command -v lockf > /dev/null; then
+	lockf -k "$LOCK" "$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
+else
+	echo "no lock tool (flock/lockf): importing without a lock"
+	"$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
+fi
+echo "done"
+fi
+suite "COMMON CAT RIG" rig_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "COMMON CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
+suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
+suite "GREAT ONE PRESENTATION" boss_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "RITUAL PIT PRESENTATION" ritual_pit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "VICTORY PRESENTATION" victory_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 no
+suite "RUN STATE / STAT BLOCK" run_state_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 no
+suite "DEFEAT" defeat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+# These run on the shipped scene, so their logs are held to the main scene's bar.
+suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "RUN FOUNDATION (seed, streams, pause)" run_foundation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "SHADOW CREATURE" enemy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "PLAYER DEATH WITH A CAT" player_death_carry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
+suite "AUTO ATTACK" auto_attack_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "WEAPONS" weapons_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "LEVEL UP" level_up_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
-echo
-echo "=== COMMON CAT FULL CYCLE ==="
-"$HERE/run_tests.sh" res://tests/cat_cycle_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
-
-echo
-echo "=== COMMON CAT MODEL REVIEW ==="
-"$HERE/run_tests.sh" res://tests/model_review_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -8
-
-echo
-echo "=== GREAT ONE MODEL ==="
-"$HERE/run_tests.sh" res://tests/boss_model_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -32
-
-echo
-echo "=== GREAT ONE PRESENTATION ==="
-"$HERE/run_tests.sh" res://tests/boss_presentation_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
-
-echo
-echo "=== RITUAL PIT PRESENTATION ==="
-"$HERE/run_tests.sh" res://tests/ritual_pit_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
-
-echo
-echo "=== VICTORY PRESENTATION ==="
-"$HERE/run_tests.sh" res://tests/victory_presentation_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -40
-
-echo
-echo "=== RUN STATE / STAT BLOCK ==="
-"$HERE/run_tests.sh" res://tests/run_state_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -40
-
-echo
-echo "=== DEFEAT ==="
-"$HERE/run_tests.sh" res://tests/defeat_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
-
-echo
-echo "=== WORLD ==="
-"$HERE/run_tests.sh" res://tests/world_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -30
-
-echo
-echo "=== CAT REGISTRY ==="
-"$HERE/run_tests.sh" res://tests/cat_registry_test.tscn 2>&1 | grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -20
-
-echo
-echo "=== CAT SPECIES (RUN) ==="
-SPECIES_LOG="$(mktemp)"
-"$HERE/run_tests.sh" res://tests/cat_species_test.tscn > "$SPECIES_LOG" 2>&1
-grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$SPECIES_LOG" | tail -30
-# Every species runs on the shipped scene here, so its log is held to the main scene's bar.
-echo "errors: $(grep -cE 'ERROR' "$SPECIES_LOG")"
-grep -E "ERROR" "$SPECIES_LOG" | sort | uniq -c | sort -rn | head -5
-rm -f "$SPECIES_LOG"
-
-echo
-echo "=== RUN FOUNDATION (seed, streams, pause) ==="
-FOUNDATION_LOG="$(mktemp)"
-"$HERE/run_tests.sh" res://tests/run_foundation_test.tscn > "$FOUNDATION_LOG" 2>&1
-grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$FOUNDATION_LOG" | tail -30
-echo "errors: $(grep -cE 'ERROR' "$FOUNDATION_LOG")"
-rm -f "$FOUNDATION_LOG"
-
-echo
-echo "=== SHADOW CREATURE ==="
-ENEMY_LOG="$(mktemp)"
-"$HERE/run_tests.sh" res://tests/enemy_test.tscn > "$ENEMY_LOG" 2>&1
-grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$ENEMY_LOG" | tail -30
-echo "errors: $(grep -cE 'ERROR' "$ENEMY_LOG")"
-grep -E "ERROR" "$ENEMY_LOG" | sort | uniq -c | sort -rn | head -5
-rm -f "$ENEMY_LOG"
-
-echo
-echo "=== PLAYER DEATH WITH A CAT ==="
-DEATH_LOG="$(mktemp)"
-"$HERE/run_tests.sh" res://tests/player_death_carry_test.tscn > "$DEATH_LOG" 2>&1
-grep -E "\[PASS\]|\[FAIL\]|checks:|RESULT:" "$DEATH_LOG" | tail -20
-echo "errors: $(grep -cE 'ERROR' "$DEATH_LOG")"
-grep -E "ERROR" "$DEATH_LOG" | sort | uniq -c | sort -rn | head -5
-rm -f "$DEATH_LOG"
-
-for SUITE in "AUTO ATTACK:auto_attack_test" "WAVE DIRECTOR:wave_director_test" "SURVIVORS LOOP (bot):survivors_loop_test" \
-		"EXPERIENCE:experience_test" "UPGRADES:upgrade_test" "WEAPONS:weapons_test" "LEVEL UP:level_up_test" \
-		"ENEMY VARIETY:enemy_variety_test" "TINY DEMON / CAT THREATS:tiny_demon_test"; do
-	echo
-	echo "=== ${SUITE%%:*} ==="
-	SUITE_LOG="$(mktemp)"
-	"$HERE/run_tests.sh" "res://tests/${SUITE##*:}.tscn" > "$SUITE_LOG" 2>&1
-	grep -E "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" "$SUITE_LOG" | tail -40
-	echo "errors: $(grep -cE 'ERROR' "$SUITE_LOG")"
-	grep -E "ERROR" "$SUITE_LOG" | sort | uniq -c | sort -rn | head -5
-	rm -f "$SUITE_LOG"
-done
-
-echo
-echo "=== ENEMY LOAD (headless) ==="
-"$HERE/run_tests.sh" res://tests/enemy_load_test.tscn 2>&1 | grep -E "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -12
-
+if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
 echo
 echo "=== MAIN SCENE (4000 frames) ==="
-MAIN_LOG="$(mktemp)"
-"$GODOT" --headless --path "$HERE" --quit-after 4000 > "$MAIN_LOG" 2>&1
+# The game itself, by its expected path: project.godot must name it (a mismatch fails and
+# is left for a person to fix), and the run starts that scene explicitly.
+SUITES=$((SUITES + 1))
+ACTUAL_MAIN_SCENE="$(sed -n 's/^run\/main_scene="\(.*\)"$/\1/p' "$HERE/project.godot")"
+MAIN_WHY=""
+echo "expected main scene: $EXPECTED_MAIN_SCENE"
+echo "project.godot says:  $ACTUAL_MAIN_SCENE"
+if [ "$ACTUAL_MAIN_SCENE" != "$EXPECTED_MAIN_SCENE" ]; then
+	MAIN_WHY="$MAIN_WHY project.godot names '$ACTUAL_MAIN_SCENE';"
+fi
+MAIN_DIR="$(mktemp -d)"
+"$GODOT" --headless --path "$HERE" --scene "$EXPECTED_MAIN_SCENE" --log-file "$MAIN_DIR/godot.log" \
+	--quit-after 4000 > "$MAIN_DIR/out.log" 2>&1
+MAIN_CODE=$?
+# A test scene in its place would print its tally: that is a failure, not a pass.
+grep -qE "^checks:|RESULT:" "$MAIN_DIR/out.log" && MAIN_WHY="$MAIN_WHY a test scene ran instead of the game;"
 # Count, never head: a truncated grep looks identical to a clean run.
-echo "errors+warnings: $(grep -cE 'ERROR|WARNING|Stack underflow' "$MAIN_LOG")"
-grep -E "ERROR|WARNING|Stack underflow" "$MAIN_LOG" | sort | uniq -c | sort -rn | head -5
-rm -f "$MAIN_LOG"
+MAIN_ERRORS=$(grep -cE 'ERROR|WARNING|Stack underflow' "$MAIN_DIR/out.log")
+echo "errors+warnings: $MAIN_ERRORS"
+grep -E "ERROR|WARNING|Stack underflow" "$MAIN_DIR/out.log" | sort | uniq -c | sort -rn | head -5
+[ "$MAIN_CODE" -ne 0 ] && MAIN_WHY="$MAIN_WHY exit $MAIN_CODE;"
+[ "$MAIN_ERRORS" -gt 0 ] && MAIN_WHY="$MAIN_WHY $MAIN_ERRORS errors/warnings;"
+grep -qE "Failed loading scene" "$MAIN_DIR/out.log" && MAIN_WHY="$MAIN_WHY scene failed to load;"
+if [ -n "$MAIN_WHY" ]; then
+	echo "SUITE FAILED:$MAIN_WHY"
+	FAILED+=("MAIN SCENE")
+fi
+rm -rf "$MAIN_DIR"
+fi
+
+echo
+echo "================================="
+echo "REGRESSION: $SUITES suites, $CHECKS checks, ${#FAILED[@]} failed"
+if [ ${#FAILED[@]} -gt 0 ]; then
+	printf '  failed: %s\n' "${FAILED[@]}"
+	echo "RESULT: FAILURES PRESENT"
+	exit 1
+fi
+echo "RESULT: ALL PASS"
+exit 0

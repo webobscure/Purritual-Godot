@@ -5,9 +5,11 @@ extends Node
 ## Uses Engine.time_scale rather than pausing, so tweens and animations slow with the game
 ## instead of stopping dead. Always restores to 1.0, including if two hits overlap.
 ##
-## It counts real milliseconds and runs while the game is paused, so a freeze that began
+## It counts unscaled milliseconds and runs while the game is paused, so a freeze that began
 ## just before a pause has run out by the time the pause ends: a pause never inherits a
-## slow-down.
+## slow-down. It counts them on physics ticks (Stage D0), each one a fixed step of game time
+## whatever the time scale: a freeze lasts the same number of ticks at any frame rate, where
+## frame time made it longer or shorter in ticks with the speed of the machine.
 
 ## Ordinary kills in a crowd ask for a short freeze through request_minor(), which is
 ## rate-limited: a minor freeze never extends one that is running, and none starts within
@@ -42,9 +44,9 @@ func request(milliseconds: float) -> void:
 	_left_ms = maxf(_left_ms, milliseconds)
 	Engine.time_scale = 0.08
 
-func _process(delta: float) -> void:
-	# delta is already scaled, so unscale it to count real milliseconds.
-	var real_ms := delta * 1000.0 / maxf(Engine.time_scale, 0.001)
+func _physics_process(_delta: float) -> void:
+	# One unscaled physics step, whatever Engine.time_scale did to this tick's delta.
+	var real_ms := 1000.0 / float(Engine.physics_ticks_per_second)
 	_since_minor_ms += real_ms
 	if _left_ms <= 0.0:
 		return

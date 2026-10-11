@@ -1,0 +1,67 @@
+# Technical debt
+
+Known problems that are measured, understood and deliberately left for later. Each entry
+says what happens, how it was measured, why it was not fixed where it was found, and the
+likely way out. Recorded at Stage D0 (test runner and game time); remove an entry when it
+is fixed.
+
+---
+
+## 1. Hit-stop depends on the frame rate below 60 FPS
+
+**What happens.** HitStop slows the game through `Engine.time_scale`. Godot reads the time
+scale once per drawn frame and applies it to every physics tick of that frame. When a frame
+carries several ticks (the game running under 60 FPS), a slow-down that starts or ends
+mid-frame lands on different ticks than it would at 60 FPS, so the game state drifts.
+
+**Measured (D0).** A scripted bot, seed 77, to the ritual's completion: with the hit-stop
+disabled, runs at 60 and 30 FPS (window) and uncapped and 15 FPS (headless) are identical
+tick for tick (12157 and 14209 ticks). With it enabled they part at the first offering's
+45 ms hit-stop (tick ~474). The hit-stop's own length is the same in ticks at any rate
+(`tests/game_time_test.gd`); what differs is which ticks it slows.
+
+**Why not fixed.** It needs a game-time scale applied per physics tick by the gameplay code
+itself (bodies' velocities included, since `move_and_slide` uses the engine-scaled delta),
+with `Engine.time_scale` kept for presentation only. That touches every gameplay system.
+
+**At 60 FPS and above** each frame carries at most one tick and the effect does not occur.
+
+## 2. One-off frame hitch at INTRO → HUNT
+
+**What happens.** Entering HUNT does a burst of work in one go (spawners enabled, the first
+spawns, every listener of the state change). Since D0 it runs on a physics tick, as all
+gameplay transitions must, where it used to run in a drawn frame.
+
+**Measured (D0, window).** Worst frame in the first second of HUNT: 25–28 ms before D0,
+30–32 ms after; one frame is missed either way. The physics monitor shows a single tick of
+~13–15 ms there; an idle measurement started later reads 0.40 ms (0.50 before D0).
+
+**Likely way out.** Spread the entry work over a few ticks or warm it up during the intro.
+
+## 3. Wave spawns depend on the viewport size
+
+**What happens.** A spawn point must be off screen. Since D0 that is judged from the follow
+camera's steady positions (`CameraRig.steady_focuses()`), not the frame-smoothed camera, so
+it no longer depends on the frame rate — but what is on screen still depends on the window
+size and aspect, so the same seed spawns differently at another resolution (and headless,
+whose viewport differs from the 1600×900 window, differs from a window).
+
+**Why it is left.** It is a real rule of the game (never spawn in view), not a timing fault.
+If replays must match across resolutions, judge visibility against a fixed reference
+viewport instead of the live one.
+
+## 4. AudioStreamWAV warning on an abrupt exit during a sound
+
+**What happens.** Quitting while one of AudioManager's placeholder sounds plays — or within
+~50 ms of stopping it — leaves the AudioServer holding the `AudioStreamPlaybackWAV`, and a
+debug build reports it and its `AudioStreamWAV` as two leaked ObjectDB instances at exit.
+
+**Measured (D0).** Reproduced with play-then-quit, stop-then-quit-next-frame (leaks) against
+stop-then-wait-50 ms and a sound left to finish (no leak), headless and windowed. A scene
+alive at exit is not the cause. No test suite showed it; scratch scripts that quit right
+after a sound did.
+
+**Handled for tests.** `tests/test_exit.gd` stops every sound and waits 100 ms of real time
+before quitting. The game itself is unchanged: closing the window during a sound can still
+print the warning in a debug console. It is harmless (the process is ending), and a fix
+would mean delaying the application's own exit.

@@ -55,10 +55,10 @@ func _physics_process(_delta: float) -> void:
 		log_lines.append("frame %4d  state after attempt: %s" % [frames, boss.current_state_name()])
 
 	if frames >= 560:
-		_report()
-		get_tree().quit()
+		# Non-zero when any of the three facts is false (Stage D0: the runner trusts exit codes).
+		TestExit.quit(get_tree(), 0 if _report() else 1)
 
-func _report() -> void:
+func _report() -> bool:
 	print("\n===== PAW SWIPE PROBE =====")
 	for line in log_lines:
 		print(line)
@@ -73,11 +73,11 @@ func _report() -> void:
 	print("hitbox opened:        ", ok_hitbox)
 	print("defeat is terminal:   ", ok_defeat)
 	print("===========================")
+	return ok_cycle and ok_hitbox and ok_defeat
 
 ## How to run this probe:
-##   1. temporarily set run/main_scene to res://tests/probe.tscn in project.godot
-##   2. /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --quit-after 200000
-##   3. restore run/main_scene
+##   ./run_tests.sh res://tests/probe.tscn
+## (Godot --headless --path . --scene res://tests/probe.tscn; project.godot is never edited.)
 ##
 ## The large --quit-after is deliberate: headless runs idle frames uncapped while physics
 ## ticks on a 60 Hz clock, so a small frame budget ends the run after a fraction of a

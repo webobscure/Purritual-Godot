@@ -5,8 +5,9 @@ extends Node3D
 ## Each check prints PASS/FAIL and the run exits non-zero if anything failed.
 ##
 ## Run with:
-##   set run/main_scene to res://tests/slice_tests.tscn
-##   Godot --headless --path . --quit-after 400000
+##   ./run_tests.sh res://tests/slice_tests.tscn
+## (Godot --headless --path . --scene res://tests/slice_tests.tscn --quit-after 400000;
+## project.godot is never edited.)
 ## The large frame budget is required: headless spins idle frames uncapped while physics
 ## ticks on a 60 Hz clock, so a small budget ends the run after a fraction of a second of
 ## simulated time.
@@ -218,4 +219,4 @@ func _report() -> void:
 	print("checks: %d    failures: %d" % [checks, failures])
 	print("RESULT: %s" % ("ALL PASS" if failures == 0 else "FAILURES PRESENT"))
 	print("=================================")
-	get_tree().quit(0 if failures == 0 else 1)
+	TestExit.quit(get_tree(), 0 if failures == 0 else 1)

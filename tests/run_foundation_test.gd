@@ -53,7 +53,7 @@ func _finish() -> void:
 	print("checks: %d    failures: %d" % [_checks, _failures])
 	print("RESULT: %s" % ("ALL PASS" if _failures == 0 else "FAILURES PRESENT"))
 	print("=================================")
-	get_tree().quit(0 if _failures == 0 else 1)
+	TestExit.quit(get_tree(), 0 if _failures == 0 else 1)
 
 func _fresh_world() -> void:
 	if _world != null:

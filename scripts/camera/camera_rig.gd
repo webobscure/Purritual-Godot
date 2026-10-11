@@ -176,6 +176,33 @@ func _apply_rig() -> void:
 	camera.fov = fov
 	_applying = false
 
+## Where the camera would be with the rig at `focus`: the boom and angle as set, no shake.
+func view_from(focus: Vector3) -> Transform3D:
+	var boom := Transform3D(pivot.transform.basis, Vector3.ZERO) * camera.transform
+	return Transform3D(global_transform.basis, focus) * boom
+
+## Stage D0: the look targets the follow camera can be at while it tracks the player, worked
+## out from the player alone — standing on them, led the full look-ahead, or trailing by the
+## dead zone and the follow's lag — and never from the smoothed rig, which moves on frame
+## time. The WaveDirector asks whether a spawn point is on screen through these, so a run
+## replays the same at any frame rate; the real camera sits between them. Empty outside the
+## plain follow (the summon, the fight, a showcase), where no wave spawns.
+func steady_focuses() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if _mode != Mode.PLAYER or _target == null or not is_instance_valid(_target):
+		return out
+	var at := _target.global_position
+	at.y = focus_height
+	out.append(at)
+	if _target is CharacterBody3D:
+		var v: Vector3 = (_target as CharacterBody3D).velocity
+		v.y = 0.0
+		if v.length() > 0.01:
+			var top := maxf(Balance.player_speed(), 0.001)
+			out.append(at + v.limit_length(top) / top * look_ahead)
+			out.append(at - v.normalized() * (dead_zone + v.length() / maxf(follow_smoothing, 0.1)))
+	return out
+
 func set_target(target: Node3D) -> void:
 	_target = target
 	if _target != null:

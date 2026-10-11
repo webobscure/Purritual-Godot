@@ -50,7 +50,10 @@ func _on_level_state(s: String) -> void:
 		if _open:
 			_close()
 
-func _process(delta: float) -> void:
+## Decided on a physics tick (Stage D0): the XP that queues a level-up lands on one, and the
+## pause it opens then stops the very next tick — whatever the frame rate. This node runs
+## while paused (PROCESS_MODE_ALWAYS), so it keeps its own guard below.
+func _physics_process(delta: float) -> void:
 	if get_tree().paused and not _open:
 		return                                    # someone else's pause: wait it out
 	_state_time += delta

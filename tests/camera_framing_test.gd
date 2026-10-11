@@ -114,4 +114,4 @@ func _report() -> void:
 	print("RESULT: %s" % ("ALL PASS" if failures == 0 else "FAILURES PRESENT"))
 	# Quitting directly from inside a physics callback trips an engine stack
 	# underflow, so hand the exit to the next idle frame.
-	get_tree().quit.call_deferred(0 if failures == 0 else 1)
+	TestExit.quit(get_tree(), 0 if failures == 0 else 1)

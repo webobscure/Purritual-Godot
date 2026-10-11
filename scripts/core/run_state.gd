@@ -171,7 +171,8 @@ static func default_stats() -> Dictionary:
 		WEAPON_COOLDOWN: 1.0,
 	}
 
-func _process(delta: float) -> void:
+## Timed modifiers run out on game time (physics ticks; see Health), never on frame time.
+func _physics_process(delta: float) -> void:
 	stats.update(delta * 1000.0)
 
 func _relay(stat: StringName) -> void:
