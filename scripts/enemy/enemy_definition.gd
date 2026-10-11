@@ -34,6 +34,8 @@ enum Target { PLAYER, CARRIED_CAT, LOOSE_CAT, PIT_ROUTE }
 @export var knockback_resistance: float = 0.2
 ## Experience for killing it (2D essenceValue, which the 2D game never spent).
 @export var xp_value: int = 1
+## How often the WaveDirector picks this kind, relative to the others.
+@export var wave_weight: float = 1.0
 ## Relative appetite per Target, as 2D targetWeights. Unlisted targets weigh nothing.
 @export var target_weights: Dictionary = {Target.PLAYER: 1.0}
 

@@ -21,12 +21,15 @@ var _toast_tween: Tween
 ## player and the beacon that points the way.
 var _announce: Label
 var _announce_tween: Tween
+## RUN's clock, top right: how long the hunt has run (WaveDirector.run_time).
+var _clock: Label
 
 func _ready() -> void:
 	boss_panel.visible = false
 	carry_label.visible = false
 	banner.text = ""
-	hints.text = "WASD move    E grab / throw    SPACE attack    SHIFT dash"
+	hints.text = ("WASD move    E grab / throw    SPACE attack    SHIFT dash" if RunState.is_slice()
+		else "WASD move    E grab / throw    SHIFT dash    — you attack on your own")
 	Events.player_hp_changed.connect(_on_player_hp)
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
@@ -69,11 +72,25 @@ func _ready() -> void:
 	Events.cat_announced.connect(func(_cat: Node3D, text: String) -> void:
 		show_announcement(text, 2.6)
 		AudioManager.play("ritual_pulse"))
+	_clock = Label.new()
+	_clock.name = "RunClock"
+	_clock.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_clock.position = Vector2(-148, 22)
+	_clock.size = Vector2(124, 32)
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_clock.add_theme_color_override("font_color", Palette.UI_TEXT)
+	_clock.add_theme_font_size_override("font_size", 22)
+	_clock.visible = not RunState.is_slice()
+	add_child(_clock)
 	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
 	Events.cat_escaped.connect(func(_cat: Node3D) -> void: show_toast("SLIPPED AWAY!", 0.9))
 	_on_energy(0, RunState.ritual_target())
 
 func _process(delta: float) -> void:
+	if _clock.visible:
+		var director := get_tree().get_first_node_in_group("wave_director")
+		var t: float = director.run_time if director != null else 0.0
+		_clock.text = "%02d:%02d" % [int(t) / 60, int(t) % 60]
 	if _hint_left > 0.0:
 		_hint_left -= delta
 		hints.modulate.a = clampf(_hint_left / 2.0, 0.0, 1.0)
@@ -116,6 +133,10 @@ func show_toast(text: String, seconds: float) -> void:
 	_toast_tween = create_tween()
 	_toast_tween.tween_interval(seconds)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+## For tests.
+func clock_text() -> String:
+	return _clock.text if _clock.visible else ""
 
 func toast_text() -> String:
 	return _toast.text if _toast.modulate.a > 0.0 else ""

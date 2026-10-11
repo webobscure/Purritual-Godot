@@ -40,6 +40,9 @@ func _ready() -> void:
 	while _main.flow.state_name() != "HUNT":
 		await get_tree().process_frame
 	_main.spawner.set_enabled(false)
+	# The count is set by hand here: no waves (Stage B's WaveDirector would add its own).
+	_main.waves.active = false
+	_main.enemy_spawner.clear()
 	for c in get_tree().get_nodes_in_group("cats"):
 		c.queue_free()
 	_main.player.control_enabled = false

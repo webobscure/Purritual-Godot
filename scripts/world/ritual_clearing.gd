@@ -17,8 +17,9 @@ const PLAYER := preload("res://scenes/entities/player.tscn")
 @onready var fade: ColorRect = $Fade/Rect
 
 var player: Node3D
-## Enemies in and out of the world (debug and tests today; waves later).
+## Enemies in and out of the world, and the waves that decide when (RUN's hunt only).
 var enemy_spawner: EnemySpawner
+var waves: WaveDirector
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
@@ -43,6 +44,10 @@ func _ready() -> void:
 	enemy_spawner = EnemySpawner.new()
 	enemy_spawner.name = "EnemySpawner"
 	add_child(enemy_spawner)
+	waves = WaveDirector.new()
+	waves.name = "WaveDirector"
+	add_child(waves)
+	waves.bind(enemy_spawner, pit)
 
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)

@@ -74,6 +74,11 @@ func _process(delta: float) -> void:
 	lines.append("Ritual energy  %d / %d   (%s)" % [_energy, RunState.ritual_target(), RunState.mode_name()])
 	lines.append("Active cats    %d" % get_tree().get_nodes_in_group("cats").size())
 	lines.append("Enemies        %d     kills %d   xp (debug) %d" % [get_tree().get_nodes_in_group("enemies").size(), debug_kills, debug_xp])
+	var waves := get_tree().get_first_node_in_group("wave_director")
+	if waves != null:
+		lines.append("Waves          %s  %s  cycle %d  target %d  t %.0f s" % ["on" if waves.active else "off",
+			WaveDirector.phase_name(waves.phase), waves.cycle_index, waves.current_target() if waves.active else 0, waves.run_time])
+		lines.append("               spawned %d  failed %d  moved %d  culled %d" % [waves.spawned, waves.spawn_failures, waves.repositioned, waves.despawned])
 	lines.append("Run seed       %d%s" % [RunState.run_seed, "   PAUSED %s" % str(Pause.reasons()) if Pause.is_paused() else ""])
 	lines.append("Nodes          %d" % get_tree().get_node_count())
 	var res: Dictionary = Resources.stats()

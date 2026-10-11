@@ -359,7 +359,14 @@ func _in_the_level() -> void:
 		var main := MAIN.instantiate()
 		add_child(main)
 		await get_tree().create_timer(6.0).timeout
-		check("%s: no enemy comes on its own" % RunState.Mode.keys()[mode], get_tree().get_nodes_in_group("enemies").is_empty())
+		# Stage B: RUN's enemies come from the waves, and only from them; SLICE has none.
+		var n: int = get_tree().get_nodes_in_group("enemies").size()
+		if mode == RunState.Mode.SLICE:
+			check("SLICE: no enemy comes at all", n == 0)
+		else:
+			check("RUN: enemies come only from the WaveDirector", n == main.waves.spawned, "%d alive, %d from the waves" % [n, main.waves.spawned])
+		main.waves.active = false
+		main.enemy_spawner.clear()
 		main.queue_free()
 		await get_tree().process_frame
 	RunState.requested_mode = RunState.Mode.RUN

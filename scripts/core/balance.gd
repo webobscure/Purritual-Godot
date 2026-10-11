@@ -160,6 +160,12 @@ const CAT_SPAWN_MAX_PLAYER_PX: float = 1400.0  # [2D] cats.maxPlayerDistance: wi
 const HIT_FLASH_MS: float = 90.0              # [2D] hitFlashMs
 const HIT_STOP_SMALL_MS: float = 45.0         # [2D] hitStopSmallMs
 const HIT_STOP_BIG_MS: float = 130.0          # [2D] hitStopBigMs
+## Hit-stop by what was hit. The boss and the player keep the 2D numbers above; enemies in
+## a crowd get much less, or a survivors-like fight would be in slow motion.
+const HIT_STOP_ENEMY_HIT_MS: float = 0.0      # [3D] flash and shove are the feedback
+const HIT_STOP_ENEMY_KILL_MS: float = 25.0    # [3D] ordinary kill, rate-limited
+const HIT_STOP_STRONG_HIT_MS: float = 45.0    # [3D] reserved: heavy hits (abilities)
+const HIT_STOP_ELITE_KILL_MS: float = 70.0    # [3D] reserved: elite enemies
 const DAMAGE_NUMBER_MS: float = 800.0         # [2D] damageNumberLifetimeMs
 const KNOCKBACK_DECAY: float = 0.86           # [2D] knockbackDecay
 

@@ -4,14 +4,18 @@ extends Node3D
 ## debug keys' and the tests' (a WaveDirector will call the same spawn()); in RUN nothing
 ## spawns on its own, and SLICE never has enemies.
 ##
-## It keeps the level's sequence safe whoever spawned them: enemies are gone before the
-## ritual completes into the summon (for now simply removed; drawn into the pit later),
-## and frozen where they stand when the run is lost.
+## It keeps the level's sequence safe whoever spawned them: when the ritual completes every
+## enemy is drawn into the pit (Enemy.pull_into) and gone before the summon — within
+## pull_max_s(), after which any straggler is simply removed, so nothing can hold the summon
+## up — and when the run is lost they are frozen where they stand.
 
 const ENEMY := preload("res://scenes/entities/enemy.tscn")
 ## Debug and test placement: a ring this far from the player, on free ground.
 const RING_MIN := 8.0
 const RING_MAX := 12.0
+## Every pull is over well inside RITUAL_COMPLETE's hold, so the summon starts on time.
+static func pull_max_s() -> float:
+	return (Balance.RITUAL_COMPLETE_HOLD_MS - 250.0) / 1000.0
 
 func _ready() -> void:
 	add_to_group("enemy_spawner")
@@ -55,11 +59,27 @@ func alive() -> Array:
 func alive_count() -> int:
 	return alive().size()
 
-## Every enemy out of the world at once, without rewards.
+## One enemy out of the world, without a reward.
+func remove(e: Node) -> void:
+	e.remove_from_group("enemies")
+	e.queue_free()
+
+## Every enemy out of the world at once — those being drawn into the pit too — without
+## rewards.
 func clear() -> void:
 	for e in alive():
-		e.remove_from_group("enemies")
+		remove(e)
+	for e in get_tree().get_nodes_in_group("enemies_leaving"):
+		e.remove_from_group("enemies_leaving")
 		e.queue_free()
+
+## The ritual is complete: every enemy is drawn into the pit, nearer ones sooner, all
+## within pull_max_s(); then anything left is removed.
+func pull_all_into(at: Vector3) -> void:
+	for e in alive():
+		var d: float = e.global_position.distance_to(at)
+		e.pull_into(at, clampf(0.45 + d / 22.0, 0.45, pull_max_s()))
+	get_tree().create_timer(pull_max_s() + 0.05, false).timeout.connect(clear)
 
 func freeze_all() -> void:
 	for e in alive():
@@ -67,7 +87,10 @@ func freeze_all() -> void:
 
 func _on_level_state(state_name: String) -> void:
 	match state_name:
-		"RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT", "VICTORY":
+		"RITUAL_COMPLETE":
+			var pit := get_tree().get_first_node_in_group("ritual_pit") as Node3D
+			pull_all_into(pit.global_position + Vector3.DOWN * 0.6 if pit != null else Vector3.ZERO)
+		"BOSS_SUMMON", "BOSS_FIGHT", "VICTORY":
 			clear()
 		"DEFEAT":
 			freeze_all()

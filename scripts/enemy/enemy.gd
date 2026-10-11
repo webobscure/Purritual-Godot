@@ -3,6 +3,8 @@ extends CharacterBody3D
 ## A hostile. Which kind is an EnemyDefinition, set before it enters the world.
 ##
 ## SPAWNING -> NOTICE -> CHASE -> WINDUP -> RECOVER -> CHASE ...      any -> DEAD
+##            RETREAT  (a breather: drifting away from the player, no strikes)
+##            PULLED   (the ritual completed: drawn into the pit, then gone; no reward)
 ##
 ## The rules are the 2D build's (src/enemies/EnemyAI.ts): a beat of noticing before it
 ## commits (DETECT, 320 ms), a chase at chaseSpeed, and a strike that is a wind-up, then a
@@ -18,7 +20,7 @@ extends CharacterBody3D
 ## by steering, which is a fraction of the physics cost: tests/enemy_test.gd measures it),
 ## not with the player (a crowd must not shove the player about), not with cats.
 
-enum State { SPAWNING, IDLE, NOTICE, CHASE, WINDUP, RECOVER, DEAD }
+enum State { SPAWNING, IDLE, NOTICE, CHASE, WINDUP, RECOVER, RETREAT, PULLED, DEAD }
 
 const SPAWN_MS := 380.0
 const NOTICE_MS := 320.0                  # [2D] DETECT_DURATION_MS
@@ -34,6 +36,9 @@ var definition: EnemyDefinition
 var serial: int = -1
 ## False holds it where it is: no movement, no strikes (the run is lost).
 var active: bool = true
+## False sends it off in a breather (WaveDirector): it backs away and does not strike
+## until it is engaged again.
+var engaged: bool = true
 
 @onready var health: Health = $Health
 @onready var model_root: Node3D = $ModelRoot
@@ -108,6 +113,61 @@ func set_active(on: bool) -> void:
 func state_name() -> String:
 	return State.keys()[state]
 
+func set_engaged(on: bool) -> void:
+	if on == engaged:
+		return
+	engaged = on
+	if _died or state == State.PULLED:
+		return
+	if not on and state in [State.IDLE, State.NOTICE, State.CHASE]:
+		state = State.RETREAT
+	elif on and state == State.RETREAT:
+		state = State.NOTICE
+		_timer = NOTICE_MS
+
+## Whether the WaveDirector may move or remove it now: not mid-strike, not dying, not
+## being drawn into the pit, not still rising out of the ground.
+func may_be_moved() -> bool:
+	return not _died and state in [State.IDLE, State.NOTICE, State.CHASE, State.RETREAT]
+
+## Elsewhere at once (the WaveDirector moving a straggler somewhere the camera cannot see).
+func teleport_to(at: Vector3) -> void:
+	global_position = Vector3(at.x, 0.0, at.z)
+	velocity = Vector3.ZERO
+	_knockback = Vector3.ZERO
+	_steer_dir = Vector3.ZERO
+	if state != State.RETREAT:
+		state = State.NOTICE
+		_timer = NOTICE_MS
+
+## The ritual is complete: no more chasing or striking; it is drawn along an arc into the
+## pit over `seconds`, shrinking, and gone. Not a death — no Events.enemy_died.
+func pull_into(at: Vector3, seconds: float) -> void:
+	if _died or state == State.PULLED:
+		return
+	state = State.PULLED
+	velocity = Vector3.ZERO
+	_knockback = Vector3.ZERO
+	collision_layer = 0
+	collision_mask = 0
+	remove_from_group("enemies")
+	add_to_group("enemies_leaving")
+	_view.calm()
+	var from := global_position
+	var spin := 1.0 if serial % 2 == 0 else -1.0
+	var tween := create_tween()
+	tween.tween_method(func(u: float) -> void:
+		var e := u * u                                    # slow to start, then sucked in
+		var flat := from.lerp(at, e)
+		var side := (at - from).cross(Vector3.UP).normalized() * sin(u * PI) * 1.2 * spin
+		global_position = flat + side + Vector3.UP * (sin(u * PI) * 1.4 - u * 1.0)
+		model_root.rotation.y += 0.35 * spin
+		model_root.scale = Vector3.ONE * lerpf(1.0, 0.15, e), 0.0, 1.0, seconds)
+	tween.tween_callback(queue_free)
+
+func is_leaving() -> bool:
+	return state == State.PULLED
+
 ## What it is after right now. Only the player today; the other EnemyDefinition.Target
 ## kinds (the cat in the player's arms, a loose cat, the route to the pit) slot in here
 ## with the 2D targeting's weighted pick when an enemy that wants them exists.
@@ -117,7 +177,7 @@ func current_target() -> EnemyDefinition.Target:
 # --- simulation ----------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	if _died:
+	if _died or state == State.PULLED:
 		return
 	if not active:
 		velocity = Vector3.ZERO
@@ -173,7 +233,14 @@ func _physics_process(delta: float) -> void:
 		State.RECOVER:
 			_timer -= ms
 			if _timer <= 0.0:
-				state = State.CHASE if hunting else State.IDLE
+				if not engaged:
+					state = State.RETREAT
+				else:
+					state = State.CHASE if hunting else State.IDLE
+		State.RETREAT:
+			# Backing off for a breather: away from the player, at its wandering pace.
+			if hunting and dist > 0.01:
+				wish = _pursue(-to, delta) * definition.move_speed() * 1.4
 
 	# Kept apart by steering: the push from close neighbours, and when they are in the way
 	# (the push runs against where it wants to go) it eases off, so the back of a pack
@@ -193,7 +260,7 @@ func _physics_process(delta: float) -> void:
 	_knockback *= pow(KNOCKBACK_DECAY, delta * 60.0)
 	if World.distance_to_edge(global_position) < 0.0:
 		global_position = World.contain(global_position, 0.5)
-	_face(to if state in [State.CHASE, State.NOTICE] else _strike_dir, delta)
+	_face(to if state in [State.CHASE, State.NOTICE] else (-to if state == State.RETREAT else _strike_dir), delta)
 	_view.update(self, delta)
 
 func _find_player() -> void:
@@ -302,7 +369,8 @@ func _face(dir: Vector3, delta: float) -> void:
 
 func _on_damaged(amount: int, _remaining: int, source: Node) -> void:
 	Events.damage_number.emit(global_position + Vector3.UP * 1.4, amount, Palette.DAMAGE_BOSS)
-	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
+	if Balance.HIT_STOP_ENEMY_HIT_MS > 0.0:
+		Events.hit_stop_minor.emit(Balance.HIT_STOP_ENEMY_HIT_MS)
 	if source is Node3D:
 		var away := global_position - (source as Node3D).global_position
 		away.y = 0.0
@@ -322,7 +390,7 @@ func _on_died() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	remove_from_group("enemies")
-	Events.hit_stop.emit(Balance.HIT_STOP_BIG_MS)
+	Events.hit_stop_minor.emit(Balance.HIT_STOP_ENEMY_KILL_MS)
 	Events.enemy_died.emit(self, definition.xp_value)
 	_view.die()
 	var fx := get_tree().get_first_node_in_group("effects")

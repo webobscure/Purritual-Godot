@@ -36,6 +36,8 @@ signal boss_defeated
 signal victory_beat(beat: String)
 
 signal enemy_spawned(enemy: Node3D)
+## The WaveDirector's rhythm moved on: "BUILDUP", "PEAK" or "BREATHER", in cycle `cycle`.
+signal wave_phase_changed(phase_name: String, cycle: int)
 ## An enemy has died, once. `xp` is what it is worth; the future ExperienceSystem banks it
 ## from here, and nothing else hands out kill rewards.
 signal enemy_died(enemy: Node3D, xp: int)
@@ -50,3 +52,5 @@ signal camera_shake(strength: float)
 ## 1.0 = normal lighting, lower dims the world. Used by the summon set-piece.
 signal world_dim(factor: float)
 signal hit_stop(milliseconds: float)
+## A small hit-stop that is rate-limited (HitStop.request_minor): ordinary kills in a crowd.
+signal hit_stop_minor(milliseconds: float)

@@ -53,7 +53,9 @@ const STREAM_CATS_BEHAVIOR := &"cats_behavior"       # per cat: idle, wander, re
 const STREAM_CAT_ABILITIES := &"cat_abilities"       # per cat and ability: blink, phase
 const STREAM_SACRIFICE_EFFECTS := &"sacrifice_effects"
 const STREAM_ENEMIES := &"enemies"                   # placement; per enemy: its own rolls
-const STREAM_WAVES := &"future_waves"
+const STREAM_WAVES := &"future_waves"             # the wave schedule
+const STREAM_WAVE_KINDS := &"wave_kinds"            # which enemy kind each spawn is
+const STREAM_WAVE_POINTS := &"wave_points"          # where each wave spawn appears
 const STREAM_UPGRADES := &"future_upgrades"
 
 var requested_mode: Mode = Mode.RUN

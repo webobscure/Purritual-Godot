@@ -8,6 +8,18 @@ extends CharacterBody3D
 ## Gameplay timing is never read from an animation. The lean and the carry bob are
 ## presentation and nothing depends on them.
 ##
+## Attacking. In RUN the basic attack is automatic: while the player has control, the
+## moment the attack is off cooldown and something hostile is in reach — the nearest enemy
+## in the hunt, THE GREAT ONE in the boss fight; never a cat — the existing swing starts,
+## turned toward it. It is the same swing in every other respect: wind-up, active window,
+## AttackArea, damage, cooldown from attack speed, one hit per target per window. With
+## nothing in reach it does not swing at the air. SPACE still swings by hand, on the same
+## cooldown. SLICE keeps the hand-swung attack only.
+##
+## The swing's direction is locked when it starts (attack_yaw) and the body holds that
+## facing until the swing is over, so a swing aimed at a target goes where it was aimed
+## even if the player is running the other way.
+##
 ## The numbers an upgrade could change — speed, attack, dash, catch, carry, max HP — are
 ## read from RunState's StatBlock where they are used, so a modifier applies on the next
 ## frame; the two that live in other nodes (Health's max_hp, the attack area's damage and
@@ -48,6 +60,13 @@ var _view: PlayerView
 var _camera_yaw: float = 0.0
 ## Set false during the summon cinematic.
 var control_enabled: bool = true
+## RUN attacks by itself; SLICE does not (set at each run's start).
+var auto_attack: bool = true
+## The direction of the swing under way.
+var attack_yaw: float = 0.0
+var _level_state: String = ""
+
+signal attack_started(yaw: float, target: Node3D)
 
 func _ready() -> void:
 	add_to_group("player")
@@ -65,6 +84,8 @@ func _ready() -> void:
 	_apply_attack_stats()
 	RunState.stat_changed.connect(_on_stat_changed)
 	RunState.run_started.connect(_on_run_started)
+	Events.level_state_changed.connect(func(s: String) -> void: _level_state = s)
+	auto_attack = not RunState.is_slice()
 	hp_changed.emit(health.hp, health.max_hp)
 	Events.player_hp_changed.emit(health.hp, health.max_hp)
 
@@ -102,13 +123,17 @@ func _physics_process(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector3.ZERO, 22.0 * delta)
 	move_and_slide()
 
-	if wish.length_squared() > 0.01:
+	if is_swinging():
+		model_root.rotation.y = attack_yaw
+	elif wish.length_squared() > 0.01:
 		var target_yaw := atan2(-wish.x, -wish.z)
 		model_root.rotation.y = lerp_angle(model_root.rotation.y, target_yaw, turn_speed * delta)
 
 	_apply_lean(wish, delta)
 	_update_view()
-	attack_area.rotation.y = model_root.rotation.y
+	attack_area.rotation.y = attack_yaw if is_swinging() else model_root.rotation.y
+	if auto_attack and control_enabled and health.is_alive():
+		_auto_attack()
 	_tick_flash(delta)
 	if _carried_cat != null and _carried_cat.has_method("carried_animate"):
 		_carried_cat.carried_animate(delta)
@@ -183,6 +208,7 @@ func _on_stat_changed(stat: StringName) -> void:
 
 ## A new run while this player exists (tests do this): every pushed value back to default.
 func _on_run_started() -> void:
+	auto_attack = not RunState.is_slice()
 	_apply_max_hp()
 	_apply_attack_stats()
 
@@ -210,9 +236,53 @@ func _configure_attack_area(reach: float) -> void:
 	collision.shape = shape
 	collision.position = Vector3(0.0, 1.0, -reach * 0.5)
 
-func _try_attack() -> void:
+## A swing is winding up or its window is open.
+func is_swinging() -> bool:
+	return _attack_windup > 0.0 or _attack_active > 0.0
+
+## The automatic attack: swing at the nearest hostile thing in reach, if the swing is ready.
+func _auto_attack() -> void:
+	if _attack_cooldown > 0.0 or is_swinging():
+		return
+	var target := auto_target()
+	if target == null:
+		return
+	var to := target.global_position - global_position
+	_try_attack(atan2(-to.x, -to.z), target)
+
+## What the automatic attack would swing at now: THE GREAT ONE in the boss fight; otherwise
+## the nearest living enemy whose body the swing would reach. Never a cat.
+func auto_target() -> Node3D:
+	var reach := RunState.value(RunState.ATTACK_RANGE)
+	if _level_state == "BOSS_FIGHT":
+		var boss := get_tree().get_first_node_in_group("boss") as Node3D
+		var bh: Health = boss.get_node_or_null("Health") if boss != null else null
+		if bh != null and bh.is_alive() and _flat_distance(boss) <= reach + Balance.boss_body_radius():
+			return boss
+		return null
+	var best: Node3D = null
+	var best_d := INF
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var en := e as Enemy
+		if en == null or en.is_dead() or en.is_leaving():
+			continue
+		var d := _flat_distance(en)
+		if d <= reach + en.definition.body_radius() * 0.75 and d < best_d:
+			best_d = d
+			best = en
+	return best
+
+func _flat_distance(n: Node3D) -> float:
+	return Vector2(n.global_position.x - global_position.x, n.global_position.z - global_position.z).length()
+
+## Starts the swing, toward `yaw` (the way the player faces, when swung by hand).
+func _try_attack(yaw: float = NAN, target: Node3D = null) -> void:
 	if _attack_cooldown > 0.0:
 		return
+	attack_yaw = model_root.rotation.y if is_nan(yaw) else yaw
+	model_root.rotation.y = attack_yaw
+	attack_area.rotation.y = attack_yaw
+	attack_started.emit(attack_yaw, target)
 	# 2D floors attack speed at 0.2/s so a debuff can never stop attacks altogether.
 	_attack_cooldown = 1000.0 / maxf(0.2, RunState.value(RunState.ATTACK_SPEED))
 	_attack_windup = ATTACK_WINDUP_MS

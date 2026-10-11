@@ -106,6 +106,17 @@ echo "errors: $(grep -cE 'ERROR' "$DEATH_LOG")"
 grep -E "ERROR" "$DEATH_LOG" | sort | uniq -c | sort -rn | head -5
 rm -f "$DEATH_LOG"
 
+for SUITE in "AUTO ATTACK:auto_attack_test" "WAVE DIRECTOR:wave_director_test" "SURVIVORS LOOP (bot):survivors_loop_test"; do
+	echo
+	echo "=== ${SUITE%%:*} ==="
+	SUITE_LOG="$(mktemp)"
+	"$HERE/run_tests.sh" "res://tests/${SUITE##*:}.tscn" > "$SUITE_LOG" 2>&1
+	grep -E "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" "$SUITE_LOG" | tail -40
+	echo "errors: $(grep -cE 'ERROR' "$SUITE_LOG")"
+	grep -E "ERROR" "$SUITE_LOG" | sort | uniq -c | sort -rn | head -5
+	rm -f "$SUITE_LOG"
+done
+
 echo
 echo "=== ENEMY LOAD (headless) ==="
 "$HERE/run_tests.sh" res://tests/enemy_load_test.tscn 2>&1 | grep -E "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" | tail -12

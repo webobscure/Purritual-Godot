@@ -136,6 +136,12 @@ func flash() -> void:
 	_flash_left = 0.08
 	_body.material_override = _flash_material()
 
+## Mid-wind-up when the ritual took it: no ring, no lunge.
+func calm() -> void:
+	_ring.visible = false
+	_lunge = 0.0
+	_was_winding = false
+
 func die() -> void:
 	_dying = true
 	_ring.visible = false
