@@ -13,6 +13,7 @@ const ACTIONS := {
 	"attack":     [KEY_SPACE],
 	"dash":       [KEY_SHIFT],
 	"interact":   [KEY_E],
+	"spectral_leash": [KEY_Q],
 	"toggle_debug": [KEY_F1],
 	"restart":    [KEY_R],
 	"debug_energy": [KEY_F2],

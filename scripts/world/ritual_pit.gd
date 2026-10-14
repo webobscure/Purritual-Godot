@@ -13,6 +13,9 @@ signal energy_changed(energy: int, target: int)
 var energy: int = 0
 var _stage: int = 0
 var _accepting: bool = true
+var _level_state := "INTRO"
+var _scoring := false
+var _completion_sent := false
 var _rings: Array[MeshInstance3D] = []
 var _runes: Array[MeshInstance3D] = []
 var _core: MeshInstance3D
@@ -56,6 +59,7 @@ func _ready() -> void:
 	Events.level_state_changed.connect(_on_level_state)
 
 func _on_level_state(state_name: String) -> void:
+	_level_state = state_name
 	var height := FIGHT_ARC_HEIGHT if state_name in ["BOSS_FIGHT", "VICTORY"] else 1.0
 	if _arc_tween != null:
 		_arc_tween.kill()
@@ -100,9 +104,40 @@ func _physics_process(_delta: float) -> void:
 		if flat.length() <= pit_radius and c.global_position.y <= 1.6:
 			_swallow(c)
 
-func _swallow(cat: Node3D) -> void:
-	if not cat.has_method("consume") or not cat.consume():
-		return
+## Public arrival boundary. A token must also belong to the controller's live flight;
+## merely putting a cat in LEASHED is insufficient to offer it.
+func accept_spectral_delivery(cat: Node3D, token: Dictionary) -> bool:
+	if RunState.is_slice() or _level_state != "HUNT" or not _accepting or _scoring \
+			or cat == null or not is_instance_valid(cat) or not cat.is_inside_tree() or cat.is_queued_for_deletion():
+		return false
+	var player := get_tree().get_first_node_in_group("player")
+	var controller := get_tree().get_first_node_in_group("spectral_leash")
+	if player == null or not player.health.is_alive() or controller == null or not controller.owns_delivery(cat, token):
+		return false
+	if not cat.matches_leash(token) or cat.ownership() != cat.Ownership.LEASH:
+		return false
+	var flat := Vector2(cat.global_position.x - global_position.x, cat.global_position.z - global_position.z)
+	if flat.length() > pit_radius or cat.global_position.y > global_position.y + 1.6 \
+			or cat.global_position.y < global_position.y - 0.5:
+		return false
+	return _swallow(cat, &"spectral_leash")
+
+func is_accepting() -> bool:
+	return _accepting and not _scoring
+
+## Shared internal scoring transaction (manual scan / validated spectral arrival).
+## Kept callable by the existing isolated ritual fixtures, with acceptance still checked.
+func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
+	if not _accepting or _scoring or cat == null or not is_instance_valid(cat) or cat.is_queued_for_deletion() \
+			or not cat.has_method("consume"):
+		return false
+	var serial: int = cat.get("serial") if cat.get("serial") != null else -1
+	var offering_id := serial if serial >= 0 else cat.get_instance_id()
+	# Refuse an identity already recorded before *any* effect or energy, even if a buggy
+	# spawner/fixture supplied a different node with the same serial.
+	if RunState.ledger.has_offering(offering_id) or not cat.consume():
+		return false
+	_scoring = true
 	var value: int = cat.energy_value if "energy_value" in cat else Balance.ENERGY_PER_COMMON_CAT
 	_sacrifice_effect(cat.global_position)
 	# The species' own sacrifice effect, then the energy: base plus any bonus, times the
@@ -116,15 +151,15 @@ func _swallow(cat: Node3D) -> void:
 			Events.sacrifice_effect.emit(result["labels"])
 	value = roundi(float(value + bonus) * RunState.value(RunState.RITUAL_ENERGY_GAIN))
 	var before := energy
-	add_energy(value)
+	add_energy(value, true)
 	# Stage D1: the offering, whole, to the RitualLedger — once, here, the one place energy
 	# comes in — then to whoever shows or answers it. The public signals keep their order.
-	var serial: int = cat.get("serial") if cat.get("serial") != null else -1
 	var offering := {
-		"id": serial if serial >= 0 else cat.get_instance_id(),
+		"id": offering_id,
 		"species": definition.id if definition != null else &"",
 		"effect": definition.sacrifice_effect if definition != null else &"",
-		"energy": value, "before": before, "after": energy, "manual": true,
+		"energy": value, "before": before, "after": energy, "manual": source == &"manual_throw",
+		"source": source, "run": RunState.run_number,
 	}
 	var result := RunState.ledger.record(offering)
 	if result["echo"] != &"":
@@ -132,6 +167,12 @@ func _swallow(cat: Node3D) -> void:
 	Events.cat_sacrificed.emit(cat, value)
 	Events.offering_made.emit(offering)
 	cat.queue_free()
+	_scoring = false
+	# Completion is announced after the entire final offering, so scene listeners cannot
+	# cancel its flight between energy and Ledger/events. Debug gains retain immediate completion.
+	if energy >= target_energy:
+		_announce_complete()
+	return true
 
 ## THE PIT REMEMBERS (Stage D1): the previous offering's effect again — its labels, its
 ## stats — and never its energy: bonus_energy is dropped here, and nothing is offered,
@@ -143,7 +184,7 @@ func _echo(effect_id: StringName) -> void:
 		labels[0] = "THE PIT REMEMBERS: " + String(labels[0])
 		Events.sacrifice_effect.emit(labels)
 
-func add_energy(amount: int) -> void:
+func add_energy(amount: int, defer_completion: bool = false) -> void:
 	if not _accepting:
 		return
 	energy = mini(target_energy, energy + amount)
@@ -152,7 +193,14 @@ func add_energy(amount: int) -> void:
 	_check_stage()
 	if energy >= target_energy:
 		_accepting = false
-		Events.ritual_complete.emit()
+		if not defer_completion:
+			_announce_complete()
+
+func _announce_complete() -> void:
+	if _completion_sent:
+		return
+	_completion_sent = true
+	Events.ritual_complete.emit()
 
 ## Drives the pit through the summon. `t` runs 0..1 across the cinematic.
 ##

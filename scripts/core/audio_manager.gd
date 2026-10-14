@@ -53,6 +53,10 @@ func stop_all() -> void:
 # --- procedural placeholder tones ------------------------------------------------------
 
 func _build_bank() -> void:
+	_bank["leash_unlock"] = _tone(740.0, 0.3, 0.3, 240.0)
+	_bank["leash_windup"] = _tone(260.0, 0.22, 0.22, 160.0)
+	_bank["leash_bind"] = _tone(540.0, 0.28, 0.3, -200.0)
+	_bank["leash_refuse"] = _tone(130.0, 0.07, 0.16, -30.0)
 	_bank["player_attack"] = _tone(420.0, 0.07, 0.55, -900.0)
 	_bank["player_hit"]    = _noise(0.16, 0.7, 260.0)
 	_bank["cat_meow"]      = _tone(620.0, 0.22, 0.45, 340.0)

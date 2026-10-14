@@ -21,6 +21,7 @@ const ECHO_EVERY := 5
 var thresholds: Array[int] = []
 var target: int = 0
 var deliveries: int = 0
+var offerings: int = 0
 var crossed: Array[int] = []
 var owed: int = 0
 var ready: int = 0
@@ -43,6 +44,9 @@ func next_threshold() -> int:
 			return t
 	return -1
 
+func has_offering(id: int) -> bool:
+	return _seen.has(id)
+
 ## One offering, completed: {id, species, effect, energy, before, after, manual}.
 ## Returns {duplicate, award, echo} — echo is the effect THE PIT REMEMBERS repeats, or &"".
 func record(o: Dictionary) -> Dictionary:
@@ -53,18 +57,19 @@ func record(o: Dictionary) -> Dictionary:
 		journal.append(["duplicate", id])
 		return out
 	_seen[id] = true
+	offerings += 1
 	if o.get("manual", true):
 		deliveries += 1
 	# THE PIT REMEMBERS: every ECHO_EVERY-th offering repeats the one before it.
 	var effect: StringName = o.get("effect", &"")
 	if RunState.blessings != null and RunState.blessings.level_of(BlessingRegistry.THE_PIT_REMEMBERS) > 0 \
-			and deliveries % ECHO_EVERY == 0 and SacrificeEffects.ECHO_SAFE.has(_last_effect):
+			and offerings % ECHO_EVERY == 0 and SacrificeEffects.ECHO_SAFE.has(_last_effect):
 		out["echo"] = _last_effect
 		echoes += 1
 	_last_effect = effect
 	# Crossings are recorded whatever happens (the HUD lights them); they owe a blessing only
-	# while the ritual is still open — the completing offering has already closed it, since
-	# the pit announces the completion before it hands the offering here.
+	# while the ritual is still open. The completing offering cancels the queue here before
+	# the pit announces completion (after its record and public offering events).
 	var after: int = o.get("after", 0)
 	for t in thresholds:
 		if after >= t and not crossed.has(t):

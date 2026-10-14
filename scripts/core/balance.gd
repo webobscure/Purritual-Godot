@@ -1,4 +1,15 @@
 extends Node
+## Spectral Leash (D2): independent of the existing RUN/SLICE balance.
+const LEASH_INITIAL_CHARGES := 1
+const LEASH_MAX_CHARGES := 2
+const LEASH_RECHARGE_OFFERINGS := 2
+const LEASH_COOLDOWN_S := 6.0
+const LEASH_WINDUP_S := 0.35
+const LEASH_RANGE_M := 6.0
+const LEASH_FAT_RANGE_M := 3.0
+const LEASH_GHOST_RANGE_M := 4.0
+const LEASH_SPEED_M := 12.0
+const LEASH_FAT_SPEED_M := 8.0
 ## Balance numbers lifted verbatim from the Phaser build's src/core/GameConfig.ts and
 ## src/bosses/BossRegistry.ts, converted to metres by Scale.
 ##

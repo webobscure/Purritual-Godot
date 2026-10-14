@@ -87,6 +87,7 @@ var upgrades: UpgradeManager
 ## Blessings taken. Both new in every begin_run(); SLICE has no thresholds (DR-3).
 var ledger: RitualLedger
 var blessings: BlessingManager
+var leash: SpectralLeashState
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -115,6 +116,7 @@ func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> v
 	upgrades = UpgradeManager.new()
 	ledger = RitualLedger.new(run_mode == Mode.SLICE, ritual_target())
 	blessings = BlessingManager.new()
+	leash = SpectralLeashState.new()
 	run_number += 1
 	run_started.emit()
 

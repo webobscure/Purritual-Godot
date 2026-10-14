@@ -28,6 +28,7 @@ var blessing_effects: BlessingEffects
 ## The Ritual Blessing choice, and the one rule it and the level-up share (Stage D1).
 var blessing_screen: BlessingScreen
 var modals: ModalDirector
+var leash: SpectralLeash
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
@@ -77,6 +78,14 @@ func _ready() -> void:
 	modals.name = "ModalDirector"
 	add_child(modals)
 	modals.bind(level_up, blessing_screen)
+	if not RunState.is_slice():
+		leash = SpectralLeash.new()
+		leash.name = "SpectralLeash"
+		add_child(leash)
+		leash.bind(player, pit, modals)
+		var leash_hud := SpectralLeashHud.new()
+		leash_hud.controller = leash
+		$HUD.add_child(leash_hud)
 
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)

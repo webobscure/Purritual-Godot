@@ -305,5 +305,9 @@ func _show_tether(from: Vector3, to: Vector3, w: float) -> void:
 	if d < 0.05:
 		return
 	_tether.visible = true
-	var basis := Basis.looking_at((b - a).normalized(), Vector3.UP)
+	var direction := (b - a).normalized()
+	# A cat directly beneath the thief makes the tether vertical. Use a perpendicular up
+	# vector then; the default would be colinear and produce an engine warning every tick.
+	var up := Vector3.FORWARD if absf(direction.dot(Vector3.UP)) > 0.99 else Vector3.UP
+	var basis := Basis.looking_at(direction, up)
 	_tether.global_transform = Transform3D(basis.scaled(Vector3(0.04 + 0.05 * w, 0.04 + 0.05 * w, d)), (a + b) * 0.5)

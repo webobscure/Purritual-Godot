@@ -27,6 +27,7 @@ extends CharacterBody3D
 
 signal hp_changed(hp: int, max_hp: int)
 signal died
+signal interaction_interrupted(reason: String)
 
 @export var acceleration: float = 55.0
 @export var deceleration: float = 70.0
@@ -58,6 +59,7 @@ var _trail: Array[Node3D] = []
 var _trail_timer: float = 0.0
 var _view: PlayerView
 var _camera_yaw: float = 0.0
+var last_move_direction := Vector3.FORWARD
 ## Set false during the summon cinematic.
 var control_enabled: bool = true
 ## RUN attacks by itself; SLICE does not (set at each run's start).
@@ -113,6 +115,8 @@ func _physics_process(delta: float) -> void:
 	# if the rig is rotated later. The rig does not rotate today, but wiring it now means
 	# changing the camera angle never inverts the controls.
 	var wish_dir := (Vector3(input.x, 0.0, input.y)).rotated(Vector3.UP, _camera_yaw)
+	if wish_dir.length_squared() > 0.01:
+		last_move_direction = wish_dir.normalized()
 	var top_speed := move_speed() * (_carry_factor() if is_carrying() else 1.0)
 	var wish := wish_dir * top_speed
 
@@ -313,6 +317,7 @@ func _try_dash() -> void:
 	if facing.length_squared() < 0.0001:
 		return
 	_dash_dir = facing.normalized()
+	interaction_interrupted.emit("dash")
 	_dash_left = Balance.DASH_DURATION_MS
 	_dash_cooldown = RunState.value(RunState.DASH_COOLDOWN)
 	# Prototype i-frames: exposed as a parameter rather than hard-coded into the dash.
@@ -355,6 +360,7 @@ func _try_catch() -> void:
 	var target := _nearest_catchable()
 	if target == null:
 		return
+	interaction_interrupted.emit("catch")
 	# A short window, not an instant grab — the cat gets a moment to bolt.
 	_catch_target = target
 	# PURRING SNARE (Stage D1): a tired cat is taken at once. Everything after the wind-up
@@ -363,10 +369,14 @@ func _try_catch() -> void:
 		_resolve_catch()
 		return
 	# Harder species take longer to grab (2D: 0.5 + difficulty * 2.2 of the base).
-	var factor: float = target.catch_windup_factor() if target.has_method("catch_windup_factor") else 1.0
-	_catch_windup = Balance.CATCH_WINDUP_MS * factor / maxf(0.1, RunState.value(RunState.CATCH_SPEED))
+	_catch_windup = catch_windup_ms(target)
 	if target.has_method("_alert"):
 		target.call("_alert")
+
+## Shared by ordinary catching and spectral binding; SNARE's instant catch is separate.
+func catch_windup_ms(target: Node3D) -> float:
+	var factor: float = target.catch_windup_factor() if target.has_method("catch_windup_factor") else 1.0
+	return Balance.CATCH_WINDUP_MS * factor / maxf(0.1, RunState.value(RunState.CATCH_SPEED))
 
 func _resolve_catch() -> void:
 	var target := _catch_target
@@ -382,8 +392,10 @@ func _resolve_catch() -> void:
 	# Still in range after the windup? For the slice this is the only failure condition.
 	if global_position.distance_to(target.global_position) > RunState.value(RunState.CATCH_RANGE) * 1.35:
 		return
-	target.capture()
-	target.attach_to(carry_anchor)
+	if not target.capture():
+		return
+	if not target.attach_to(carry_anchor):
+		return
 	_carried_cat = target
 	Events.player_carry_changed.emit(true)
 
@@ -482,6 +494,7 @@ func apply_knockback(from: Vector3, strength: float = -1.0) -> void:
 	_knockback = dir.normalized() * (knockback_speed if strength < 0.0 else strength)
 
 func _on_damaged(amount: int, remaining: int, source: Node) -> void:
+	interaction_interrupted.emit("damage")
 	hp_changed.emit(remaining, health.max_hp)
 	Events.player_hp_changed.emit(remaining, health.max_hp)
 	Events.damage_number.emit(global_position + Vector3.UP * 1.6, amount, Palette.DAMAGE_PLAYER)

@@ -68,6 +68,8 @@ func claim_nearest(demon: Node3D, at: Vector3, radius: float, max_rarity: int) -
 	var best: Node3D = null
 	var best_d := radius
 	for cat in _candidates:
+		if not is_instance_valid(cat) or not cat.is_inside_tree() or cat.is_queued_for_deletion():
+			continue # a cached candidate can disappear before the next 0.4s refresh
 		var owner = _claims.get(cat.get_instance_id())
 		if (owner != null and owner != demon) or not may_steal(cat, max_rarity):
 			continue
@@ -98,6 +100,14 @@ func release_claim(demon: Node3D) -> void:
 func claimant_of(cat: Node3D) -> Node3D:
 	var d = _claims.get(cat.get_instance_id())
 	return d if d != null and is_instance_valid(d) else null
+
+## A claim is only intent. A completed player/leash claim invalidates it immediately,
+## including the demon's local goal, even while its grab is winding up.
+func release_cat_claim(cat: Node3D) -> void:
+	var d := claimant_of(cat)
+	if d != null:
+		release_claim(d)
+		d.forget_cat_target(cat)
 
 func _refresh_if_due() -> void:
 	if _left > 0.0 and not _candidates.is_empty():

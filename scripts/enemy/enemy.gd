@@ -231,6 +231,17 @@ func held_cat() -> Node3D:
 func goal_cat() -> Node3D:
 	return _goal_cat if _goal_cat != null and is_instance_valid(_goal_cat) else null
 
+func forget_cat_target(cat: Node3D) -> void:
+	if _goal_cat != cat:
+		return
+	_goal_cat = null
+	goal = Goal.PLAYER
+	_decide_left = 0.0
+	if is_grabbing():
+		state = State.RECOVER
+		_timer = definition.recovery_ms
+		_cooldown = definition.attack_cooldown_ms
+
 ## The dash direction it locked when its wind-up began (lunge), for the telegraph.
 func aim_dir() -> Vector3:
 	return _strike_dir

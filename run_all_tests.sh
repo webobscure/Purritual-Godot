@@ -47,6 +47,10 @@ suite() {
 	grep -qE "$marker" "$log" || why="$why never finished ('$marker' missing);"
 	grep -q "SCRIPT ERROR" "$log" && why="$why SCRIPT ERROR;"
 	[ "$errors" = "yes" ] && [ "$n_err" -gt 0 ] && why="$why $n_err errors;"
+	if [ "$scene" = "spectral_leash_test" ] && grep -q "WARNING:" "$log"; then
+		why="$why engine warnings;"
+		grep "WARNING:" "$log"
+	fi
 	if [ -n "$why" ]; then
 		echo "SUITE FAILED:$why"
 		FAILED+=("$title")
@@ -107,6 +111,7 @@ suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:
 suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "RITUAL BLESSINGS (D1)" ritual_blessing_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 80 yes
 suite "BLESSING SCREEN / MODALS (D1)" blessing_modal_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 30 yes
+suite "SPECTRAL LEASH (D2)" spectral_leash_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then

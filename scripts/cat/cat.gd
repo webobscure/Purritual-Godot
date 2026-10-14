@@ -15,7 +15,8 @@ extends CharacterBody3D
 ## Whatever a species can do beyond that (blink, phase, ...) is an ability module from its
 ## definition, run through CatAbility's hooks. This script never asks which species it is.
 
-enum State { IDLE, WANDER, ALERT, FLEE, TIRED, APPROACH, CAPTURED, CARRIED, THROWN, GONE, STOLEN }
+enum State { IDLE, WANDER, ALERT, FLEE, TIRED, APPROACH, CAPTURED, CARRIED, THROWN, GONE, STOLEN, LEASHED }
+enum Ownership { FREE, PLAYER, DEMON, LEASH, CONSUMED }
 
 ## Set before the cat enters the tree (the spawner does); null means the mode's default.
 var definition: CatDefinition
@@ -56,6 +57,10 @@ var _throw_velocity := Vector3.ZERO
 var _spin: float = 0.0
 ## Set the instant this cat is counted by the pit, so it can never score twice.
 var _scored: bool = false
+var _leash_token: Dictionary = {}
+var _leash_controller: WeakRef
+var _leash_layer: int = 0
+var _leash_mask: int = 0
 
 func _ready() -> void:
 	add_to_group("cats")
@@ -92,7 +97,66 @@ func _ready() -> void:
 # --- public API used by the player and the pit -------------------------------------------
 
 func is_available() -> bool:
-	return state in [State.IDLE, State.WANDER, State.ALERT, State.FLEE, State.TIRED, State.APPROACH]
+	return not _scored and not is_queued_for_deletion() and state in [State.IDLE, State.WANDER, State.ALERT, State.FLEE, State.TIRED, State.APPROACH]
+
+## Ownership is derived from state, never a second mutable authority. A manual projectile
+## remains PLAYER-owned until it lands or scores; a demon claim owns nothing.
+func ownership() -> Ownership:
+	match state:
+		State.CAPTURED, State.CARRIED, State.THROWN: return Ownership.PLAYER
+		State.STOLEN: return Ownership.DEMON
+		State.LEASHED: return Ownership.LEASH
+		State.GONE: return Ownership.CONSUMED
+	return Ownership.CONSUMED if _scored else Ownership.FREE
+
+func reserve_leash(token: Dictionary) -> bool:
+	var controller := get_tree().get_first_node_in_group("spectral_leash") if is_inside_tree() else null
+	if state != State.TIRED or not can_be_caught() or ownership() != Ownership.FREE \
+			or controller == null or token.get("run", -1) != RunState.run_number or token.get("serial", -1) != serial or not token.has("nonce"):
+		return false
+	_leash_token = token.duplicate()
+	_leash_controller = weakref(controller)
+	_leash_layer = collision_layer
+	_leash_mask = collision_mask
+	state = State.LEASHED
+	holder = null
+	velocity = Vector3.ZERO
+	for a in abilities:
+		a.on_captured()
+	collision_layer = 0
+	collision_mask = 0
+	return true
+
+func matches_leash(token: Dictionary) -> bool:
+	return state == State.LEASHED and not _scored and not is_queued_for_deletion() \
+		and token == _leash_token and token.get("run", -1) == RunState.run_number
+
+func abort_leash(by: Node, launch_at: Vector3) -> void:
+	if _leash_controller != null and _leash_controller.get_ref() == by:
+		cancel_leash(_leash_token.duplicate(), launch_at)
+
+## Abort at the launch site, never at the pit. Scene teardown only clears the token;
+## it must not reparent or resurrect nodes being destroyed.
+func cancel_leash(token: Dictionary, launch_at: Vector3) -> void:
+	if state != State.LEASHED or token != _leash_token:
+		return
+	_leash_token.clear()
+	_leash_controller = null
+	if not is_inside_tree() or is_queued_for_deletion() or get_parent().is_queued_for_deletion():
+		return
+	var spot := World.contain(Vector3(launch_at.x, 0, launch_at.z), 1.0)
+	if not World.is_free(spot, 0.35):
+		spot = _free_spot_near(spot)
+	global_position = spot
+	rotation = Vector3.ZERO
+	model_root.rotation = Vector3.ZERO
+	velocity = Vector3.ZERO
+	collision_layer = _leash_layer
+	collision_mask = _leash_mask
+	state = State.IDLE
+	_timer = personality.idle_duration(_rng.randf())
+	for a in abilities:
+		a.on_landed()
 
 func is_carried() -> bool:
 	return state == State.CARRIED
@@ -189,27 +253,35 @@ func presentation() -> CatPresentation:
 	return _view
 
 ## Called by the player when a catch attempt succeeds.
-func capture() -> void:
-	if not is_available():
-		return
+func capture() -> bool:
+	if not can_be_caught():
+		return false
 	state = State.CAPTURED
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, false)   # stop colliding while held
 	for a in abilities:
 		a.on_captured()
 	Events.cat_captured.emit(self)
+	var threats := get_tree().get_first_node_in_group("cat_threats") as CatThreats
+	if threats != null: threats.release_cat_claim(self)
+	return true
 
-func attach_to(holder: Node3D) -> void:
+func attach_to(anchor: Node3D) -> bool:
+	if state != State.CAPTURED or anchor == null or not is_instance_valid(anchor):
+		return false
 	state = State.CARRIED
 	var parent := get_parent()
 	if parent != null:
 		parent.remove_child(self)
-	holder.add_child(self)
+	anchor.add_child(self)
 	position = Vector3.ZERO
 	rotation = Vector3.ZERO
+	return true
 
 ## Released from the player's hands into a ballistic arc. A heavy cat flies shorter.
 func throw_from(world_transform: Transform3D, direction: Vector3) -> void:
+	if state != State.CARRIED:
+		return
 	var world := get_tree().current_scene
 	var parent := get_parent()
 	if parent != null:
@@ -228,6 +300,8 @@ func consume() -> bool:
 		return false
 	_scored = true
 	state = State.GONE
+	_leash_token.clear()
+	_leash_controller = null
 	set_physics_process(false)
 	visible = false
 	return true
@@ -272,6 +346,8 @@ func _physics_process(delta: float) -> void:
 			if _view != null:
 				_view.set_pose(CatPose.CARRIED)
 			return
+		State.LEASHED:
+			return     # the single scene controller owns motion and presentation
 		State.THROWN:
 			_tick_thrown(delta)
 			return
