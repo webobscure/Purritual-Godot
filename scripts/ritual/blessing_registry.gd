@@ -1,6 +1,6 @@
 class_name BlessingRegistry
 extends RefCounted
-## The eight Ritual Blessings of Stage D1 (decided in D1-A, DR-6). None of them moves Ritual
+## The eight Ritual Blessings of Stage D1 and three Leash cards (D3). None moves Ritual
 ## Energy (DR-7) or a combat stat, and none touches the XP cards' hunting stats (catch
 ## range, catch time, carry slow-down — DR-2): they change rules, not numbers.
 
@@ -12,6 +12,9 @@ const THE_PIT_REMEMBERS := &"the_pit_remembers"
 const CONSECRATED_GROUND := &"consecrated_ground"
 const SALT_CIRCLE := &"salt_circle"
 const WARDING_BELL := &"warding_bell"
+const SPECTRAL_REACH := &"spectral_reach"
+const SOUL_RESERVOIR := &"soul_reservoir"
+const PHANTOM_CURRENT := &"phantom_current"
 
 const T := BlessingDefinition.Tag
 
@@ -30,7 +33,11 @@ static func get_blessing(id: StringName) -> BlessingDefinition:
 		_build()
 	return _all.get(id)
 
-static func _add(id: StringName, title: String, flavor: String, tags: Array, max_level: int, texts: Array) -> void:
+## The original eight remain identifiable independently of the expanded registry.
+static func original() -> Array:
+	return all().filter(func(d: BlessingDefinition) -> bool: return not d.requires_leash)
+
+static func _add(id: StringName, title: String, flavor: String, tags: Array, max_level: int, texts: Array, requires_leash: bool = false) -> void:
 	var d := BlessingDefinition.new()
 	d.id = id
 	d.title = title
@@ -40,6 +47,7 @@ static func _add(id: StringName, title: String, flavor: String, tags: Array, max
 		typed_tags.append(t)
 	d.tags = typed_tags
 	d.max_level = max_level
+	d.requires_leash = requires_leash
 	var typed: Array[String] = [""]
 	for x in texts:
 		typed.append(x)
@@ -78,3 +86,15 @@ static func _build() -> void:
 		"A stolen cat and its thief glow through everything; a thief carrying a cat is 30% slower",
 		"A thief drops the cat after 6 s instead of 12 s",
 	])
+	_add(SPECTRAL_REACH, "SPECTRAL REACH", "The thread reaches. The cat still objects.", [T.LEASH], 2, [
+		"Binding range\nNormal / Black: 6 -> 9 m\nFat: 3 -> 4.5 m\nGhost: 4 -> 6 m",
+		"Binding range\nNormal / Black: 9 -> 12 m\nFat: 4.5 -> 6 m\nGhost: 6 -> 8 m",
+	], true)
+	_add(SOUL_RESERVOIR, "SOUL RESERVOIR", "Room for more unfinished business.", [T.LEASH], 2, [
+		"Maximum charges: 2 -> 3\nDoes not refill charges",
+		"Maximum charges: 3 -> 4\nDoes not refill charges",
+	], true)
+	_add(PHANTOM_CURRENT, "PHANTOM CURRENT", "The pit draws breath. The thread follows.", [T.LEASH], 2, [
+		"Flight speed: +35% from base\nNormal / Black / Ghost: 12 -> 16.2 m/s\nFat: 8 -> 10.8 m/s",
+		"Flight speed: +70% from base\nNormal / Black / Ghost: 16.2 -> 20.4 m/s\nFat: 10.8 -> 13.6 m/s",
+	], true)

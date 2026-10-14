@@ -76,3 +76,26 @@ Stage D1's Ritual Blessings 2 in 10, the same two objects every time. D1 adds no
 effect of D1 on the rate is not shown; ten runs cannot tell 1 from 2 in 10. The last full
 regression of D1-B was 34 suites, 672 checks, 1 failed — MAIN SCENE, this warning — and is
 not a green run.
+
+## 5. Isolated physics spikes in the D3 measurements (cause unconfirmed)
+
+**Observed (D3).** The largest paired increase in mean physics time against D2-B was
+**+0.429 ms** (3.028 -> 3.457 ms). One D3 sample's physics p99 was **7.843 ms**. Both came
+from the second repetition of the four-flight stress scenario. Frame p99 remained stable:
+17.251 ms in its D2-B sample and 17.177 ms in D3; the full D3 comparison stayed around
+17-18 ms at a 60 FPS cap.
+
+**Measurement context.** Godot 4.7.2, Apple M4, Metal, 1280x720; three sequential paired
+repetitions at 0, 1 and 4 flights, with 600 measured frames after warmup. The existing
+`spectral_leash_load_test` held 100 living Shadow Creatures, 8 cats, XP and two weapons.
+D3 used the maximum upgrade configuration; four concurrent flights and all three upgrades
+at level II are instrumentation, beyond the ordinary run's limits. Other tests and bots
+were stopped for these measurements.
+
+**Interpretation.** The cause is not established. These individual spikes are an observation,
+not a proven D3 regression. Median physics changes were smaller (+0.023 / +0.076 / +0.096 ms
+for 0 / 1 / 4 flights), but the earlier +0.25 ms guideline was not met by every paired sample.
+
+**Follow-up.** Repeat the matched scenarios under controlled machine load and capture a
+physics profile when a spike occurs before attributing it to an upgrade, targeting, VFX or
+background activity. Do not change unrelated systems or balance on this evidence alone.

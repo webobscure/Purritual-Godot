@@ -19,12 +19,29 @@ var seen: Dictionary = {}
 var duplicate := false
 var samples := 0
 var charge_sum := 0.0
+var aggressive := false
+var upgrade_pool := true
+var upgrade_effects := true
+var fight_boss := false
+var delivery_distances: Array[float] = []
+var hunted_tired := 0
+var target_age := 0.0
 
 func _ready() -> void:
+	var find_build := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="): seed_value = int(arg.get_slice("=", 1))
 		if arg == "--leash=1": enabled = true
 		if arg == "--assisted": assisted = true
+		if arg == "--aggressive": aggressive = true
+		if arg == "--upgrade-pool=old": upgrade_pool = false
+		if arg == "--upgrade-effects=0": upgrade_effects = false
+		if arg == "--fight-boss": fight_boss = true
+		if arg == "--find-current-ii": find_build = true
+	if find_build:
+		_find_current_builds()
+		TestExit.quit(get_tree(), 0)
+		return
 	AudioManager.set_enabled(false)
 	RunState.requested_seed = seed_value
 	RunState.requested_mode = RunState.Mode.RUN
@@ -32,6 +49,9 @@ func _ready() -> void:
 	add_child(main)
 	while main.flow.state_name() != "HUNT": await get_tree().physics_frame
 	player = main.player
+	if not upgrade_pool:
+		# Compatible with the real D2 snapshot as well as D3. In D2 this field is absent.
+		RunState.blessings.pool = func() -> Array: return BlessingRegistry.all().filter(func(d: BlessingDefinition) -> bool: return d.get("requires_leash") != true)
 	if assisted:
 		player.health.max_hp = 1000
 		player.health.hp = 1000
@@ -44,7 +64,11 @@ func _ready() -> void:
 	var detour_left := 0
 	while main.flow.state_name() == "HUNT" and ticks < 60 * 600:
 		if main.blessing_screen.is_open():
-			main.blessing_screen.choose(0)
+			main.blessing_screen.choose(_blessing_index())
+			if not upgrade_effects:
+				# Pool-only ablation: the choices/displaced old cards are real, but effective
+				# Leash parameters stay at D2 bases. This is an instrumented comparison arm.
+				RunState.leash.config = SpectralLeashConfig.new()
 			await get_tree().process_frame
 			continue
 		if main.level_up.is_open():
@@ -75,25 +99,40 @@ func _ready() -> void:
 				want = to.normalized() if to.length() > 1.0 else Vector3.ZERO
 		else:
 			Input.action_release("spectral_leash")
-			if target == null or not is_instance_valid(target) or not target.is_available():
+			if target == null or not is_instance_valid(target) or not target.is_available() or target_age > 18.0:
 				target = null
+				target_age = 0.0
 				var best := INF
 				for c in get_tree().get_nodes_in_group("cats"):
 					if c.is_available():
 						var d: float = p.distance_to(c.global_position)
+						if aggressive:
+							if c.definition.id in [CatRegistry.FAT, CatRegistry.GHOST]:
+								d += 6.0 if RunState.leash.unlocked and RunState.leash.charges < 2 else -10.0
+							if c.is_tired(): d -= 3.0
 						if d < best or (is_equal_approx(d, best) and (target == null or c.serial < target.serial)):
 							best = d
 							target = c
 			if target != null:
+				target_age += 1.0 / 60.0
 				var to: Vector3 = target.global_position - p
 				to.y = 0
 				want = to.normalized() if to.length() > 0.6 else Vector3.ZERO
 				# Save a meaningful return trip; do not spend near the pit, and do not bypass
 				# hunting to wait for tired cats when an ordinary catch is already possible.
-				if enabled and main.leash.target_reason(target) == "" and target.global_position.distance_to(main.pit.global_position) > 8.0:
+				var save_return: bool = target.global_position.distance_to(main.pit.global_position) > 8.0
+				var save_for_rare := false
+				if aggressive and RunState.leash.charges == 1 and target.definition.id not in [CatRegistry.FAT, CatRegistry.GHOST]:
+					for c in get_tree().get_nodes_in_group("cats"):
+						if c.is_available() and c.definition.id in [CatRegistry.FAT, CatRegistry.GHOST] and p.distance_to(c.global_position) < 24.0 and c.global_position.distance_to(main.pit.global_position) > 8.0:
+							save_for_rare = true
+							break
+				var can_wait: bool = aggressive and enabled and save_return and RunState.leash.unlocked and main.leash.flights.is_empty() and RunState.leash.cooldown <= 0.0 and target.definition.id != CatRegistry.GOLDEN and RunState.leash.config.cost(target.definition.id) > 0 and RunState.leash.charges >= RunState.leash.config.cost(target.definition.id)
+				can_wait = can_wait and not save_for_rare
+				if enabled and main.leash.target_reason(target) == "" and save_return and not save_for_rare and not main.leash._needs_release:
 					Input.action_press("spectral_leash")
-					main.leash.begin_binding(target)
-				elif to.length() <= RunState.value(RunState.CATCH_RANGE) * 0.95 and target.can_be_caught() and player._catch_windup <= 0:
+					if main.leash.begin_binding(target): hunted_tired += 1
+				elif to.length() <= RunState.value(RunState.CATCH_RANGE) * 0.95 and target.can_be_caught() and player._catch_windup <= 0 and (not can_wait or (target_age > 5.0 and not target.is_tired() and target.state != target.State.FLEE)):
 					player._try_catch()
 		if want.length_squared() > 0.01: want = World.steer(p, want.normalized(), 0.4, 1.4)
 		if detour_left > 0:
@@ -114,13 +153,19 @@ func _ready() -> void:
 	_press(Vector3.ZERO)
 	Input.action_release("spectral_leash")
 	var success: bool = main.pit.energy == 155
+	var ritual_time: float = main.waves.run_time
+	if fight_boss and success:
+		await _boss_fight()
 	print("LEASH_BALANCE " + JSON.stringify({"seed": seed_value, "leash": enabled, "assisted": assisted,
-		"success": success, "state": main.flow.state_name(), "seconds": main.waves.run_time, "energy": main.pit.energy,
+		"success": success, "victory": main.flow.state_name() == "VICTORY", "state": main.flow.state_name(), "seconds": ritual_time, "energy": main.pit.energy,
 		"manual": manual, "spectral": spectral, "spectral_energy": spectral_energy,
 		"spectral_nominal_energy": spectral_nominal_energy,
 		"golden_manual": golden_manual, "golden_spectral": golden_spectral, "fat": fat_uses, "ghost": ghost_uses,
 		"mean_charges": charge_sum / maxi(1, samples), "cancelled_windups": RunState.leash.cancelled_windups,
-		"cancelled_flights": RunState.leash.cancelled_flights, "duplicates": duplicate}))
+		"cancelled_flights": RunState.leash.cancelled_flights, "duplicates": duplicate,
+		"aggressive": aggressive, "upgrade_pool": upgrade_pool, "upgrade_effects": upgrade_effects,
+		"upgrades": RunState.blessings.owned(), "hunted_tired": hunted_tired,
+		"delivery_distances": delivery_distances}))
 	var integrity := not duplicate and golden_spectral == 0 and (manual + spectral == RunState.ledger.offerings)
 	print("checks: 1    failures: %d\nRESULT: %s" % [0 if integrity else 1, "ALL PASS" if integrity else "FAILURES PRESENT"])
 	TestExit.quit(get_tree(), 0 if integrity else 1)
@@ -138,6 +183,56 @@ func _offering(o: Dictionary) -> void:
 		if o["species"] == CatRegistry.GOLDEN: golden_spectral += 1
 		if o["species"] == CatRegistry.FAT: fat_uses += 1
 		if o["species"] == CatRegistry.GHOST: ghost_uses += 1
+		for f in main.leash.flights:
+			if f["token"]["serial"] == o["id"]:
+				delivery_distances.append(Vector2(f["origin"].x - f["end"].x, f["origin"].z - f["end"].z).length())
+
+func _blessing_index() -> int:
+	return _offer_index(main.blessing_screen.offers)
+
+func _offer_index(offers: Array) -> int:
+	if not aggressive: return 0
+	var new_priority := [&"spectral_reach", &"soul_reservoir", &"phantom_current"]
+	var first: int = seed_value % 3
+	var priorities: Array = [new_priority[first], new_priority[(first + 1) % 3], new_priority[(first + 2) % 3],
+		BlessingRegistry.PURRING_SNARE, BlessingRegistry.CONSECRATED_GROUND, BlessingRegistry.HEAVY_DEVOTION,
+		BlessingRegistry.SCENT_OF_THE_OFFERED, BlessingRegistry.GHOST_WHISPERER,
+		BlessingRegistry.SALT_CIRCLE, BlessingRegistry.WARDING_BELL, BlessingRegistry.THE_PIT_REMEMBERS]
+	for id in priorities:
+		for i in offers.size():
+			if offers[i].id == id: return i
+	return 0
+
+## Find a deterministic coverage seed without changing weights or granting upgrades.
+func _find_current_builds() -> void:
+	for candidate_seed in 40:
+		seed_value = candidate_seed
+		RunState.begin_run(RunState.Mode.RUN, seed_value)
+		RunState.ledger.deliveries = 3
+		for draw in 4:
+			var offers := RunState.blessings.offers()
+			RunState.blessings.take(offers[_offer_index(offers)])
+			RunState.leash.refresh_unlock()
+		if RunState.blessings.level_of(&"phantom_current") == 2:
+			print("CURRENT_II_SEED %d %s" % [seed_value, str(RunState.blessings.owned())])
+
+func _boss_fight() -> void:
+	# Same ordinary movement/autoattack policy in all arms; no healing or invulnerability.
+	for i in 60 * 180:
+		if main.flow.state_name() in ["VICTORY", "DEFEAT"]: break
+		if main.level_up.is_open(): main.level_up.choose(0)
+		if get_tree().paused:
+			await get_tree().process_frame
+			continue
+		var want := Vector3.ZERO
+		if main.flow.state_name() == "BOSS_FIGHT" and is_instance_valid(main.flow.boss):
+			var to: Vector3 = main.flow.boss.global_position - player.global_position
+			to.y = 0
+			var direction := to.normalized()
+			want = (direction * clampf((to.length() - 4.0) * 0.6, -1.0, 1.0) + direction.rotated(Vector3.UP, PI * 0.5)).normalized()
+		_press(want)
+		await get_tree().physics_frame
+	_press(Vector3.ZERO)
 
 func _facing() -> Vector3:
 	var f: Vector3 = -player.model_root.global_transform.basis.z

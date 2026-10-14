@@ -10,6 +10,10 @@ const LEASH_FAT_RANGE_M := 3.0
 const LEASH_GHOST_RANGE_M := 4.0
 const LEASH_SPEED_M := 12.0
 const LEASH_FAT_SPEED_M := 8.0
+## D3 levels are absolute multipliers of D2's bases, never cumulative applications.
+const LEASH_REACH_LEVELS: Array[float] = [1.0, 1.5, 2.0]
+const LEASH_CAPACITY_LEVELS: Array[int] = [2, 3, 4]
+const LEASH_CURRENT_LEVELS: Array[float] = [1.0, 1.35, 1.7]
 ## Balance numbers lifted verbatim from the Phaser build's src/core/GameConfig.ts and
 ## src/bosses/BossRegistry.ts, converted to metres by Scale.
 ##

@@ -95,9 +95,10 @@ func choose(index: int) -> void:
 	if not _open or _closing or index < 0 or index >= offers.size():
 		return
 	var d: BlessingDefinition = offers[index]
+	if not RunState.blessings.take(d):
+		return # Keep this same offer snapshot and its pause; no hidden reroll on refusal.
 	offers = []
 	_closing = true
-	RunState.blessings.take(d)
 	chosen.emit(d.id)
 	_fall(index)
 
@@ -107,7 +108,10 @@ func _finish() -> void:
 	_root.visible = false
 	get_tree().call_group("hud", "set_hints_hidden", false)
 	if director != null:
-		director.handoff(self)            # the next window takes the pause first
+		# Several ritual grants may already be queued. Reopening this same screen keeps
+		# its existing pause reason; releasing it would unpause the newly shown choice.
+		if director.handoff(self) == self:
+			return
 	Pause.release(&"ritual_blessing")
 
 func _input(event: InputEvent) -> void:

@@ -174,8 +174,8 @@ func _ids(a: Array) -> Array:
 	return a.map(func(d: BlessingDefinition) -> StringName: return d.id)
 
 func _manager() -> void:
-	check("eight blessings, in a stable order", BlessingRegistry.all().size() == 8
-		and _ids(BlessingRegistry.all()) == _ids(BlessingRegistry.all()), str(_ids(BlessingRegistry.all())))
+	check("original eight blessings remain a stable pool", BlessingRegistry.original().size() == 8
+		and _ids(BlessingRegistry.original()) == _ids(BlessingRegistry.original()), str(_ids(BlessingRegistry.original())))
 	RunState.begin_run(RunState.Mode.RUN, 77)
 	var first := _ids(RunState.blessings.offers(3))
 	var xp_cards := RunState.upgrades.offers(3).map(func(d: UpgradeDefinition) -> StringName: return d.id)
@@ -688,7 +688,7 @@ func _together() -> void:
 ## Every timed effect stops with the pause; a new run starts with none of them.
 func _pause_and_restart() -> void:
 	await _start()
-	for d in BlessingRegistry.all():
+	for d in BlessingRegistry.original():
 		for i in d.max_level:
 			RunState.blessings.take(d)
 	var pl = _main.player

@@ -270,6 +270,12 @@ func _interruptions() -> void:
 func _empty_pool() -> void:
 	await _start()
 	var s := _screen()
+	# Exhaust the expanded pool after a real first choice/unlock, rather than trying to
+	# take gated cards early and accidentally leaving them available for the next grant.
+	await _grant()
+	await _wait_open(s)
+	s.choose(0)
+	await _wait_closed(s)
 	for d in BlessingRegistry.all():
 		for i in d.max_level:
 			RunState.blessings.take(d)

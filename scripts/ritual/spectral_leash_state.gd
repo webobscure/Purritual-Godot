@@ -11,6 +11,11 @@ var cancelled_windups := 0
 var cancelled_flights := 0
 var _seen: Dictionary = {}
 
+## An upgrade changes capacity/range/speed only: inventory, refill progress and cooldown
+## survive untouched. Existing flights already hold their own duration snapshot.
+func refresh_upgrades(blessings: BlessingManager) -> void:
+	config.refresh_upgrades(blessings)
+
 func refresh_unlock() -> bool:
 	if unlocked or RunState.is_slice() or RunState.ledger.closed:
 		return false

@@ -8,6 +8,7 @@ const TAG_COLOURS := {
 	BlessingDefinition.Tag.CARRY: Color(1.0, 0.68, 0.3),
 	BlessingDefinition.Tag.RITUAL: Color(0.78, 0.55, 1.0),
 	BlessingDefinition.Tag.PROTECT: Color(0.95, 0.9, 0.78),
+	BlessingDefinition.Tag.LEASH: Color("c77cba"),
 }
 
 var blessing: StringName = &"":
@@ -75,5 +76,25 @@ func _draw() -> void:
 				c + Vector2(r * 0.28, -r * 0.25), c + Vector2(r * 0.4, r * 0.3), c + Vector2(-r * 0.4, r * 0.3)])
 			draw_polyline(bell, col, w)
 			draw_circle(c + Vector2(0, r * 0.42), r * 0.09, col)
+		BlessingRegistry.SPECTRAL_REACH:
+			# An open loop reaching between two ends.
+			draw_arc(c, r * 0.35, PI * 0.2, PI * 1.8, 20, col, w)
+			for side in [-1.0, 1.0]:
+				var end := c + Vector2(side * r * 0.65, 0)
+				draw_line(c + Vector2(side * r * 0.35, 0), end, col, w)
+				draw_line(end, end + Vector2(-side * r * 0.2, -r * 0.2), col, w)
+				draw_line(end, end + Vector2(-side * r * 0.2, r * 0.2), col, w)
+		BlessingRegistry.SOUL_RESERVOIR:
+			# A vessel containing three spectral beads.
+			draw_arc(c + Vector2(0, -r * 0.05), r * 0.48, 0.0, PI, 20, col, w)
+			draw_line(c + Vector2(-r * 0.48, -r * 0.05), c + Vector2(-r * 0.48, -r * 0.45), col, w)
+			draw_line(c + Vector2(r * 0.48, -r * 0.05), c + Vector2(r * 0.48, -r * 0.45), col, w)
+			for x in [-0.24, 0.0, 0.24]: draw_circle(c + Vector2(x * r, -r * 0.1), r * 0.09, col)
+		BlessingRegistry.PHANTOM_CURRENT:
+			# Three flowing threads, unlike the spiral of PURRING SNARE.
+			for i in 3:
+				var y := c.y + r * (i - 1) * 0.32
+				draw_line(Vector2(c.x - r * 0.5, y + r * 0.12), Vector2(c.x + r * 0.5, y - r * 0.12), col, w)
+				draw_line(Vector2(c.x + r * 0.5, y - r * 0.12), Vector2(c.x + r * 0.28, y - r * 0.26), col, w)
 	for i in level:
 		draw_circle(c + Vector2((i - (level - 1) * 0.5) * r * 0.3, r * 0.82), r * 0.08, Color(1.0, 0.85, 0.5))

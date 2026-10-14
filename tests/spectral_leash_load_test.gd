@@ -7,11 +7,13 @@ var main: Node
 var frame_ms: Array[float] = []
 var physics_ms: Array[float] = []
 var requested_flights := 0
+var upgraded := false
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--flights="):
 			requested_flights = int(arg.get_slice("=", 1))
+		if arg == "--upgrades=1": upgraded = true
 	RunState.requested_seed = 2026
 	RunState.requested_mode = RunState.Mode.RUN
 	main = MAIN.instantiate()
@@ -44,6 +46,13 @@ func _ready() -> void:
 	if leash != null:
 		leash.state.unlocked = true # instrumented inventory; gameplay unlock is tested separately
 		leash.state.charges = 2
+		if upgraded:
+			# Worst-case config only, beyond the three post-unlock choices of a real run.
+			RunState.blessings.take(BlessingRegistry.get_blessing(BlessingRegistry.SCENT_OF_THE_OFFERED))
+			for id in [&"spectral_reach", &"soul_reservoir", &"phantom_current"]:
+				var d := BlessingRegistry.get_blessing(id)
+				if d != null:
+					for level in d.max_level: RunState.blessings.take(d)
 	if requested_flights > 0 and leash != null:
 		for i in requested_flights:
 			var c: Node3D = get_tree().get_nodes_in_group("cats")[i]

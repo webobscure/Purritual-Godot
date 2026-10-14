@@ -24,7 +24,11 @@ func owned() -> Dictionary:
 	return _levels.duplicate()
 
 func is_eligible(d: BlessingDefinition) -> bool:
-	return level_of(d.id) < d.max_level
+	if d == null or level_of(d.id) >= d.max_level:
+		return false
+	if d.requires_leash:
+		return not RunState.is_slice() and not order.is_empty() and RunState.leash != null and RunState.leash.unlocked
+	return true
 
 func eligible() -> Array:
 	return pool.call().filter(is_eligible)
