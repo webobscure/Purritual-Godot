@@ -28,6 +28,19 @@ extends CharacterBody3D
 signal hp_changed(hp: int, max_hp: int)
 signal died
 signal interaction_interrupted(reason: String)
+## The catch, for its presentation (Stage D5-A). Nothing in gameplay listens: these only
+## report what the catch code below already decided.
+signal catch_started(target: Node3D, windup_ms: float)
+## `outcome` is one of the CATCH_* names below.
+signal catch_resolved(target: Node3D, outcome: StringName)
+
+## How a catch attempt ended. Each is a branch the catch code already had.
+const CATCH_CAUGHT := &"caught"
+const CATCH_NO_TARGET := &"no_target"          # nothing catchable in reach when pressed
+const CATCH_ESCAPED := &"escaped"              # it slipped away during the wind-up (a Ghost phasing)
+const CATCH_OUT_OF_RANGE := &"out_of_range"    # it got out of reach during the wind-up
+const CATCH_LOST := &"lost"                    # gone or taken by something else meanwhile
+const CATCH_INTERRUPTED := &"interrupted"      # the player died during the wind-up
 
 @export var acceleration: float = 55.0
 @export var deceleration: float = 70.0
@@ -85,6 +98,10 @@ func _ready() -> void:
 	_view = PlayerView.new()
 	_view.name = "PlayerView"
 	model_root.add_child(_view)
+	var catch_view := CatchFeedback.new()
+	catch_view.name = "CatchFeedback"
+	catch_view.player = self
+	add_child(catch_view)
 	weapons = WeaponLoadout.new()
 	weapons.player = self
 	add_child(weapons)
@@ -342,6 +359,21 @@ func _spawn_trail_ghost() -> void:
 
 # --- catching and carrying --------------------------------------------------------------------
 
+## The cat a catch would go for now, if it could be caught: exactly the target _try_catch
+## would pick, and only when that cat can_be_caught(). Null while carrying or out of control.
+## For the catch's presentation; the catch itself does not use it.
+func catch_candidate() -> Node3D:
+	if is_carrying() or not control_enabled or not health.is_alive():
+		return null
+	var target := _nearest_catchable()
+	if target == null or (target.has_method("can_be_caught") and not target.can_be_caught()):
+		return null
+	return target
+
+## The cat being wound up on, while a catch is under way.
+func catch_target() -> Node3D:
+	return _catch_target if _catch_windup > 0.0 else null
+
 func _nearest_catchable() -> Node3D:
 	var best: Node3D = null
 	var best_dist := RunState.value(RunState.CATCH_RANGE)
@@ -359,6 +391,7 @@ func _try_catch() -> void:
 		return
 	var target := _nearest_catchable()
 	if target == null:
+		catch_resolved.emit(null, CATCH_NO_TARGET)
 		return
 	interaction_interrupted.emit("catch")
 	# A short window, not an instant grab — the cat gets a moment to bolt.
@@ -366,10 +399,12 @@ func _try_catch() -> void:
 	# PURRING SNARE (Stage D1): a tired cat is taken at once. Everything after the wind-up
 	# still applies — a Ghost that has phased slips away as ever.
 	if target.has_method("is_tired") and target.is_tired() and BlessingRules.level(BlessingRegistry.PURRING_SNARE) >= 1:
+		catch_started.emit(target, 0.0)
 		_resolve_catch()
 		return
 	# Harder species take longer to grab (2D: 0.5 + difficulty * 2.2 of the base).
 	_catch_windup = catch_windup_ms(target)
+	catch_started.emit(target, _catch_windup)
 	if target.has_method("_alert"):
 		target.call("_alert")
 
@@ -382,22 +417,29 @@ func _resolve_catch() -> void:
 	var target := _catch_target
 	_catch_target = null
 	if target == null or not is_instance_valid(target):
+		catch_resolved.emit(null, CATCH_LOST)
 		return
 	if not target.has_method("is_available") or not target.is_available():
+		catch_resolved.emit(target, CATCH_LOST)
 		return
 	# It slipped away during the wind-up: a ghost turned ethereal, say.
 	if target.has_method("can_be_caught") and not target.can_be_caught():
 		Events.cat_escaped.emit(target)
+		catch_resolved.emit(target, CATCH_ESCAPED)
 		return
 	# Still in range after the windup? For the slice this is the only failure condition.
 	if global_position.distance_to(target.global_position) > RunState.value(RunState.CATCH_RANGE) * 1.35:
+		catch_resolved.emit(target, CATCH_OUT_OF_RANGE)
 		return
 	if not target.capture():
+		catch_resolved.emit(target, CATCH_LOST)
 		return
 	if not target.attach_to(carry_anchor):
+		catch_resolved.emit(target, CATCH_LOST)
 		return
 	_carried_cat = target
 	Events.player_carry_changed.emit(true)
+	catch_resolved.emit(target, CATCH_CAUGHT)
 
 func _throw_cat() -> void:
 	if _carried_cat == null:
@@ -425,6 +467,8 @@ func _on_died() -> void:
 	_attack_windup = 0.0
 	_attack_active = 0.0
 	attack_area.close()
+	if _catch_windup > 0.0:
+		catch_resolved.emit(_catch_target if is_instance_valid(_catch_target) else null, CATCH_INTERRUPTED)
 	_catch_windup = 0.0
 	_catch_target = null
 	_dash_left = 0.0

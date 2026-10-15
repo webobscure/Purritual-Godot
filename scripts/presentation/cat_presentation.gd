@@ -27,10 +27,16 @@ var _pose: String = CatPose.IDLE
 var _speed01: float = 0.0
 
 var _solidity: float = 1.0
+## TIRED's cue (Stage D5-A): a soft pool of pale violet under a tired cat, breathing slowly.
+## Made on the first TIRED and kept, hidden, after. The tired clip itself is the model's.
+const TIRED_POOL := Color(0.74, 0.68, 1.0, 0.42)
+var _tired_pool: Decal
+var _t: float = 0.0
 var _trail: GPUParticles3D
 var _sparkle: GPUParticles3D
 
 func _ready() -> void:
+	set_process(false)
 	scale = look.get("scale", Vector3.ONE)
 	ViewModes.cat_presentation_changed.connect(_show)
 	_show(ViewModes.rigged_cats)
@@ -47,6 +53,26 @@ func set_pose(pose: String, speed01: float = 0.0) -> void:
 		_active.set_pose(pose, speed01)
 	if _trail != null:
 		_trail.emitting = pose in CatPose.LOCOMOTION and speed01 > 0.15 and _solidity > 0.5
+	_show_tired(pose == CatPose.TIRED)
+
+func _show_tired(on: bool) -> void:
+	if on and _tired_pool == null:
+		_tired_pool = GroundMark.pool(0.5, TIRED_POOL, 0.7)
+		_tired_pool.name = "TiredPool"
+		_tired_pool.size.y = 0.3
+		_tired_pool.visible = false
+		add_child(_tired_pool)
+	if _tired_pool != null and _tired_pool.visible != on:
+		_tired_pool.visible = on
+		set_process(on)
+
+## True while the tired cue shows. For tests.
+func shows_tired() -> bool:
+	return _tired_pool != null and _tired_pool.visible
+
+func _process(delta: float) -> void:
+	_t += delta
+	_tired_pool.modulate.a = TIRED_POOL.a * (0.75 + 0.25 * sin(_t * 1.9))
 
 ## 1 solid, 0 ethereal (the Ghost Cat's phase). Both views follow.
 func set_solidity(amount: float) -> void:

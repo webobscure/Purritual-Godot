@@ -15,6 +15,10 @@ extends Node3D
 ##   wind-up    rears back, swells, eyes flare, a ring opens on the ground to its reach
 ##   strike     lunges
 ##   hit        a white flash
+##   lured      the moment it turns to a Spectral Decoy: a hop, eyes flare bone-white; then
+##              a thin bone thread to the decoy for as long as it is lured (Stage D5-A).
+##              Read from enemy.decoy_target(), so only an enemy that really retargeted
+##              shows it, and the thread goes the moment the decoy lets it go.
 ##   death      shrinks and sinks (Enemy puffs)
 
 const DEATH_S := 0.42
@@ -38,6 +42,13 @@ var _shape: StringName = &"blob"
 var _line: MeshInstance3D          # lunge telegraph: the dash's path on the ground
 var _orb: MeshInstance3D           # the cultist's staff orb, swelling before a shot
 var _tether: MeshInstance3D        # a thief's line to the cat it is grabbing
+var _lure: MeshInstance3D          # the thread to a Spectral Decoy it is lured by
+var _lured: bool = false
+var _attention: float = 0.0
+var _eye_material: Material
+
+const ATTENTION_S := 0.45
+const LURE := Color(0.86, 0.82, 0.65)
 
 static var _materials: Dictionary = {}
 
@@ -164,6 +175,7 @@ func _build() -> void:
 	_tether.top_level = true
 	_tether.visible = false
 	add_child(_tether)
+	_eye_material = _eyes[0].material_override
 
 func _body_material(body_col: Color, accent: Color) -> StandardMaterial3D:
 	var key := "body|%s|%s" % [body_col.to_html(), accent.to_html()]
@@ -213,6 +225,7 @@ func calm() -> void:
 	_ring.visible = false
 	_line.visible = false
 	_tether.visible = false
+	if _lure != null: _lure.visible = false
 	_lunge = 0.0
 	_was_winding = false
 
@@ -221,6 +234,7 @@ func die() -> void:
 	_ring.visible = false
 	_line.visible = false
 	_tether.visible = false
+	if _lure != null: _lure.visible = false
 	# Dark again for the fall: the hit flash must not freeze on as a white blob.
 	_body.material_override = _body_material(look.get("body", Color("1a1230")), look.get("accent", Color("6b3dff")))
 	var tween := create_tween().set_parallel(true)
@@ -289,12 +303,74 @@ func update(enemy: Enemy, delta: float) -> void:
 	if _lunge > 0.0:
 		_lunge = maxf(0.0, _lunge - delta * 5.0)
 		lean = -0.55 * _lunge
-	_pivot.position = Vector3(0.0, 0.12 + bob, -0.35 * _lunge)
+	var hop := _update_lure(enemy, delta)
+	if _attention > 0.0:
+		eye_scale *= 1.0 + 0.7 * hop
+	_pivot.position = Vector3(0.0, 0.12 + bob + 0.12 * hop, -0.35 * _lunge)
 	_pivot.rotation.x = lerpf(_pivot.rotation.x, lean, minf(1.0, delta * 14.0))
 	_pivot.scale = Vector3(swell, 1.0 / sqrt(swell), swell)
 	_tail.rotation.z = sin(_t * 3.1 + _phase) * 0.25
 	for eye in _eyes:
 		eye.scale = Vector3(1.25, 0.8, 0.7) * eye_scale
+
+## Whether it is lured by a decoy, and the turn-to-it reaction; returns the reaction's
+## strength, 1 at the moment of turning, 0 once it has passed.
+func _update_lure(enemy: Enemy, delta: float) -> float:
+	# The common case, every enemy every tick: never lured, nothing showing.
+	if enemy._decoy == null and not _lured and _attention <= 0.0:
+		return 0.0
+	var decoy := enemy.decoy_target()
+	if decoy != null and not _lured:
+		_attention = ATTENTION_S
+		for eye in _eyes:
+			eye.material_override = _lured_eyes()
+	_lured = decoy != null
+	if _attention > 0.0:
+		_attention = maxf(0.0, _attention - delta)
+		if _attention <= 0.0:
+			for eye in _eyes:
+				eye.material_override = _eye_material
+	if _lured and _lure == null:
+		_make_lure()
+	if _lure != null:
+		_lure.visible = _lured
+	if _lured:
+		var a := Vector3(enemy.global_position.x, 0.6, enemy.global_position.z)
+		var b := Vector3(decoy.global_position.x, 0.9, decoy.global_position.z)
+		var d := a.distance_to(b)
+		if d < 0.05:
+			_lure.visible = false
+		else:
+			var w := 0.022 + 0.03 * (_attention / ATTENTION_S)
+			var direction := (b - a).normalized()
+			var up := Vector3.FORWARD if absf(direction.dot(Vector3.UP)) > 0.99 else Vector3.UP
+			_lure.global_transform = Transform3D(Basis.looking_at(direction, up).scaled_local(Vector3(w, w, d)), (a + b) * 0.5)
+	var u := _attention / ATTENTION_S
+	return sin(u * PI) if _attention > 0.0 else 0.0
+
+## Made the first time this enemy is lured; most never are.
+func _make_lure() -> void:
+	_lure = MeshInstance3D.new()
+	_lure.name = "LureThread"
+	_lure.mesh = Resources.box(Vector3(1, 1, 1))
+	_lure.material_override = _unshaded(LURE.darkened(0.25))
+	_lure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lure.top_level = true
+	add_child(_lure)
+
+func _lured_eyes() -> StandardMaterial3D:
+	if not _materials.has("lured_eyes"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = LURE
+		m.emission_enabled = true
+		m.emission = LURE
+		m.emission_energy_multiplier = 6.0
+		_materials["lured_eyes"] = m
+	return _materials["lured_eyes"]
+
+## Whether the decoy thread shows, for tests.
+func is_lured_shown() -> bool:
+	return _lure != null and _lure.visible
 
 ## The thief's line to the cat it is reaching for: a thin glowing strip, thicker as the grab
 ## closes.

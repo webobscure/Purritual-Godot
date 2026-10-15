@@ -125,3 +125,29 @@ is not shown either.
 with and without real-time spacing, with and without `stop_all()` + 100 ms before exit) and
 identify the objects with `--verbose` before changing AudioManager. Revisit together with any
 D5 audio work that adds sounds or voice limits.
+
+**D5-A note.** AudioManager now admits sounds by priority and caps repeats: `ritual_pulse`
+(the decoy's sound) is limited to two at once and 120 ms apart, so a zero-delay series of
+activations now starts far fewer playbacks. This was not re-measured against the warning,
+and the cause above is still not established; the entry stands.
+
+## 7. Thief tether drawn with a world-axis scale (pre-existing, found in D5-A)
+
+**What happens.** `EnemyView._show_tether` builds the Tiny Demon's grab line with
+`Basis.looking_at(direction, up).scaled(...)`. `Basis.scaled` scales along the world axes, so
+the line's length lands on world Z: a line running along X draws short and wide, a diagonal
+one sheared; only lines along Z look right. Found in code review; not measured on screen.
+
+**Why not fixed here.** D5-A's Spectral Decoy thread had the same construction and was fixed
+(`scaled_local`); the grab tether is outside D5-A's scope. The fix is the same one-word change.
+
+## 8. Audio voice bookkeeping keeps running while the game is paused (D5-A)
+
+**What happens.** AudioManager decides a voice is free from the time its sound started plus
+the sound's length, on the wall clock. The pool's players pause with the tree, the clock does
+not, so a sound paused mid-way counts as finished once its time has passed and may be cut by
+the next sound after unpausing. The voice cap still holds; the effect is that one paused,
+still-audible sound can be replaced early.
+
+**Way out.** Treat a voice as busy while its player reports playing (after confirming that
+the headless audio driver ends playback the same way), or count paused time out of the clock.

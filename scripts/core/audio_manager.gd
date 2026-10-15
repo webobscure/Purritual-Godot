@@ -7,23 +7,75 @@ extends Node
 ##
 ## Replacing them later means swapping the stream on one line per event and deleting the
 ## generator; no call site changes.
+##
+## Voices (Stage D5-A). The pool is small and fixed, so what plays is decided by priority:
+## a sound takes an idle voice; with none idle it may take the voice of a sound of lower
+## priority — or of the same priority, the oldest — and otherwise it is dropped. A
+## CRITICAL sound is therefore never cut by anything but another CRITICAL one. Repetitive
+## sounds also have a per-sound cap and a minimum spacing, so a hundred enemies or a
+## held key cannot fill the pool with one tone. Dropping is silent and costs nothing.
 
 const SAMPLE_RATE := 22050
 
+enum Priority { LOW, MEDIUM, HIGH, CRITICAL }
+
+## How many sounds may play at once (the pool's size).
+const MAX_VOICES := 8
+
+## Per event: priority, how many may overlap (0 = no limit beyond the pool) and the
+## shortest gap between two starts in ms (0 = none). An event missing here is MEDIUM.
+const RULES := {
+	# CRITICAL — the boss, the end of a run, the ritual moving on.
+	"boss_summon": [Priority.CRITICAL, 1, 0],
+	"boss_defeat": [Priority.CRITICAL, 1, 0],
+	"victory": [Priority.CRITICAL, 1, 0],
+	"ritual_pulse": [Priority.CRITICAL, 2, 120],     # ritual stage, Decoy raised, announcements
+	"leash_unlock": [Priority.CRITICAL, 1, 0],
+	# HIGH — the loop's payoffs: a catch, an offering, a throw, a Leash binding.
+	"cat_meow": [Priority.HIGH, 3, 60],              # caught, sacrificed, the victory kitten
+	"ritual_accept": [Priority.HIGH, 2, 60],
+	"cat_throw": [Priority.HIGH, 2, 0],
+	"leash_bind": [Priority.HIGH, 2, 0],
+	# MEDIUM — combat and abilities.
+	"player_hit": [Priority.MEDIUM, 2, 80],
+	"boss_hit": [Priority.MEDIUM, 2, 60],
+	"boss_swipe": [Priority.MEDIUM, 1, 0],
+	"leash_windup": [Priority.MEDIUM, 1, 0],
+	"catch_reach": [Priority.MEDIUM, 1, 60],
+	"decoy_fade": [Priority.MEDIUM, 1, 0],
+	# LOW — the constant and the repeated.
+	"player_attack": [Priority.LOW, 2, 90],          # the auto attack, several times a second
+	"leash_refuse": [Priority.LOW, 1, 250],
+	"catch_miss": [Priority.LOW, 1, 300],
+}
+
 var _players: Array[AudioStreamPlayer] = []
-var _next: int = 0
+## Per voice: the event it plays, its priority, when it started and when it ends (ms).
+var _voices: Array[Dictionary] = []
+var _last_start: Dictionary = {}
 var _bank: Dictionary = {}
 var _enabled: bool = true
+## Tests set these to drive time and to hold every voice for a fixed time; negative means
+## the real clock and each sound's own length.
+var clock_override_ms: int = -1
+var voice_ms_override: int = -1
+
+## Counters since the last reset_stats(), for tests and measurements.
+var admitted: int = 0
+var dropped: int = 0
+var stolen: int = 0
 
 func _ready() -> void:
-	# A small pool, reused round-robin. Cheaper than creating a player per sound and it
-	# caps how much can overlap.
-	for i in range(8):
+	# A small pool, reused. Cheaper than creating a player per sound and it caps how much
+	# can overlap.
+	for i in range(MAX_VOICES):
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+		_voices.append({})
 	_build_bank()
 	_connect_events()
+	_limit_master()
 
 func _connect_events() -> void:
 	Events.cat_captured.connect(func(_c: Node3D) -> void: play("cat_meow"))
@@ -33,22 +85,110 @@ func _connect_events() -> void:
 	Events.boss_summon_started.connect(func() -> void: play("boss_summon"))
 	Events.boss_defeated.connect(func() -> void: play("boss_defeat"))
 
-func play(event_name: String) -> void:
+## Eight voices at -12 dB each can still sum past full scale; a limiter on the master
+## keeps a crowded moment from clipping. Added once, at runtime: no bus layout file.
+func _limit_master() -> void:
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectHardLimiter:
+			return
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, limiter)
+
+## Plays an event if the rules admit it. Returns whether it plays.
+func play(event_name: String) -> bool:
 	if not _enabled or not _bank.has(event_name):
-		return
-	var p := _players[_next]
-	_next = (_next + 1) % _players.size()
-	p.stream = _bank[event_name]
+		return false
+	var rule: Array = RULES.get(event_name, [Priority.MEDIUM, 0, 0])
+	var priority: int = rule[0]
+	var now := _now()
+	if int(rule[2]) > 0 and _last_start.has(event_name) and now - int(_last_start[event_name]) < int(rule[2]):
+		dropped += 1
+		return false
+	if int(rule[1]) > 0 and instances(event_name) >= int(rule[1]):
+		dropped += 1
+		return false
+	var slot := _admit(priority, now)
+	if slot < 0:
+		dropped += 1
+		return false
+	var p := _players[slot]
+	if _busy(slot, now):
+		stolen += 1
+		p.stop()
+	var stream: AudioStreamWAV = _bank[event_name]
+	p.stream = stream
 	p.volume_db = -12.0
 	p.play()
+	_voices[slot] = {"event": event_name, "priority": priority, "start": now,
+		"end": now + (voice_ms_override if voice_ms_override >= 0 else int(stream.get_length() * 1000.0))}
+	_last_start[event_name] = now
+	admitted += 1
+	return true
+
+## An idle voice if there is one; else the voice of the lowest-priority sound not above
+## `priority`, the oldest of those; else -1.
+func _admit(priority: int, now: int) -> int:
+	var best := -1
+	for i in _players.size():
+		if not _busy(i, now):
+			return i
+		var v: Dictionary = _voices[i]
+		if int(v["priority"]) > priority:
+			continue
+		if best < 0 or int(v["priority"]) < int(_voices[best]["priority"]) \
+				or (int(v["priority"]) == int(_voices[best]["priority"]) and int(v["start"]) < int(_voices[best]["start"])):
+			best = i
+	return best
+
+func _busy(slot: int, now: int) -> bool:
+	var v: Dictionary = _voices[slot]
+	return not v.is_empty() and now < int(v["end"])
+
+func _now() -> int:
+	return clock_override_ms if clock_override_ms >= 0 else Time.get_ticks_msec()
+
+## How many voices are playing `event_name` now.
+func instances(event_name: String) -> int:
+	var now := _now()
+	var n := 0
+	for i in _players.size():
+		if _busy(i, now) and _voices[i]["event"] == event_name:
+			n += 1
+	return n
+
+## How many voices are playing anything now.
+func active_voices() -> int:
+	var now := _now()
+	var n := 0
+	for i in _players.size():
+		if _busy(i, now):
+			n += 1
+	return n
+
+## The events playing now, for tests.
+func playing_events() -> Array[String]:
+	var now := _now()
+	var out: Array[String] = []
+	for i in _players.size():
+		if _busy(i, now):
+			out.append(_voices[i]["event"])
+	return out
+
+func reset_stats() -> void:
+	admitted = 0
+	dropped = 0
+	stolen = 0
 
 func set_enabled(on: bool) -> void:
 	_enabled = on
 
 ## Every sound stopped at once (a test's exit: see tests/test_exit.gd).
 func stop_all() -> void:
-	for p in _players:
-		p.stop()
+	for i in _players.size():
+		_players[i].stop()
+		_voices[i] = {}
+	_last_start.clear()
 
 # --- procedural placeholder tones ------------------------------------------------------
 
@@ -68,6 +208,10 @@ func _build_bank() -> void:
 	_bank["boss_hit"]      = _tone(150.0, 0.10, 0.5, -400.0)
 	_bank["boss_defeat"]   = _tone(200.0, 1.4, 0.55, -140.0)
 	_bank["victory"]       = _tone(523.0, 0.9, 0.45, 180.0)
+	# Stage D5-A: the catch's reach and miss, and the Decoy dissolving.
+	_bank["catch_reach"]   = _tone(480.0, 0.06, 0.22, 260.0)
+	_bank["catch_miss"]    = _tone(210.0, 0.09, 0.2, -90.0)
+	_bank["decoy_fade"]    = _tone(330.0, 0.32, 0.22, -170.0)
 
 ## A decaying sine that slides from `freq` by `slide` Hz over its life.
 func _tone(freq: float, seconds: float, gain: float, slide: float) -> AudioStreamWAV:
