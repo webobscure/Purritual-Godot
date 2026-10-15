@@ -48,6 +48,9 @@ const ARC_BLEND_S := 0.8
 var _arc_tween: Tween
 var _arc_fade_tween: Tween
 var _rng: RandomNumberGenerator
+## How the ritual reads — sigils, offering, Blessing, Harmony and summon moments (Stage
+## D5-B). It only listens; see RitualPresentation.
+var presentation: RitualPresentation
 
 func _ready() -> void:
 	add_to_group("ritual_pit")
@@ -56,6 +59,10 @@ func _ready() -> void:
 	_rng = World.layout.rng_for("pit")    # the rim stones come from the world's seed
 	_build()
 	_apply_stage_visuals(0.0)
+	presentation = RitualPresentation.new()
+	presentation.name = "RitualPresentation"
+	presentation.pit = self
+	add_child(presentation)
 	Events.level_state_changed.connect(_on_level_state)
 
 func _on_level_state(state_name: String) -> void:
@@ -431,39 +438,11 @@ func _make_particles(colour: Color, amount: int, life: float, radius: float,
 	p.lifetime = life
 	return p
 
-## Stylized, bloodless: a meow, a flash, an expanding ring, sparks, and the cat is gone.
-func _sacrifice_effect(at: Vector3) -> void:
+## Stylized, bloodless: a meow, a jolt, and the cat is gone. The light — the ring, the
+## pillar, the motes falling into the hole, the flash — is RitualPresentation's, started by
+## Events.cat_sacrificed once the offering is in (Stage D5-B; before, a new ring, particle
+## system and light were made for every offering).
+func _sacrifice_effect(_at: Vector3) -> void:
 	AudioManager.play("cat_meow")
 	Events.camera_shake.emit(0.30)
 	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
-
-	# An expanding ring of light on the ground — the clearest "that counted" signal.
-	var ring := Stylized.torus(pit_radius * 0.5, pit_radius * 0.62, Palette.RITUAL_CHARGED, 4.0)
-	var ring_mat := Stylized.unique_emissive(Palette.RITUAL_CHARGED, 4.0)
-	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring.material_override = ring_mat
-	add_child(ring)
-	ring.position = Vector3(0, 0.12, 0)
-	ring.rotation = Vector3(PI * 0.5, 0, 0)
-	var rt := ring.create_tween()
-	rt.set_parallel(true)
-	rt.tween_property(ring, "scale", Vector3(3.4, 3.4, 3.4), 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	rt.tween_property(ring_mat, "albedo_color:a", 0.0, 0.55)
-	rt.chain().tween_callback(ring.queue_free)
-	var burst := _make_particles(Palette.RITUAL_CHARGED, 70, 0.8, 0.5, 6.0, -2.0)
-	burst.one_shot = true
-	burst.explosiveness = 0.95
-	add_child(burst)
-	burst.global_position = at
-	burst.emitting = true
-	get_tree().create_timer(1.6, false).timeout.connect(burst.queue_free)
-
-	var flash := OmniLight3D.new()
-	flash.light_color = Palette.RITUAL_CHARGED
-	flash.light_energy = 14.0
-	flash.omni_range = 9.0
-	add_child(flash)
-	flash.global_position = at
-	var tween := flash.create_tween()
-	tween.tween_property(flash, "light_energy", 0.0, 0.45)
-	tween.tween_callback(flash.queue_free)

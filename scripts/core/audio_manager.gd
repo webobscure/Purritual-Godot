@@ -31,11 +31,13 @@ const RULES := {
 	"victory": [Priority.CRITICAL, 1, 0],
 	"ritual_pulse": [Priority.CRITICAL, 2, 120],     # ritual stage, Decoy raised, announcements
 	"leash_unlock": [Priority.CRITICAL, 1, 0],
+	"blessing_cue": [Priority.CRITICAL, 1, 0],       # a Blessing taken (Stage D5-B)
 	# HIGH — the loop's payoffs: a catch, an offering, a throw, a Leash binding.
 	"cat_meow": [Priority.HIGH, 3, 60],              # caught, sacrificed, the victory kitten
 	"ritual_accept": [Priority.HIGH, 2, 60],
 	"cat_throw": [Priority.HIGH, 2, 0],
 	"leash_bind": [Priority.HIGH, 2, 0],
+	"harmony_ready": [Priority.HIGH, 1, 0],          # Ritual Harmony charged (Stage D5-B)
 	# MEDIUM — combat and abilities.
 	"player_hit": [Priority.MEDIUM, 2, 80],
 	"boss_hit": [Priority.MEDIUM, 2, 60],
@@ -212,6 +214,10 @@ func _build_bank() -> void:
 	_bank["catch_reach"]   = _tone(480.0, 0.06, 0.22, 260.0)
 	_bank["catch_miss"]    = _tone(210.0, 0.09, 0.2, -90.0)
 	_bank["decoy_fade"]    = _tone(330.0, 0.32, 0.22, -170.0)
+	# Stage D5-B: a Blessing taken (a rising bell over a low swell), Harmony charged (two soft
+	# bone-dry ticks).
+	_bank["blessing_cue"]  = _mix(_tone(392.0, 0.9, 0.34, 196.0), _tone(98.0, 0.9, 0.3, 30.0))
+	_bank["harmony_ready"] = _mix(_tone(880.0, 0.12, 0.18, -60.0), _tone(660.0, 0.30, 0.16, -40.0))
 
 ## A decaying sine that slides from `freq` by `slide` Hz over its life.
 func _tone(freq: float, seconds: float, gain: float, slide: float) -> AudioStreamWAV:
@@ -226,6 +232,17 @@ func _tone(freq: float, seconds: float, gain: float, slide: float) -> AudioStrea
 		var envelope := pow(1.0 - t, 2.2)
 		var sample := sin(phase) * envelope * gain
 		_write_s16(data, i, sample)
+	return _wav(data)
+
+## Two tones played together (each already scaled; summed and clamped).
+func _mix(a: AudioStreamWAV, b: AudioStreamWAV) -> AudioStreamWAV:
+	var n := maxi(a.data.size(), b.data.size()) / 2
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in range(n):
+		var va := a.data.decode_s16(i * 2) if i * 2 < a.data.size() else 0
+		var vb := b.data.decode_s16(i * 2) if i * 2 < b.data.size() else 0
+		_write_s16(data, i, float(va + vb) / 32767.0)
 	return _wav(data)
 
 ## Filtered noise, for impacts.

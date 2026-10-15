@@ -151,7 +151,8 @@ func _under_load() -> void:
 		for f in 60:
 			await get_tree().physics_frame
 			if AudioManager.active_voices() > AudioManager.MAX_VOICES: over_cap += 1
-		# A Blessing mid-fight. Blessings have no sound of their own; it must disturb nothing.
+		# A Blessing mid-fight. Its cue (Stage D5-B, CRITICAL) may take a combat voice; the
+		# offerings after it must still be heard.
 		if second == 3:
 			RunState.blessings.take(BlessingRegistry.get_blessing(BlessingRegistry.SCENT_OF_THE_OFFERED))
 		if second == 1:
