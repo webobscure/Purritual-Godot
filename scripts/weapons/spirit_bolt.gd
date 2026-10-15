@@ -6,6 +6,11 @@ extends Node3D
 ## after BOLT_LIFE_S either way. At most MAX_BOLTS fly at once. Damage goes through the
 ## target's Health like any other hit; cats and the player are never targets.
 ##
+## How it reads (Stage D5-C, presentation only): a cold flash at the caster's hand for each
+## volley, a fading tail behind each bolt, a burst of cold sparks where a bolt really lands
+## (Health accepted it) and a small fizzle where one runs out. All drawn from the bolt's own
+## position; nothing here changes its flight or its hit.
+##
 ##   level  bolts  damage  volley every
 ##     1      1      10      1.5 s
 ##     2      1      14      1.5
@@ -37,6 +42,8 @@ var _bolts: Array[Dictionary] = []     # {node, target, pos, vel, life}
 var _pool: Array[MeshInstance3D] = []
 
 static var _mat: StandardMaterial3D
+static var _tail_mat: StandardMaterial3D
+const COLOUR := Color(0.55, 0.85, 1.0)
 
 func _ready() -> void:
 	name = "SpiritBolt"
@@ -87,6 +94,7 @@ func pick_targets(player: Node3D, n: int) -> Array:
 
 func _volley(player: Node3D) -> void:
 	var s: Dictionary = LEVELS[level]
+	var launched := fired
 	for t in pick_targets(player, int(s["count"])):
 		if _bolts.size() >= MAX_BOLTS:
 			return
@@ -95,6 +103,13 @@ func _volley(player: Node3D) -> void:
 		var node := _take_node()
 		_bolts.append({"node": node, "target": t, "pos": from, "vel": aim * SPEED, "life": BOLT_LIFE_S, "damage": int(s["damage"])})
 		fired += 1
+		_place(node, from, aim)
+	# The cast shows only for a volley that really left the hand.
+	if fired > launched:
+		var fx := _fx()
+		if fx != null:
+			fx.cast(player.global_position + Vector3.UP * 1.3, COLOUR)
+		AudioManager.play("bolt_cast")
 
 func _fly(delta: float) -> void:
 	var player: Node3D = loadout.player
@@ -114,16 +129,28 @@ func _fly(delta: float) -> void:
 			var h: Health = struck.get_node_or_null("Health")
 			if h != null and h.apply_damage(b["damage"], player):
 				hits += 1
+				_spark(b["pos"], b["vel"], int(b["damage"]))
 			_drop(i)
 		elif b["life"] <= 0.0:
+			var fx := _fx()
+			if fx != null:
+				fx.cast(b["pos"], COLOUR.darkened(0.3))
 			_drop(i)
 		else:
-			var node: MeshInstance3D = b["node"]
-			var dir: Vector3 = (b["vel"] as Vector3).normalized()
-			var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD
-			# The capsule lies along its Y: turn it to lie along the flight.
-			node.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI * 0.5), b["pos"])
+			_place(b["node"], b["pos"], (b["vel"] as Vector3).normalized())
 		i -= 1
+
+## The capsule lies along its Y: turned to lie along the flight (its +Y then points back).
+func _place(node: MeshInstance3D, at: Vector3, dir: Vector3) -> void:
+	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD
+	node.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI * 0.5), at)
+
+## The level's Effects node, looked up once per clearing.
+var _effects: Node
+func _fx() -> Node:
+	if not is_instance_valid(_effects):
+		_effects = get_tree().get_first_node_in_group("effects")
+	return _effects
 
 ## What a bolt at `p` has reached: its target, or any enemy if the target is gone.
 func _struck(p: Vector3, target: Node3D) -> Node3D:
@@ -140,6 +167,13 @@ func _struck(p: Vector3, target: Node3D) -> Node3D:
 			return en
 	return null
 
+func _spark(at: Vector3, vel: Vector3, damage: int) -> void:
+	var fx := _fx()
+	if fx != null:
+		var strong := damage >= CombatFeedback.STRONG_AT
+		fx.spark(at, COLOUR, vel * Vector3(1, 0, 1), 0.75 if strong else 0.5,
+			CombatFeedback.FX_MID if strong else CombatFeedback.FX_LOW)
+
 func _take_node() -> MeshInstance3D:
 	var n: MeshInstance3D
 	if not _pool.is_empty():
@@ -153,6 +187,17 @@ func _take_node() -> MeshInstance3D:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.top_level = true
 		add_child(n)
+		# A faint tail behind the bolt: after its turn the capsule's +Y points back along the flight.
+		if _tail_mat == null:
+			_tail_mat = Resources.emissive_alpha(COLOUR, 2.0, 0.35)
+		var tail := MeshInstance3D.new()
+		tail.name = "Tail"
+		tail.mesh = Resources.capsule(0.09, 0.5)
+		tail.material_override = _tail_mat
+		tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tail.position = Vector3(0, 0.42, 0)
+		tail.scale = Vector3(0.6, 1.5, 0.6)
+		n.add_child(tail)
 	n.visible = true
 	n.rotation = Vector3.ZERO
 	return n

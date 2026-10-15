@@ -14,7 +14,8 @@ extends Node3D
 ##   moving     bobs and leans into its motion, the wisp of a tail trailing
 ##   wind-up    rears back, swells, eyes flare, a ring opens on the ground to its reach
 ##   strike     lunges
-##   hit        a white flash
+##   hit        a white flash and a quick squash, as if it flinched (Stage D5-C; the body's
+##              own scale, never its position: the knockback is the enemy's)
 ##   lured      the moment it turns to a Spectral Decoy: a hop, eyes flare bone-white; then
 ##              a thin bone thread to the decoy for as long as it is lured (Stage D5-A).
 ##              Read from enemy.decoy_target(), so only an enemy that really retargeted
@@ -35,6 +36,8 @@ var _phase: float = 0.0
 var _flash_left: float = 0.0
 var _dying: bool = false
 var _lunge: float = 0.0
+var _flinch: float = 0.0
+const FLINCH_S := 0.12
 var _was_winding: bool = false
 var _height: float = 1.15
 var _width: float = 0.62
@@ -218,6 +221,7 @@ func _flash_material() -> StandardMaterial3D:
 
 func flash() -> void:
 	_flash_left = 0.08
+	_flinch = FLINCH_S
 	_body.material_override = _flash_material()
 
 ## Mid-wind-up when the ritual took it: no ring, no lunge.
@@ -308,7 +312,11 @@ func update(enemy: Enemy, delta: float) -> void:
 		eye_scale *= 1.0 + 0.7 * hop
 	_pivot.position = Vector3(0.0, 0.12 + bob + 0.12 * hop, -0.35 * _lunge)
 	_pivot.rotation.x = lerpf(_pivot.rotation.x, lean, minf(1.0, delta * 14.0))
-	_pivot.scale = Vector3(swell, 1.0 / sqrt(swell), swell)
+	var flinch := 0.0
+	if _flinch > 0.0:
+		_flinch = maxf(0.0, _flinch - delta)
+		flinch = sin(_flinch / FLINCH_S * PI)
+	_pivot.scale = Vector3(swell * (1.0 + 0.16 * flinch), (1.0 / sqrt(swell)) * (1.0 - 0.14 * flinch), swell * (1.0 + 0.16 * flinch))
 	_tail.rotation.z = sin(_t * 3.1 + _phase) * 0.25
 	for eye in _eyes:
 		eye.scale = Vector3(1.25, 0.8, 0.7) * eye_scale

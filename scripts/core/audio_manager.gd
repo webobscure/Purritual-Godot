@@ -49,6 +49,11 @@ const RULES := {
 	"player_attack": [Priority.LOW, 2, 90],          # the auto attack, several times a second
 	"leash_refuse": [Priority.LOW, 1, 250],
 	"catch_miss": [Priority.LOW, 1, 300],
+	# Stage D5-C combat: a sweep through a crowd sounds once, never once per enemy.
+	"enemy_hit": [Priority.LOW, 2, 70],
+	"enemy_hit_strong": [Priority.MEDIUM, 1, 90],
+	"enemy_death": [Priority.LOW, 2, 80],              # LOW: a mass kill never cuts the player's hit
+	"bolt_cast": [Priority.LOW, 1, 150],
 }
 
 var _players: Array[AudioStreamPlayer] = []
@@ -217,6 +222,12 @@ func _build_bank() -> void:
 	# Stage D5-B: a Blessing taken (a rising bell over a low swell), Harmony charged (two soft
 	# bone-dry ticks).
 	_bank["blessing_cue"]  = _mix(_tone(392.0, 0.9, 0.34, 196.0), _tone(98.0, 0.9, 0.3, 30.0))
+	# Stage D5-C: a struck enemy (a dull knock; heavier for a strong hit), an enemy dying (a
+	# soft falling pop), a bolt leaving the hand (a thin cold chirp).
+	_bank["enemy_hit"]        = _noise(0.06, 0.35, 1400.0)
+	_bank["enemy_hit_strong"] = _mix(_noise(0.09, 0.4, 900.0), _tone(170.0, 0.09, 0.25, -60.0))
+	_bank["enemy_death"]      = _tone(300.0, 0.16, 0.3, -210.0)
+	_bank["bolt_cast"]        = _tone(1180.0, 0.07, 0.12, 380.0)
 	_bank["harmony_ready"] = _mix(_tone(880.0, 0.12, 0.18, -60.0), _tone(660.0, 0.30, 0.16, -40.0))
 
 ## A decaying sine that slides from `freq` by `slide` Hz over its life.
