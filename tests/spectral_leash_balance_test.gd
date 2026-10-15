@@ -110,9 +110,11 @@ func _ready() -> void:
 							if c.definition.id in [CatRegistry.FAT, CatRegistry.GHOST]:
 								d += 6.0 if RunState.leash.unlocked and RunState.leash.charges < 2 else -10.0
 							if c.is_tired(): d -= 3.0
+						d = target_score(c, d)
 						if d < best or (is_equal_approx(d, best) and (target == null or c.serial < target.serial)):
 							best = d
 							target = c
+				if target != null: target_selected(target)
 			if target != null:
 				target_age += 1.0 / 60.0
 				var to: Vector3 = target.global_position - p
@@ -186,6 +188,13 @@ func _offering(o: Dictionary) -> void:
 		for f in main.leash.flights:
 			if f["token"]["serial"] == o["id"]:
 				delivery_distances.append(Vector2(f["origin"].x - f["end"].x, f["origin"].z - f["end"].z).length())
+
+## Policy hooks for matched D4 observations; default D2/D3 policy remains unchanged.
+func target_score(_cat: Node3D, distance: float) -> float:
+	return distance
+
+func target_selected(_cat: Node3D) -> void:
+	pass
 
 func _blessing_index() -> int:
 	return _offer_index(main.blessing_screen.offers)

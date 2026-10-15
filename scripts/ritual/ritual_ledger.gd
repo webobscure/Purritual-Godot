@@ -28,6 +28,7 @@ var ready: int = 0
 var granted: int = 0
 var echoes: int = 0
 var closed: bool = false
+var harmony: RitualHarmony
 ## What happened, in order: [kind, detail] — for tests and the debug view.
 var journal: Array = []
 var _seen: Dictionary = {}
@@ -35,6 +36,7 @@ var _last_effect: StringName = &""
 
 func _init(slice: bool = false, ritual_target: int = 155) -> void:
 	target = ritual_target
+	harmony = RitualHarmony.new(not slice)
 	if not slice:
 		thresholds = RUN_THRESHOLDS.duplicate()
 
@@ -46,6 +48,11 @@ func next_threshold() -> int:
 
 func has_offering(id: int) -> bool:
 	return _seen.has(id)
+
+func refresh_harmony_unlock() -> bool:
+	if closed or deliveries < FIRST_AFTER_DELIVERIES or RunState.blessings == null or RunState.blessings.order.is_empty():
+		return false
+	return harmony.unlock()
 
 ## One offering, completed: {id, species, effect, energy, before, after, manual}.
 ## Returns {duplicate, award, echo} — echo is the effect THE PIT REMEMBERS repeats, or &"".
@@ -82,6 +89,9 @@ func record(o: Dictionary) -> Dictionary:
 	if after >= target:
 		cancel("complete")
 		return out
+	# No event listener counts offerings. The first unlock never backfills its receipt.
+	if not refresh_harmony_unlock():
+		harmony.accept(o.get("species", &""), o.get("manual", false))
 	if owed > 0 and deliveries >= FIRST_AFTER_DELIVERIES:
 		owed -= 1
 		ready += 1
@@ -104,3 +114,4 @@ func cancel(reason: String) -> void:
 	owed = 0
 	ready = 0
 	closed = true
+	harmony.close()

@@ -47,7 +47,7 @@ suite() {
 	grep -qE "$marker" "$log" || why="$why never finished ('$marker' missing);"
 	grep -q "SCRIPT ERROR" "$log" && why="$why SCRIPT ERROR;"
 	[ "$errors" = "yes" ] && [ "$n_err" -gt 0 ] && why="$why $n_err errors;"
-	if [[ "$scene" =~ ^spectral_leash(_upgrade)?_test$ ]] && grep -q "WARNING:" "$log"; then
+	if [[ "$scene" =~ ^spectral_leash(_upgrade)?_test$ || "$scene" == "ritual_harmony_test" ]] && grep -q "WARNING:" "$log"; then
 		why="$why engine warnings;"
 		grep "WARNING:" "$log"
 	fi
@@ -113,6 +113,7 @@ suite "RITUAL BLESSINGS (D1)" ritual_blessing_test "\[PASS\]|\[FAIL\]|LOOP|check
 suite "BLESSING SCREEN / MODALS (D1)" blessing_modal_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 30 yes
 suite "SPECTRAL LEASH (D2)" spectral_leash_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
 suite "SPECTRAL LEASH UPGRADES (D3)" spectral_leash_upgrade_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 200 yes
+suite "RITUAL HARMONY / SPECTRAL DECOY (D4)" ritual_harmony_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then

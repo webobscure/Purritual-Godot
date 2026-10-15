@@ -14,6 +14,7 @@ const ACTIONS := {
 	"dash":       [KEY_SHIFT],
 	"interact":   [KEY_E],
 	"spectral_leash": [KEY_Q],
+	"spectral_decoy": [KEY_F],
 	"toggle_debug": [KEY_F1],
 	"restart":    [KEY_R],
 	"debug_energy": [KEY_F2],

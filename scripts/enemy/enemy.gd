@@ -93,6 +93,11 @@ var _dash_left: float = 0.0
 var _dash_hit: bool = false
 var goal: Goal = Goal.PLAYER
 var _goal_cat: Node3D = null
+## D4: only Shadow Creature can acquire this alternate melee target. A strike snapshots
+## its recipient at begin; losing a decoy cannot turn that strike into a player hit.
+var _decoy: Node3D = null
+var _strike_decoy: Node3D = null
+var _strike_at_decoy := false
 var _decide_left: float = 0.0
 var _held_cat: Node3D = null
 var _hold_s: float = 0.0
@@ -147,6 +152,7 @@ func _ready() -> void:
 ## lunging slot it held: a leaked slot would leave the others unable to shoot or lunge.
 func _exit_tree() -> void:
 	_end_attack()
+	_decoy = null
 
 ## HEAVY DEVOTION's blast (Stage D1): it stands where it is for `seconds` — a wind-up or a
 ## dash in flight is called off — and does nothing else to it. A thief keeps its cat.
@@ -230,6 +236,28 @@ func held_cat() -> Node3D:
 
 func goal_cat() -> Node3D:
 	return _goal_cat if _goal_cat != null and is_instance_valid(_goal_cat) else null
+
+func decoy_target() -> Node3D:
+	if is_instance_valid(_decoy) and _decoy.is_inside_tree() and not _decoy.is_queued_for_deletion() and _decoy.is_active():
+		return _decoy
+	return null
+
+func may_target_decoy() -> bool:
+	return definition.id == EnemyRegistry.SHADOW_CREATURE and active and engaged and not _died \
+		and state in [State.IDLE, State.NOTICE, State.CHASE, State.RECOVER]
+
+func target_decoy(d: Node3D) -> bool:
+	if not may_target_decoy() or not is_instance_valid(d) or not d.is_active(): return false
+	_decoy = d
+	_steer_dir = Vector3.ZERO
+	return true
+
+func forget_decoy(d: Node3D) -> void:
+	if _decoy == d:
+		_decoy = null
+		_steer_dir = Vector3.ZERO
+	if _strike_decoy == d:
+		_strike_decoy = null # Keep _strike_at_decoy: the committed attack misses, not retargets.
 
 func forget_cat_target(cat: Node3D) -> void:
 	if _goal_cat != cat:
@@ -362,6 +390,8 @@ func _end_attack() -> void:
 	_aiming.erase(serial)
 	_lunging.erase(serial)
 	_dash_left = 0.0
+	_strike_decoy = null
+	_strike_at_decoy = false
 
 # --- simulation ----------------------------------------------------------------------------
 
@@ -385,6 +415,12 @@ func _physics_process(delta: float) -> void:
 	var hunting := _player != null and _player_health != null and _player_health.is_alive()
 	if hunting:
 		to = _player.global_position - global_position
+		to.y = 0.0
+		dist = to.length()
+	# Most of a crowd has no alternate target; keep that path free of a script call.
+	var decoy: Node3D = decoy_target() if _decoy != null else null
+	if decoy != null and state != State.WINDUP:
+		to = decoy.global_position - global_position
 		to.y = 0.0
 		dist = to.length()
 
@@ -550,6 +586,8 @@ func _hit_a_wall() -> bool:
 	return false
 
 func _begin(kind: StringName, toward: Vector3) -> void:
+	_strike_decoy = decoy_target() if _decoy != null and definition.id == EnemyRegistry.SHADOW_CREATURE and kind == &"melee" else null
+	_strike_at_decoy = _strike_decoy != null
 	_windup_kind = kind
 	state = State.WINDUP
 	_timer = _windup_length()
@@ -601,6 +639,8 @@ func _release() -> void:
 	state = State.RECOVER
 	_timer = definition.recovery_ms
 	_cooldown = definition.attack_cooldown_ms
+	_strike_decoy = null
+	_strike_at_decoy = false
 
 ## A thief's choice, re-made every DECIDE_S (or when what it was after is gone): a loose cat
 ## it may take, then the cat in the player's arms, then the player.
@@ -673,6 +713,9 @@ func _pursue(to: Vector3, _delta: float) -> Vector3:
 ## the arc it was aimed along. Health's i-frames decide whether it hurts.
 func _strike() -> void:
 	_strikes += 1
+	if _strike_at_decoy:
+		_strike_spectral_decoy()
+		return
 	if _player == null or _player_health == null or not _player_health.is_alive():
 		last_strike = "no_target"
 		return
@@ -686,6 +729,21 @@ func _strike() -> void:
 		last_strike = "out_of_arc"
 		return
 	last_strike = "hit" if _player_health.apply_damage(definition.damage, self) else "blocked"
+
+func _strike_spectral_decoy() -> void:
+	if not is_instance_valid(_strike_decoy) or not _strike_decoy.is_inside_tree() or not _strike_decoy.is_active():
+		last_strike = "no_target"
+		return
+	var to := _strike_decoy.global_position - global_position
+	to.y = 0.0
+	var reach := definition.attack_range() * definition.strike_reach_share + Balance.DECOY_BODY_RADIUS_M
+	if to.length() > reach:
+		last_strike = "out_of_reach"
+		return
+	if to.length() > 0.05 and _strike_dir.angle_to(to.normalized()) > deg_to_rad(definition.strike_arc_deg) * 0.5:
+		last_strike = "out_of_arc"
+		return
+	last_strike = "decoy_hit" if _strike_decoy.receive_hit(self) else "no_target"
 
 ## Keeps a pack from stacking into one body without the physics cost of real collisions:
 ## a coarse grid of everyone's ground position, built once per physics frame, and a push

@@ -1,4 +1,15 @@
 extends Node
+const HARMONY_WINDOW := 5
+const HARMONY_SPECIES := 3
+const HARMONY_MANUAL := 2
+const DECOY_PLAYER_RADIUS_M := 4.0
+const DECOY_PLACEMENT_RADIUS_M := 6.0
+const DECOY_SEARCH_RADIUS_M := 6.0
+const DECOY_SECONDS := 3.0
+const DECOY_MAX_TARGETS := 2
+const DECOY_BODY_RADIUS_M := 0.45
+const DECOY_FALLBACK_RADIUS_M := 2.0
+const DECOY_SEARCH_INTERVAL_S := 0.1
 ## Spectral Leash (D2): independent of the existing RUN/SLICE balance.
 const LEASH_INITIAL_CHARGES := 1
 const LEASH_MAX_CHARGES := 2

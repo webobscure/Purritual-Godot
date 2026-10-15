@@ -99,3 +99,29 @@ for 0 / 1 / 4 flights), but the earlier +0.25 ms guideline was not met by every 
 **Follow-up.** Repeat the matched scenarios under controlled machine load and capture a
 physics profile when a spike occurs before attributing it to an upgrade, targeting, VFX or
 background activity. Do not change unrelated systems or balance on this evidence alone.
+
+## 6. AudioStreamWAV playback objects left at exit after rapid Spectral Decoy activations (D4)
+
+**Observed (D4).** During development of `tests/ritual_harmony_test.gd`, an accelerated
+series of Spectral Decoy activations — many `RitualHarmonyController.try_activate()` calls
+with no real-time delay between them, each one requesting `AudioManager.play("ritual_pulse")`
+on the eight-player round-robin pool — ended with `AudioStreamWAV` / `AudioStreamPlaybackWAV`
+objects still held at process exit and reported as leaked ObjectDB instances. These are the
+same two object types as entry 4. The number of runs and the reproduction rate were not
+recorded.
+
+**How the suites run now.** `ritual_harmony_test` calls `AudioManager.set_enabled(false)`
+before its logical checks, and the regression runner treats any `WARNING:` in that suite as a
+failure (the warning is neither hidden nor filtered). The real-window GUI capture
+(`ritual_harmony_gui_test`) and the normal game keep the standard sound path enabled; the game
+itself does not disable or mute audio.
+
+**Not established.** Whether the cause is the zero-delay request rate outpacing the mixer, the
+abrupt-exit mechanism of entry 4, or something specific to the decoy path is not proven. Its
+effect on ordinary gameplay, where activations are limited by Harmony charges and real time,
+is not shown either.
+
+**Follow-up.** Reproduce with audio enabled under controlled timing (same activation count,
+with and without real-time spacing, with and without `stop_all()` + 100 ms before exit) and
+identify the objects with `--verbose` before changing AudioManager. Revisit together with any
+D5 audio work that adds sounds or voice limits.

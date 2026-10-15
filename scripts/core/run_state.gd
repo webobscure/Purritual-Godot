@@ -124,6 +124,7 @@ func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> v
 	run_started.emit()
 
 func _apply_ritual_upgrade(id: StringName, _level: int) -> void:
+	ledger.refresh_harmony_unlock()
 	var definition := BlessingRegistry.get_blessing(id)
 	if definition != null and definition.requires_leash:
 		leash.refresh_upgrades(blessings)

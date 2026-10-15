@@ -43,6 +43,14 @@ var _next_mark: Control
 var _next_at: int = -1
 var _next_waits: bool = false
 const RUNE_SIZE := 40.0
+var _harmony_hud: RitualHarmonyHud
+
+func add_harmony(controller: RitualHarmonyController) -> void:
+	_harmony_hud = RitualHarmonyHud.new()
+	_harmony_hud.controller = controller
+	var rows := $BottomCentre/Rows
+	rows.add_child(_harmony_hud)
+	rows.move_child(_harmony_hud, rows.get_child_count() - 2)
 
 func _ready() -> void:
 	add_to_group("hud")
@@ -138,6 +146,10 @@ func _ready() -> void:
 	_on_energy(0, RunState.ritual_target())
 
 func _process(delta: float) -> void:
+	if _harmony_hud != null:
+		# Measure the stack; the old fixed hint offset would overlap the additional row.
+		$BottomCentre.offset_top = -24.0 - maxf(86.0, $BottomCentre/Rows.get_combined_minimum_size().y)
+		hints.position.y = $BottomCentre.position.y - hints.size.y - 12.0
 	if _xp_bar.visible and RunState.experience != null:
 		var ex := RunState.experience
 		_level_label.text = "LV %d" % ex.level

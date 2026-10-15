@@ -29,6 +29,7 @@ var blessing_effects: BlessingEffects
 var blessing_screen: BlessingScreen
 var modals: ModalDirector
 var leash: SpectralLeash
+var harmony: RitualHarmonyController
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
@@ -86,6 +87,11 @@ func _ready() -> void:
 		var leash_hud := SpectralLeashHud.new()
 		leash_hud.controller = leash
 		$HUD.add_child(leash_hud)
+		harmony = RitualHarmonyController.new()
+		harmony.name = "RitualHarmony"
+		add_child(harmony)
+		harmony.bind(player, pit, modals)
+		$HUD.add_harmony(harmony)
 
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)
