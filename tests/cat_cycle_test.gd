@@ -1,5 +1,6 @@
 extends Node3D
-## One rigged COMMON CAT through its whole life, driven by the real gameplay code.
+## One rigged cat through its whole life, driven by the real gameplay code. The model
+## is the one the game shows (CatVisualModel); rig_test.gd keeps the Common Cat's contract.
 ##
 ## Nothing here sets the cat's state. A stand-in "player" — a marker in the player group —
 ## walks up to it, follows it while it runs and stands off while it tires, exactly what
@@ -80,13 +81,19 @@ func _ready() -> void:
 	check("the presentation starts rigged for this test", _host != null and _host.is_rigged())
 
 	# All cats share the imported mesh and materials; only skeleton and player are per cat.
+	# The Common Cat keeps its imported materials; C2 shares one coat per species.
 	var other := CatPresentation.new()
 	add_child(other)
 	var mine := _find(_host, "MeshInstance3D") as MeshInstance3D
 	var theirs := _find(other, "MeshInstance3D") as MeshInstance3D
+	var shared_material := false
+	if mine != null and theirs != null:
+		var override := mine.get_surface_override_material(0)
+		shared_material = override == null if _rigged().model == CatVisualModel.COMMON \
+			else override != null and override == theirs.get_surface_override_material(0)
 	check("cats share one imported mesh and its materials",
-		mine != null and theirs != null and mine.mesh == theirs.mesh
-		and mine.get_surface_override_material(0) == null)
+		mine != null and theirs != null and mine.mesh == theirs.mesh and shared_material,
+		"model %s" % _rigged().model)
 	other.queue_free()
 
 	# The procedural view is a full fallback, not legacy: it answers to every pose cat.gd
@@ -292,11 +299,20 @@ func _thrown_phase() -> void:
 		check("THROWN shows the thrown clip", _rigged().current_pose() == CatPose.THROWN)
 		# The clip itself must not turn the whole body: the skeleton's root stays put.
 		# A bone's pose rotation includes its rest orientation, so compare against rest.
+		# The body bones and their limits are the model's (CatVisualModel.MODELS).
 		var sk := _find(_rigged(), "Skeleton3D") as Skeleton3D
-		var root_turn := _turn_from_rest(sk, "Root")
-		var hips_turn := _turn_from_rest(sk, "Hips")
-		check("the thrown clip adds no spin of its own", root_turn < 0.01 and hips_turn < 0.35,
-			"root %.3f rad, hips %.3f rad" % [root_turn, hips_turn])
+		var limits: Dictionary = CatVisualModel.info(_rigged().model)["body_bones"]
+		var spun: Array[String] = []
+		var turns: Array[String] = []
+		for bone in limits:
+			if sk.find_bone(bone) < 0:
+				spun.append(bone + " missing")
+				continue
+			var turn := _turn_from_rest(sk, bone)
+			turns.append("%s %.3f rad" % [bone, turn])
+			if turn >= float(limits[bone]):
+				spun.append(bone)
+		check("the thrown clip adds no spin of its own", spun.is_empty(), ", ".join(turns))
 		ViewModes.set_rigged_cats(false)          # F9, mid-air
 	if _step_frames == 9:
 		_f9_thrown_ok = _state() == "THROWN" and not _host.is_rigged()

@@ -2,8 +2,8 @@ class_name CatPresentation
 extends Node3D
 ## How a cat looks — the one node cat.gd creates under its ModelRoot.
 ##
-## Holds both views of the COMMON CAT, the procedural CatView and the rigged CatModelView,
-## and shows one of them. F9 (ViewModes) switches every cat at once, including cats that
+## Holds both views of the cat, the procedural CatView and the rigged CatModelView (whose
+## model CatVisualModel chooses), and shows one of them. F9 (ViewModes) switches every cat at once, including cats that
 ## are mid-flee, being carried or in the air.
 ##
 ## Switching changes the picture only. The cat's state lives in cat.gd and is never

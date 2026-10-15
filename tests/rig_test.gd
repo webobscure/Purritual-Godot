@@ -1,6 +1,9 @@
 extends Node3D
 ## COMMON CAT — rig contract test.
 ##
+## Since D5-M3B the game draws the C2 model (tests/c2_cat_test.gd); the Common Cat stays
+## the one-switch rollback (CatVisualModel), so its contract is still held here in full.
+##
 ## Checks what Godot actually receives from the GLB, not what Blender believed it wrote:
 ## the skeleton, the bone list, the chain that animation depends on, the skin bindings and
 ## the scale. A rig that is wrong here is wrong in the game, however good the Blender log
@@ -289,10 +292,12 @@ func _find_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
-## Everything above tests the asset. This tests the thing the game actually spawns.
+## Everything above tests the asset. This tests the view the game spawns when it is set
+## to the Common Cat — what a rollback would put on screen.
 func _start_live_check() -> void:
 	_view = CatModelView.new()
 	_view.name = "LiveCatView"
+	_view.model = CatVisualModel.COMMON
 	add_child(_view)
 	_skeleton_in_view = _find_skeleton(_view)
 	check("the view builds a skeleton", _skeleton_in_view != null)

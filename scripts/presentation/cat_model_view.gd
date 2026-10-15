@@ -1,14 +1,20 @@
 class_name CatModelView
 extends Node3D
-## The rigged COMMON CAT — one of the two views CatPresentation can show.
+## The rigged cat — one of the two views CatPresentation can show.
 ##
 ## Answers to the same calls as the procedural CatView: `set_pose(name, speed01)` while it
 ## is shown, `sync_pose()` when it is switched in, `set_active()` when it is switched out.
 ## No gameplay decision reads anything here, and nothing here reaches back into the cat:
 ## every clip is in place, the throw's spin belongs to cat.gd, and playback rate follows
 ## the speed cat.gd reports, never the other way round.
+##
+## Which model it draws — the C2 Expressive Hybrid or the Common Cat — is
+## CatVisualModel.CAT_VISUAL_MODEL. Both play the same nine clips through the same graph;
+## they differ only in the GLB, its size, and how a species is coloured.
 
-const GLB := "res://assets/models/cats/common_cat/export/common_cat.glb"
+## The model this view draws. Set before the view enters the tree to override the game's
+## choice (tests and the Common Cat review scene); otherwise CatVisualModel decides.
+var model: StringName = CatVisualModel.CAT_VISUAL_MODEL
 
 ## Playback rate range for locomotion, driven by speed01 from cat.gd.
 const SLOWEST := 0.75
@@ -74,6 +80,7 @@ func set_active(on: bool) -> void:
 	visible = on
 	if _tree != null:
 		_tree.active = on
+	set_process(on and _hovers())
 
 ## The pose the blend tree is actually in. For tests and review only.
 func current_pose() -> String:
@@ -93,12 +100,12 @@ func _set_rate(pose: String, speed01: float) -> void:
 
 # --- species look ---------------------------------------------------------------------------
 #
-# A species is the same rig in other colours: each of the model's material slots (Fur,
-# FurGinger, Pink, Eye) can take the species' colour, the fur a faint glow, the eyes a
-# brighter one, and the whole a transparency. Materials are made once per species and
-# shared by every cat of it; a see-through species (whose transparency each cat changes
-# on its own) gets its own. The Common Cat's look is empty and it keeps the imported
-# materials untouched.
+# A species is the same rig in other colours. For C2 see _apply_c2_look below. For the
+# Common Cat, each of the model's material slots (Fur, FurGinger, Pink, Eye) can take the
+# species' colour, the fur a faint glow, the eyes a brighter one, and the whole a
+# transparency. Materials are made once per species and shared by every cat of it; a
+# see-through species (whose transparency each cat changes on its own) gets its own. The
+# Common Cat's look is empty and it keeps the imported materials untouched.
 
 static var _species_materials: Dictionary = {}
 var _rate_multiplier: float = 1.0
@@ -107,6 +114,9 @@ var _base_alpha: float = 1.0
 
 func apply_look(look: Dictionary, look_id: StringName) -> void:
 	_rate_multiplier = float(look.get("anim_speed", 1.0))
+	if model == CatVisualModel.C2:
+		_apply_c2_look(look, look_id)
+		return
 	if look.is_empty():
 		return
 	_base_alpha = float(look.get("alpha", 1.0))
@@ -168,26 +178,97 @@ func _recolour(source: StandardMaterial3D, slot: String, look: Dictionary) -> St
 func set_solidity(amount: float) -> void:
 	for mat in _own_alpha_materials:
 		mat.albedo_color.a = lerpf(_base_alpha * 0.22, _base_alpha, amount)
+	if _own_coat != null:
+		_own_coat.set_shader_parameter("solidity", amount)
+
+# --- C2 species look ------------------------------------------------------------------------
+#
+# One coat and one eye ShaderMaterial per species palette (CatC2Look), shared by every cat
+# of it; a see-through species, whose solidity each cat changes on its own, gets its own
+# coat. The Fat morph is a per-instance blend shape value, so it costs no material.
+#
+# The eyes stay on the shared eye material for every species, the Ghost included: while
+# it phases its coat fades and its eyes keep glowing.
+
+static var _c2_materials: Dictionary = {}
+var _own_coat: ShaderMaterial
+var _hover: float = 0.0
+var _hover_time: float = 0.0
+var _lift: Node3D
+var _lift_y: float = 0.0
+
+func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
+	var palette := CatC2Look.palette(look, look_id)
+	var key := CatC2Look.palette_key(look, look_id)
+	var cast_shadow := bool(palette.get("shadow", true)) and bool(look.get("shadow", true))
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if not cast_shadow:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var eye := mi.name.begins_with("Eye")
+		var mat: ShaderMaterial
+		if not eye and palette.has("alpha_center"):
+			if _own_coat == null:
+				_own_coat = CatC2Look.make_coat(palette)
+			mat = _own_coat
+		else:
+			var slot := "%s:%s" % [key, "eye" if eye else "coat"]
+			if not _c2_materials.has(slot):
+				_c2_materials[slot] = CatC2Look.make_eye(palette) if eye else CatC2Look.make_coat(palette)
+			mat = _c2_materials[slot]
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, mat)
+		var fat := mi.find_blend_shape_by_name(&"fat")
+		if fat >= 0:
+			mi.set_blend_shape_value(fat, float(palette.get("fat", 0.0)))
+	_hover = float(palette.get("hover", 0.0))
+	# Each cat bobs on its own phase, from its identity rather than a gameplay stream.
+	_hover_time = float(get_instance_id() % 997) * 0.1
+	set_process(_active and _hovers())
+
+func _hovers() -> bool:
+	return _hover > 0.0 and _lift != null
+
+## A hovering species bobs its visual child only; the cat's own position never moves.
+func _process(delta: float) -> void:
+	_hover_time += delta
+	_lift.position.y = _lift_y + _hover * (0.6 + 0.4 * sin(_hover_time * 2.4))
 
 func _build() -> void:
-	var packed := load(GLB) as PackedScene
+	set_process(false)
+	var info := CatVisualModel.info(model)
+	var glb: String = info["glb"]
+	var packed := load(glb) as PackedScene
 	if packed == null:
-		push_error("CatModelView: %s failed to load" % GLB)
+		push_error("CatModelView: %s failed to load" % glb)
 		return
-	var model: Node3D = packed.instantiate()
+	var scene: Node3D = packed.instantiate()
 
-	# The model faces +Z in its own space (nose at z = +0.279); this game faces -Z.
-	# Corrected here, at the presentation root, never in gameplay. tests/rig_test.gd pins
-	# both the model's native facing and the corrected one.
+	# Both models face +Z in their own space; this game faces -Z. Corrected here, at the
+	# presentation root, never in gameplay. tests/rig_test.gd and tests/c2_cat_test.gd pin
+	# each model's native facing and the corrected one.
 	var facing := Node3D.new()
 	facing.name = "Facing"
 	facing.rotation.y = PI
 	add_child(facing)
-	facing.add_child(model)
 
-	_player = _find_player(model)
+	# Model units to metres, feet on y = 0. C2 is authored in Blender units; the Common Cat
+	# is built in metres on the ground and goes straight under Facing, as it always has.
+	var unit := float(info["metres_per_unit"])
+	if is_equal_approx(unit, 1.0) and is_zero_approx(float(info["ground_units"])):
+		facing.add_child(scene)
+	else:
+		_lift = Node3D.new()
+		_lift.name = "Lift"
+		_lift.scale = Vector3.ONE * unit
+		_lift_y = -float(info["ground_units"]) * unit
+		_lift.position.y = _lift_y
+		facing.add_child(_lift)
+		_lift.add_child(scene)
+
+	_player = _find_player(scene)
 	if _player == null:
-		push_error("CatModelView: no AnimationPlayer in %s" % GLB)
+		push_error("CatModelView: no AnimationPlayer in %s" % glb)
 		return
 
 	# glTF carries no loop flag. Every pose loops; the capture startle plays once. Loop

@@ -64,7 +64,11 @@ suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is 
 suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "CAMERA FRAMING" camera_framing_test "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" 16 no
 
-if [ -z "${ONLY:-}" ] || [[ "rig_test" =~ $ONLY ]]; then
+NEEDS_IMPORT=""
+for s in rig_test c2_cat_test cat_cycle_test model_review_test cat_species_test; do
+	[[ "$s" =~ ${ONLY:-.} ]] && NEEDS_IMPORT=1
+done
+if [ -n "$NEEDS_IMPORT" ]; then
 echo
 echo "=== (re-import) ==="
 # Godot caches GLB imports, so a freshly exported model still presents its previous
@@ -83,8 +87,9 @@ else
 fi
 echo "done"
 fi
-suite "COMMON CAT RIG" rig_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
-suite "COMMON CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "COMMON CAT RIG (rollback model)" rig_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "C2 CAT MODEL / SPECIES" c2_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
+suite "CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
 suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
 suite "GREAT ONE PRESENTATION" boss_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no

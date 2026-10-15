@@ -169,6 +169,8 @@ func set_animation_review(on: bool) -> void:
 		if _anim_rigged == null:
 			_anim_rigged = CatModelView.new()
 			_anim_rigged.name = "AnimatedRigged"
+			# This scene reviews the Common Cat, whichever model the game shows.
+			_anim_rigged.model = CatVisualModel.COMMON
 			model_slot.add_child(_anim_rigged)
 			_anim_procedural = CatView.new()
 			_anim_procedural.name = "AnimatedProcedural"

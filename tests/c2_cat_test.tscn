@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/c2_cat_test.gd" id="1_c2"]
+
+[node name="C2CatTest" type="Node3D"]
+script = ExtResource("1_c2")
