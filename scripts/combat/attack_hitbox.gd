@@ -12,6 +12,10 @@ signal hit_landed(target: Node, amount: int)
 ## Each target may be hit at most once per open window.
 var _already_hit: Array[int] = []
 var _open: bool = false
+## True while this area's own body/area signal is being handled. Godot refuses to change
+## `monitoring` then, so close() defers that one step (Stage D10-FIX-01: a swipe that kills
+## the player ends the fight from inside the paw's own signal).
+var _in_signal: bool = false
 
 func _ready() -> void:
 	monitoring = false
@@ -35,14 +39,25 @@ func open() -> void:
 
 func close() -> void:
 	_open = false
-	monitoring = false
 	_already_hit.clear()
+	if _in_signal:
+		_stop_monitoring_if_closed.call_deferred()
+	else:
+		monitoring = false
+
+func _stop_monitoring_if_closed() -> void:
+	if not _open:
+		monitoring = false
 
 func _on_body_entered(body: Node) -> void:
+	_in_signal = true
 	_try_hit(body)
+	_in_signal = false
 
 func _on_area_entered(area: Node) -> void:
+	_in_signal = true
 	_try_hit(area)
+	_in_signal = false
 
 func _try_hit(node: Node) -> void:
 	if not _open or node == null:

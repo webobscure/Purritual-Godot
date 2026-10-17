@@ -163,3 +163,21 @@ stops while Pause is held (paused time is left out of `_now()`), so a sound held
 keeps its voice through it and after. Only pauses made through Pause count: code that sets
 `get_tree().paused` directly (two tests do) still pauses the players but not the clock.
 Covered by `tests/playability_test.gd`.
+
+## 9. THE GREAT ONE's hit reaction can be held by damage under 140 ms apart (D10-T-02)
+
+**What happens.** Damage taken during the boss's hit reaction restarts its 140 ms
+(`hit_state.gd::on_damaged`), so hits that keep coming less than 140 ms apart hold the boss
+in hit, without attacking, for as long as they come.
+
+**Reachable?** Not endlessly with the current weapons (measured in D10-T, re-measured after
+D10-FIX-01 with the same result). No weapon repeats faster than 140 ms: the basic attack is
+at most 5.46 swings/s (183 ms, FRENZY 5 with WILD MAGIC's +55 %), SPIRIT BOLT at most one bolt
+at the boss per 0.805 s. Two weapons landing inside one reaction extend it: 343 ms at the
+most with every reachable bonus, then it ends. Only artificial damage every tick holds it
+(`tests/boss_phase_hit_test.gd`, the `[KNOWN] D10-T-02` line).
+
+**Watch for.** A new weapon, a damage-over-time effect, or several hits per tick on the boss
+would make it reachable. Way out then: do not restart the reaction on damage during hit
+(flash only), or give the boss a short window after a reaction in which damage does not
+start another.

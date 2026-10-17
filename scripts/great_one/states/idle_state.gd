@@ -1,12 +1,27 @@
 extends GreatOneState
 ## Idle: breathe, face the player, close distance, and start an attack when the phase's
 ## attack interval elapses. The 2D build's numbers drive both timings.
+##
+## The interval counts time spent in idle since the boss last arrived at the player (from
+## chase), last attacked (from paw_swipe) or first stood up. A hit reaction that interrupts
+## idle pauses that count rather than restarting it (Stage D10-FIX-01): before, every hit
+## restarted the interval and a player hitting more often than the interval kept the boss
+## from ever attacking. A hit taken while chasing still ends in a fresh interval, as an
+## arrival does. Never more than the current phase's interval is left, so a hit that moves
+## the boss into a faster phase does not hold it to the slower one's wait.
 
 var _next_attack_ms: float = 0.0
+## Set when damage interrupts idle (the controller then enters hit); read on the way back.
+var _interrupted_by_hit: bool = false
 
-func enter(_previous: String) -> void:
+func enter(previous: String) -> void:
 	boss.model_play(BossModel.STATE_IDLE)
-	_next_attack_ms = boss.phase_value("attack_interval_ms")
+	var interval: float = boss.phase_value("attack_interval_ms")
+	if previous == "hit" and _interrupted_by_hit:
+		_next_attack_ms = minf(_next_attack_ms, interval)
+	else:
+		_next_attack_ms = interval
+	_interrupted_by_hit = false
 
 func physics_update(delta: float) -> void:
 	var target: Node3D = boss.get_target()
@@ -29,4 +44,5 @@ func physics_update(delta: float) -> void:
 		go("paw_swipe")
 
 func on_damaged(_amount: int) -> bool:
+	_interrupted_by_hit = true
 	return false

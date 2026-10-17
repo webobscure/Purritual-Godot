@@ -11,11 +11,12 @@ extends Node3D
 ## returns to idle (hit_state.gd); from idle it chases again if the player is out of range.
 ## A swipe is not interrupted by chip damage. Damage during hit restarts the 140 ms.
 ##
-## Pressure: idle's attack timer starts again on every entry to idle, and hit always ends
-## in idle, so damage arriving more often than the phase's attack interval keeps the boss
-## from ever starting a swipe; hits closer than 140 ms apart keep it in hit. Those are
-## measured below and reported as [KNOWN] lines (finding D10-T-01): the suite describes the
-## boss as it is, and a change to that behaviour will show here as changed numbers.
+## Pressure (D10-FIX-01): idle's attack interval counts time in idle since the boss arrived,
+## attacked or stood up; a hit that interrupts idle pauses the count instead of restarting
+## it, so a player hitting all the time no longer keeps the boss from attacking (finding
+## D10-T-01, fixed). Every swipe still begins with the phase's full telegraph, and nothing
+## follows a defeat. Hits closer than 140 ms apart still hold the boss in hit (D10-T-02):
+## only artificial damage does that, and it stays a [KNOWN] line.
 ##
 ## Time is counted in physics ticks and game milliseconds (the delta of each tick, which
 ## hit-stop scales exactly as it scales the boss's), never in wall-clock time, so the
@@ -37,6 +38,11 @@ var states: Array = []           # [tick, game_ms, state]
 var phase_events: Array = []     # [index, name]
 var artificial_every: int = 0    # ticks between artificial 1-point hits (0 = none)
 var artificial_from: int = 0     # the tick of the first one
+var windups: Array = []          # [game ms from paw_swipe entry to the hitbox opening, phase]
+var bad_opens: int = 0           # hitbox openings outside a swipe
+var _swipe_entry_ms: float = 0.0
+var _was_open: bool = false
+var protect_player: bool = true
 
 func check(title: String, condition: bool, detail: String = "") -> void:
 	checks += 1
@@ -56,7 +62,10 @@ func _run() -> void:
 	await _phases()
 	await _phase_parameters()
 	await _hit_route()
+	await _timer_semantics()
 	await _pressure()
+	await _defeat_under_fire()
+	await _paw_kills_player()
 	_clear()
 	HitStop.reset()
 	print("checks: %d    failures: %d\nRESULT: %s" % [checks, failures, "ALL PASS" if failures == 0 else "FAILURES PRESENT"])
@@ -69,9 +78,19 @@ func _physics_process(delta: float) -> void:
 	game_ms += delta * 1000.0
 	if player != null:
 		player.global_position = player_at              # the player stands; the boss comes
-		player.health.grant_invulnerability(100.0)      # its swipes must not end the run
+		if protect_player:
+			player.health.grant_invulnerability(100.0)  # its swipes must not end the run
 	if artificial_every > 0 and bh != null and (tick - artificial_from) % artificial_every == 0:
 		bh.apply_damage(1, null)
+	# Every opening of the paw's hitbox, with the windup that came before it.
+	if boss != null and is_instance_valid(boss):
+		var open: bool = boss.hitbox.is_open()
+		if open and not _was_open:
+			if boss.current_state_name() == "paw_swipe":
+				windups.append([game_ms - _swipe_entry_ms, boss.phase_index])
+			else:
+				bad_opens += 1
+		_was_open = open
 
 ## A fresh run, player and boss; `fight` puts the player's weapons in the boss fight.
 func _fresh(player_pos: Vector3, fight: bool, auto_attack: bool) -> void:
@@ -89,13 +108,19 @@ func _fresh(player_pos: Vector3, fight: bool, auto_attack: bool) -> void:
 	bh = boss.get_node("Health")
 	states.clear()
 	phase_events.clear()
-	boss.state_changed.connect(func(s: String) -> void: states.append([tick, game_ms, s]))
+	_was_open = false
+	boss.state_changed.connect(func(s: String) -> void:
+		states.append([tick, game_ms, s])
+		if s == "paw_swipe":
+			_swipe_entry_ms = game_ms)
+	states.append([tick, game_ms, boss.current_state_name()])   # entered in _ready, before the signal was ours
 	boss.phase_changed.connect(func(i: int, n: String) -> void: phase_events.append([i, n]))
 	Events.level_state_changed.emit("BOSS_FIGHT" if fight else "HUNT")
 	await _ticks(1)
 
 func _clear() -> void:
 	artificial_every = 0
+	protect_player = true
 	for n in [boss, player]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
@@ -251,31 +276,97 @@ func _hit_route() -> void:
 	await _ticks(30)
 	check("the lethal hit ends in defeat and stays there", boss.current_state_name() == "defeat")
 
-# --- 4. pressure: the weapons a player can have -----------------------------------------------
+# --- 4. the attack timer across a hit (D10-FIX-01) --------------------------------------------
+
+## Game milliseconds in idle from entry index k up to the next paw_swipe entry, and how
+## many idle stretches that took.
+func _idle_until_swipe(k: int) -> Array:
+	var total := 0.0
+	var stints := 0
+	for j in range(k, states.size()):
+		if states[j][2] == "paw_swipe":
+			return [total, stints, true]
+		if states[j][2] == "idle":
+			total += _span(j)
+			stints += 1
+	return [total, stints, false]
+
+func _timer_semantics() -> void:
+	var interval: float = Balance.PHASES[0]["attack_interval_ms"]
+	var near := Vector3(0, 0, Balance.boss_preferred_range() * 0.9)
+	# A hit in idle pauses the count: idle time before and after the hit adds up to one interval.
+	await _fresh(near, false, false)
+	await _until_state("idle", 60)
+	var k := states.size() - 1
+	await _ticks(60)                                  # 1 s of the 2.5 s spent
+	bh.apply_damage(1)
+	await _until_state("paw_swipe", 600)
+	var r := _idle_until_swipe(k)
+	check("idle 1 s, hit, idle again: the swipe comes after %.0f ms of idle in all, not a fresh %.0f ms" % [interval, interval],
+		r[2] and r[1] == 2 and absf(float(r[0]) - interval) <= 3.0 * TICK_MS + 0.5,
+		"%.1f ms of idle in %d stretches" % [r[0], r[1]])
+	check("…and the hit itself is not counted: %s" % str(_names().slice(k)), _names().slice(k) == ["idle", "hit", "idle", "paw_swipe"])
+	# A hit taken while chasing ends in a fresh interval, as an arrival does, even when idle
+	# had almost run out before the chase.
+	await _fresh(near, false, false)
+	await _until_state("idle", 60)
+	await _ticks(130)                                 # 2.17 s spent: 0.33 s left
+	player_at = Vector3(0, 0, 30)
+	await _until_state("chase", 60)
+	player_at = Vector3(0, 0, Balance.boss_preferred_range() * 1.2)   # inside idle's 1.35 band
+	await _ticks(2)
+	k = states.size()
+	bh.apply_damage(1)
+	await _until_state("paw_swipe", 600)
+	r = _idle_until_swipe(k)
+	check("chase, hit, idle: a fresh %.0f ms, not the 330 ms left from before the chase" % interval,
+		_names().slice(k, k + 2) == ["hit", "idle"] and r[2] and absf(float(r[0]) - interval) <= 2.0 * TICK_MS + 0.5,
+		"%s, %.1f ms of idle" % [str(_names().slice(k, k + 3)), r[0]])
+	# A hit that moves the boss into a faster phase leaves no more than that phase's interval.
+	await _fresh(near, false, false)
+	await _until_state("idle", 60)
+	await _ticks(10)                                  # about 2.33 s of phase 1 left
+	k = states.size()
+	bh.apply_damage(bh.hp - int(round(bh.max_hp * 0.2)))     # to phase 3 (1450 ms)
+	await _until_state("paw_swipe", 600)
+	r = _idle_until_swipe(k)
+	var p3: float = Balance.PHASES[2]["attack_interval_ms"]
+	check("a hit into phase 3 during idle: the wait is cut to phase 3's %.0f ms" % p3,
+		boss.phase_index == 2 and r[2] and absf(float(r[0]) - p3) <= 2.0 * TICK_MS + 0.5, "%.1f ms of idle" % r[0])
+
+# --- 5. pressure: the weapons a player can have -----------------------------------------------
 
 ## Runs `ticks` ticks and sums up what the boss did.
 func _measure(ticks: int) -> Dictionary:
 	var k := states.size()
 	var hp0 := bh.hp
 	var t0 := tick
+	var w0 := windups.size()
 	await _ticks(ticks)
 	var swipes := 0
 	var hits := 0
 	var longest_hit := 0.0
+	var idle_between: Array = []      # idle ms before each swipe after the first, when no chase came between
+	var since := -1                   # index after the last swipe
 	for j in range(k, states.size()):
 		match states[j][2]:
-			"paw_swipe": swipes += 1
+			"paw_swipe":
+				swipes += 1
+				if since >= 0:
+					var r := _idle_until_swipe(since)
+					var chased := _names().slice(since, j).has("chase")
+					if r[2] and not chased:
+						idle_between.append([r[0], r[1], boss.phase_index])
+				since = j + 1
 			"hit":
 				hits += 1
 				longest_hit = maxf(longest_hit, _span(j))
-	if boss.current_state_name() == "hit" and states.size() > k and states[-1][2] == "hit":
-		longest_hit = maxf(longest_hit, _span(states.size() - 1))
 	# Held in hit from its first entry to the end of the window (counted in ticks: hit-stop
 	# slows game time while hits keep coming).
 	var held: bool = hits == 1 and states.size() > k and boss.current_state_name() == "hit" \
 		and states[-1][2] == "hit" and int(states[-1][0]) - t0 < 30
 	return {"swipes": swipes, "hits": hits, "longest_hit": longest_hit, "dps": (hp0 - bh.hp) / ((tick - t0) / 60.0),
-		"seconds": (tick - t0) / 60.0, "held": held}
+		"seconds": (tick - t0) / 60.0, "held": held, "idle_between": idle_between, "windups": windups.slice(w0)}
 
 func _fmt(r: Dictionary) -> String:
 	return "%d swipes in %.0f s, %d hit entries, longest hit %.0f ms, %.1f damage/s" % [r["swipes"], r["seconds"],
@@ -285,10 +376,12 @@ func _take(id: StringName, times: int) -> void:
 	for i in times:
 		RunState.upgrades.take(UpgradeRegistry.get_upgrade(id))
 
-## The boss next to a standing player; `setup` arms the player; measured after the boss
-## has settled at its range.
-func _pressure_case(title: String, auto_attack: bool, frenzy: int, fury: bool, bolt: int, quick: int, every: int) -> Dictionary:
+## The boss next to a standing player, armed as asked; `hp_fraction` sets the phase first.
+func _pressure_case(title: String, auto_attack: bool, frenzy: int, fury: bool, bolt: int, quick: int, every: int,
+		ticks: int = 480, hp_fraction: float = 1.0) -> Dictionary:
 	await _fresh(Vector3(0, 0, Balance.boss_preferred_range() * 0.9), true, auto_attack)
+	if hp_fraction < 1.0:
+		bh.apply_damage(bh.hp - int(round(bh.max_hp * hp_fraction)))
 	_take(UpgradeRegistry.FRENZY, frenzy)
 	_take(UpgradeRegistry.QUICK_RECOVERY, quick)
 	_take(UpgradeRegistry.SPIRIT_BOLT, bolt)
@@ -296,32 +389,107 @@ func _pressure_case(title: String, auto_attack: bool, frenzy: int, fury: bool, b
 		RunState.stats.add_modifier(RunState.ATTACK_SPEED, StatBlock.MULT, 0.55, &"sacrifice:wild_fury", 15000.0)
 	artificial_from = tick + 1
 	artificial_every = every
-	var r := await _measure(480)
+	var r := await _measure(ticks)
 	print("    %-58s %s%s" % [title, _fmt(r), "  (held in hit the whole window)" if r["held"] else ""])
 	return r
 
+## Every swipe in `r` waited one full interval of idle, and opened after its full telegraph.
+func _check_cadence(label: String, r: Dictionary) -> void:
+	var ok_idle := true
+	var worst := 0.0
+	for e in r["idle_between"]:
+		var want: float = Balance.PHASES[int(e[2])]["attack_interval_ms"]
+		var err := absf(float(e[0]) - want)
+		worst = maxf(worst, err)
+		ok_idle = ok_idle and err <= (int(e[1]) + 1) * TICK_MS + 0.5
+	check("%s: between swipes the boss spends one phase interval in idle (hits pause it, %d gaps)" % [label, r["idle_between"].size()],
+		ok_idle and r["idle_between"].size() >= 1, "worst %.1f ms off" % worst)
+	_check_windups(label, r["windups"])
+
+func _check_windups(label: String, list: Array) -> void:
+	var ok := not list.is_empty()
+	var shortest := INF
+	for w in list:
+		var want: float = Balance.PHASES[int(w[1])]["telegraph_ms"]
+		shortest = minf(shortest, float(w[0]) - want)
+		ok = ok and float(w[0]) >= want - 0.5 and float(w[0]) <= want + 2.0 * TICK_MS + 0.5
+	check("%s: every swipe opened after its full telegraph (%d swipes)" % [label, list.size()], ok,
+		"closest to early: %+.1f ms" % shortest)
+
 func _pressure() -> void:
-	print("  -- pressure, phase 1, 8 s each (attack interval %.0f ms, hit %.0f ms) --"
-		% [Balance.PHASES[0]["attack_interval_ms"], Balance.BOSS_HIT_REACTION_MS])
-	var base := await _pressure_case("no damage", false, 0, false, 0, 0, 0)
+	print("  -- pressure (attack interval %.0f / %.0f / %.0f ms, hit %.0f ms) --"
+		% [Balance.PHASES[0]["attack_interval_ms"], Balance.PHASES[1]["attack_interval_ms"],
+		Balance.PHASES[2]["attack_interval_ms"], Balance.BOSS_HIT_REACTION_MS])
+	var base := await _pressure_case("no damage, 8 s", false, 0, false, 0, 0, 0)
 	check("no damage: the boss attacks (at least 2 swipes in 8 s)", base["swipes"] >= 2, _fmt(base))
-	var melee := await _pressure_case("basic attack 2.2/s (normal play)", true, 0, false, 0, 0, 0)
-	var bolt1 := await _pressure_case("SPIRIT BOLT 1 only (1 bolt / 1.5 s)", false, 0, false, 1, 0, 0)
-	var frenzy := await _pressure_case("FRENZY 5 (3.52/s)", true, 5, false, 0, 0, 0)
-	var maxed := await _pressure_case("FRENZY 5 + WILD FURY + BOLT 5 + QUICK RECOVERY 3", true, 5, true, 5, 3, 0)
-	# Basic attack alone is at most 5.46 swings/s (183 ms apart): each hit ends its reaction.
-	# Another weapon can land inside a reaction and restart it, but no reachable weapon
-	# repeats faster than 140 ms, so the chain ends: Hit is longer, never endless.
-	check("basic attack alone: every reaction ends after one hit (under 160 ms)", melee["longest_hit"] < 160.0
-		and frenzy["longest_hit"] < 160.0, "%.0f / %.0f ms" % [melee["longest_hit"], frenzy["longest_hit"]])
+	# A. The basic attack, in each phase.
+	for i in 3:
+		var frac: float = [1.0, 0.6, 0.25][i]
+		var melee := await _pressure_case("phase %d: basic attack 2.2/s, 12 s" % (i + 1), true, 0, false, 0, 0, 0, 720, frac)
+		check("phase %d: under the basic attack the boss still attacks (D10-T-01)" % (i + 1),
+			melee["swipes"] >= 2 and boss.phase_index == i, _fmt(melee))
+		_check_cadence("phase %d, basic attack" % (i + 1), melee)
+	# B. SPIRIT BOLT 1 alone.
+	var bolt1 := await _pressure_case("SPIRIT BOLT 1 only, 12 s", false, 0, false, 1, 0, 0, 720)
+	check("SPIRIT BOLT 1: the boss still attacks", bolt1["swipes"] >= 2, _fmt(bolt1))
+	_check_cadence("SPIRIT BOLT 1", bolt1)
+	var frenzy := await _pressure_case("FRENZY 5 (3.52/s), 12 s", true, 5, false, 0, 0, 0, 720)
+	check("FRENZY 5: the boss still attacks", frenzy["swipes"] >= 1, _fmt(frenzy))
+	# C. The most a player can reach.
+	var maxed := await _pressure_case("FRENZY 5 + WILD FURY + BOLT 5 + QUICK RECOVERY 3, 20 s", true, 5, true, 5, 3, 0, 1200)
+	check("max reachable combination: the boss is not locked out (attacks within 20 s)", maxed["swipes"] >= 1, _fmt(maxed))
+	_check_windups("max combination", maxed["windups"])
+	check("basic attack alone: every reaction ends after one hit (under 160 ms)", frenzy["longest_hit"] < 160.0,
+		"%.0f ms" % frenzy["longest_hit"])
 	check("max reachable combination: hit is extended by overlapping weapons but ends (under 1 s), never held",
 		maxed["longest_hit"] < 1000.0 and not maxed["held"], _fmt(maxed))
-	var sub := await _pressure_case("ARTIFICIAL: 1 HP every tick (16.7 ms)", false, 0, false, 0, 0, 1)
-	var at := await _pressure_case("ARTIFICIAL: 1 HP every 150 ticks (2.5 s)", false, 0, false, 0, 0, 150)
-	var slow := await _pressure_case("ARTIFICIAL: 1 HP every 170 ticks (2.83 s)", false, 0, false, 0, 0, 170)
-	check("artificial hits slower than interval + reaction: the boss attacks again", slow["swipes"] >= 1, _fmt(slow))
-	for r in [[at, "1 HP every 2.5 s (artificial)"], [melee, "basic attack alone"], [bolt1, "SPIRIT BOLT 1 alone"], [frenzy, "FRENZY 5"], [maxed, "max combination"]]:
-		if r[0]["swipes"] == 0:
-			known("D10-T-01: with %s the boss never starts a swipe (idle's timer restarts after every hit)" % r[1], _fmt(r[0]))
+	# Artificial damage, kept apart from the reachable cases above.
+	var at := await _pressure_case("ARTIFICIAL: 1 HP every 150 ticks (2.5 s), 8 s", false, 0, false, 0, 0, 150)
+	check("artificial 1 HP every 2.5 s (the old lock-out): the boss attacks", at["swipes"] >= 1, _fmt(at))
+	var slow := await _pressure_case("ARTIFICIAL: 1 HP every 170 ticks (2.83 s), 8 s", false, 0, false, 0, 0, 170)
+	check("artificial hits slower than interval + reaction: the boss attacks", slow["swipes"] >= 1, _fmt(slow))
+	var sub := await _pressure_case("ARTIFICIAL: 1 HP every tick (16.7 ms), 8 s", false, 0, false, 0, 0, 1)
 	if sub["held"]:
 		known("D10-T-02: hits under 140 ms apart hold the boss in hit for as long as they come (artificial only)", _fmt(sub))
+	check("hits under 140 ms apart: no swipe starts without its telegraph, and none at all while held", sub["swipes"] == 0
+		and sub["windups"].is_empty())
+	check("no hitbox ever opened outside a swipe, in any case above", bad_opens == 0, "%d" % bad_opens)
+
+# --- 6. defeat under fire ------------------------------------------------------------------------
+
+func _defeat_under_fire() -> void:
+	await _fresh(Vector3(0, 0, Balance.boss_preferred_range() * 0.9), true, true)
+	_take(UpgradeRegistry.SPIRIT_BOLT, 5)
+	await _ticks(200)
+	var paw: AttackHitbox = boss.hitbox
+	bh.apply_damage(bh.hp)
+	await _ticks(2)
+	var k := states.size()
+	var w := windups.size()
+	await _ticks(180)
+	check("defeat under constant fire: no state, swipe or hitbox after it, telegraph hidden",
+		boss.current_state_name() == "defeat" and states.size() == k and windups.size() == w and not paw.is_open()
+		and not boss.telegraph.visible, str(_names().slice(k - 1)))
+
+# --- 7. the paw ends the run ---------------------------------------------------------------------
+
+## A swipe that kills the player stops the boss from inside the paw's own body_entered, as
+## LevelFlow does on the player's death (set_fight_active(false) closes the hitbox). Before
+## D10-FIX-01 the boss never landed a swipe, so this path was never taken; the hitbox now
+## defers turning monitoring off there, and the run's log stays free of engine errors.
+func _paw_kills_player() -> void:
+	await _fresh(Vector3(0, 0, Balance.boss_preferred_range() * 0.9), false, false)
+	protect_player = false
+	var ph: Health = player.health
+	ph.hp = 1
+	ph.died.connect(func() -> void:     # as LevelFlow._enter(DEFEAT)
+		boss.set_fight_active(false)
+		boss.show_telegraph(false))
+	for i in 600:
+		if not ph.is_alive(): break
+		await get_tree().physics_frame
+	await _ticks(3)
+	var paw: AttackHitbox = boss.hitbox
+	check("a swipe kills the player: the boss stops, the paw closes and stops monitoring",
+		not ph.is_alive() and not paw.is_open() and not paw.monitoring and not boss.telegraph.visible,
+		"alive %s, open %s, monitoring %s" % [ph.is_alive(), paw.is_open(), paw.monitoring])
