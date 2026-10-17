@@ -1,0 +1,154 @@
+class_name PauseMenu
+extends CanvasLayer
+## The player's pause (Stage D7-A): ESC during play stops the game under a small panel —
+## PAUSED, RESUME, RESTART RUN — and ESC again, or RESUME, goes on.
+##
+## One pause model: this is one more reason held with Pause (&"player_pause"), so the tree
+## is paused exactly as the level-up and the Ritual Blessing pause it — physics, the player,
+## cats, enemies, shots, timers, tweens, particles and the sound players all stop — and it is
+## clear again when this reason and every other is let go.
+##
+## With the level-up or the Blessing open, ESC is theirs: they take every key but R, F10 and
+## F1, so it never reaches this panel, and the choice stays exactly as it was. The panel
+## only opens in play (HUNT, the ritual completing, the summon, the boss fight), never over
+## the victory or the defeat, nor during the intro's few seconds, and never while another
+## pause is held. While it is up, the ModalDirector waits (it opens nothing in a paused
+## tree); a choice that came due opens once play resumes. RESTART RUN is the restart R does (RunState.restart_run()).
+
+const REASON := &"player_pause"
+const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
+const AMBER := Color(1.0, 0.64, 0.26)
+const STONE := Color(0.1, 0.06, 0.13, 0.97)
+
+var _state: String = ""
+var _root: Control
+var _resume: Button
+var _restart: Button
+var _title: Label
+var _hint: Label
+
+## How often the panel was opened, for tests.
+var opened: int = 0
+
+func _ready() -> void:
+	layer = 15                  # over the HUD and the fade (10), under the choice screens (20, 21)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("pause_menu")
+	Events.level_state_changed.connect(_on_level_state)
+	_build()
+	_root.visible = false
+	get_viewport().size_changed.connect(_layout)
+
+func _exit_tree() -> void:
+	if is_open():
+		Pause.release(REASON)
+
+func is_open() -> bool:
+	return _root.visible
+
+## Play is running and nothing else holds the game: the moment ESC may pause it.
+func can_pause() -> bool:
+	return _state in PLAY_STATES and not get_tree().paused
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("pause") or event.is_echo():
+		return
+	if is_open():
+		resume()
+		get_viewport().set_input_as_handled()
+	elif can_pause():
+		open()
+		get_viewport().set_input_as_handled()
+
+func open() -> void:
+	if is_open() or not can_pause():
+		return
+	opened += 1
+	Pause.request(REASON)
+	_root.visible = true
+	_layout()
+	_resume.grab_focus()
+
+func resume() -> void:
+	if not is_open():
+		return
+	_root.visible = false
+	Pause.release(REASON)
+
+func restart_run() -> void:
+	_root.visible = false
+	Pause.release(REASON)
+	RunState.restart_run()
+
+func _on_level_state(s: String) -> void:
+	_state = s
+	if is_open() and not s in PLAY_STATES:
+		resume()
+
+## Bigger on a small window: the canvas is stretched from 1600 x 900, so an 800 x 600
+## window shows it at half size; the panel takes up to x1.45 to stay readable.
+func _layout() -> void:
+	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
+	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
+	_title.add_theme_font_size_override("font_size", int(46 * k))
+	for b in [_resume, _restart]:
+		b.custom_minimum_size = Vector2(300, 58) * k
+		b.add_theme_font_size_override("font_size", int(22 * k))
+	_hint.add_theme_font_size_override("font_size", int(16 * k))
+
+func _build() -> void:
+	_root = Control.new()
+	_root.name = "Pause"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
+	var dusk := ColorRect.new()
+	dusk.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dusk.color = Color(0.03, 0.01, 0.06, 0.6)
+	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dusk)
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(centre)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 18)
+	centre.add_child(col)
+	_title = Label.new()
+	_title.text = "PAUSED"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_color_override("font_color", AMBER)
+	_title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3, 0.95))
+	_title.add_theme_constant_override("outline_size", 10)
+	col.add_child(_title)
+	_resume = _button("RESUME")
+	_resume.pressed.connect(resume)
+	col.add_child(_resume)
+	_restart = _button("RESTART RUN")
+	_restart.pressed.connect(restart_run)
+	col.add_child(_restart)
+	_hint = Label.new()
+	_hint.text = "ESC — resume"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_font_size_override("font_size", 16)
+	_hint.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0, 0.7))
+	col.add_child(_hint)
+	_resume.focus_neighbor_bottom = _restart.get_path()
+	_restart.focus_neighbor_top = _resume.get_path()
+
+func _button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_ALL
+	for st in ["normal", "hover", "pressed", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = STONE if st == "normal" else Color(0.16, 0.09, 0.2, 0.98)
+		box.border_color = Color(AMBER, 0.55 if st == "normal" else 1.0)
+		box.set_border_width_all(2 if st == "normal" else 3)
+		box.set_corner_radius_all(10)
+		b.add_theme_stylebox_override(st, box)
+	b.add_theme_color_override("font_color", Color(0.95, 0.9, 1.0))
+	b.add_theme_color_override("font_focus_color", AMBER)
+	b.add_theme_color_override("font_hover_color", AMBER)
+	return b

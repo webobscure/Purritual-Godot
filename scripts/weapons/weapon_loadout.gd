@@ -8,6 +8,7 @@ extends Node3D
 const WEAPONS := {
 	&"orbiting_sigil": "res://scripts/weapons/orbiting_sigil.gd",
 	&"spirit_bolt": "res://scripts/weapons/spirit_bolt.gd",
+	&"warding_pulse": "res://scripts/weapons/warding_pulse.gd",
 }
 
 var player: CharacterBody3D

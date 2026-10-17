@@ -9,6 +9,9 @@ extends Node
 ##   F7  environment props on / off
 ##   F8  particles on / off
 ##   F9  cats: rigged model / procedural view
+##
+## The keys answer only in developer mode (DevMode, Stage D7-A); the setters below stay
+## available to code and tests.
 
 signal simplified_changed(on: bool)
 signal lighting_changed(on: bool)
@@ -28,6 +31,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _input(_event: InputEvent) -> void:
+	if not DevMode.enabled():
+		return
 	if Input.is_action_just_pressed("view_simplified"):
 		simplified = not simplified
 		simplified_changed.emit(simplified)

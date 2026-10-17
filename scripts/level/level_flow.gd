@@ -131,13 +131,16 @@ func _begin_summon() -> void:
 	_summon_done = true
 	Events.boss_summon_started.emit()
 	boss = GREAT_ONE.instantiate()
+	# Connected before it enters the tree: its _ready reports its health and first phase,
+	# and the HUD's bar is filled from that report (Stage D7-A: it used to be missed, and
+	# the bar stayed empty until the first hit).
+	boss.hp_changed.connect(func(hp: int, mx: int) -> void: Events.boss_hp_changed.emit(hp, mx))
+	boss.phase_changed.connect(func(i: int, n: String) -> void: Events.boss_phase_changed.emit(i, n))
+	boss.state_changed.connect(func(s: String) -> void: Events.boss_state_changed.emit(s))
 	get_tree().current_scene.add_child(boss)
 	# Starts buried in the pit and climbs out, so the scale lands as it rises.
 	boss.global_position = Vector3(0, -Balance.BOSS_RISE_HEIGHT, 0)
 	boss.set_fight_active(false)
-	boss.hp_changed.connect(func(hp: int, mx: int) -> void: Events.boss_hp_changed.emit(hp, mx))
-	boss.phase_changed.connect(func(i: int, n: String) -> void: Events.boss_phase_changed.emit(i, n))
-	boss.state_changed.connect(func(s: String) -> void: Events.boss_state_changed.emit(s))
 	boss.defeated.connect(func() -> void: Events.boss_defeated.emit())
 	Events.boss_spawned.emit(boss)
 

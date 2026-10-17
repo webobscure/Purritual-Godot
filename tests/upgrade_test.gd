@@ -45,7 +45,7 @@ func _registry() -> void:
 		ids[d.id] = true
 		complete = complete and d.title != "" and d.description != "" and d.icon != &"" and d.max_level > 0 \
 			and (not d.effects.is_empty() or d.weapon != &"")
-	check("twelve upgrades, each with a title, a text, an icon, a max level and an effect", all.size() == 12 and ids.size() == 12 and complete)
+	check("thirteen upgrades, each with a title, a text, an icon, a max level and an effect", all.size() == 13 and ids.size() == 13 and complete)
 
 func _def(id: String, rarity: int, max_level: int = 3) -> UpgradeDefinition:
 	var d := UpgradeDefinition.new()

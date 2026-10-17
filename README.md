@@ -8,14 +8,19 @@ it, and nothing outside this folder was modified.
 
 ---
 
+## Continue development
+
+Read [CLAUDE_HANDOFF.md](CLAUDE_HANDOFF.md) for the current accepted code, saved
+validation results, and the unfinished D10 boss audit.
+
 ## Opening and running
 
 ```bash
 # Editor
-open -a Godot /Users/atfamily/Work/Node\ projects/Catdex/godot-prototype
+open -a Godot project.godot
 
 # or from the command line
-/Applications/Godot.app/Contents/MacOS/Godot --path godot-prototype
+/Applications/Godot.app/Contents/MacOS/Godot --path .
 ```
 
 Godot version used: **4.7.2.stable**. The project declares `4.7` in its features.
@@ -32,20 +37,36 @@ In the editor, `scenes/world/ritual_clearing.tscn` is already the main scene —
 | `E` | grab a nearby cat / throw the carried cat |
 | `Space` / left mouse | attack |
 | `Shift` | dash |
-| `F1` | toggle debug overlay |
+| `Esc` | pause (`RESUME` / `RESTART RUN`); again to resume |
 | `R` | restart |
+| `F10` | switch RUN <-> SLICE and start a fresh run |
 
-Prototype-only debug shortcuts (also listed in the F1 overlay):
+### Developer mode
+
+The debug readout and every shortcut that bends a run are off in normal play — a game
+started from Godot, debug build or not, has none of them. Turn them on at launch with
+either:
+
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --path . -- --dev
+PURRITUAL_DEV=1 /Applications/Godot.app/Contents/MacOS/Godot --path .
+```
+
+The gate is `scripts/core/dev_mode.gd` (`DevMode.enabled()`). With it on:
 
 | Key | Action |
 |---|---|
+| `F1` | toggle the debug overlay |
 | `F2` | +10 ritual energy |
 | `F3` | force the boss summon |
 | `F4` | damage the boss by 800 |
+| `N` / `J` / `K` | spawn one enemy / 20 enemies / clear enemies (with the overlay open) |
+| `F5`-`F9` | presentation toggles (simplified, lighting, props, particles, cat rig) |
 
 The HUD is on by default: player HP top-left, ritual energy bottom-centre, boss HP
 top-centre during the fight, and a `CARRYING CAT` line while holding one. Control hints
-fade out after a few seconds. The F1 debug overlay is off by default.
+fade out after a few seconds. The clock top-right shows hunt time (`HUNT mm:ss`): it
+runs only during the hunt, not during the intro, the boss fight or any pause.
 
 ## The loop
 

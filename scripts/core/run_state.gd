@@ -95,6 +95,15 @@ func _ready() -> void:
 			requested_seed = int(arg.get_slice("=", 1))
 	begin_run()
 
+## The restart R and the pause panel's RESTART RUN both make: unpaused and at full speed
+## first, so the reloaded scene does not start frozen (begin_run clears both again,
+## whatever reloads the scene), then the level scene reloaded — a fresh run in the mode
+## `requested_mode` says.
+func restart_run() -> void:
+	Pause.clear_all()
+	HitStop.reset()
+	get_tree().reload_current_scene()
+
 ## Fresh stats at their defaults, a seed, and every random stream back at its start.
 ## Listeners hear run_started, then nothing else: a new block has no modifiers, so every
 ## value is its default. A run also starts unpaused and at full speed, whatever the last

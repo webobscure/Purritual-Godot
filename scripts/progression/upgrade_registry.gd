@@ -1,6 +1,6 @@
 class_name UpgradeRegistry
 extends RefCounted
-## The first twelve upgrades. Each is data: which stats it moves per level (through
+## The first thirteen upgrades. Each is data: which stats it moves per level (through
 ## RunState's StatBlock, tagged "upgrade:<id>"), or which weapon it gives and levels.
 ##
 ## Values are additive per level unless marked compound (see UpgradeDefinition). Damage,
@@ -19,6 +19,7 @@ const STRONG_ARMS := &"strong_arms"
 const SOUL_MAGNET := &"soul_magnet"
 const ORBITING_SIGIL := &"orbiting_sigil"
 const SPIRIT_BOLT := &"spirit_bolt"
+const WARDING_PULSE := &"warding_pulse"
 
 const R := UpgradeDefinition.Rarity
 const C := UpgradeDefinition.Category
@@ -111,4 +112,11 @@ static func _build() -> void:
 		"Two bolts a volley",
 		"Volleys 1.5 s -> 1.15 s apart",
 		"Three bolts a volley, damage 14 -> 18",
+	])
+	_weapon(WARDING_PULSE, "WARDING PULSE", &"pulse", [
+		"A pulse of warding slows enemies around you",
+		"Stronger slow: 25% -> 35%, lasting longer",
+		"The pulse also shoves enemies back",
+		"Slow deepens to 45%, lasting longer",
+		"Widest pulse yet, and quicker to recharge",
 	])

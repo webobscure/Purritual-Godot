@@ -17,6 +17,7 @@ const ACTIONS := {
 	"spectral_decoy": [KEY_F],
 	"toggle_debug": [KEY_F1],
 	"restart":    [KEY_R],
+	"pause":      [KEY_ESCAPE],
 	"debug_energy": [KEY_F2],
 	"debug_summon": [KEY_F3],
 	"debug_damage_boss": [KEY_F4],

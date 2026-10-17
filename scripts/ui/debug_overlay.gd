@@ -2,6 +2,10 @@ extends CanvasLayer
 ## F1 debug readout plus prototype-only shortcuts.
 ##
 ## Separate from the HUD so the player-facing UI never depends on debug state.
+##
+## The readout and every shortcut that bends a run (F2-F4, N / J / K) answer only in
+## developer mode (DevMode, Stage D7-A): hidden is not off. R (restart) and F10 (RUN <->
+## SLICE) are the player's and always work.
 
 @onready var label: Label = $Panel/Label
 
@@ -37,7 +41,9 @@ func bind(flow: Node, pit: Node) -> void:
 	_pit = pit
 
 func _process(delta: float) -> void:
-	if Input.is_action_just_pressed("toggle_debug"):
+	if not DevMode.enabled():
+		visible = false
+	elif Input.is_action_just_pressed("toggle_debug"):
 		visible = not visible
 	if Input.is_action_just_pressed("restart"):
 		restart()
@@ -47,7 +53,7 @@ func _process(delta: float) -> void:
 		RunState.requested_mode = RunState.Mode.SLICE if RunState.requested_mode == RunState.Mode.RUN else RunState.Mode.RUN
 		restart()
 		return
-	if not get_tree().paused:
+	if not get_tree().paused and DevMode.enabled():
 		_handle_debug_keys()
 	if not visible:
 		return
@@ -119,9 +125,7 @@ func _process(delta: float) -> void:
 ## frozen (the new run clears both again in RunState.begin_run, whatever reloads the
 ## scene). This node is gone once the reload is under way, so callers return at once.
 func restart() -> void:
-	Pause.clear_all()
-	HitStop.reset()
-	get_tree().reload_current_scene()
+	RunState.restart_run()
 
 func _on_enemy_died(_enemy: Node3D, xp: int) -> void:
 	debug_kills += 1

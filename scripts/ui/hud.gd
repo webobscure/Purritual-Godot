@@ -23,7 +23,10 @@ var _toast_tween: Tween
 ## player and the beacon that points the way.
 var _announce: Label
 var _announce_tween: Tween
-## RUN's clock, top right: how long the hunt has run (WaveDirector.run_time).
+## RUN's clock, top right: how long the hunt has run (WaveDirector.run_time). It is the
+## hunt's time, not the whole run's: the WaveDirector paces the waves by it and stops it when
+## the ritual completes, so the clock holds through the boss fight and the victory. Labelled
+## HUNT so it reads as that (Stage D7-A).
 var _clock: Label
 ## Level and experience, under the HP (RUN only).
 var _level_label: Label
@@ -144,6 +147,34 @@ func _ready() -> void:
 	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
 	Events.cat_escaped.connect(func(_cat: Node3D) -> void: show_toast("SLIPPED AWAY!", 0.9))
 	_on_energy(0, RunState.ritual_target())
+	_fit_corners()
+	get_viewport().size_changed.connect(_fit_corners)
+
+## The corner readouts (HP, level, XP, the clock) a little larger when the window shows the
+## stretched 1600 x 900 canvas small — an 800 x 600 window draws it at half size, and 22 px
+## type became 11 — up to x1.45, the same rule as the choice screens. Nothing else moves.
+var _corner_k: float = 1.0
+
+func _fit_corners() -> void:
+	var on_screen: float = get_viewport().get_final_transform().get_scale().x
+	_corner_k = clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
+	var k := _corner_k
+	hp_label.add_theme_font_size_override("font_size", int(22 * k))
+	_level_label.add_theme_font_size_override("font_size", int(18 * k))
+	_level_label.position = Vector2(24, 20 + 34 * k)
+	_xp_bar.position = Vector2(24, 20 + 62 * k)
+	_xp_bar.size = Vector2(XP_BAR_WIDTH * k, 7 * k)
+	_xp_fill.size.y = 7 * k
+	_clock.add_theme_font_size_override("font_size", int(22 * k))
+	# Offsets from the top-right anchor: a position set in the tree is in the parent's frame.
+	_clock.offset_left = -24 - 190 * k
+	_clock.offset_right = -24
+	_clock.offset_top = 22
+	_clock.offset_bottom = 22 + 32 * k
+
+## The corner readouts' scale now. For tests.
+func corner_scale() -> float:
+	return _corner_k
 
 func _process(delta: float) -> void:
 	if _harmony_hud != null:
@@ -153,11 +184,11 @@ func _process(delta: float) -> void:
 	if _xp_bar.visible and RunState.experience != null:
 		var ex := RunState.experience
 		_level_label.text = "LV %d" % ex.level
-		_xp_fill.size.x = XP_BAR_WIDTH * clampf(float(ex.xp) / float(maxi(1, ex.to_next())), 0.0, 1.0)
+		_xp_fill.size.x = XP_BAR_WIDTH * _corner_k * clampf(float(ex.xp) / float(maxi(1, ex.to_next())), 0.0, 1.0)
 	if _clock.visible:
 		var director := get_tree().get_first_node_in_group("wave_director")
 		var t: float = director.run_time if director != null else 0.0
-		_clock.text = "%02d:%02d" % [int(t) / 60, int(t) % 60]
+		_clock.text = "HUNT  %02d:%02d" % [int(t) / 60, int(t) % 60]
 	if _hints_suppressed:
 		hints.visible = false
 	elif _hint_left > 0.0:
@@ -377,12 +408,22 @@ const VICTORY_LINES := {
 	"fall": "THE RITUAL IS COMPLETE.",
 	"summoned": "YOU HAVE SUMMONED...",
 	"kitten": "A CAT.",
-	"end": "VERTICAL SLICE COMPLETE\n\nR — restart",
+}
+## The last line, by mode (Stage D7-A): RUN is the game, SLICE the short vertical slice.
+const VICTORY_END := {
+	"RUN": "RITUAL COMPLETE\n\nR — restart",
+	"SLICE": "VERTICAL SLICE COMPLETE\n\nR — restart",
 }
 
 func _on_victory_beat(beat: String) -> void:
-	if VICTORY_LINES.has(beat):
+	if beat == "end":
+		_set_banner(victory_end_line())
+	elif VICTORY_LINES.has(beat):
 		_set_banner(VICTORY_LINES[beat])
+
+## The victory's last line for this run's mode.
+func victory_end_line() -> String:
+	return VICTORY_END["SLICE" if RunState.is_slice() else "RUN"]
 
 ## For tests.
 func banner_text() -> String:

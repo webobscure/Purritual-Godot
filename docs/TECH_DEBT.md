@@ -77,6 +77,12 @@ effect of D1 on the rate is not shown; ten runs cannot tell 1 from 2 in 10. The 
 regression of D1-B was 34 suites, 672 checks, 1 failed — MAIN SCENE, this warning — and is
 not a green run.
 
+**Measured again at Stage D7-A.** 41 alternating runs of the step each: `a769ac9` (before
+D7-A) 10 of 41, D7-A 18 of 41, the same two objects. Not shown to differ (p ≈ 0.1), but a
+mechanism for a higher rate is plausible: the step leaves a level-up open (no one chooses),
+and since D7-A a sound held by that pause keeps its voice instead of being taken over, so
+more paused playbacks can be alive at the abrupt exit. In play it changes nothing.
+
 ## 5. Isolated physics spikes in the D3 measurements (cause unconfirmed)
 
 **Observed (D3).** The largest paired increase in mean physics time against D2-B was
@@ -141,7 +147,7 @@ one sheared; only lines along Z look right. Found in code review; not measured o
 **Why not fixed here.** D5-A's Spectral Decoy thread had the same construction and was fixed
 (`scaled_local`); the grab tether is outside D5-A's scope. The fix is the same one-word change.
 
-## 8. Audio voice bookkeeping keeps running while the game is paused (D5-A)
+## 8. Audio voice bookkeeping keeps running while the game is paused (D5-A) — resolved in D7-A
 
 **What happens.** AudioManager decides a voice is free from the time its sound started plus
 the sound's length, on the wall clock. The pool's players pause with the tree, the clock does
@@ -151,3 +157,9 @@ still-audible sound can be replaced early.
 
 **Way out.** Treat a voice as busy while its player reports playing (after confirming that
 the headless audio driver ends playback the same way), or count paused time out of the clock.
+
+**Resolved (D7-A).** AudioManager listens to `Pause.changed` and its bookkeeping clock
+stops while Pause is held (paused time is left out of `_now()`), so a sound held by the pause
+keeps its voice through it and after. Only pauses made through Pause count: code that sets
+`get_tree().paused` directly (two tests do) still pauses the players but not the clock.
+Covered by `tests/playability_test.gd`.

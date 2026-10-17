@@ -10,3 +10,9 @@
 
 # Bytecode Blender's Python writes when the tools import each other.
 __pycache__/
+
+# Local macOS, IDE and assistant session state.
+.DS_Store
+.idea/
+.claude/
+.codex/

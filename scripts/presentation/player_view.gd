@@ -135,6 +135,16 @@ func _build() -> void:
 	Stylized.place(_arm_l, Stylized.capsule(0.055, 0.30, robe_light), Vector3(0, -0.15, 0), Vector3.ONE, Vector3(0, 0, -0.30))
 	Stylized.place(_arm_r, Stylized.capsule(0.055, 0.30, robe_light), Vector3(0, -0.15, 0), Vector3.ONE, Vector3(0, 0, 0.30))
 
+	# A small dagger in the attacking hand. A child of the pivot the swing itself rotates,
+	# so it follows every existing pose for free and needs no new animation state.
+	var dagger := Node3D.new()
+	dagger.name = "Dagger"
+	_arm_r.add_child(dagger)
+	dagger.position = Vector3(0, -0.28, 0)
+	Stylized.place(dagger, Stylized.cylinder(0.022, 0.026, 0.09, robe), Vector3(0, -0.045, 0))
+	Stylized.place(dagger, Stylized.box(Vector3(0.10, 0.018, 0.018), trim), Vector3(0, -0.09, 0))
+	Stylized.place(dagger, Stylized.cylinder(0.030, 0.002, 0.22, trim), Vector3(0, -0.20, 0), Vector3(0.5, 1.0, 1.0))
+
 	# Big hood on its own pivot — the dominant top-down silhouette.
 	_hood = Node3D.new()
 	_hood.name = "Hood"

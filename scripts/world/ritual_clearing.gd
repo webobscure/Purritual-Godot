@@ -74,6 +74,9 @@ func _ready() -> void:
 	blessing_screen = BlessingScreen.new()
 	blessing_screen.name = "BlessingScreen"
 	add_child(blessing_screen)
+	var pause_menu := PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
 	# Last, so on each tick it sees what the pit and the fight did on that tick.
 	modals = ModalDirector.new()
 	modals.name = "ModalDirector"

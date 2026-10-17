@@ -66,5 +66,10 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(k * 0.9, -k * 0.5), c + Vector2(k * 0.15, -k * 0.2), c + Vector2(k * 0.55, k * 0.15)]), col)
 			draw_line(c + Vector2(-k * 0.9, k * 0.65), c + Vector2(k * 0.3, -k * 0.05), Color(col, 0.6), 4.0)
 			draw_line(c + Vector2(-k * 0.7, k * 0.25), c + Vector2(k * 0.2, -k * 0.2), Color(col, 0.35), 3.0)
+		&"pulse":
+			draw_arc(c, k * 0.5, 0.0, TAU, 24, col, w, true)
+			draw_arc(c, k * 0.9, 0.0, TAU, 28, Color(col, 0.55), w * 0.8, true)
+			for a in [0.0, PI * 0.5, PI, PI * 1.5]:
+				draw_line(c + Vector2(cos(a), sin(a)) * k * 0.95, c + Vector2(cos(a), sin(a)) * k * 1.25, col, w * 0.8)
 		_:
 			draw_circle(c, k * 0.5, col)

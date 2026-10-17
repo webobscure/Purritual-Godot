@@ -199,7 +199,7 @@ func _manager() -> void:
 	m.pool = func() -> Array: return []
 	check("an empty pool offers nothing (and does not throw)", m.offers(3).is_empty())
 	var cards_before := UpgradeRegistry.all().map(func(d: UpgradeDefinition) -> String: return "%s:%d:%d" % [d.id, d.max_level, d.rarity])
-	check("the XP upgrade cards are the C1 twelve, untouched", cards_before.size() == 12
+	check("the XP upgrade cards include WARDING PULSE: thirteen", cards_before.size() == 13
 		and UpgradeRegistry.get_upgrade(&"cat_whisperer") != null and UpgradeRegistry.get_upgrade(&"gentle_hands") != null
 		and UpgradeRegistry.get_upgrade(&"strong_arms") != null)
 	RunState.begin_run(RunState.Mode.RUN, 77)

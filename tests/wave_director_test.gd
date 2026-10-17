@@ -406,7 +406,7 @@ func _defeat_and_restart() -> void:
 		w2.run_time < 1.5 and w2.cycle_index == 0 and w2.phase == WaveDirector.Phase.BUILDUP and w2.cycle(0)["end"] == first_cycle
 		and again.enemy_spawner.alive_count() <= 2, "t %.1f s, %d enemies" % [w2.run_time, again.enemy_spawner.alive_count()])
 	var hud: Node = again.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method("clock_text"))[0]
-	check("and the HUD's run clock shows it", hud.clock_text() == "00:01" or hud.clock_text() == "00:00" or hud.clock_text() == "00:02", hud.clock_text())
+	check("and the HUD's run clock shows it, labelled as hunt time", hud.clock_text() in ["HUNT  00:00", "HUNT  00:01", "HUNT  00:02"], hud.clock_text())
 	await _close(again)
 
 func _slice() -> void:

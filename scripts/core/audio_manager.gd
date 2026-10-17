@@ -64,7 +64,12 @@ var _bank: Dictionary = {}
 var _enabled: bool = true
 ## Tests set these to drive time and to hold every voice for a fixed time; negative means
 ## the real clock and each sound's own length.
-var clock_override_ms: int = -1
+var clock_override_ms: int = -1:
+	set(v):
+		# A new time base: the paused-time offset belongs to the old one.
+		clock_override_ms = v
+		_paused_at = -1
+		_paused_total = 0
 var voice_ms_override: int = -1
 
 ## Counters since the last reset_stats(), for tests and measurements.
@@ -83,6 +88,7 @@ func _ready() -> void:
 	_build_bank()
 	_connect_events()
 	_limit_master()
+	Pause.changed.connect(_on_pause)
 
 func _connect_events() -> void:
 	Events.cat_captured.connect(func(_c: Node3D) -> void: play("cat_meow"))
@@ -101,6 +107,19 @@ func _limit_master() -> void:
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, limiter)
+
+## The pool's players stop with the tree when the game is paused and go on when it
+## resumes, so the bookkeeping clock stops with them: time spent paused is not counted,
+## and a sound held by a pause stays busy through it and after (Stage D7-A).
+var _paused_at: int = -1
+var _paused_total: int = 0
+
+func _on_pause(paused: bool) -> void:
+	if paused and _paused_at < 0:
+		_paused_at = _raw_now()
+	elif not paused and _paused_at >= 0:
+		_paused_total += _raw_now() - _paused_at
+		_paused_at = -1
 
 ## Plays an event if the rules admit it. Returns whether it plays.
 func play(event_name: String) -> bool:
@@ -153,6 +172,9 @@ func _busy(slot: int, now: int) -> bool:
 	return not v.is_empty() and now < int(v["end"])
 
 func _now() -> int:
+	return (_paused_at if _paused_at >= 0 else _raw_now()) - _paused_total
+
+func _raw_now() -> int:
 	return clock_override_ms if clock_override_ms >= 0 else Time.get_ticks_msec()
 
 ## How many voices are playing `event_name` now.
@@ -196,6 +218,19 @@ func stop_all() -> void:
 		_players[i].stop()
 		_voices[i] = {}
 	_last_start.clear()
+
+## The tree's own shutdown — a direct quit, --quit-after, or quitting while paused — still
+## calls this before the process actually exits. Stopping every voice and releasing each
+## player's stream here lets the AudioServer drop its AudioStreamPlaybackWAV immediately
+## rather than depending on a caller to wait first; the short real-time delay gives the
+## audio thread room to finish mixing past the stop before the server is torn down
+## (TECH_DEBT entry 4).
+func _exit_tree() -> void:
+	_enabled = false
+	stop_all()
+	for p in _players:
+		p.stream = null
+	OS.delay_msec(100)
 
 # --- procedural placeholder tones ------------------------------------------------------
 
