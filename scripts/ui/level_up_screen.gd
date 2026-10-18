@@ -1,8 +1,9 @@
 class_name LevelUpScreen
 extends CanvasLayer
 ## The choice at a level-up: the game pauses (Pause, reason "level_up"), three cards come
-## up, the player takes one (click, or 1 / 2 / 3), it is applied, and the game goes on.
-## ESC does nothing here: a choice cannot be skipped for free.
+## up, the player takes one (click, 1 / 2 / 3, or the arrows / A / D and ENTER), it is
+## applied, and the game goes on at once while the chosen card's afterglow fades (Stage
+## D11-UI). ESC does nothing here: a choice cannot be skipped for free.
 ##
 ## When. A choice opens only in the hunt or the boss fight (the fight's first
 ## BOSS_OPEN_DELAY_S excepted, so the landing is seen), with the player alive and nothing
@@ -22,6 +23,7 @@ const RARITY_COLOURS := {
 	UpgradeDefinition.Rarity.EPIC: Color(1.0, 0.68, 0.28),
 }
 const RARITY_NAMES := ["COMMON", "UNCOMMON", "RARE", "EPIC"]
+const CONFIRM_GRACE_S := 0.25
 
 var offers: Array = []
 ## Who decides when it opens (Stage D1): with a ModalDirector bound, this screen never opens
@@ -32,9 +34,22 @@ var _open: bool = false
 var _state: String = ""
 var _state_time: float = 0.0
 var _root: Control
-var _row: HBoxContainer
+var _shade: Control
 var _heading: Label
+var _sub: Label
+var _level_badge: Label
+var _hint: Label
 var _cards: Array[Button] = []
+var _ghosts: Array[Button] = []
+var _afterglow_layer: CanvasLayer
+var _afterglow_on: bool = false
+var _tween: Tween
+var _ag_tween: Tween
+var _shade_alpha: float = 1.0
+var _selected: int = -1
+var _opened_usec: int = 0
+var _k: float = 1.0
+var _t: float = 0.0
 
 func _ready() -> void:
 	layer = 20
@@ -53,6 +68,7 @@ func _on_level_state(s: String) -> void:
 		RunState.experience.drop_pending()
 		if _open:
 			_close()
+		_hide_afterglow()
 
 ## Decided on a physics tick (Stage D0): the XP that queues a level-up lands on one, and the
 ## pause it opens then stops the very next tick — whatever the frame rate. This node runs
@@ -94,16 +110,21 @@ func _next() -> void:
 	_close()
 
 func _show(level: int) -> void:
-	if not _open:
+	var first := not _open
+	if first:
 		_open = true
 		Pause.request(&"level_up")
+	_opened_usec = Time.get_ticks_usec()
+	_reveal(first)
 	_root.visible = true
-	_heading.text = "LEVEL %d" % level
+	_level_badge.text = "LEVEL %d" % level
+	_set_selected(-1)
 	for i in _cards.size():
-		var card := _cards[i]
+		var card: RitualCard = _cards[i]
 		card.visible = i < offers.size()
 		if card.visible:
 			_fill(card, offers[i], i)
+	_layout()
 
 func _close() -> void:
 	var was_open := _open
@@ -121,6 +142,7 @@ func choose(index: int) -> void:
 	if not _open or index < 0 or index >= offers.size():
 		return
 	var d: UpgradeDefinition = offers[index]
+	_afterglow(index)
 	offers = []
 	RunState.upgrades.take(d)
 	chosen.emit(d.id)
@@ -137,129 +159,231 @@ func _input(event: InputEvent) -> void:
 			choose(1)
 		elif k == KEY_3 or k == KEY_KP_3:
 			choose(2)
+		else:
+			_navigate(RitualCard.nav_of(k))
 		if k != KEY_R and k != KEY_F10 and k != KEY_F1:
 			# Everything but the restart and the debug view stays here — ESC included.
 			get_viewport().set_input_as_handled()
 
+## Arrows (or A / D) move the highlight; ENTER takes the highlighted card — not SPACE, the
+## attack, which is tapped all through a fight. ENTER takes nothing in the first
+## CONFIRM_GRACE_S of the screen, and a held ENTER only repeats (echo), which is ignored.
+func _navigate(action: int) -> void:
+	var n := offers.size()
+	if n == 0 or action == 0:
+		return
+	if action == 2:
+		if _selected < 0:
+			_set_selected(int(n / 2.0))
+		elif (Time.get_ticks_usec() - _opened_usec) / 1e6 >= CONFIRM_GRACE_S:
+			choose(_selected)
+		return
+	if _selected < 0:
+		_set_selected(0 if action > 0 else n - 1)
+	else:
+		_set_selected(wrapi(_selected + action, 0, n))
+
+func _set_selected(i: int) -> void:
+	_selected = i
+	for c in _cards:
+		var card: RitualCard = c
+		card.set_highlighted(card.index == i and card.visible)
+
+## The selected card's index, -1 for none. For tests.
+func selected() -> int:
+	return _selected
+
 # --- look ---------------------------------------------------------------------------------------
+## Stage D11-UI: three pages of the cult's grimoire on a darkened clearing, under a slowly
+## turning ritual circle. The cards come up one after another; under the hand (or the
+## arrows) a card lifts and its gold brightens; the chosen one flares as the game resumes,
+## while the others fade — an afterglow that never holds the game back.
 
 func _build() -> void:
+	# Its own layer, under the pause panel (15) and the choice screens (20, 21): an ESC right
+	# after a choice, or the next choice, covers it.
+	_afterglow_layer = CanvasLayer.new()
+	_afterglow_layer.name = "Afterglow"
+	_afterglow_layer.layer = 12
+	add_child(_afterglow_layer)
+	for i in 3:
+		var g := RitualCard.new(RitualCard.Kind.UPGRADE, i)
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		g.disabled = true
+		g.visible = false
+		_afterglow_layer.add_child(g)
+		_ghosts.append(g)
 	_root = Control.new()
 	_root.name = "LevelUp"
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
-	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.03, 0.01, 0.07, 0.8)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(shade)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(centre)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 26)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	centre.add_child(column)
-	_heading = Label.new()
-	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading.add_theme_font_size_override("font_size", 44)
-	_heading.add_theme_color_override("font_color", Color(1.0, 0.62, 0.25))
-	_heading.add_theme_constant_override("outline_size", 8)
-	_heading.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.0, 0.9))
-	column.add_child(_heading)
-	var sub := Label.new()
-	# Stage D1: the pit's gifts are the Ritual Blessings now; a level is the cultist's own.
-	sub.text = "YOUR POWER GROWS.  CHOOSE ONE."
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 18)
-	sub.add_theme_color_override("font_color", Color(0.82, 0.74, 0.98))
-	column.add_child(sub)
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 34)
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_child(_row)
+	_shade = Control.new()
+	_shade.name = "Shade"
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.draw.connect(_draw_shade)
+	_root.add_child(_shade)
+	_level_badge = _head_label("Level", 17, RitualCard.EMBER, false)
+	_heading = _head_label("Title", 50, RitualCard.GOLD_BRIGHT, true)
+	_heading.text = "CHOOSE YOUR POWER"
+	_heading.add_theme_color_override("font_outline_color", Color(0.08, 0.03, 0.02, 0.95))
+	_heading.add_theme_constant_override("outline_size", 10)
+	_sub = _head_label("Subtitle", 21, RitualCard.INK_SOFT, false)
+	_sub.text = "The ritual grows stronger."
+	_sub.add_theme_font_override("font", RitualCard.serif(true))
+	_hint = _head_label("Hint", 15, Color(RitualCard.INK_SOFT, 0.8), false)
+	_hint.text = "1 · 2 · 3      ←  →  then  ENTER      or click a card"
 	for i in 3:
-		var card := _make_card(i)
-		_row.add_child(card)
+		var card := RitualCard.new(RitualCard.Kind.UPGRADE, i)
+		card.name = "Card%d" % (i + 1)
+		card.pressed.connect(func() -> void: choose(i))
+		card.hovered.connect(func(idx: int) -> void: _set_selected(idx))
+		card.unhovered.connect(func(idx: int) -> void:
+			if _selected == idx:
+				_set_selected(-1))
+		_root.add_child(card)
 		_cards.append(card)
+	get_viewport().size_changed.connect(func() -> void:
+		if _open:
+			_layout())
 
-func _make_card(index: int) -> Button:
-	var b := Button.new()
-	b.name = "Card%d" % (index + 1)
-	b.custom_minimum_size = Vector2(300, 410)
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(func() -> void: choose(index))
-	var box := VBoxContainer.new()
-	box.name = "Box"
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 22
-	box.offset_right = -22
-	box.offset_top = 18
-	box.offset_bottom = -18
-	box.add_theme_constant_override("separation", 12)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(box)
-	for n in ["Rarity", "Icon", "Title", "Level", "Text", "Key"]:
-		var node: Control
-		if n == "Icon":
-			var holder := CenterContainer.new()
-			holder.name = "IconHolder"
-			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var ic := UpgradeIcon.new()
-			ic.name = "Icon"
-			holder.add_child(ic)
-			node = holder
+func _head_label(n: String, font_size: int, colour: Color, title: bool) -> Label:
+	var l := Label.new()
+	l.name = n
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_color", colour)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	l.add_theme_constant_override("outline_size", 5)
+	if title:
+		l.add_theme_font_override("font", RitualCard.serif())
+	l.set_meta("base_size", font_size)
+	_root.add_child(l)
+	return l
+
+func _process(delta: float) -> void:
+	if _open or _afterglow_on:
+		_t += delta / maxf(Engine.time_scale, 0.001)
+		if _open:
+			_shade.queue_redraw()
+
+## A dark veil over the clearing, deeper at the edges, with a faint ritual circle turning
+## behind the cards.
+func _draw_shade() -> void:
+	var vp := _shade.size
+	var a := _shade_alpha
+	_shade.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.03, 0.015, 0.03, 0.72 * a))
+	var c := Vector2(vp.x * 0.5, vp.y * 0.56)
+	var r := minf(vp.x, vp.y) * 0.42
+	var gold := Color(RitualCard.GOLD, 0.10 * a)
+	_shade.draw_circle(c, r * 1.25, Color(0.0, 0.0, 0.0, 0.18 * a))
+	_shade.draw_arc(c, r, 0.0, TAU, 96, gold, 2.0, true)
+	_shade.draw_arc(c, r * 0.93, 0.0, TAU, 96, Color(gold, gold.a * 0.7), 1.0, true)
+	var spin := _t * 0.05
+	var pts := PackedVector2Array()
+	for i in 6:
+		var ang := spin + TAU * float(i * 2 % 5) / 5.0 - PI * 0.5
+		pts.append(c + Vector2(cos(ang), sin(ang)) * r * 0.93)
+	_shade.draw_polyline(pts, Color(gold, gold.a * 0.8), 1.5, true)
+	for i in 24:
+		var ang := -spin * 1.5 + TAU * i / 24.0
+		var d := Vector2(cos(ang), sin(ang))
+		_shade.draw_line(c + d * r * 1.0, c + d * r * (1.05 if i % 2 == 0 else 1.025), gold, 1.5, true)
+
+## Sizes and places everything for this window. The canvas is stretched from 1600 x 900, so
+## a small window shows it small: the cards then take more of the room (up to x1.5) so their
+## text stays readable on the actual screen, and they close up when room is short.
+func _layout() -> void:
+	var vp := _root.get_viewport_rect().size
+	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
+	var readable := clampf(0.9 / maxf(on_screen, 0.01), 1.0, 1.5)
+	var n := maxi(1, offers.size())
+	var gap_base := 36.0
+	var head_h := 150.0
+	var foot_h := 60.0
+	var fit_w := (vp.x - 80.0) / (RitualCard.UPGRADE_SIZE.x * n + gap_base * (n - 1))
+	var fit_h := (vp.y - 40.0) / (RitualCard.UPGRADE_SIZE.y + head_h + foot_h)
+	var kk := clampf(minf(readable, minf(fit_w, fit_h)), 0.6, 1.5)
+	var size := RitualCard.UPGRADE_SIZE * kk
+	var gap := gap_base * kk
+	var block_h := (head_h + RitualCard.UPGRADE_SIZE.y + foot_h) * kk
+	var top := maxf(20.0, (vp.y - block_h) * 0.5)
+	var cards_y := top + head_h * kk
+	var row_w := size.x * n + gap * (n - 1)
+	for i in _cards.size():
+		var card: RitualCard = _cards[i]
+		card.set_layout_scale(kk)
+		card.home = Vector2((vp.x - row_w) * 0.5 + i * (size.x + gap), cards_y)
+	for l in [_level_badge, _heading, _sub, _hint]:
+		var lab: Label = l
+		lab.add_theme_font_size_override("font_size", int(float(lab.get_meta("base_size")) * kk))
+		lab.size = Vector2(vp.x, 0)
+		lab.position.x = 0
+	_level_badge.position.y = top
+	_heading.position.y = top + 22.0 * kk
+	_sub.position.y = top + 86.0 * kk
+	_hint.position.y = cards_y + size.y + 22.0 * kk
+	_k = kk
+
+## The cards rise one after another; on the first choice the veil and the title come first.
+func _reveal(first: bool) -> void:
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
+	if first:
+		_shade_alpha = 0.0
+		_tween.tween_property(self, "_shade_alpha", 1.0, 0.18)
+		for l in [_level_badge, _heading, _sub, _hint]:
+			(l as Control).modulate.a = 0.0
+		_tween.tween_property(_level_badge, "modulate:a", 1.0, 0.2)
+		_tween.tween_property(_heading, "modulate:a", 1.0, 0.24)
+		_tween.tween_property(_sub, "modulate:a", 1.0, 0.24).set_delay(0.08)
+		_tween.tween_property(_hint, "modulate:a", 1.0, 0.3).set_delay(0.3)
+	for i in _cards.size():
+		var card: RitualCard = _cards[i]
+		card.reset_motion()
+		card.appear = 0.0
+		_tween.tween_property(card, "appear", 1.0, 0.28).set_delay(0.06 + i * 0.07) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _fill(card: RitualCard, d: UpgradeDefinition, _index: int) -> void:
+	card.set_upgrade(d, RunState.upgrades.level_of(d.id), RARITY_COLOURS[d.rarity], RARITY_NAMES[d.rarity])
+
+## The chosen card flares and the others fade, drawn over the resumed game for a moment.
+func _afterglow(index: int) -> void:
+	_hide_afterglow()
+	if _ag_tween != null:
+		_ag_tween.kill()
+	_ag_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
+	for i in _cards.size():
+		var src: RitualCard = _cards[i]
+		if not src.visible or i >= offers.size():
+			continue
+		var g: RitualCard = _ghosts[i]
+		g.reset_motion()
+		g.set_layout_scale(_k)
+		_fill(g, offers[i], i)
+		g.home = src.home
+		g.appear = 1.0
+		g.highlight = src.highlight
+		g.visible = true
+		_afterglow_on = true
+		if i == index:
+			_ag_tween.tween_property(g, "flare", 1.0, 0.1)
+			_ag_tween.tween_property(g, "highlight", 1.0, 0.1)
+			_ag_tween.tween_property(g, "fade", 0.0, 0.3).set_delay(0.16)
 		else:
-			var l := Label.new()
-			l.name = n
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			node = l
-		box.add_child(node)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(spacer)
-	box.move_child(spacer, 5)
-	return b
+			_ag_tween.tween_property(g, "fade", 0.0, 0.14)
+	_ag_tween.chain().tween_callback(_hide_afterglow)
 
-func _fill(card: Button, d: UpgradeDefinition, index: int) -> void:
-	var col: Color = RARITY_COLOURS[d.rarity]
-	for state in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.1, 0.05, 0.17, 0.97) if state == "normal" else Color(0.16, 0.08, 0.26, 0.98)
-		sb.border_color = col if state != "normal" else Color(col, 0.75)
-		sb.set_border_width_all(4 if state != "normal" else 3)
-		sb.set_corner_radius_all(14)
-		sb.shadow_color = Color(col, 0.35 if state != "normal" else 0.18)
-		sb.shadow_size = 14
-		card.add_theme_stylebox_override(state, sb)
-	var box := card.get_node("Box")
-	var owned := RunState.upgrades.level_of(d.id)
-	var rarity: Label = box.get_node("Rarity")
-	rarity.text = RARITY_NAMES[d.rarity] + ("  ·  WEAPON" if d.category == UpgradeDefinition.Category.WEAPON else "")
-	rarity.add_theme_font_size_override("font_size", 15)
-	rarity.add_theme_color_override("font_color", col)
-	var icon: UpgradeIcon = box.get_node("IconHolder/Icon")
-	icon.icon = d.icon
-	icon.colour = col.lerp(Color(1.0, 0.62, 0.25), 0.25)
-	icon.queue_redraw()
-	var title: Label = box.get_node("Title")
-	title.text = d.title
-	title.add_theme_font_size_override("font_size", 27)
-	title.add_theme_color_override("font_color", Color(0.98, 0.94, 1.0))
-	var lv: Label = box.get_node("Level")
-	lv.text = "NEW" if owned == 0 else "LEVEL %d  >  %d" % [owned, owned + 1]
-	lv.add_theme_font_size_override("font_size", 16)
-	lv.add_theme_color_override("font_color", Color(1.0, 0.62, 0.25) if owned == 0 else Color(0.8, 0.74, 0.95))
-	var text: Label = box.get_node("Text")
-	text.text = d.describe(owned)
-	text.add_theme_font_size_override("font_size", 19)
-	text.add_theme_color_override("font_color", Color(0.86, 0.82, 0.94))
-	var key: Label = box.get_node("Key")
-	key.text = "[ %d ]" % (index + 1)
-	key.add_theme_font_size_override("font_size", 18)
-	key.add_theme_color_override("font_color", Color(col, 0.9))
+func _hide_afterglow() -> void:
+	if _ag_tween != null and _ag_tween.is_running():
+		_ag_tween.kill()
+	_afterglow_on = false
+	for g in _ghosts:
+		(g as Control).visible = false
+
+## Whether the afterglow of the last choice is still on screen. For tests.
+func afterglow_visible() -> bool:
+	return _afterglow_on

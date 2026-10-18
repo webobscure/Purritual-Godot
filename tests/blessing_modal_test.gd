@@ -122,7 +122,7 @@ func _opens_and_chooses() -> void:
 		and not Pause.holds(&"level_up"), "after %d ticks, %s" % [waited, str(shown)])
 	var visible := s._tablets.filter(func(b: Button) -> bool: return b.visible).size()
 	check("its own look: the title, three tablets in a fan, the middle one higher",
-		s._title.text == "THE PIT IS PLEASED" and visible == 3
+		s._title.text == "THE RITUAL ANSWERS" and visible == 3
 		and (s._tablets[1].get_meta("home") as Vector2).y < (s._tablets[0].get_meta("home") as Vector2).y)
 	var hud0: Node = _main.get_node("HUD")
 	check("the control hints do not show through behind the tablets", not hud0.hints.visible)

@@ -8,20 +8,25 @@ extends CanvasLayer
 ## pit's glow at the bottom, three tombstone tablets rise out of it in a fan (the middle one
 ## a little higher), and the chosen one drops back in while the others go dark.
 ##
+## Stage D11-UI: the tablets are the grimoire's arched pages (RitualCard, Kind.BLESSING) —
+## doubly framed in antique gold, ringed with sigils, faintly alight — under THE RITUAL
+## ANSWERS and a slowly turning ritual circle. Arrows (or A / D) and ENTER choose as well as
+## 1 / 2 / 3 and a click (not SPACE, the attack); any key or click during the fall finishes it
+## at once, and that key or click is spent there.
+##
 ## When it opens is the ModalDirector's call (wants_open() / open()); it never opens itself.
 ## A granted blessing that finds every blessing at its max opens nothing: it is closed at
 ## once, without a pause, and the skip is announced (Events.blessing_skipped).
 
 signal chosen(id: StringName)
 
-const TABLET_SIZE := Vector2(300, 428)      # tall enough for the longest text and its key
-const SPACING := 330.0
+const TABLET_SIZE := RitualCard.BLESSING_SIZE  # tall enough for the longest text and its key
+const SPACING := 336.0
+const CONFIRM_GRACE_S := 0.25
+const TITLE := "THE RITUAL ANSWERS"
 const RISE_S := 0.42
 const FALL_S := 0.38
 const SUBTITLES := ["It burps politely.", "It wants seconds.", "Something purrs below."]
-const AMBER := Color(1.0, 0.64, 0.26)
-const VIOLET := Color(0.74, 0.6, 1.0)
-const STONE := Color(0.1, 0.06, 0.13, 0.97)
 
 var director: Node = null
 var offers: Array = []
@@ -33,7 +38,11 @@ var _glow: Control
 var _title: Label
 var _subtitle: Label
 var _hint: Label
+var _flavor_line: Label
 var _tablets: Array[Button] = []
+var _selected: int = -1
+var _opened_usec: int = 0
+var _circle_y: float = 0.0
 var _tween: Tween
 var _t: float = 0.0
 var _shown: int = 0
@@ -117,16 +126,63 @@ func _finish() -> void:
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
+	if _closing and event is InputEventMouseButton and event.pressed \
+			and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT):
+		skip_fall()                              # a click during the fall finishes it…
+		get_viewport().set_input_as_handled()    # …and is spent: it never picks the next offer
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
+		if _closing:
+			if k != KEY_R and k != KEY_F10 and k != KEY_F1:
+				skip_fall()
+				get_viewport().set_input_as_handled()
+			return
 		if k == KEY_1 or k == KEY_KP_1:
 			choose(0)
 		elif k == KEY_2 or k == KEY_KP_2:
 			choose(1)
 		elif k == KEY_3 or k == KEY_KP_3:
 			choose(2)
+		else:
+			_navigate(RitualCard.nav_of(k))
 		if k != KEY_R and k != KEY_F10 and k != KEY_F1:
 			get_viewport().set_input_as_handled()
+
+## As on the level-up: arrows move, ENTER takes the highlighted tablet — a fresh press, not
+## in the first CONFIRM_GRACE_S.
+func _navigate(action: int) -> void:
+	var n := offers.size()
+	if n == 0 or action == 0:
+		return
+	if action == 2:
+		if _selected < 0:
+			_set_selected(int(n / 2.0))
+		elif (Time.get_ticks_usec() - _opened_usec) / 1e6 >= CONFIRM_GRACE_S:
+			choose(_selected)
+		return
+	if _selected < 0:
+		_set_selected(0 if action > 0 else n - 1)
+	else:
+		_set_selected(wrapi(_selected + action, 0, n))
+
+func _set_selected(i: int) -> void:
+	_selected = i
+	for b in _tablets:
+		var card: RitualCard = b
+		card.set_highlighted(card.index == i and card.visible and not _closing)
+
+## The highlighted tablet's index, -1 for none. For tests.
+func selected() -> int:
+	return _selected
+
+## The chosen tablet's fall ends now: the choice is already made, only the picture is cut.
+func skip_fall() -> void:
+	if not _closing:
+		return
+	if _tween != null:
+		_tween.kill()
+	_finish()
 
 func _process(delta: float) -> void:
 	if not _open:
@@ -135,9 +191,8 @@ func _process(delta: float) -> void:
 	_t += delta / maxf(Engine.time_scale, 0.001)
 	if not _closing:
 		for i in _tablets.size():
-			var b := _tablets[i]
-			if b.visible and not b.is_hovered():
-				b.rotation = deg_to_rad(_base_tilt(i) + sin(_t * 1.6 + i * 1.3) * 0.6)
+			var card: RitualCard = _tablets[i]
+			card.tilt_deg = _base_tilt(i) + sin(_t * 1.6 + i * 1.3) * 0.6
 	_glow.queue_redraw()
 
 # --- showing ---------------------------------------------------------------------------------
@@ -147,30 +202,38 @@ func _show() -> void:
 	_closing = false
 	Pause.request(&"ritual_blessing")
 	get_tree().call_group("hud", "set_hints_hidden", true)
-	_subtitle.text = SUBTITLES[_shown % SUBTITLES.size()]
+	_flavor_line.text = SUBTITLES[_shown % SUBTITLES.size()]
 	_shown += 1
+	_opened_usec = Time.get_ticks_usec()
 	_root.visible = true
-	_layout()
-	if _tween != null:
-		_tween.kill()
-	_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
-	_title.modulate.a = 0.0
-	_subtitle.modulate.a = 0.0
-	_tween.tween_property(_title, "modulate:a", 1.0, 0.3)
-	_tween.tween_property(_subtitle, "modulate:a", 1.0, 0.3).set_delay(0.12)
+	_selected = -1
 	for i in _tablets.size():
 		var b := _tablets[i]
 		b.visible = i < offers.size()
 		b.disabled = false
-		if not b.visible:
+		if b.visible:
+			_fill(b, offers[i], i)
+	_layout()
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
+	for l in [_title, _subtitle, _flavor_line, _hint]:
+		(l as Control).modulate.a = 0.0
+	_tween.tween_property(_title, "modulate:a", 1.0, 0.3)
+	_tween.tween_property(_subtitle, "modulate:a", 1.0, 0.3).set_delay(0.12)
+	_tween.tween_property(_flavor_line, "modulate:a", 1.0, 0.4).set_delay(0.3)
+	_tween.tween_property(_hint, "modulate:a", 1.0, 0.4).set_delay(0.45)
+	for i in _tablets.size():
+		var card: RitualCard = _tablets[i]
+		if not card.visible:
 			continue
-		_fill(b, offers[i], i)
-		var home: Vector2 = b.get_meta("home")
-		b.position = home + Vector2(0, 520)
-		b.modulate.a = 1.0
-		b.scale = Vector2.ONE * float(b.get_meta("fit"))
-		_tween.tween_property(b, "position", home, RISE_S).set_delay(0.05 + i * 0.07) \
+		card.reset_motion()
+		card.appear = 0.0
+		card.drop = 520.0
+		card.rotation = 0.0
+		_tween.tween_property(card, "drop", 0.0, RISE_S).set_delay(0.05 + i * 0.07) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(card, "appear", 1.0, RISE_S * 0.6).set_delay(0.05 + i * 0.07)
 
 ## The chosen tablet drops into the pit at the bottom; the others go dark.
 func _fall(index: int) -> void:
@@ -179,48 +242,67 @@ func _fall(index: int) -> void:
 	_tween = create_tween().set_parallel(true).set_ignore_time_scale(true)
 	var vp := _root.get_viewport_rect().size
 	for i in _tablets.size():
-		var b := _tablets[i]
-		b.disabled = true
-		if not b.visible:
+		var card: RitualCard = _tablets[i]
+		card.disabled = true
+		if not card.visible:
 			continue
 		if i == index:
-			var mouth := Vector2(vp.x * 0.5 - b.size.x * 0.5, vp.y + 40.0)
-			_tween.tween_property(b, "position", mouth, FALL_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_tween.tween_property(b, "scale", Vector2.ONE * 0.35, FALL_S)
-			_tween.tween_property(b, "rotation", deg_to_rad(18.0), FALL_S)
+			# It flares where it stands, then drops into the pit.
+			card.set_highlighted(true)
+			_tween.tween_property(card, "flare", 1.0, 0.12)
+			_tween.tween_property(card, "drop", 18.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_tween.tween_callback(func() -> void: card.follow_home = false).set_delay(0.12)
+			var mouth := Vector2(vp.x * 0.5 - card.size.x * 0.5, vp.y + 40.0)
+			_tween.tween_property(card, "position", mouth, FALL_S).set_delay(0.12) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_tween.tween_property(card, "rotation", deg_to_rad(18.0), FALL_S).set_delay(0.12)
 		else:
-			_tween.tween_property(b, "modulate:a", 0.0, 0.2)
-	_tween.tween_property(_title, "modulate:a", 0.0, FALL_S)
-	_tween.tween_property(_subtitle, "modulate:a", 0.0, FALL_S * 0.6)
+			card.set_highlighted(false)
+			_tween.tween_property(card, "fade", 0.0, 0.2)
+	for l in [_title, _subtitle, _flavor_line, _hint]:
+		_tween.tween_property(l, "modulate:a", 0.0, FALL_S)
 	_tween.chain().tween_callback(_finish)
 
 func _base_tilt(i: int) -> float:
 	var n := mini(offers.size(), 3) if not offers.is_empty() else 3
 	return (float(i) - float(n - 1) * 0.5) * 5.0
 
-## Places the tablets in their fan, scaled to the window: down when the window is short of
-## room, up when it is small on screen. The canvas is stretched (1600 x 900 at least, keeping
-## the aspect), so an 800 x 600 window draws it at half size — the tablets then take more of
-## the room they have (up to x1.45) so their text stays readable on the actual screen.
+## Places the tablets in their fan, sized for the window: larger when the window is small on
+## screen (the canvas is stretched from 1600 x 900, so an 800 x 600 window draws it at half
+## size), and closer together when it is short of room.
 func _layout() -> void:
 	var vp := _root.get_viewport_rect().size
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
-	var wanted := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
-	var fit := clampf(minf(minf(vp.x / 1060.0, vp.y / 780.0), wanted), 0.55, 1.45)
+	var wanted := clampf(0.9 / maxf(on_screen, 0.01), 1.0, 1.5)
 	var n := offers.size()
+	var head_h := 170.0
+	var foot_h := 60.0
+	var fit_w := (vp.x - 80.0) / (TABLET_SIZE.x + SPACING * maxf(0.0, n - 1.0))
+	var fit_h := (vp.y - 30.0) / (TABLET_SIZE.y + head_h + foot_h)
+	var fit := clampf(minf(wanted, minf(fit_w, fit_h)), 0.6, 1.5)
+	var block_h := (head_h + TABLET_SIZE.y + foot_h) * fit
+	var top := maxf(16.0, (vp.y - block_h) * 0.5)
+	var row_y := top + head_h * fit
 	for i in _tablets.size():
-		var b := _tablets[i]
-		b.size = TABLET_SIZE
-		b.pivot_offset = TABLET_SIZE * 0.5
-		var x := vp.x * 0.5 + (float(i) - float(n - 1) * 0.5) * SPACING * fit - TABLET_SIZE.x * 0.5
+		var card: RitualCard = _tablets[i]
+		card.set_layout_scale(fit)
+		var x := vp.x * 0.5 + (float(i) - float(n - 1) * 0.5) * SPACING * fit - card.size.x * 0.5
 		var lift := 26.0 if (n == 3 and i == 1) or n == 1 else 0.0
-		var y := vp.y * 0.56 - TABLET_SIZE.y * 0.5 - lift * fit
-		b.set_meta("home", Vector2(x, y))
-		b.set_meta("fit", fit)
-		b.rotation = deg_to_rad(_base_tilt(i))
+		card.home = Vector2(x, row_y + (26.0 - lift) * fit)
+		card.set_meta("home", card.home)
+		card.set_meta("fit", fit)
+		card.tilt_deg = _base_tilt(i)
 	_title.add_theme_font_size_override("font_size", int(54 * fit))
-	_subtitle.add_theme_font_size_override("font_size", maxi(15, int(21 * fit)))
-	_hint.add_theme_font_size_override("font_size", int(15 * maxf(fit, wanted)))
+	_subtitle.add_theme_font_size_override("font_size", int(22 * fit))
+	_flavor_line.add_theme_font_size_override("font_size", int(16 * fit))
+	_hint.add_theme_font_size_override("font_size", int(15 * fit))
+	for l in [_title, _subtitle, _flavor_line, _hint]:
+		(l as Control).size = Vector2(vp.x, 0)
+	_title.position = Vector2(0, top)
+	_subtitle.position = Vector2(0, top + 70.0 * fit)
+	_flavor_line.position = Vector2(0, top + 104.0 * fit)
+	_hint.position = Vector2(0, row_y + (26.0 + TABLET_SIZE.y + 22.0) * fit)
+	_circle_y = row_y + (26.0 + TABLET_SIZE.y * 0.5) * fit
 
 # --- look --------------------------------------------------------------------------------------------
 
@@ -232,7 +314,7 @@ func _build() -> void:
 	add_child(_root)
 	var dusk := ColorRect.new()
 	dusk.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dusk.color = Color(0.07, 0.02, 0.12, 0.62)          # the world stays visible under it
+	dusk.color = Color(0.06, 0.02, 0.08, 0.66)          # the world stays visible under it
 	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dusk)
 	_glow = Control.new()
@@ -240,128 +322,82 @@ func _build() -> void:
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.draw.connect(_draw_glow)
 	_root.add_child(_glow)
-	var head := VBoxContainer.new()
-	head.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	head.offset_top = 40
-	head.alignment = BoxContainer.ALIGNMENT_BEGIN
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(head)
-	_title = Label.new()
-	_title.text = "THE PIT IS PLEASED"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_color_override("font_color", AMBER)
-	_title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3, 0.95))
+	_title = _line("Title", RitualCard.GOLD_BRIGHT, RitualCard.serif())
+	_title.text = TITLE
+	_title.add_theme_color_override("font_outline_color", Color(0.12, 0.03, 0.06, 0.95))
 	_title.add_theme_constant_override("outline_size", 12)
-	_title.add_theme_constant_override("line_spacing", 0)
-	head.add_child(_title)
-	_subtitle = Label.new()
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.add_theme_color_override("font_color", Color(VIOLET, 0.9))
-	_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_subtitle.add_theme_constant_override("outline_size", 6)
-	head.add_child(_subtitle)
-	var hint := Label.new()
-	_hint = hint
-	hint.text = "a ritual blessing — not a level  ·  choose with 1 / 2 / 3"
-	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hint.offset_top = -40
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 15)
-	hint.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0, 0.7))
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(hint)
+	_subtitle = _line("Subtitle", RitualCard.INK, RitualCard.serif(true))
+	_subtitle.text = "Choose a blessing from beyond."
+	_flavor_line = _line("Flavor", Color(RitualCard.INK_SOFT, 0.8), RitualCard.serif(true))
+	_hint = _line("Hint", Color(RitualCard.INK_SOFT, 0.75), null)
+	_hint.text = "a ritual blessing — not a level      1 · 2 · 3      ←  →  then  ENTER      or click a tablet"
 	for i in 3:
-		var b := _make_tablet(i)
-		_root.add_child(b)
-		_tablets.append(b)
+		var card := RitualCard.new(RitualCard.Kind.BLESSING, i)
+		card.name = "Tablet%d" % (i + 1)
+		card.pressed.connect(func() -> void: choose(i))
+		card.hovered.connect(func(idx: int) -> void:
+			if not _closing:
+				_set_selected(idx))
+		card.unhovered.connect(func(idx: int) -> void:
+			if _selected == idx and not _closing:
+				_set_selected(-1))
+		_root.add_child(card)
+		_tablets.append(card)
+	get_viewport().size_changed.connect(func() -> void:
+		if _open and not _closing:
+			_layout())
+
+func _line(n: String, colour: Color, font: Font) -> Label:
+	var l := Label.new()
+	l.name = n
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_color", colour)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_constant_override("outline_size", 6)
+	if font != null:
+		l.add_theme_font_override("font", font)
+	_root.add_child(l)
+	return l
 
 func _draw_glow() -> void:
 	# The pit's mouth at the bottom: a breathing amber glow the tablets rise out of.
 	var vp := _glow.size
 	var breath := 0.85 + 0.15 * sin(_t * 2.2)
+	# Deeper dusk behind the title, so the HUD's toasts (an offering's effect, just before
+	# the blessing) do not show through the words.
+	_glow.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(vp.x, 0), Vector2(vp.x, vp.y * 0.3), Vector2(0, vp.y * 0.3)]),
+		PackedColorArray([Color(0.03, 0.01, 0.04, 0.72), Color(0.03, 0.01, 0.04, 0.72), Color(0.03, 0.01, 0.04, 0.0), Color(0.03, 0.01, 0.04, 0.0)]))
 	for i in 6:
 		var rr := (vp.x * 0.42) * (1.0 - i * 0.14)
 		_glow.draw_circle(Vector2(vp.x * 0.5, vp.y + rr * 0.55), rr, Color(1.0, 0.45, 0.15, 0.05 * breath))
 	_glow.draw_circle(Vector2(vp.x * 0.5, vp.y + 30), vp.x * 0.09, Color(0.02, 0.0, 0.03, 0.9))
+	# A ritual circle turning slowly behind the tablets.
+	var c := Vector2(vp.x * 0.5, _circle_y if _circle_y > 0.0 else vp.y * 0.58)
+	var r := minf(vp.x, vp.y) * 0.44
+	var gold := Color(RitualCard.GOLD, 0.13 * breath)
+	_glow.draw_arc(c, r, 0.0, TAU, 96, gold, 2.0, true)
+	_glow.draw_arc(c, r * 0.9, 0.0, TAU, 96, Color(gold, gold.a * 0.6), 1.0, true)
+	var spin := _t * 0.06
+	var star := PackedVector2Array()
+	for i in 8:
+		var a := spin + TAU * float(i * 3 % 7) / 7.0 - PI * 0.5
+		star.append(c + Vector2(cos(a), sin(a)) * r * 0.9)
+	_glow.draw_polyline(star, Color(gold, gold.a * 0.8), 1.5, true)
+	for i in 14:
+		var a := -spin + TAU * i / 14.0
+		var p := c + Vector2(cos(a), sin(a)) * r * 1.06
+		_glow.draw_circle(p, 3.0, gold)
 
-func _make_tablet(index: int) -> Button:
-	var b := Button.new()
-	b.name = "Tablet%d" % (index + 1)
-	b.focus_mode = Control.FOCUS_NONE
-	b.size = TABLET_SIZE
-	b.custom_minimum_size = TABLET_SIZE
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = STONE if st != "hover" else Color(0.16, 0.09, 0.2, 0.98)
-		box.border_color = Color(AMBER, 0.55 if st == "normal" or st == "disabled" else 1.0)
-		box.set_border_width_all(3 if st == "hover" else 2)
-		box.corner_radius_top_left = 140
-		box.corner_radius_top_right = 140
-		box.corner_radius_bottom_left = 10
-		box.corner_radius_bottom_right = 10
-		box.shadow_color = Color(1.0, 0.5, 0.15, 0.35 if st == "hover" else 0.18)
-		box.shadow_size = 14 if st == "hover" else 8
-		b.add_theme_stylebox_override(st, box)
-	b.pressed.connect(func() -> void: choose(index))
-	b.mouse_entered.connect(func() -> void:
-		if not _closing:
-			b.rotation = 0.0)
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 26
-	col.offset_right = -26
-	col.offset_top = 34
-	col.offset_bottom = -18
-	col.add_theme_constant_override("separation", 8)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	var rune := BlessingRune.new()
-	rune.name = "Rune"
-	rune.custom_minimum_size = Vector2(76, 76)
-	rune.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rune.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(rune)
-	for n in ["Title", "Level", "Text", "Flavor", "Key"]:
-		var l := Label.new()
-		l.name = n
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(l)
-	var title: Label = col.get_node("Title")
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(1.0, 0.93, 0.8))
-	var lv: Label = col.get_node("Level")
-	lv.add_theme_font_size_override("font_size", 15)
-	var text: Label = col.get_node("Text")
-	text.add_theme_font_size_override("font_size", 18)
-	text.add_theme_color_override("font_color", Color(0.92, 0.88, 0.96))
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var flavor: Label = col.get_node("Flavor")
-	flavor.add_theme_font_size_override("font_size", 15)
-	flavor.add_theme_color_override("font_color", Color(VIOLET, 0.85))
-	var key: Label = col.get_node("Key")
-	key.add_theme_font_size_override("font_size", 17)
-	key.add_theme_color_override("font_color", Color(AMBER, 0.8))
-	return b
-
-func _fill(b: Button, d: BlessingDefinition, index: int) -> void:
-	var col := b.get_child(0)
+func _fill(b: Button, d: BlessingDefinition, _index: int) -> void:
+	var card: RitualCard = b
 	var owned: int = RunState.blessings.level_of(d.id)
-	var rune: BlessingRune = col.get_node("Rune")
-	rune.blessing = d.id
-	rune.level = owned + 1
-	(col.get_node("Title") as Label).text = d.title
-	var lv: Label = col.get_node("Level")
-	var tags := " · ".join(d.tags.map(func(t: int) -> String: return BlessingDefinition.tag_name(t)))
+	var line: String
 	if owned == 0:
-		lv.text = "%s  ·  NEW" % tags if d.max_level == 1 else "%s  ·  NEW  ·  I of %s" % [tags, _roman(d.max_level)]
+		line = "NEW" if d.max_level == 1 else "NEW  ·  I of %s" % _roman(d.max_level)
 	else:
-		lv.text = "%s  ·  %s -> %s" % [tags, _roman(owned), _roman(owned + 1)]
-	lv.add_theme_color_override("font_color", BlessingRune.colour_of(d.id))
-	(col.get_node("Text") as Label).text = d.text_for(owned)
-	(col.get_node("Flavor") as Label).text = d.flavor
-	(col.get_node("Key") as Label).text = "[ %d ]" % (index + 1)
+		line = "%s  →  %s" % [_roman(owned), _roman(owned + 1)]
+	card.set_blessing(d, owned, line)
 
 static func _roman(n: int) -> String:
 	return ["", "I", "II", "III", "IV"][clampi(n, 0, 4)]
