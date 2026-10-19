@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="Georgia, 'Palatino', serif">
+  <title>Cultist directions — concept (D12-A), not an implemented asset</title>
+  <defs>
+    <radialGradient id="ground" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2a2534"/><stop offset="1" stop-color="#17141f"/>
+    </radialGradient>
+    <radialGradient id="eyeglow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe08a" stop-opacity="0.9"/><stop offset="1" stop-color="#ff8f38" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="820" fill="#0f0c16"/>
+  <text x="40" y="56" fill="#ffd985" font-size="32" letter-spacing="2">THE CULTIST — THREE DIRECTIONS</text>
+  <text x="40" y="84" fill="#cbb79a" font-size="15" font-style="italic">Concept sketches for D12-B. Silhouettes and colour blocking only; not an implemented model. Cat for scale.</text>
+
+  <!-- column frames -->
+  <g fill="none" stroke="#6b5530" stroke-width="2">
+    <rect x="30" y="110" width="370" height="680" rx="10"/>
+    <rect x="415" y="110" width="370" height="680" rx="10"/>
+    <rect x="800" y="110" width="370" height="680" rx="10"/>
+  </g>
+
+  <!-- ===== A: Lantern Acolyte ===== -->
+  <text x="50" y="146" fill="#ffd985" font-size="22">A · LANTERN ACOLYTE</text>
+  <text x="50" y="170" fill="#cbb79a" font-size="14" font-style="italic">recommended</text>
+  <ellipse cx="215" cy="470" rx="110" ry="18" fill="#000" opacity="0.45"/>
+  <!-- robe -->
+  <path d="M150 300 Q140 390 125 465 Q215 485 305 465 Q290 390 280 300 Z" fill="#34253f"/>
+  <path d="M125 465 Q215 485 305 465 L300 452 Q215 470 130 452 Z" fill="#d6a85c"/>
+  <!-- sash -->
+  <path d="M168 330 L262 420 L250 432 L158 343 Z" fill="#8a3b2e"/>
+  <!-- hood with ear points -->
+  <path d="M120 300 Q120 212 166 186 L178 156 L203 180 Q215 176 227 180 L252 156 L264 186 Q310 212 310 300 Q215 330 120 300 Z" fill="#3f2e4d"/>
+  <path d="M122 300 Q215 330 308 300 L304 290 Q215 316 126 290 Z" fill="#d6a85c"/>
+  <!-- face void + eyes -->
+  <ellipse cx="215" cy="262" rx="58" ry="40" fill="#07050b"/>
+  <circle cx="192" cy="262" r="20" fill="url(#eyeglow)"/><circle cx="238" cy="262" r="20" fill="url(#eyeglow)"/>
+  <ellipse cx="192" cy="262" rx="9" ry="6" fill="#ffe08a"/><ellipse cx="238" cy="262" rx="9" ry="6" fill="#ffe08a"/>
+  <!-- lantern -->
+  <line x1="290" y1="400" x2="300" y2="430" stroke="#d6a85c" stroke-width="3"/>
+  <rect x="288" y="428" width="24" height="30" rx="4" fill="#ffbd5c" stroke="#d6a85c" stroke-width="3"/>
+  <circle cx="300" cy="443" r="22" fill="#ffbd5c" opacity="0.25"/>
+  <!-- cat for scale -->
+  <path d="M330 470 q-6 -26 8 -34 l4 -14 l7 12 q8 -2 14 0 l7 -12 l4 14 q14 8 8 34 z" fill="#d7cbbb"/>
+  <!-- top-down -->
+  <circle cx="215" cy="620" r="78" fill="url(#ground)"/>
+  <ellipse cx="215" cy="628" rx="60" ry="56" fill="#34253f"/>
+  <circle cx="215" cy="616" r="44" fill="#3f2e4d" stroke="#d6a85c" stroke-width="4"/>
+  <path d="M184 584 L176 560 L198 578 Z M246 584 L254 560 L232 578 Z" fill="#3f2e4d" stroke="#d6a85c" stroke-width="2"/>
+  <ellipse cx="215" cy="652" rx="22" ry="10" fill="#07050b"/>
+  <circle cx="206" cy="654" r="4" fill="#ffe08a"/><circle cx="224" cy="654" r="4" fill="#ffe08a"/>
+  <circle cx="268" cy="650" r="9" fill="#ffbd5c"/>
+  <text x="50" y="728" fill="#efe3c6" font-size="14">Pointed hood with two ear points,</text>
+  <text x="50" y="748" fill="#efe3c6" font-size="14">gold-trimmed brim, eyes always lit.</text>
+  <text x="50" y="768" fill="#efe3c6" font-size="14">A lantern is its warm personal light.</text>
+
+  <!-- ===== B: Bone-Mask Mystic ===== -->
+  <text x="435" y="146" fill="#ffd985" font-size="22">B · BONE-MASK MYSTIC</text>
+  <text x="435" y="170" fill="#cbb79a" font-size="14" font-style="italic">strong face, risk: reads as the skeleton enemy</text>
+  <ellipse cx="600" cy="470" rx="105" ry="18" fill="#000" opacity="0.45"/>
+  <path d="M530 300 Q520 400 505 465 Q600 485 695 465 Q680 400 670 300 Z" fill="#2d2238"/>
+  <path d="M505 465 Q600 485 695 465 L690 450 Q600 470 510 450 Z" fill="#d6a85c"/>
+  <path d="M510 305 Q505 205 600 185 Q695 205 690 305 Q600 330 510 305 Z" fill="#3a2b45"/>
+  <!-- cat-skull mask -->
+  <path d="M556 230 L566 200 L584 222 Q600 216 616 222 L634 200 L644 230 Q654 270 600 300 Q546 270 556 230 Z" fill="#f2e3cc"/>
+  <ellipse cx="582" cy="250" rx="11" ry="9" fill="#120c14"/><ellipse cx="618" cy="250" rx="11" ry="9" fill="#120c14"/>
+  <circle cx="582" cy="250" r="4" fill="#ffe08a"/><circle cx="618" cy="250" r="4" fill="#ffe08a"/>
+  <path d="M594 272 L600 280 L606 272 Z" fill="#120c14"/>
+  <!-- prayer beads -->
+  <g fill="#d6a85c"><circle cx="560" cy="335" r="5"/><circle cx="575" cy="350" r="5"/><circle cx="592" cy="358" r="5"/><circle cx="610" cy="358" r="5"/><circle cx="627" cy="350" r="5"/><circle cx="642" cy="335" r="5"/></g>
+  <path d="M715 470 q-6 -26 8 -34 l4 -14 l7 12 q8 -2 14 0 l7 -12 l4 14 q14 8 8 34 z" fill="#d7cbbb"/>
+  <circle cx="600" cy="620" r="78" fill="url(#ground)"/>
+  <ellipse cx="600" cy="628" rx="60" ry="56" fill="#2d2238"/>
+  <circle cx="600" cy="616" r="44" fill="#3a2b45"/>
+  <path d="M574 640 L568 620 L582 632 Q600 628 618 632 L632 620 L626 640 Q616 664 600 668 Q584 664 574 640 Z" fill="#f2e3cc"/>
+  <text x="435" y="728" fill="#efe3c6" font-size="14">Round hood, cat-skull mask in bone</text>
+  <text x="435" y="748" fill="#efe3c6" font-size="14">cream. The face reads from any angle,</text>
+  <text x="435" y="768" fill="#efe3c6" font-size="14">but bone-white is the skeleton's colour.</text>
+
+  <!-- ===== C: Familiar Keeper ===== -->
+  <text x="820" y="146" fill="#ffd985" font-size="22">C · FAMILIAR KEEPER</text>
+  <text x="820" y="170" fill="#cbb79a" font-size="14" font-style="italic">most humour, most animation work</text>
+  <ellipse cx="985" cy="470" rx="110" ry="18" fill="#000" opacity="0.45"/>
+  <path d="M920 300 Q905 400 890 465 Q985 485 1080 465 Q1065 400 1050 300 Z" fill="#30243d"/>
+  <!-- long scarf trailing like a tail -->
+  <path d="M1040 320 Q1110 330 1120 390 Q1128 440 1100 470 L1088 462 Q1108 430 1100 395 Q1092 350 1036 340 Z" fill="#c45a2c"/>
+  <path d="M1100 470 l-10 -2 l4 -12 z" fill="#d6a85c"/>
+  <path d="M900 300 Q900 210 985 195 Q1070 210 1070 300 Q985 326 900 300 Z" fill="#3c2e4a"/>
+  <ellipse cx="985" cy="265" rx="56" ry="38" fill="#07050b"/>
+  <ellipse cx="964" cy="265" rx="8" ry="6" fill="#ffe08a"/><ellipse cx="1006" cy="265" rx="8" ry="6" fill="#ffe08a"/>
+  <!-- tiny familiar cat on the hood -->
+  <path d="M955 215 q-4 -18 10 -24 l4 -10 l7 9 q8 -2 14 0 l7 -9 l4 10 q14 6 10 24 q-28 10 -56 0 z" fill="#1d1a24" stroke="#d6a85c" stroke-width="2"/>
+  <circle cx="974" cy="200" r="3" fill="#7dffa8"/><circle cx="992" cy="200" r="3" fill="#7dffa8"/>
+  <path d="M1100 470 q-6 -26 8 -34 l4 -14 l7 12 q8 -2 14 0 l7 -12 l4 14 q14 8 8 34 z" fill="#d7cbbb" transform="translate(-0,0)"/>
+  <circle cx="985" cy="620" r="78" fill="url(#ground)"/>
+  <ellipse cx="985" cy="628" rx="60" ry="56" fill="#30243d"/>
+  <circle cx="985" cy="616" r="44" fill="#3c2e4a"/>
+  <ellipse cx="985" cy="600" rx="20" ry="16" fill="#1d1a24" stroke="#d6a85c" stroke-width="2"/>
+  <path d="M1030 630 Q1080 650 1070 700" stroke="#c45a2c" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <text x="820" y="728" fill="#efe3c6" font-size="14">A familiar rides on the hood; a long</text>
+  <text x="820" y="748" fill="#efe3c6" font-size="14">scarf trails like a tail and shows</text>
+  <text x="820" y="768" fill="#efe3c6" font-size="14">direction from above.</text>
+</svg>

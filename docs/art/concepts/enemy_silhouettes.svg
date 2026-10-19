@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="Georgia, 'Palatino', serif">
+  <title>Enemy silhouettes — concept (D12-A), not implemented assets</title>
+  <defs>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#b86bff" stop-opacity="0.75"/><stop offset="1" stop-color="#b86bff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="640" fill="#0f0c16"/>
+  <text x="40" y="56" fill="#ffd985" font-size="32" letter-spacing="2">ENEMIES — ONE SILHOUETTE EACH</text>
+  <text x="40" y="84" fill="#cbb79a" font-size="15" font-style="italic">Concept for D12-C. Behaviour unchanged; shapes chosen to tell the four apart from above at a glance. Not implemented models.</text>
+  <line x1="40" y1="470" x2="1160" y2="470" stroke="#3a3248" stroke-width="2"/>
+  <text x="40" y="500" fill="#7d7363" font-size="13">ground · the cultist is about this tall:</text>
+  <rect x="270" y="380" width="6" height="90" fill="#d6a85c"/>
+
+  <!-- Shadow Creature: ink-cat wraith (round, vertical, ears) -->
+  <g transform="translate(150,0)">
+    <circle cx="150" cy="380" r="70" fill="url(#core)"/>
+    <path d="M100 470 Q92 400 110 360 Q120 330 132 318 L130 290 L150 312 Q160 308 170 312 L190 290 L188 318 Q210 340 205 400 Q206 450 200 470 L188 452 L176 470 L162 452 L150 470 L138 452 L126 470 L114 452 Z" fill="#1e1530"/>
+    <ellipse cx="135" cy="360" rx="10" ry="6" fill="#ff4f6d" transform="rotate(-15 135 360)"/>
+    <ellipse cx="168" cy="360" rx="10" ry="6" fill="#ff4f6d" transform="rotate(15 168 360)"/>
+    <text x="70" y="540" fill="#ffd985" font-size="18">SHADOW CREATURE</text>
+    <text x="70" y="562" fill="#efe3c6" font-size="13">ink-cat wraith: round, ears,</text>
+    <text x="70" y="580" fill="#efe3c6" font-size="13">ragged hem; violet core.</text>
+  </g>
+
+  <!-- Fast Shadow: low streak (horizontal) -->
+  <g transform="translate(380,0)">
+    <path d="M60 455 Q120 420 200 418 L232 404 L226 422 Q250 430 246 446 Q200 470 120 468 Q80 468 40 476 Q70 462 60 455 Z" fill="#150f26"/>
+    <path d="M40 476 Q10 470 -20 480 Q10 462 50 462" fill="#150f26" opacity="0.6"/>
+    <ellipse cx="226" cy="436" rx="8" ry="4" fill="#64ffcf"/>
+    <text x="40" y="540" fill="#ffd985" font-size="18">FAST SHADOW</text>
+    <text x="40" y="562" fill="#efe3c6" font-size="13">a low streak: long, flat,</text>
+    <text x="40" y="580" fill="#efe3c6" font-size="13">teal eyes, trailing wisp.</text>
+  </g>
+
+  <!-- Skeleton Cultist: rival 'dog cult' heretic, dark robe, skull mask, staff -->
+  <g transform="translate(640,0)">
+    <path d="M100 470 Q104 400 112 350 Q150 330 188 350 Q196 400 200 470 Z" fill="#2a2034"/>
+    <path d="M112 350 Q150 300 188 350 Q150 360 112 350 Z" fill="#3a2b45"/>
+    <!-- dog skull mask -->
+    <path d="M128 312 Q150 280 172 312 L186 330 Q170 344 150 342 Q130 344 114 330 Z" fill="#e6dcc6"/>
+    <path d="M128 312 L118 290 L134 304 Z M172 312 L182 290 L166 304 Z" fill="#e6dcc6"/>
+    <circle cx="140" cy="318" r="4" fill="#64ffcf"/><circle cx="160" cy="318" r="4" fill="#64ffcf"/>
+    <line x1="212" y1="470" x2="212" y2="300" stroke="#5a4630" stroke-width="6"/>
+    <circle cx="212" cy="292" r="14" fill="#64ffcf"/><circle cx="212" cy="292" r="28" fill="#64ffcf" opacity="0.2"/>
+    <text x="70" y="540" fill="#ffd985" font-size="18">SKELETON CULTIST</text>
+    <text x="70" y="562" fill="#efe3c6" font-size="13">a rival dog cult's heretic:</text>
+    <text x="70" y="580" fill="#efe3c6" font-size="13">dark robe, dog-skull mask, staff.</text>
+  </g>
+
+  <!-- Tiny Demon: cat-thief imp with sack -->
+  <g transform="translate(900,0)">
+    <path d="M110 470 Q100 430 116 410 Q130 396 150 398 Q172 396 184 412 Q198 432 188 470 Z" fill="#a8233d"/>
+    <path d="M122 402 L112 372 L132 394 Z M176 402 L188 372 L168 394 Z" fill="#ff8f38"/>
+    <ellipse cx="138" cy="420" rx="7" ry="5" fill="#ffe08a"/><ellipse cx="162" cy="420" rx="7" ry="5" fill="#ffe08a"/>
+    <!-- grabbing hands -->
+    <path d="M110 440 Q86 438 80 452 L72 446 M80 452 L70 456 M80 452 L74 462" stroke="#a8233d" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <!-- sack -->
+    <path d="M190 430 Q230 420 236 456 Q230 476 200 474 Q188 460 190 430 Z" fill="#6b4a2c"/>
+    <path d="M196 436 L228 430" stroke="#d6a85c" stroke-width="3"/>
+    <path d="M118 470 Q90 488 70 470" stroke="#a8233d" stroke-width="4" fill="none"/>
+    <text x="60" y="540" fill="#ffd985" font-size="18">TINY DEMON</text>
+    <text x="60" y="562" fill="#efe3c6" font-size="13">the cat thief: big grabbing</text>
+    <text x="60" y="580" fill="#efe3c6" font-size="13">hands and an empty sack.</text>
+  </g>
+  <text x="40" y="620" fill="#7d7363" font-size="13" font-style="italic">Shared: matte dark body with a soft rim; glowing parts are only eyes, cores and weapons; red-orange is reserved for telegraphs.</text>
+</svg>

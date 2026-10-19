@@ -1,9 +1,47 @@
 class_name PlayerView
-extends Node3D
-## Presentation for the cultist.
+extends CultistModel
+## Presentation for the cultist (the rigged model since Stage D12-B3).
 ##
-## The player script calls `set_pose()` once per frame with what it is doing; everything
-## visual happens here. No gameplay decision reads a bone, a mesh or an animation clip.
+## The player script calls `set_pose()` once per frame with what it is doing, and tells the
+## view about its events — trigger_attack(), hurt(), offer(), die(); everything visual
+## happens here. No gameplay decision reads a bone, a mesh or an animation clip, and
+## nothing here waits for gameplay or changes it.
+##
+## The model is assets/models/cultist/export/cultist.glb (tools/build_cultist_proto.py
+## -- --rig), with CultistModel's materials. Animation is an AnimationTree built here:
+##   locomotion   idle -> walk -> run by speed (BlendSpace1D, synced), sped up with speed
+##                so the steps keep pace with a 6 m/s player
+##   dash         blended over locomotion while dashing
+##   carry        arms, spine, head and the dagger (folded away) only, over whatever the
+##                legs do
+##   attack       one-shot, right arm, spine and head only — the legs keep running (the
+##                head only while carrying a cat)
+##   hit          one-shot, everything above the feet (not the arms while they carry a cat)
+##   offer        one-shot (the throw), arms, spine, head, root
+##   death        a state of its own; it plays once and holds its last pose, and nothing
+##                plays after it
+## Secondary motion — the scarf and the hood's tip trailing the body — is
+## CultistLagModifier, after the tree.
+##
+## Damage feedback (D12-B2.1, replacing the old visibility blink): a hit lights the cloth a
+## warm red for a moment, then a soft pulse until the player's invulnerability ends
+## (Balance.PLAYER_IFRAMES_MS). The character stays visible throughout. The cloth's
+## emission is switched on once, black, when the view is built, so a flash only changes a
+## value (turning emission on at the hit would compile a shader variant mid-fight); the
+## materials are this instance's own. Death ends the flash.
+##
+## The cat in the arms (D12-B3.1): presentation only. Gameplay keeps the carried cat on the
+## player's CarryAnchor (the throw's origin) and never moves it for looks. The player hands
+## the view that cat's visual node (`hold()`), and each frame, once the skeleton's pose is
+## final, the view lays it in the hands — so it rises with the carry, bobs with the run and
+## never drifts from the hands while running or turning. The carry clip (D12-B3.2) is an
+## authored two-handed cradle: the left hand under the cat's chest, the right under its
+## hindquarters, a slight hunch over it, the dagger folded into the right fist; the cat sits
+## between the two hands. While carrying, a hit's flinch leaves the arms in the cradle and
+## an attack is a nod of the head (the attack is gameplay's, unchanged). When the cat leaves
+## the arms —
+## thrown, knocked loose, dropped on death, consumed — the visual eases back to its own node
+## in a few frames instead of jumping from the hands to the anchor.
 
 const POSE_IDLE := "idle"
 const POSE_MOVE := "move"
@@ -11,171 +49,327 @@ const POSE_DASH := "dash"
 const POSE_ATTACK := "attack"
 const POSE_CARRY := "carry"
 
-var _pose: String = POSE_IDLE
-var _speed01: float = 0.0
-var _carrying: bool = false
-var _t: float = 0.0
-var _attack_t: float = 0.0
+const MODEL := "res://assets/models/cultist/export/cultist.glb"
+const LOOPS := ["idle", "walk", "run", "dash", "carry"]
+const SKEL := "CultistProto_Rig/Skeleton3D"
+## Bones by role, for the tree's filters.
+const UPPER := ["spine", "head", "hood_tip", "arm_L", "arm_R"]
+## The carry layer: the cradle (both arms, the hunch) and the dagger folded into the fist.
+const CARRY_BONES := ["spine", "head", "arm_L", "arm_R", "dagger"]
+const RIGHT_SWING := ["spine", "head", "arm_R"]
+## Locomotion speeds up to this much at full speed. The run's planted foot sweeps 0.44 m in
+## 5 frames at 24 fps (2.11 m/s); x2.3 puts it at 4.9 m/s under a body moving at 6 m/s
+## (D12-B2.1: measured in the game, see docs/reports/D12-B2.1-CULTIST-ANIMATION-POLISH.md).
+const RUN_TIME_SCALE := 2.3
+## The damage flash: colour, the first strong beat and its strength, then the pulse.
+const FLASH := Color(1.0, 0.36, 0.22)
+const FLASH_HIT_S := 0.15
+const FLASH_HIT_ENERGY := 0.25
+const FLASH_PULSE_ENERGY := 0.12
+const FLASH_PULSE_HZ := 7.0
+## The carried cat's visual, relative to the hands (in the cultist's space: x right, y up,
+## -z front; the cat's origin is at its feet), its turn across the arms, and how long it
+## takes to return to its own node when let go.
+const HOLD_OFFSET := Vector3(0.0, -0.17, -0.02)
+const HOLD_YAW := deg_to_rad(-55.0)
+const HOLD_RELEASE_S := 0.12
+## The arm bones run shoulder to hand (tools/build_cultist_proto.py, SH_* -> HAND_*).
+const ARM_LENGTH := 0.2776
 
-var _body: Node3D
-var _hood: Node3D
-var _arm_l: Node3D
-var _arm_r: Node3D
-var _leg_l: Node3D
-var _leg_r: Node3D
-var _eyes: Array[MeshInstance3D] = []
-var _eye_materials: Array[StandardMaterial3D] = []
-var _glow: OmniLight3D
+var tree: AnimationTree
+var anim_player: AnimationPlayer
+var skeleton: Skeleton3D
+var lag: CultistLagModifier
+var pose: String = POSE_IDLE
+var speed01: float = 0.0
+var carrying: bool = false
+var dead: bool = false
+## Counts, for tests.
+var attacks: int = 0
+var hits: int = 0
+var offers: int = 0
+
+var _last_pos := Vector3.INF
+var _last_yaw := 0.0
+var _eye_fade := 1.0
+var _flash_t := INF
+var _cloth_mats: Array[StandardMaterial3D] = []
+var _hit_shot: AnimationNodeOneShot
+var _attack_shot: AnimationNodeOneShot
+## Tunable for review captures; production uses the constants.
+var hold_offset := HOLD_OFFSET
+var hold_yaw := HOLD_YAW
+var _held: Node3D
+var _held_rest := Transform3D.IDENTITY
+var _held_last := Transform3D.IDENTITY
+var _held_placed := false
+
+func _init() -> void:
+	model_path = MODEL
 
 func _ready() -> void:
-	_build()
+	super._ready()
+	anim_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
+	for n in LOOPS:
+		anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_build_tree()
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for s in m.mesh.get_surface_count():
+			var mat := m.get_surface_override_material(s) as StandardMaterial3D
+			if mat != null and mat.vertex_color_use_as_albedo and not _cloth_mats.has(mat):
+				mat.emission_enabled = true
+				mat.emission = FLASH
+				mat.emission_energy_multiplier = 0.0
+				_cloth_mats.append(mat)
+	lag = CultistLagModifier.new()
+	lag.name = "Lag"
+	skeleton.add_child(lag)
+	skeleton.skeleton_updated.connect(_place_held)
 
-func set_pose(pose: String, speed01: float = 0.0, carrying: bool = false) -> void:
-	_pose = pose
-	_speed01 = clampf(speed01, 0.0, 1.0)
-	_carrying = carrying
+func set_pose(new_pose: String, new_speed01: float = 0.0, new_carrying: bool = false) -> void:
+	pose = new_pose
+	speed01 = clampf(new_speed01, 0.0, 1.0)
+	carrying = new_carrying
 
-## Fired by the player when an attack starts; drives a one-shot arm swing.
+## Fired by the player when an attack starts; a one-shot swing of the right arm.
 func trigger_attack() -> void:
-	_attack_t = 1.0
+	if dead:
+		return
+	attacks += 1
+	# Carrying, both hands are on the cat and the dagger is put away: the swing is a nod of
+	# the head only — the spine would carry the whole cradle with it. The attack itself is
+	# gameplay's, unchanged.
+	for bone in ["arm_R", "spine"]:
+		_attack_shot.set_filter_path(NodePath("%s:%s" % [SKEL, bone]), not carrying)
+	_fire("attack")
+
+## A hit that did not kill: the flinch and the damage flash.
+func hurt() -> void:
+	if dead:
+		return
+	hits += 1
+	# Carrying, the flinch leaves the arms alone: the hit clip holds them at rest (hanging),
+	# which would drop the cat into the robe for a moment (D12-B3.1).
+	for arm in ["arm_L", "arm_R"]:
+		_hit_shot.set_filter_path(NodePath("%s:%s" % [SKEL, arm]), not carrying)
+	_fire("hit")
+	_flash_t = 0.0
+	_set_flash(FLASH_HIT_ENERGY)          # lit on the hit's own frame, not the next
+
+## The cat thrown from the arms: the offering gesture.
+func offer() -> void:
+	if dead:
+		return
+	offers += 1
+	_fire("offer")
+
+## Death: every one-shot is cut, the flash ends, and the death clip plays once and holds.
+func die() -> void:
+	if dead:
+		return
+	dead = true
+	for shot in ["attack", "hit", "offer"]:
+		tree.set("parameters/%s_shot/request" % shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+	tree.set("parameters/life/transition_request", "dead")
+	_flash_t = INF
+	_set_flash(0.0)
+
+## The visual node of the cat in the arms, or null when they are empty. Called every frame
+## by the player; only the picture moves (see the class comment).
+func hold(visual: Node3D) -> void:
+	if visual == _held:
+		return
+	_let_go()
+	if visual != null and is_instance_valid(visual):
+		# Caught again while still easing back from the last throw: that ease stops here.
+		if visual.has_meta(&"hold_release"):
+			var easing: Tween = visual.get_meta(&"hold_release")
+			if easing != null and easing.is_valid():
+				easing.kill()
+			visual.remove_meta(&"hold_release")
+		_held = visual
+		# Its own place under the cat is the origin, at its own scale (a species' size).
+		_held_rest = Transform3D(Basis.from_scale(visual.transform.basis.get_scale()), Vector3.ZERO)
+		_held_placed = false
+
+## The cat's visual, if one is held (tests).
+func held() -> Node3D:
+	return _held
+
+## Where the held cat's visual goes now, in world space: across the forearms at the hands.
+func hold_transform() -> Transform3D:
+	var between := Vector3.ZERO
+	for bone in ["arm_L", "arm_R"]:
+		var arm: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))
+		between += (arm.origin + arm.basis.y.normalized() * ARM_LENGTH) * 0.5
+	var hands := global_transform.affine_inverse() * between
+	var basis := global_basis.orthonormalized() * Basis(Vector3.UP, hold_yaw)
+	return Transform3D(basis, global_transform * (hands + hold_offset))
+
+func _place_held() -> void:
+	if _held == null:
+		return
+	# Gone from the arms without a word (dropped on death, knocked loose, consumed): it is
+	# no longer under this player.
+	if not is_instance_valid(_held) or not get_parent().is_ancestor_of(_held):
+		_let_go()
+		return
+	var to := hold_transform()
+	_held.global_transform = Transform3D(to.basis.scaled(_held_rest.basis.get_scale()), to.origin)
+	_held_last = _held.global_transform
+	_held_placed = true
+
+func _let_go() -> void:
+	var visual := _held
+	_held = null
+	if visual == null or not is_instance_valid(visual):
+		return
+	if not _held_placed or not visual.is_inside_tree():
+		visual.transform = _held_rest
+		return
+	# From where it was in the hands, back to its own node.
+	visual.global_transform = _held_last
+	var tween := visual.create_tween()
+	tween.tween_property(visual, "transform", _held_rest, HOLD_RELEASE_S) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	visual.set_meta(&"hold_release", tween)
+
+func is_playing(shot: String) -> bool:
+	return bool(tree.get("parameters/%s_shot/active" % shot))
+
+## The damage flash's strength now, 0..1 (tests).
+func flash_level() -> float:
+	return _cloth_mats[0].emission_energy_multiplier / FLASH_HIT_ENERGY if not _cloth_mats.is_empty() else 0.0
+
+# --- each frame ----------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	_t += delta
-	if _attack_t > 0.0:
-		_attack_t = maxf(0.0, _attack_t - delta * 5.0)
+	super._process(delta)
+	var moving := pose == POSE_MOVE
+	var blend := speed01 if moving else 0.0
+	tree.set("parameters/loco/blend_position", blend)
+	tree.set("parameters/loco_speed/scale", lerpf(1.0, RUN_TIME_SCALE, blend))
+	_approach("parameters/dash_mix/blend_amount", 1.0 if pose == POSE_DASH else 0.0, 14.0, delta)
+	_approach("parameters/carry_mix/blend_amount", 1.0 if carrying else 0.0, 10.0, delta)
+	_feed_lag(delta)
+	_tick_flash(delta)
+	if dead:
+		_eye_fade = maxf(0.0, _eye_fade - delta * 0.8)
+		for m in _eye_materials:
+			m.emission_energy_multiplier = 2.5 * _eye_fade
 
-	match _pose:
-		POSE_IDLE: _anim_idle(delta)
-		POSE_MOVE: _anim_move(delta)
-		POSE_DASH: _anim_dash(delta)
-		_: _anim_idle(delta)
+func _feed_lag(delta: float) -> void:
+	var here := global_position
+	var yaw := global_rotation.y
+	if _last_pos != Vector3.INF and delta > 0.0:
+		var v := (here - _last_pos) / delta
+		# Skeleton space: the model is turned to face -Z, its skeleton's +Z is the front.
+		lag.body_velocity = skeleton.global_basis.inverse() * v
+		lag.turn_rate = wrapf(yaw - _last_yaw, -PI, PI) / delta
+	_last_pos = here
+	_last_yaw = yaw
 
-	if _carrying:
-		_apply_carry(delta)
-	if _attack_t > 0.0:
-		_apply_attack(delta)
+func _tick_flash(delta: float) -> void:
+	if _flash_t == INF:
+		return
+	_flash_t += delta
+	var window := Balance.PLAYER_IFRAMES_MS / 1000.0
+	var e := 0.0
+	if _flash_t < FLASH_HIT_S:
+		e = FLASH_HIT_ENERGY * (1.0 - _flash_t / FLASH_HIT_S * 0.5)      # a warm hit, easing
+	elif _flash_t < window:
+		var fade := 1.0 - (_flash_t - FLASH_HIT_S) / (window - FLASH_HIT_S)
+		e = FLASH_PULSE_ENERGY * fade * (0.5 + 0.5 * cos((_flash_t - FLASH_HIT_S) * TAU * FLASH_PULSE_HZ))
+	else:
+		_flash_t = INF
+	_set_flash(e)
 
-	# The eyes pulse faintly at rest and burn brighter the faster the cultist moves —
-	# the cheapest possible "this thing is alive" signal from a top-down camera.
-	var energy: float = 2.6 + _speed01 * 2.2 + sin(_t * 2.3) * 0.35
-	for mat in _eye_materials:
-		mat.emission_energy_multiplier = energy
-	if _glow != null:
-		_glow.light_energy = 0.65 + _speed01 * 0.5
+func _set_flash(energy: float) -> void:
+	for m in _cloth_mats:
+		m.emission_energy_multiplier = energy
 
-func _anim_idle(delta: float) -> void:
-	var b := sin(_t * 1.8)
-	_body.position.y = b * 0.018
-	_body.rotation.z = lerpf(_body.rotation.z, 0.0, 8.0 * delta)
-	_hood.rotation.x = lerpf(_hood.rotation.x, sin(_t * 1.1) * 0.04, 6.0 * delta)
-	_leg_l.rotation.x = lerpf(_leg_l.rotation.x, 0.0, 8.0 * delta)
-	_leg_r.rotation.x = lerpf(_leg_r.rotation.x, 0.0, 8.0 * delta)
-	if not _carrying:
-		_arm_l.rotation.x = lerpf(_arm_l.rotation.x, 0.0, 8.0 * delta)
-		_arm_r.rotation.x = lerpf(_arm_r.rotation.x, 0.0, 8.0 * delta)
+func _approach(param: String, target: float, rate: float, delta: float) -> void:
+	var v: float = tree.get(param)
+	tree.set(param, move_toward(v, target, rate * delta))
 
-func _anim_move(delta: float) -> void:
-	var rate: float = 7.0 + _speed01 * 7.0
-	var swing: float = 0.30 + _speed01 * 0.45
-	_leg_l.rotation.x = sin(_t * rate) * swing
-	_leg_r.rotation.x = sin(_t * rate + PI) * swing
-	if not _carrying:
-		_arm_l.rotation.x = sin(_t * rate + PI) * swing * 0.6
-		_arm_r.rotation.x = sin(_t * rate) * swing * 0.6
-	# A little bob, and the hood trails the motion.
-	_body.position.y = absf(sin(_t * rate)) * (0.02 + _speed01 * 0.035)
-	_hood.rotation.x = lerpf(_hood.rotation.x, -0.10 - _speed01 * 0.12, 8.0 * delta)
+func _fire(shot: String) -> void:
+	tree.set("parameters/%s_shot/request" % shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
-func _anim_dash(delta: float) -> void:
-	# Hard forward lean, arms swept back, legs together. Reads instantly as "committed".
-	_body.rotation.x = lerpf(_body.rotation.x, -0.34, 18.0 * delta)
-	_hood.rotation.x = lerpf(_hood.rotation.x, -0.30, 18.0 * delta)
-	_arm_l.rotation.x = lerpf(_arm_l.rotation.x, 0.95, 18.0 * delta)
-	_arm_r.rotation.x = lerpf(_arm_r.rotation.x, 0.95, 18.0 * delta)
-	_leg_l.rotation.x = lerpf(_leg_l.rotation.x, -0.35, 18.0 * delta)
-	_leg_r.rotation.x = lerpf(_leg_r.rotation.x, 0.25, 18.0 * delta)
-	_body.position.y = lerpf(_body.position.y, 0.05, 12.0 * delta)
+# --- the tree ------------------------------------------------------------------------------
 
-func _apply_carry(delta: float) -> void:
-	# Both arms up and forward, holding something that does not want to be held.
-	var strain := sin(_t * 4.2) * 0.06
-	_arm_l.rotation.x = lerpf(_arm_l.rotation.x, -1.15 + strain, 10.0 * delta)
-	_arm_r.rotation.x = lerpf(_arm_r.rotation.x, -1.15 - strain, 10.0 * delta)
-	_body.rotation.x = lerpf(_body.rotation.x, 0.07, 8.0 * delta)
+func _anim(clip: String) -> AnimationNodeAnimation:
+	var a := AnimationNodeAnimation.new()
+	a.animation = clip
+	return a
 
-func _apply_attack(delta: float) -> void:
-	# One-shot overhead swing on the right arm, decaying back.
-	var swing := sin(_attack_t * PI)
-	_arm_r.rotation.x = lerpf(_arm_r.rotation.x, -2.1 * swing, 22.0 * delta)
-	_body.rotation.y = lerpf(_body.rotation.y, -0.28 * swing, 18.0 * delta)
+func _filtered(node: AnimationNode, bones: Array) -> void:
+	node.filter_enabled = true
+	for b in bones:
+		node.set_filter_path(NodePath("%s:%s" % [SKEL, b]), true)
 
-func _build() -> void:
-	var robe := Palette.PLAYER_ROBE
-	var robe_light := Palette.PLAYER_ROBE_LIGHT
-	var trim := Palette.PLAYER_TRIM
+func _shot(fade_in: float, fade_out: float, bones: Array) -> AnimationNodeOneShot:
+	var s := AnimationNodeOneShot.new()
+	s.fadein_time = fade_in
+	s.fadeout_time = fade_out
+	if not bones.is_empty():
+		_filtered(s, bones)
+	return s
 
-	_body = Node3D.new()
-	_body.name = "Body"
-	add_child(_body)
-
-	# Short legs on pivots.
-	_leg_l = Node3D.new(); _body.add_child(_leg_l); _leg_l.position = Vector3(-0.105, 0.30, 0)
-	_leg_r = Node3D.new(); _body.add_child(_leg_r); _leg_r.position = Vector3(0.105, 0.30, 0)
-	Stylized.place(_leg_l, Stylized.capsule(0.070, 0.30, robe), Vector3(0, -0.15, 0))
-	Stylized.place(_leg_r, Stylized.capsule(0.070, 0.30, robe), Vector3(0, -0.15, 0))
-
-	# Small tapered body.
-	Stylized.place(_body, Stylized.cylinder(0.215, 0.285, 0.54, robe), Vector3(0, 0.57, 0))
-	# Belt, the one warm accent at ground level.
-	Stylized.place(_body, Stylized.torus(0.225, 0.275, trim, 0.7), Vector3(0, 0.36, 0))
-
-	# Tiny arms on pivots at the shoulders.
-	_arm_l = Node3D.new(); _body.add_child(_arm_l); _arm_l.position = Vector3(-0.235, 0.74, 0)
-	_arm_r = Node3D.new(); _body.add_child(_arm_r); _arm_r.position = Vector3(0.235, 0.74, 0)
-	Stylized.place(_arm_l, Stylized.capsule(0.055, 0.30, robe_light), Vector3(0, -0.15, 0), Vector3.ONE, Vector3(0, 0, -0.30))
-	Stylized.place(_arm_r, Stylized.capsule(0.055, 0.30, robe_light), Vector3(0, -0.15, 0), Vector3.ONE, Vector3(0, 0, 0.30))
-
-	# A small dagger in the attacking hand. A child of the pivot the swing itself rotates,
-	# so it follows every existing pose for free and needs no new animation state.
-	var dagger := Node3D.new()
-	dagger.name = "Dagger"
-	_arm_r.add_child(dagger)
-	dagger.position = Vector3(0, -0.28, 0)
-	Stylized.place(dagger, Stylized.cylinder(0.022, 0.026, 0.09, robe), Vector3(0, -0.045, 0))
-	Stylized.place(dagger, Stylized.box(Vector3(0.10, 0.018, 0.018), trim), Vector3(0, -0.09, 0))
-	Stylized.place(dagger, Stylized.cylinder(0.030, 0.002, 0.22, trim), Vector3(0, -0.20, 0), Vector3(0.5, 1.0, 1.0))
-
-	# Big hood on its own pivot — the dominant top-down silhouette.
-	_hood = Node3D.new()
-	_hood.name = "Hood"
-	_body.add_child(_hood)
-	_hood.position = Vector3(0, 0.98, 0)
-	Stylized.place(_hood, Stylized.sphere(0.305, robe_light, 14, 18), Vector3(0, 0, -0.02), Vector3(1.0, 0.95, 1.05))
-	Stylized.place(_hood, Stylized.cone(0.29, 0.36, robe_light), Vector3(0, 0.23, 0.03))
-	# A small brim, so the hood reads as a hood and not a ball from above.
-	Stylized.place(_hood, Stylized.cylinder(0.33, 0.26, 0.07, robe), Vector3(0, -0.03, -0.09), Vector3.ONE, Vector3(0.28, 0, 0))
-	# Dark face cavity.
-	Stylized.place(_hood, Stylized.sphere(0.20, Color(0.02, 0.02, 0.035)), Vector3(0, -0.02, -0.17), Vector3(1.0, 0.85, 0.6))
-
-	# Two glowing eyes, kept from the first pass. The only bright thing on the player.
-	for side in [-1.0, 1.0]:
-		var eye := Stylized.sphere(0.038, Palette.PLAYER_EYES, 8, 10)
-		var mat := Stylized.unique_emissive(Palette.PLAYER_EYES, 2.8)
-		eye.material_override = mat
-		_eye_materials.append(mat)
-		_eyes.append(eye)
-		Stylized.place(_hood, eye, Vector3(0.084 * side, 0.0, -0.265))
-
-	# Contact shadow, so the cultist is planted on the ground rather than floating.
-	var shadow := BlobShadow.create(0.42, 0.6)
-	add_child(shadow)
-	shadow.position = Vector3(0, 0.05, 0)
-
-	# Personal light so the player separates from a dark floor without lighting the map.
-	_glow = OmniLight3D.new()
-	_glow.light_color = Palette.PLAYER_EYES
-	_glow.light_energy = 0.65
-	_glow.omni_range = 3.4
-	_glow.shadow_enabled = false
-	_hood.add_child(_glow)
-	_glow.position = Vector3(0, 0.0, -0.2)
+func _build_tree() -> void:
+	var bt := AnimationNodeBlendTree.new()
+	var loco := AnimationNodeBlendSpace1D.new()
+	loco.sync = true
+	loco.add_blend_point(_anim("idle"), 0.0, -1, &"idle")
+	loco.add_blend_point(_anim("walk"), 0.35, -1, &"walk")
+	loco.add_blend_point(_anim("run"), 1.0, -1, &"run")
+	bt.add_node("loco", loco)
+	bt.add_node("loco_speed", AnimationNodeTimeScale.new())
+	bt.add_node("dash", _anim("dash"))
+	bt.add_node("dash_mix", AnimationNodeBlend2.new())
+	bt.add_node("carry", _anim("carry"))
+	var carry_mix := AnimationNodeBlend2.new()
+	_filtered(carry_mix, CARRY_BONES)
+	bt.add_node("carry_mix", carry_mix)
+	bt.add_node("attack", _anim("attack"))
+	_attack_shot = _shot(0.04, 0.12, RIGHT_SWING)
+	bt.add_node("attack_shot", _attack_shot)
+	bt.add_node("hit", _anim("hit"))
+	_hit_shot = _shot(0.03, 0.10, ["root", "hips"] + UPPER)
+	bt.add_node("hit_shot", _hit_shot)
+	bt.add_node("offer", _anim("offer"))
+	bt.add_node("offer_shot", _shot(0.05, 0.12, ["root"] + UPPER))
+	var death := _anim("death")
+	death.play_mode = AnimationNodeAnimation.PLAY_MODE_FORWARD
+	bt.add_node("death", death)
+	var life := AnimationNodeTransition.new()
+	life.xfade_time = 0.12
+	life.add_input("alive")
+	life.add_input("dead")
+	bt.add_node("life", life)
+	bt.connect_node("loco_speed", 0, "loco")
+	bt.connect_node("dash_mix", 0, "loco_speed")
+	bt.connect_node("dash_mix", 1, "dash")
+	bt.connect_node("carry_mix", 0, "dash_mix")
+	bt.connect_node("carry_mix", 1, "carry")
+	bt.connect_node("attack_shot", 0, "carry_mix")
+	bt.connect_node("attack_shot", 1, "attack")
+	bt.connect_node("hit_shot", 0, "attack_shot")
+	bt.connect_node("hit_shot", 1, "hit")
+	bt.connect_node("offer_shot", 0, "hit_shot")
+	bt.connect_node("offer_shot", 1, "offer")
+	bt.connect_node("life", 0, "offer_shot")
+	bt.connect_node("life", 1, "death")
+	bt.connect_node("output", 0, "life")
+	tree = AnimationTree.new()
+	tree.name = "AnimationTree"
+	_model.add_child(tree)
+	tree.root_node = NodePath("..")
+	tree.anim_player = tree.get_path_to(anim_player)
+	tree.tree_root = bt
+	tree.active = true
+	tree.set("parameters/loco_speed/scale", 1.0)
+	tree.set("parameters/dash_mix/blend_amount", 0.0)
+	tree.set("parameters/carry_mix/blend_amount", 0.0)
+	tree.set("parameters/life/transition_request", "alive")

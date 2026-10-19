@@ -58,7 +58,6 @@ const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
 @onready var carry_anchor: Node3D = $ModelRoot/CarryAnchor
 
 var _knockback := Vector3.ZERO
-var _hit_flash_left: float = 0.0
 var _attack_cooldown: float = 0.0
 var _attack_windup: float = 0.0
 var _attack_active: float = 0.0
@@ -160,7 +159,6 @@ func _physics_process(delta: float) -> void:
 	attack_area.rotation.y = attack_yaw if is_swinging() else model_root.rotation.y
 	if auto_attack and control_enabled and health.is_alive():
 		_auto_attack()
-	_tick_flash(delta)
 	if _carried_cat != null and _carried_cat.has_method("carried_animate"):
 		_carried_cat.carried_animate(delta)
 
@@ -449,6 +447,8 @@ func _throw_cat() -> void:
 	var facing := -model_root.global_transform.basis.z
 	var origin := carry_anchor.global_transform
 	cat.throw_from(origin, facing)
+	if _view != null:
+		_view.offer()
 	Events.player_carry_changed.emit(false)
 
 ## Used when the run restarts or the cat is consumed out from under the player.
@@ -473,6 +473,8 @@ func _on_died() -> void:
 	_catch_target = null
 	_dash_left = 0.0
 	_drop_carried()
+	if _view != null:
+		_view.die()
 	died.emit()
 	Events.player_died.emit()
 
@@ -545,17 +547,12 @@ func _on_damaged(amount: int, remaining: int, source: Node) -> void:
 	Events.camera_shake.emit(0.34)
 	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
 	AudioManager.play("player_hit")
-	_hit_flash_left = Balance.PLAYER_IFRAMES_MS
+	# The damage feedback is the view's (a flash; the character stays visible). A lethal hit
+	# shows none: `damaged` comes before `died`, and the death that follows is the feedback.
+	if remaining > 0 and _view != null:
+		_view.hurt()
 	if source is Node3D:
 		apply_knockback((source as Node3D).global_position)
-
-func _tick_flash(delta: float) -> void:
-	if _hit_flash_left > 0.0:
-		_hit_flash_left = maxf(0.0, _hit_flash_left - delta * 1000.0)
-		var on := int(_hit_flash_left / 60.0) % 2 == 0
-		model_root.visible = not (health.is_invulnerable() and on)
-	else:
-		model_root.visible = true
 
 ## Tells the view what the player is doing. The view owns every visual consequence.
 func _update_view() -> void:
@@ -569,6 +566,11 @@ func _update_view() -> void:
 	elif planar > 0.2:
 		pose = PlayerView.POSE_MOVE
 	_view.set_pose(pose, speed01, is_carrying())
+	# The cat in the arms is drawn at the hands; it stays on the anchor (D12-B3.1).
+	var held: Node3D = null
+	if is_carrying() and is_instance_valid(_carried_cat) and _carried_cat.has_method("presentation"):
+		held = _carried_cat.presentation()
+	_view.hold(held)
 
 func _apply_lean(wish: Vector3, delta: float) -> void:
 	# Lean into acceleration. Presentation only.
