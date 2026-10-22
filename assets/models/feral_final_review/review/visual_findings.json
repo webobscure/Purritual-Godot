@@ -1,0 +1,151 @@
+{
+  "method": "Frame-by-frame sampling, native still frames and magnified analysis crops. No continuous 1x playback was perceived by the assistant. Numerical tests are independent evidence and do not approve motion quality.",
+  "candidate_changed": false,
+  "conditional_user_approval_phase": 0.18,
+  "phases": [
+    {
+      "phase": 0.02,
+      "first_stride": "Осторожный сбор задних лап перед первым толчком; передняя опора в выборке кадров сохраняется.",
+      "subsequent_cycles": "После первого шага виден повторяемый исходный Run; длительная растяжка корпуса не повторяется.",
+      "visual_status": "preliminary frame-by-frame only; not a real-time motion approval",
+      "sample_window_s": [
+        2.5,
+        6.3
+      ],
+      "hit_800": "Силуэт и остановка видны; короткий импульс головы/плеч слаб в игровом масштабе. Узнаваемость Hit на 1x не подтверждена.",
+      "hit_1280": "Контур немного легче различить; это не подтверждает уверенное распознавание удара на 1x.",
+      "reel_start_s": 0.0
+    },
+    {
+      "phase": 0.18,
+      "first_stride": "Условно одобренный контроль сохранён без изменения кода и исходного видео.",
+      "subsequent_cycles": "Сбор под таз и последующее разгибание совпадают с контрольным случаем.",
+      "visual_status": "preliminary frame-by-frame only; not a real-time motion approval",
+      "sample_window_s": [
+        2.5,
+        6.3
+      ],
+      "hit_800": "Силуэт и остановка видны; короткий импульс головы/плеч слаб в игровом масштабе. Узнаваемость Hit на 1x не подтверждена.",
+      "hit_1280": "Контур немного легче различить; это не подтверждает уверенное распознавание удара на 1x.",
+      "reel_start_s": 4.6
+    },
+    {
+      "phase": 0.36,
+      "first_stride": "Более раскрытая остановочная поза переходит в сбор под таз; плечи и таз в просмотренных кадрах не расходятся с лапами.",
+      "subsequent_cycles": "После разгона возвращается тот же цикл Run без нового грубого изменения высоты корпуса.",
+      "visual_status": "preliminary frame-by-frame only; not a real-time motion approval",
+      "sample_window_s": [
+        2.5,
+        6.3
+      ],
+      "hit_800": "Силуэт и остановка видны; короткий импульс головы/плеч слаб в игровом масштабе. Узнаваемость Hit на 1x не подтверждена.",
+      "hit_1280": "Контур немного легче различить; это не подтверждает уверенное распознавание удара на 1x.",
+      "reel_start_s": 9.2
+    },
+    {
+      "phase": 0.54,
+      "first_stride": "Низкий осторожный первый шаг; схожий сбор с .02, без заметного удержания задних лап далеко сзади.",
+      "subsequent_cycles": "Последующие циклы в выборке кадров сохраняют повторяемость и направление движения.",
+      "visual_status": "preliminary frame-by-frame only; not a real-time motion approval",
+      "sample_window_s": [
+        2.5,
+        6.3
+      ],
+      "hit_800": "Силуэт и остановка видны; короткий импульс головы/плеч слаб в игровом масштабе. Узнаваемость Hit на 1x не подтверждена.",
+      "hit_1280": "Контур немного легче различить; это не подтверждает уверенное распознавание удара на 1x.",
+      "reel_start_s": 13.8
+    },
+    {
+      "phase": 0.72,
+      "first_stride": "Перестановка задних лап видна отчётливее; затем таз проходит над опорой.",
+      "subsequent_cycles": "В просмотренных кадрах нет повторения исходного затянутого растягивания передних и задних конечностей.",
+      "visual_status": "preliminary frame-by-frame only; not a real-time motion approval",
+      "sample_window_s": [
+        2.5,
+        6.3
+      ],
+      "hit_800": "Силуэт и остановка видны; короткий импульс головы/плеч слаб в игровом масштабе. Узнаваемость Hit на 1x не подтверждена.",
+      "hit_1280": "Контур немного легче различить; это не подтверждает уверенное распознавание удара на 1x.",
+      "reel_start_s": 18.4
+    },
+    {
+      "phase": 0.9,
+      "first_stride": "Осторожный сбор, близкий .02/.54; отдельного косметического изменения не требуется.",
+      "subsequent_cycles": "После первого шага виден устойчивый исходный Run; грубого разрыва силуэта в выборке не обнаружено.",
+      "visual_status": "preliminary frame-by-frame only; not a real-time motion approval",
+      "sample_window_s": [
+        2.5,
+        6.3
+      ],
+      "hit_800": "Силуэт и остановка видны; короткий импульс головы/плеч слаб в игровом масштабе. Узнаваемость Hit на 1x не подтверждена.",
+      "hit_1280": "Контур немного легче различить; это не подтверждает уверенное распознавание удара на 1x.",
+      "reel_start_s": 23.0
+    }
+  ],
+  "remaining_issues": [
+    {
+      "id": "hit_readability",
+      "phases": [
+        0.02,
+        0.18,
+        0.36,
+        0.54,
+        0.72,
+        0.9
+      ],
+      "views": [
+        "arena",
+        "arena_clear"
+      ],
+      "resolution_priority": "800x600",
+      "clip_time_s": [
+        1.98,
+        2.24
+      ],
+      "kind": "visible readability limitation; real-time recognition unverified",
+      "description": "Остановка тела заметнее сдержанного импульса. По статическим последовательностям нельзя уверенно отделить Hit от остановки/сбора перед шагом. Реакция намеренно не усилена."
+    },
+    {
+      "id": "paw_contrast",
+      "phases": [
+        0.02,
+        0.18,
+        0.36,
+        0.54,
+        0.72,
+        0.9
+      ],
+      "views": [
+        "arena",
+        "arena_clear"
+      ],
+      "clip_time_s": [
+        2.6,
+        3.1
+      ],
+      "kind": "visibility limitation",
+      "description": "Пальцы и нижняя часть конечностей сливаются с тёмным полом/собственной тенью. Из игровой камеры нельзя визуально сертифицировать каждый контакт; для этого оставлены studio и численные проверки отдельно."
+    },
+    {
+      "id": "existing_tree_occlusion",
+      "phases": [
+        0.02,
+        0.18,
+        0.36,
+        0.54,
+        0.72,
+        0.9
+      ],
+      "views": [
+        "arena"
+      ],
+      "clip_time_s": [
+        4.3,
+        5.1
+      ],
+      "kind": "existing arena occlusion; unchanged",
+      "description": "Существующее дерево частично закрывает туловище на исходной дорожке. Arena clear — дополнительная дорожка без переноса камеры, игрока, дерева или света; исходный проблемный проход сохранён."
+    }
+  ],
+  "coverage_correction": "Old combined .18 episode actually enters at .15619047578501. Exact approved single .18 source replaces that episode in this review; old recordings are preserved."
+}

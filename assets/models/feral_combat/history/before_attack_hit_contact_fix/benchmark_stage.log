@@ -1,0 +1,9 @@
+START benchmark_1_feral_800x600
+END benchmark_1_feral_800x600 exit 0 errors False
+START benchmark_6_feral_800x600
+END benchmark_6_feral_800x600 exit 0 errors False
+START benchmark_1_feral_1280x720
+END benchmark_1_feral_1280x720 exit 0 errors False
+START benchmark_6_feral_1280x720
+END benchmark_6_feral_1280x720 exit 0 errors False
+BENCHMARK_FINISHED

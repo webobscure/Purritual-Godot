@@ -1,0 +1,7 @@
+{
+  "javascript_syntax": "PASS",
+  "missing_static_links": [],
+  "final_video_targets": 126,
+  "browser_ui_verified": false,
+  "browser_limitation": "Browser automation blocks local file URLs; interactive controls are verified only by offline source and target checks."
+}

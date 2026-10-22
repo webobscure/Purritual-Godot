@@ -1,0 +1,29 @@
+{
+  "checks": 98,
+  "fixed_cases": 12,
+  "max_paw_step_60hz_m": 0.054272685199976,
+  "max_paw_step_120hz_m": 0.0316044017672539,
+  "max_locked_drift_m": 2.00613015977069e-07,
+  "min_skinned_sole_y_m": 0.00341885350644588,
+  "max_joint_gap_m": 0.000176122441189364,
+  "stale_lock_frames": 0,
+  "min_post_hit_cycles": 5.45196431510128,
+  "min_unmodified_run_cycles": 4.71428579456952,
+  "max_unmodified_phase_error": 1.21430643318376e-16,
+  "min_hind_push_travel_m": 0.334311127662659,
+  "hind_contact_s_range": [
+    0.191666666666666,
+    0.233333333333333
+  ],
+  "max_hit_pose_position_change_m": 0.0,
+  "max_hit_basis_error": 0.0,
+  "max_locked_basis_drift": 0.000197915258468129,
+  "max_source_body_phase_error": 5.56753320779535e-07,
+  "resume_phases": [
+    0.666666666666667,
+    0.6875,
+    0.708333333333333,
+    0.71875,
+    0.739583333333333
+  ]
+}

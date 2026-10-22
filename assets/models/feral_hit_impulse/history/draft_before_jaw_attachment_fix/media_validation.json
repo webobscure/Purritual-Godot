@@ -1,0 +1,296 @@
+{
+  "result": "PASS",
+  "native_resolution": "800x600",
+  "fps": 60,
+  "decoded_videos": 16,
+  "files": [
+    {
+      "file": "impulse_phase_018_arena_800x600_source.mp4",
+      "sha256": "a91faf9c98a9ae8b2c058baf7793ffb1a8e48a626fe891dc23ed4b5af4724b71",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_018_threequarter_800x600_source.mp4",
+      "sha256": "3308f0c6570da93295ab22402df33664384f112efb1cb86164355b6950cb4563",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_002_arena_800x600_source.mp4",
+      "sha256": "83f53515e796199192000927728e2ce6157f40027c8c05fc2fa1ca4fd67f901f",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_036_arena_800x600_source.mp4",
+      "sha256": "857ccf2a993bdc1c94da60ef8ed35c6353e5a8b6a67f2e5bbba9f15ea98b1702",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_054_arena_800x600_source.mp4",
+      "sha256": "54cfcdcace0d06abe6d1fdc8e58df86efe4316a21c6a7f46d97aa5b5fe03f64c",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_072_arena_800x600_source.mp4",
+      "sha256": "cd6f985582e1bb7a6f657f0627f2754c60d8c012a5d6145c08e376c8d80efbad",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_090_arena_800x600_source.mp4",
+      "sha256": "75823c7d039dcc6e40adadb9a32f4946cdd25dfc6e2ce1ec58dfd5074539620f",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "391"
+        }
+      ],
+      "format": {
+        "duration": "6.516667"
+      }
+    },
+    {
+      "file": "impulse_phase_018_arena_800x600_clean.mp4",
+      "sha256": "290f24b46efc2bbc4d28ee94300eae1b82c7efc69488eb5c6d77bcecdfefa6c5",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "impulse_phase_018_threequarter_800x600_clean.mp4",
+      "sha256": "a0f59071ac2e4e689bcb172a7ba6a74571278d13f07f44308d3ed42412f65e5d",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "impulse_phase_002_arena_800x600_clean.mp4",
+      "sha256": "a0b03e96da946fc641b342b54f89c51d1dfca4ee3083105a5ee15309df3ed9bf",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "impulse_phase_036_arena_800x600_clean.mp4",
+      "sha256": "2f68c5f5dac59d71c0aa2040c3d6ed7c3ffc7ab502d21d7078da8abd1bc6799a",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "impulse_phase_054_arena_800x600_clean.mp4",
+      "sha256": "8f4b82f358ccd364dbc116b7b0f279aa21f5ee113654d7ace00e3576c6d034c2",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "impulse_phase_072_arena_800x600_clean.mp4",
+      "sha256": "ea94fe49c118525ccc66b8cbaa4900eb852bc1ae4e3d293155d14ac79427f7fa",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "impulse_phase_090_arena_800x600_clean.mp4",
+      "sha256": "8ed0ca4217ec90c65cc77225af312fbf887f33b427893888ec89dd55aced52c8",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "390"
+        }
+      ],
+      "format": {
+        "duration": "6.500000"
+      }
+    },
+    {
+      "file": "current_then_impulse_phase_018_arena_800x600.mp4",
+      "sha256": "437fdd033b931dd7554ac51a3d8562b32115f367ff21e8ce4967ed0e9e48b461",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "552"
+        }
+      ],
+      "format": {
+        "duration": "9.200000"
+      }
+    },
+    {
+      "file": "impulse_all_six_arena_800x600_clean_reel.mp4",
+      "sha256": "908c69dc57e459880d12b5f606a31e9b4500596817544e824465e9519f844b77",
+      "decode": "PASS",
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "1656"
+        }
+      ],
+      "format": {
+        "duration": "27.600000"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "javascript_syntax": "PASS",
+  "static_local_links": 13,
+  "missing_links": [],
+  "video_targets": 24,
+  "comparison_image_targets": 6,
+  "browser_ui_verified": false,
+  "browser_limitation": "The browser automation tool rejects file:// URLs; offline validation does not certify UI interaction."
+}

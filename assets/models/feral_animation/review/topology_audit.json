@@ -1,0 +1,90 @@
+{
+  "FR_Feral_EyeWet": {
+    "vertices": 228,
+    "triangles": 448,
+    "quads": 196,
+    "components": [
+      114,
+      114
+    ],
+    "nonmanifold_edges": 0,
+    "armature_modifiers": 0,
+    "vertex_groups": 0
+  },
+  "FR_Feral_Hide": {
+    "vertices": 69962,
+    "triangles": 140000,
+    "quads": 0,
+    "components": [
+      69962
+    ],
+    "nonmanifold_edges": 0,
+    "armature_modifiers": 0,
+    "vertex_groups": 0
+  },
+  "FR_Feral_Talon": {
+    "vertices": 1300,
+    "triangles": 2528,
+    "quads": 1120,
+    "components": [
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      74,
+      58,
+      58
+    ],
+    "nonmanifold_edges": 0,
+    "armature_modifiers": 0,
+    "vertex_groups": 0
+  },
+  "FR_Feral_Tooth": {
+    "vertices": 1377,
+    "triangles": 2646,
+    "quads": 1134,
+    "components": [
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51,
+      51
+    ],
+    "nonmanifold_edges": 0,
+    "armature_modifiers": 0,
+    "vertex_groups": 0
+  }
+}

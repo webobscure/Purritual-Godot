@@ -1,0 +1,2241 @@
+
+=== SLICE TESTS ===
+  [PASS] cat starts idle or wandering   state=IDLE
+  [PASS] cat notices and flees   state=FLEE
+  [PASS] capture -> CAPTURED   state=CAPTURED
+  [PASS] attach -> CARRIED   state=CARRIED
+  [PASS] carried cat is parented to the player
+  [PASS] throw -> THROWN   state=THROWN
+  [PASS] thrown cat is airborne   y=1.35
+  [PASS] cat was consumed by the pit   sacrifices=1
+  [PASS] energy increased by exactly one cat   energy=10
+  [PASS] second consume() is refused
+  [PASS] energy unchanged after second attempt   energy=10
+  [PASS] energy reached the target   energy=30/30
+  [PASS] ritual_complete fired exactly once   count=1
+  [PASS] level left HUNT   state=RITUAL_COMPLETE
+  [PASS] boss summon started exactly once   count=1
+  [PASS] boss exists
+  [PASS] level reached BOSS_FIGHT   state=BOSS_FIGHT
+  [PASS] boss finished rising out of the pit   y=0.000
+  [PASS] boss entered paw_swipe   states=["idle", "idle", "chase", "idle", "paw_swipe", "idle", "paw_swipe"]
+  [PASS] paw hitbox opened   opens=2
+  [PASS] boss_defeated fired exactly once   count=1
+  [PASS] level reached VICTORY   state=VICTORY
+  [PASS] victory still fired only once   count=1
+checks: 23    failures: 0
+RESULT: ALL PASS
+
+=== SOAK TEST ===
+  node count: first=1764  last=1764  peak=1765  growth=0 over 18 s
+  [PASS] node count does not grow unbounded   growth=0
+  [PASS] peak node count stays modest   peak=1765
+  [PASS] no runtime failures during the fight
+checks: 3    failures: 0
+RESULT: ALL PASS
+
+=== PAWSWIPE PROBE ===
+frame  151  state -> paw_swipe
+frame  212  HITBOX OPEN
+frame  224  HITBOX CLOSED (open for 12 frames = 200 ms)
+frame  259  state -> idle
+frame  330  state -> hit
+frame  341  state -> idle
+frame  391  state -> paw_swipe
+frame  426  HITBOX OPEN
+frame  438  HITBOX CLOSED (open for 12 frames = 200 ms)
+frame  460  state -> defeat
+PawSwipe cycle ran:   true
+hitbox opened:        true
+defeat is terminal:   true
+
+=== PAWSWIPE DIRECTION ===
+  [PASS] [front] locked direction points at the player   locked -0.0 deg, want -0.0 deg
+  [PASS] [front] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [front] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [behind] locked direction points at the player   locked -180.0 deg, want -180.0 deg
+  [PASS] [behind] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [behind] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [left] locked direction points at the player   locked 90.0 deg, want 90.0 deg
+  [PASS] [left] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [left] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [right] locked direction points at the player   locked -90.0 deg, want -90.0 deg
+  [PASS] [right] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [right] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [diagonal front-right] locked direction points at the player   locked -45.0 deg, want -45.0 deg
+  [PASS] [diagonal front-right] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [diagonal front-right] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [diagonal behind-left] locked direction points at the player   locked 135.0 deg, want 135.0 deg
+  [PASS] [diagonal behind-left] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [diagonal behind-left] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [player moves after wind-up] the wedge stays where it was aimed   yaw moved 0.000 deg, telegraph moved 0.0000 m, hitbox moved 0.0000 m
+  [PASS] [player moves after wind-up] the player who left is not hit, the spot is   moved player hp 10, stand-in on the aimed spot hp 9
+checks: 20    failures: 0
+RESULT: ALL PASS
+
+=== CAMERA FRAMING ===
+    spot 0 (12,0): screen x=0.53 y=0.45  ok
+    spot 1 (8,8): screen x=0.49 y=0.49  ok
+    spot 2 (0,12): screen x=0.47 y=0.48  ok
+    spot 3 (-8,8): screen x=0.47 y=0.46  ok
+    spot 4 (-12,0): screen x=0.49 y=0.45  ok
+    spot 5 (-8,-8): screen x=0.51 y=0.44  ok
+    spot 6 (-0,-12): screen x=0.53 y=0.46  ok
+    spot 7 (8,-8): screen x=0.53 y=0.47  ok
+    spot 8 (0,0): screen x=0.48 y=0.48  ok
+  [PASS] player stays well inside the frame at every arena edge   worst off-centre = 0.057 (0 = dead centre)
+  [PASS] player sits near the centre, not at an edge   worst = 0.057
+  [PASS] rig follows without jerking   largest settled single-frame move = 0.183 m
+  [PASS] pit does not pull the framing during HUNT   rig is 0.52 m from the player
+checks: 4    failures: 0
+RESULT: ALL PASS
+
+=== (re-import) ===
+done
+
+=== COMMON CAT RIG (rollback model) ===
+  [PASS] material colours arrive as the Palette colours   4 materials
+  [PASS] freeze record is readable   res://assets/models/cats/common_cat/source/SHAPE_FREEZE.json
+  [PASS] height matches the frozen shape   y=0.3977 m  frozen 0.3977
+  [PASS] length matches the frozen shape   z=0.4913 m  frozen 0.4913
+  [PASS] width matches the frozen shape   x=0.2419 m  frozen 0.2419
+  [PASS] feet sit on y = 0   y_min=0.0000 m
+  [PASS] model needs no scale correction   scale=(1.0, 1.0, 1.0)
+  [PASS] the model itself faces +Z   jaw z=0.278  tail z=-0.140
+  [PASS] rotating Neck moves Head   moved 0.0155 m
+  [PASS] resetting the pose restores the rest position   delta 0.00000 m
+  [PASS] GLB carries an AnimationPlayer
+  [PASS] one clip per pose in CatPose.ALL, plus the capture startle   clips=9
+  [PASS] clip lengths match what was authored
+  [PASS] the view builds a skeleton
+  [PASS] every pose loops; the capture startle plays once
+  [PASS] the view turns the cat to face -Z   jaw z=-0.278
+  [PASS] walk drives the skeleton   moved 0.0080 m
+  [PASS] switching pose keeps the skeleton moving   moved 0.0067 m
+checks: 27    failures: 0
+RESULT: ALL PASS
+
+=== C2 CAT MODEL / SPECIES ===
+  [PASS] GLB loads as a scene   res://assets/models/cats/c2_cat/export/c2_cat.glb
+  [PASS] scene contains one Skeleton3D
+  [PASS] bone count is 47 (Rig A)   found=47
+  [PASS] every Rig A bone is present   missing=[]
+  [PASS] no unexpected bones   extra=[]
+  [PASS] spine, neck, tail and leg chains are parented   []
+  [PASS] meshes are Body, Eye_0, Eye_1   ["Body", "Eye_0", "Eye_1"]
+  [PASS] every mesh is skinned to the skeleton   []
+  [PASS] LOD0 is the optimized mesh (~6 900 triangles)   triangles=6900
+  [PASS] Godot generated LODs for the body   3 of 3 surfaces
+  [PASS] skin influences: 8 per body vertex, 4 per eye vertex
+  [PASS] Body carries the Fat morph
+  [PASS] Body carries the Zones vertex colours (socks, muzzle, chest)   zoned vertices=1026
+  [PASS] eyes carry the EyePlane UV2 the eye shader reads
+  [PASS] imported materials are CatCoat and CatEye   ["CatCoat", "CatEye", "CatEye"]
+  [PASS] GLB carries an AnimationPlayer
+  [PASS] nine clips: every pose plus the capture startle   clips=9 missing=[]
+  [PASS] clip lengths match what was authored   []
+  [PASS] every track lands on a skeleton bone   unresolved=0 node tracks=0
+  [PASS] no scale tracks   scale tracks=0
+  [PASS] keys sit on the 24 fps grid (animation/fps=24)   off-grid keys=0
+  [PASS] the skeleton's parent node is not animated
+  [PASS] the model itself faces +Z   head z=2.774 tail z=-3.769
+  [PASS] the C2 view builds a skeleton
+  [PASS] length is the approved 0.4913 m   z=0.4919 m
+  [PASS] height is 0.467 m   y=0.4677 m
+  [PASS] width is 0.205 m   x=0.2055 m
+  [PASS] feet sit on y = 0   y_min=-0.0000 m
+  [PASS] the view turns the cat to face -Z   head z=-0.154
+  [PASS] the presentation builds the model CatVisualModel selects   CAT_VISUAL_MODEL=c2
+  [PASS] all five species render C2 with its coat and eye shaders   []
+  [PASS] cats of one species share one mesh and one coat material
+  [PASS] Fat: the Fat morph is on
+  [PASS] Fat: animation plays at the species rate
+  [PASS] the other four species have no Fat morph
+  [PASS] Fat: the species scale still applies at the presentation
+  [PASS] Golden: sparkle and trail motes kept
+  [PASS] Black: graphite coat with its rim and glow
+  [PASS] Golden: metallic gold coat
+  [PASS] Ghost: its own see-through coat
+  [PASS] Ghost: casts no shadow
+  [PASS] Ghost: phasing fades its coat, solidifying restores it
+  [PASS] Ghost: the view has a Lift node
+  [PASS] Ghost: hovers on the visual child only   lift moved 0.0013 m
+  [PASS] Ghost: a hidden view stops hovering
+  [PASS] non-hovering species do not process every frame
+  [PASS] all eight poses play and move the skeleton   []
+  [PASS] the capture startle fires on entering CARRIED
+checks: 50    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== CAT FULL CYCLE ===
+  [PASS] the cat builds a CatPresentation
+  [PASS] the presentation starts rigged for this test
+  [PASS] cats share one imported mesh and its materials   model c2
+  [PASS] the procedural view answers every pose in CatPose.ALL   8 poses
+  [PASS] the procedural view startles once on capture, then settles
+  [PASS] ALERT played the alert clip on the rigged view
+  [PASS] FLEE shows the flee clip, not run   blend tree in flee
+  [PASS] F9 mid-flee: still FLEE, procedural view flees too, then back to rigged
+  [PASS] flee speed is cat.gd's whichever view is showing   rigged 6.60 m/s, procedural 6.60 m/s
+  [PASS] flee playback rate follows the cat's speed   rate 1.45 at speed01 1.00
+  [PASS] TIRED shows the tired clip
+  [PASS] CARRIED entry fires the capture startle   reacting=true fires=1
+  [PASS] under the startle, the pose is already the carried loop   carried
+  [PASS] the startle finishes and gives way to the carried loop
+  [PASS] F9 mid-carry: still CARRIED, and neither view replays the capture
+  [PASS] over 90 carried frames the startle fired exactly once   fires=1
+  [PASS] THROWN shows the thrown clip
+  [PASS] the thrown clip adds no spin of its own   Hip 0.036 rad, Spine 0.036 rad
+  [PASS] F9 mid-air: still THROWN, flight unchanged
+  [PASS] the throw spins the cat exactly at gameplay's rate   frames off: 0
+  [PASS] landing: back to FLEE, flee clip, spin reset to zero   state FLEE, pose flee, spin 0.000
+  [PASS] the cycle visited idle, wander, alert, flee, tired, carried, thrown
+  [PASS] every frame asked the presentation for its state's pose   []
+  [PASS] exactly one contact shadow visible on every frame   frames with != 1: 0
+checks: 24    failures: 0
+RESULT: ALL PASS
+
+=== COMMON CAT MODEL REVIEW ===
+  [PASS] animation review builds a rigged and a procedural view
+  [PASS] all 9 clips reachable, played by both views, named on the panel   []
+  [PASS] the capture startle fires when selected
+  [PASS] leaving the mode hides the animated views
+checks: 4    failures: 0
+RESULT: ALL PASS
+
+=== GREAT ONE MODEL ===
+  [PASS] GLB loads as a scene   res://assets/models/great_one/export/great_one.glb
+  [PASS] scene contains a Skeleton3D
+  [PASS] every contract bone is present   bones=25
+  [PASS] no unexpected bones   found=25 expected=25
+  [PASS] spine chain is parented Root..Jaw
+  [PASS] PawTip_R rides the striking paw
+  [PASS] every mesh is skinned to the skeleton   meshes=10 unskinned=0
+  [PASS] material colours arrive as the Palette colours   5 materials
+  [PASS] GLB carries an AnimationPlayer
+  [PASS] one clip per BossModel state, at the gameplay lengths   clips=7
+  [PASS] the model itself faces +Z   jaw z=1.66  hips z=-0.30
+  [PASS] height matches the freeze record   4.588 m, frozen 4.588 m
+  [PASS] feet on y = 0   y_min=0.0000
+  [PASS] body width fits the 3 m collider   half-width 2.76 m
+  [PASS] the model builds an AnimationPlayer and skeleton
+  [PASS] idle and chase loop; every other state holds its last pose
+  [PASS] the model turns the boss to face -Z   jaw z=-1.66
+  [PASS] a stretched telegraph plays at clip length / telegraph   speed 1.696, want 1.696
+  [PASS] the windup is still running just before the telegraph ends
+  [PASS] the windup ends exactly at the telegraph
+  [PASS] the paw is raised at the end of the windup   tip y 0.16 -> 1.65
+  [PASS] the strike moves the paw tip by contact time   moved 1.33 m in 0.10 s
+  [PASS] flash_hit lights this boss's fur   fur materials=5
+  [PASS] flash_hit leaves another boss untouched
+  [PASS] the flash clears after the hit window
+  [PASS] set_phase_aura tints this boss's eyes
+  [PASS] set_phase_aura leaves another boss's eyes alone
+  [PASS] set_phase_aura recolours the aura lights
+  [PASS] the defeat collapse holds its final pose   drift 0.0000 m
+  [PASS] the collapse actually moved the boss   4.03 m from rest
+checks: 30    failures: 0
+RESULT: ALL PASS
+
+=== GREAT ONE PRESENTATION ===
+  [PASS] chase_state asks the model for chase, and the chase clip plays   state chase, clip chase
+  [PASS] the chase clip is in place: no horizontal travel, only a bob   hips moved x 0.0000  z 0.0000  y 0.049 m
+  [PASS] chase speed is GreatOne.drive()'s, not the clip's   1.92 m/s, phase speed 1.92
+  [PASS] in range again, the model is back to idle
+  [PASS] the head is actually turned toward the player beside, within the limits   head turned 27.9 deg from the clip's pose
+  [PASS] head tracking is limited with the player beside   yaw -25.0 deg (limit 25), pitch 12.0 deg (limit 12)
+  [PASS] the head is actually turned toward the player behind, within the limits   head turned 27.9 deg from the clip's pose
+  [PASS] head tracking is limited with the player behind   yaw 25.0 deg (limit 25), pitch 12.0 deg (limit 12)
+  [PASS] during the swipe the model faces the locked attack direction   0.0 deg off
+  [PASS] head tracking lets go for the whole swipe   max weight 0.000, max head turn 0.000 rad
+  [PASS] presentation never moves attack_yaw, though the player walked round   drift 0.000000 rad
+  [PASS] no ear twitch over an attack
+  [PASS] after the swipe, head tracking comes back
+  [PASS] the idle ear twitch moves the ear   14.3 deg
+  [PASS] and changes no gameplay state or transform
+checks: 15    failures: 0
+RESULT: ALL PASS
+
+=== GREAT ONE PHASES / HIT (D10-T) ===
+  [PASS] at exactly 65 % (2600): phase 2, once   [[1, "THE PIT\'S CHOSEN"]]
+  [PASS] more damage inside phase 2: no further transition   hp 1600
+  [PASS] one HP above 30 %: still phase 2 (1201)
+  [PASS] at exactly 30 % (1200): phase 3, once   [[1, "THE PIT\'S CHOSEN"], [2, "ABSOLUTELY DONE WITH THIS"]]
+  [PASS] more damage inside phase 3: no further transition   hp 450
+  [PASS] the lethal hit: defeat, no phase event
+  [PASS] phases only ever went forward: 2 then 3
+  [PASS] one hit from 100 % to 17.5 %: straight to phase 3, one event   [[2, "ABSOLUTELY DONE WITH THIS"]]
+  [PASS] phase 1: chases at 1.92 m/s (Balance 96 px/s)   1.920 m/s
+  [PASS] phase 1: the telegraph takes the phase's aura
+  [PASS] phase 1: from idle to the swipe in 2500 ms   2516.7 ms
+  [PASS] phase 1: windup (telegraph) 950 ms, then the hitbox opens   966.7 ms
+  [PASS] phase 1: no transition from fighting
+  [PASS] phase 2: chases at 2.64 m/s (Balance 132 px/s)   2.640 m/s
+  [PASS] phase 2: the telegraph takes the phase's aura
+  [PASS] phase 2: from idle to the swipe in 2000 ms   2000.0 ms
+  [PASS] phase 2: windup (telegraph) 780 ms, then the hitbox opens   783.3 ms
+  [PASS] phase 2: no transition from fighting
+  [PASS] phase 3: chases at 3.56 m/s (Balance 178 px/s)   3.560 m/s
+  [PASS] phase 3: the telegraph takes the phase's aura
+  [PASS] phase 3: from idle to the swipe in 1450 ms   1450.0 ms
+  [PASS] phase 3: windup (telegraph) 560 ms, then the hitbox opens   566.7 ms
+  [PASS] phase 3: no transition from fighting
+  [PASS] idle + damage: hit at once
+  [PASS] hit lasts 140 ms, then idle   ["hit", "idle"], 152.7 ms
+  [PASS] chase + damage: hit -> idle -> chase (hit_state returns to idle, idle re-decides)   ["hit", "idle", "chase"]
+  [PASS] a second hit during hit restarts the 140 ms (one hit entry, 69 + 140 ms)   222.0 ms
+  [PASS] damage during the windup: the swipe goes on and releases, no hit   []
+  [PASS] the lethal hit ends in defeat and stays there
+  [PASS] idle 1 s, hit, idle again: the swipe comes after 2500 ms of idle in all, not a fresh 2500 ms   2516.7 ms of idle in 2 stretches
+  [PASS] …and the hit itself is not counted: ["idle", "hit", "idle", "paw_swipe"]
+  [PASS] chase, hit, idle: a fresh 2500 ms, not the 330 ms left from before the chase   ["hit", "idle", "paw_swipe"], 2516.7 ms of idle
+  [PASS] a hit into phase 3 during idle: the wait is cut to phase 3's 1450 ms   1450.0 ms of idle
+  [PASS] no damage: the boss attacks (at least 2 swipes in 8 s)   2 swipes in 8 s, 0 hit entries, longest hit 0 ms, 0.0 damage/s
+  [PASS] phase 1: under the basic attack the boss still attacks (D10-T-01)   2 swipes in 12 s, 16 hit entries, longest hit 153 ms, 24.0 damage/s
+  [PASS] phase 1, basic attack: between swipes the boss spends one phase interval in idle (hits pause it, 1 gaps)   worst 16.7 ms off
+  [PASS] phase 1, basic attack: every swipe opened after its full telegraph (2 swipes)   closest to early: +22.0 ms
+  [PASS] phase 2: under the basic attack the boss still attacks (D10-T-01)   2 swipes in 12 s, 17 hit entries, longest hit 153 ms, 24.0 damage/s
+  [PASS] phase 2, basic attack: between swipes the boss spends one phase interval in idle (hits pause it, 1 gaps)   worst 0.0 ms off
+  [PASS] phase 2, basic attack: every swipe opened after its full telegraph (2 swipes)   closest to early: +25.3 ms
+  [PASS] phase 3: under the basic attack the boss still attacks (D10-T-01)   3 swipes in 12 s, 14 hit entries, longest hit 153 ms, 24.0 damage/s
+  [PASS] phase 3, basic attack: between swipes the boss spends one phase interval in idle (hits pause it, 2 gaps)   worst 0.0 ms off
+  [PASS] phase 3, basic attack: every swipe opened after its full telegraph (3 swipes)   closest to early: +26.0 ms
+  [PASS] SPIRIT BOLT 1: the boss still attacks   2 swipes in 12 s, 6 hit entries, longest hit 137 ms, 6.7 damage/s
+  [PASS] SPIRIT BOLT 1: between swipes the boss spends one phase interval in idle (hits pause it, 1 gaps)   worst 50.0 ms off
+  [PASS] SPIRIT BOLT 1: every swipe opened after its full telegraph (2 swipes)   closest to early: +20.7 ms
+  [PASS] FRENZY 5: the boss still attacks   1 swipes in 12 s, 32 hit entries, longest hit 153 ms, 38.0 damage/s
+  [PASS] max reachable combination: the boss is not locked out (attacks within 20 s)   1 swipes in 20 s, 70 hit entries, longest hit 343 ms, 69.0 damage/s
+  [PASS] max combination: every swipe opened after its full telegraph (1 swipes)   closest to early: +17.3 ms
+  [PASS] basic attack alone: every reaction ends after one hit (under 160 ms)   153 ms
+  [PASS] max reachable combination: hit is extended by overlapping weapons but ends (under 1 s), never held   1 swipes in 20 s, 70 hit entries, longest hit 343 ms, 69.0 damage/s
+  [PASS] artificial 1 HP every 2.5 s (the old lock-out): the boss attacks   2 swipes in 8 s, 3 hit entries, longest hit 137 ms, 0.5 damage/s
+  [PASS] artificial hits slower than interval + reaction: the boss attacks   2 swipes in 8 s, 2 hit entries, longest hit 137 ms, 0.4 damage/s
+  [KNOWN] D10-T-02: hits under 140 ms apart hold the boss in hit for as long as they come (artificial only)   0 swipes in 8 s, 1 hit entries, longest hit 639 ms, 60.0 damage/s
+  [PASS] hits under 140 ms apart: no swipe starts without its telegraph, and none at all while held
+  [PASS] no hitbox ever opened outside a swipe, in any case above   0
+  [PASS] defeat under constant fire: no state, swipe or hitbox after it, telegraph hidden   ["defeat"]
+  [PASS] a swipe kills the player: the boss stops, the paw closes and stops monitoring   alive false, open false, monitoring false
+checks: 59    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL PIT PRESENTATION ===
+  [PASS] the arcs start at full height
+  [PASS] HUNT: full height   1.00
+  [PASS] BOSS_SUMMON: full height   1.00
+  [PASS] BOSS_FIGHT: the arcs stand at 0.6   0.600
+  [PASS] and keep spinning   0.060 rad in 0.5 s
+  [PASS] and keep their glow
+  [PASS] only their height changes: radius and upright tilt are kept
+  [PASS] VICTORY: still lowered   0.600
+  [PASS] back to HUNT: full height again   1.000
+  [PASS] the pit light reaches every layer but the boss's fur
+  [PASS] the pit's fur light reaches the fur and nothing else
+  [PASS] the pit light still casts shadows; the fur light adds none
+  [PASS] the fur light sits below the core, out of reach of the boss
+  [PASS] through the summon it follows the pit light: colour, range, a share of energy   pit 43.4, fur 10.9
+  [PASS] every mesh of the boss draws on the fur layer alone   10 meshes
+checks: 15    failures: 0
+RESULT: ALL PASS
+
+=== VICTORY PRESENTATION ===
+  [PASS] dies 0.5 m out, falls 0 deg: the whole fall stays on screen   closest to an edge 336 px
+  [PASS] dies 0.5 m out, falls 0 deg: the kitten is held still for the close-up
+  [PASS] dies 0.5 m out, falls 0 deg: and lit through the pit's soft light, as the god's fur is
+  [PASS] dies 0.5 m out, falls 0 deg: the close-up is the camera's
+  [PASS] dies 0.5 m out, falls 0 deg: the kitten lands clear of the fallen god and the player   2.53 m from the body's skin, 3.14 m from the player
+  [PASS] dies 0.5 m out, falls 0 deg: nothing of the god between the close-up camera and the kitten   0 spheres on the line
+  [PASS] dies 0.5 m out, falls 0 deg: on screen, above the banner   at 55% across, 37% down
+  [PASS] dies 0.5 m out, falls 0 deg: on release, control is back and the kitten is a cat again
+  [PASS] dies 0.5 m out, falls 0 deg: the beats come in order, once each   ["fall", "summoned", "kitten", "release", "end"]
+  [PASS] dies 0.5 m out, falls 0 deg: the kitten line follows the kitten, and the last line the camera's return   summoned 2.34, kitten 3.29, release 4.59, end 5.39 s
+  [PASS] dies 0.5 m out, falls 0 deg: each line shows on its beat   { "fall": "THE RITUAL IS COMPLETE.", "summoned": "YOU HAVE SUMMONED...", "kitten": "A CAT.", "release": "A CAT.", "end": "VERTICAL SLICE COMPLETE\n\nR — restart" }
+  [PASS] dies 0.5 m out, falls 0 deg: by the last line the camera is back on the player   0.53 m off, boom 17.33 m
+  [PASS] dies 3.0 m out, falls 90 deg: control is taken for the staging
+  [PASS] dies 3.0 m out, falls 90 deg: the whole fall stays on screen   closest to an edge 433 px
+  [PASS] dies 3.0 m out, falls 90 deg: the kitten is held still for the close-up
+  [PASS] dies 3.0 m out, falls 90 deg: and lit through the pit's soft light, as the god's fur is
+  [PASS] dies 3.0 m out, falls 90 deg: the close-up is the camera's
+  [PASS] dies 3.0 m out, falls 90 deg: the kitten lands clear of the fallen god and the player   2.27 m from the body's skin, 7.41 m from the player
+  [PASS] dies 3.0 m out, falls 90 deg: nothing of the god between the close-up camera and the kitten   0 spheres on the line
+  [PASS] dies 3.0 m out, falls 90 deg: on screen, above the banner   at 40% across, 33% down
+  [PASS] dies 3.0 m out, falls 90 deg: on release, control is back and the kitten is a cat again
+  [PASS] dies 3.0 m out, falls 90 deg: the beats come in order, once each   ["fall", "summoned", "kitten", "release", "end"]
+  [PASS] dies 3.0 m out, falls 90 deg: the kitten line follows the kitten, and the last line the camera's return   summoned 2.35, kitten 3.29, release 4.60, end 5.40 s
+  [PASS] dies 3.0 m out, falls 90 deg: each line shows on its beat   { "fall": "THE RITUAL IS COMPLETE.", "summoned": "YOU HAVE SUMMONED...", "kitten": "A CAT.", "release": "A CAT.", "end": "VERTICAL SLICE COMPLETE\n\nR — restart" }
+  [PASS] dies 3.0 m out, falls 90 deg: by the last line the camera is back on the player   0.61 m off, boom 17.33 m
+  [PASS] dies 6.0 m out, falls 270 deg: control is taken for the staging
+  [PASS] dies 6.0 m out, falls 270 deg: the whole fall stays on screen   closest to an edge 320 px
+  [PASS] dies 6.0 m out, falls 270 deg: the kitten is held still for the close-up
+  [PASS] dies 6.0 m out, falls 270 deg: and lit through the pit's soft light, as the god's fur is
+  [PASS] dies 6.0 m out, falls 270 deg: the close-up is the camera's
+  [PASS] dies 6.0 m out, falls 270 deg: the kitten lands clear of the fallen god and the player   9.36 m from the body's skin, 4.24 m from the player
+  [PASS] dies 6.0 m out, falls 270 deg: nothing of the god between the close-up camera and the kitten   0 spheres on the line
+  [PASS] dies 6.0 m out, falls 270 deg: on screen, above the banner   at 50% across, 38% down
+  [PASS] dies 6.0 m out, falls 270 deg: on release, control is back and the kitten is a cat again
+  [PASS] dies 6.0 m out, falls 270 deg: the beats come in order, once each   ["fall", "summoned", "kitten", "release", "end"]
+  [PASS] dies 6.0 m out, falls 270 deg: the kitten line follows the kitten, and the last line the camera's return   summoned 2.34, kitten 3.28, release 4.59, end 5.39 s
+  [PASS] dies 6.0 m out, falls 270 deg: each line shows on its beat   { "fall": "THE RITUAL IS COMPLETE.", "summoned": "YOU HAVE SUMMONED...", "kitten": "A CAT.", "release": "A CAT.", "end": "VERTICAL SLICE COMPLETE\n\nR — restart" }
+  [PASS] dies 6.0 m out, falls 270 deg: by the last line the camera is back on the player   0.57 m off, boom 17.33 m
+checks: 40    failures: 0
+RESULT: ALL PASS
+
+=== RUN STATE / STAT BLOCK ===
+  [PASS] base value
+  [PASS] flat adds to the base   12.00
+  [PASS] (base + flat) * (1 + mult)   18.00
+  [PASS] multipliers compound, as in 2D: +50 % and +20 % make 1.8x   21.60
+  [PASS] other stats are untouched
+  [PASS] removing a modifier by id   14.40
+  [PASS] removing by source, then the last one: back to base
+  [PASS] add_base moves the base
+  [PASS] a timed modifier applies
+  [PASS] and still applies before it runs out
+  [PASS] then expires, and is reported
+  [PASS] every change is announced   [&"speed", &"speed", &"speed", &"speed", &"speed", &"speed", &"hp", &"speed", &"speed"]
+  [PASS] snapshot holds every stat's current value
+  [PASS] every default is the 3D build's current value   16 stats
+  [PASS] the player starts with the default max HP
+  [PASS] and the default attack
+  [PASS] move speed: default 6 m/s, and +50 % applies while moving   6.00 -> 9.00 m/s
+  [PASS] carrying uses the carry_speed stat (0.82)   4.92 m/s
+  [PASS] attack damage and range are pushed to the attack area at once   damage 20, reach 1.92 -> 2.88 m
+  [PASS] attack speed sets the cooldown (2.2/s doubled: 227 ms)   227.3 ms
+  [PASS] dash cooldown comes from the stat   500 ms
+  [PASS] dash speed from dash_distance (5.2 m in 170 ms)   30.59 m/s
+  [PASS] catch speed shortens the wind-up (180 ms at 2x: 90 ms)   90.0 ms
+  [PASS] catch range from the stat: 2.5 m is out of reach at 1.84 m, in reach at 2.84 m
+  [PASS] raising max HP raises Health's and heals by as much   9 / 12
+  [PASS] lowering it trims current HP to fit   6 / 6
+  [PASS] a timed modifier applies through RunState
+  [PASS] and RunState ticks it away   6.00 m/s
+  [PASS] a new run puts everything back on this player   max HP 10, damage 12
+checks: 29    failures: 0
+RESULT: ALL PASS
+
+=== DEFEAT ===
+  [PASS] hunting: the player's death ends the run   DEFEAT
+  [PASS] control, the cat spawner and the pit all stop
+  [PASS] the swing that was winding up never lands
+  [PASS] input moves nothing   0.00 m/s
+  [PASS] the defeat screen: shade and line   THE PIT REMAINS HUNGRY  R — restart
+  [PASS] dying again changes nothing: DEFEAT entered exactly once   1 DEFEAT, state DEFEAT
+  [PASS] (the god is mid-swipe, telegraph up)
+  [PASS] in the fight: the player's death ends the run   DEFEAT
+  [PASS] the swipe is called off: telegraph down, paw closed
+  [PASS] and for 3 s the god attacks no more   state paw_swipe
+  [PASS] striking the god down afterwards gives no VICTORY   state DEFEAT, beats []
+  [PASS] the defeat line stays up
+  [PASS] DEFEAT entered exactly once   1
+  [PASS] R is bound to restart, and the game is not paused
+  [PASS] a restarted run is a clean run: fresh stats, full HP, control, HUNT   run 6, speed 6.0
+checks: 15    failures: 0
+RESULT: ALL PASS
+
+=== WORLD ===
+  [PASS] one seed, one world: the same seed plans the same 965 decorations
+  [PASS] another seed, another world   965 vs 971
+  [PASS] paths and borders come from the seed too
+  [PASS] each zone's centre is in that zone; the pit is in the clearing
+  [PASS] zones lie where the 2D map puts them: forest north, swamp north-west, graveyard south-west, ruins south-east
+  [PASS] every zone holds a real share of the land outside the clearing   forest 26%, swamp 15%, graveyard 24%, ruins 34%
+  [PASS] nothing solid in the clearing, on a path or past the edge   clearing 0, paths 0, outside 0
+  [PASS] solid pieces never overlap one another   0 overlaps
+  [PASS] every zone has its landmark   [&"forest", &"swamp", &"graveyard", &"ruins"]
+  [PASS] the level builds the world from the default seed
+  [PASS] every obstacle steering knows about is a collider   613 colliders, 613 obstacles
+  [PASS] every path is walkable end to end   0 blocked points
+  [PASS] decoration is batched: MultiMeshes on the decor layer, few separate meshes left   223 multimeshes, 389 separate meshes in the scene (701 before)
+  [PASS] nothing lying on the ground casts a shadow   0
+  [PASS] the player cannot leave the world   furthest 40.61 m, edge 41.0 m
+  [PASS] World.contain always lands inside
+  [PASS] a cat fleeing toward the edge stays in the world   furthest 39.68 m
+  [PASS] a cat fleeing straight at a tree goes round it and on   closest 0.82 m (trunk 0.29 + cat 0.32), moved 10.2 m, past true
+  [PASS] cats spawn inside the world, clear of obstacles and the pit, within reach of the player   0 bad of 300
+  [PASS] the pit compass shows far from the pit and hides near it   1.00 far, 0.00 near
+  [PASS] hunting: no barrier
+  [PASS] the summon raises the barrier and draws in a player left outside   player at 12.6 m
+  [PASS] and the compass stays hidden while the god is up
+  [PASS] in the fight, neither the player nor the god leaves the clearing   player 14.20 m, god 9.52 m, barrier 14.6 m
+  [PASS] the barrier comes down when the victory hands control back
+checks: 25    failures: 0
+RESULT: ALL PASS
+
+=== CAT REGISTRY ===
+  [PASS] twelve species, one id each
+  [PASS] the five built species are the ones that spawn   [&"golden_cat", &"ghost_cat", &"black_cat", &"fat_cat", &"normal_cat"]
+  [PASS] locked species stay locked
+  [PASS] 2D numbers: Golden 190/420 px/s, 24 energy, difficulty 0.8, Legendary
+  [PASS] 2D numbers: Fat carries at 0.62, worth 6; the RUN Common flees at 4.2 m/s and is worth 3
+  [PASS] the slice's Common Cat is the slice's: 1.56 / 6.6 m/s, worth 10, its own temperament
+  [PASS] every spawnable species' effect, abilities and personalities exist   []
+  [PASS] the slice temperament: idle 0.7-2.1 s, wander 1.1-2.8 s, no approach, flat flight
+  [PASS] 2D temperaments: Lazy notices at half range and barely runs
+  [PASS] a Black Cat only ever rolls its own temperaments
+  [PASS] in every zone, early and late, each species turns up as often as the 2D tables say   worst 2.6 sigma (forest@1 golden_cat: 1.70% vs 1.32%)
+  [PASS] golden cats: rare from the start, likelier in the ruins, several times likelier late   ruins 0.63% -> 2.33%, forest 0.38%
+  [PASS] ghosts haunt the graveyard most
+  [PASS] a species already out (a unique) is never picked again
+  [PASS] luck pushes toward rarer cats (the 2D rule)
+checks: 15    failures: 0
+RESULT: ALL PASS
+
+=== CAT SPECIES (RUN) ===
+  [PASS] flight speeds (base, variance taken out): Fat crawls, Common is slower than the player, Black and Golden outrun them, Golden fastest   normal_cat 4.8 m/s (base 4.4), tires after 3.60 s (2D 3.59); fat_cat 0.6 m/s (base 0.6), tires after 3.42 s (2D 3.41); black_cat 7.8 m/s (base 7.6), tires after 4.63 s (2D 4.63); golden_cat 9.6 m/s (base 9.2), tires after 5.28 s (2D 5.28)
+  [PASS] harder species sprint longer before they tire (3.2 s + difficulty x 2.6 s, 2D)
+  [PASS] the catch wind-up grows with difficulty, by the 2D rule   normal_cat 149 ms, fat_cat 122 ms, black_cat 308 ms, ghost_cat 347 ms, golden_cat 407 ms
+  [PASS] a Fat Cat slows the carrier hard: 6 x 0.82 x 0.62 = 3.05 m/s against 4.92   fat 3.05, common 4.92 m/s
+  [PASS] and lands short when thrown (0.72 of a throw)   5.81 m against 8.07 m
+  [PASS] a chased Black Cat blinks 3.8 m at a time onto free ground, no more than every 2.6 s   4 blinks in 12 s
+  [PASS] but never while it is winded — that is when to catch it
+  [PASS] an alarmed Ghost Cat drifts ethereal and solid again; ethereal, it cannot be held and the world does not stop it   0 frames out of step
+  [PASS] and shows it: under half a second into a phase it is all but gone   solidity 0.00
+  [PASS] ethereal, it goes straight through a tree   closest 0.17 m to its centre, now at x 8.6
+  [PASS] solid, it goes round   closest 0.92 m
+  [PASS] a catch that finishes on an ethereal ghost slips; one that finishes on a solid ghost holds
+  [PASS] a Fat Cat's offering: +1 max HP, healed   11 / 11
+  [PASS] a Black Cat's: luck   0.10
+  [PASS] each species is worth its 2D energy (Ghost and Golden may add a little through their roll)   { &"normal_cat": 3, &"fat_cat": 6, &"black_cat": 9, &"ghost_cat": 14, &"golden_cat": 30 }
+  [PASS] and the HUD hears what each special one did   ["HEARTY OFFERING  +1 MAX HP", "FORTUNE FAVOURS  +LUCK", "WILD MAGIC  +LUCK", "GOLDEN BOON", "+25% RITUAL ENERGY"]
+  [PASS] a new run wipes every sacrifice effect
+  [PASS] RUN asks for the 2D ritual: 155
+  [PASS] normal_cat: spawned, caught (in 2.8 s), carried, thrown in, counted   +3 energy
+  [PASS] fat_cat: spawned, caught (in 1.8 s), carried, thrown in, counted   +6 energy
+  [PASS] black_cat: spawned, caught (in 6.7 s), carried, thrown in, counted   +9 energy
+  [PASS] ghost_cat: spawned, caught (in 2.7 s), carried, thrown in, counted   +14 energy
+  [PASS] golden_cat: spawned, caught (in 6.0 s), carried, thrown in, counted   +30 energy
+  [PASS] the Golden Cat announced itself   ["A GOLDEN CAT HAS APPEARED."]
+  [PASS] once the Golden Cat is gone the beacon points at nothing and fades   strength 0.00
+  [PASS] its arrival is announced in its own line, clear of the centre banner   'A GOLDEN CAT HAS APPEARED.' / ''
+  [PASS] a loose one that vanishes is dropped without a single error
+checks: 27    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RUN FOUNDATION (seed, streams, pause) ===
+  [PASS] one seed, the same spawns: the same 400 species in the same order   5 kinds seen
+  [PASS] whatever cats and other streams draw in between
+  [PASS] another seed, another sequence   120 of 400 differ
+  [PASS] a new run on the same seed starts the sequence again
+  [PASS] a stream carries on rather than restarting on every call
+  [PASS] with no seed asked for, every run draws a fresh one   242911455, 1161449069
+  [PASS] one seed: every cat gets the same temperament and speeds   [[0, &"coward", 4.135024, 1.594938, 7.955], [1, &"lazy", 2.40899, 0.461723, 2.15], [2, &"sneaky", 7.30083, 2.200389, 6.45]]
+  [PASS] another seed: they come out otherwise
+  [PASS] one cat's random numbers do not depend on how many another has drawn   B wandered 1.7 m either way
+  [PASS] one seed, one chase: the same blinks to the same spots and the same phase changes   2 blinks, 3 phase changes
+  [PASS] another seed changes them
+  [PASS] waves, upgrades and enemies draw the same numbers however busy the cats have been
+  [PASS] paused: the player and the cats stand still with the stick held
+  [PASS] letting go of one reason keeps the other's pause
+  [PASS] asking twice for one reason, letting go once, and the last reason gone: running again
+  [PASS] and the player moves on
+  [PASS] a hit-stop that began before a pause has run out when it ends
+  [PASS] a new run starts unpaused and at full speed, whatever the last one was doing
+  [PASS] R restarts a paused game: the scene reloads...
+  [PASS] ...unpaused and at full speed   paused false, time scale 1.00
+  [PASS] ...into a new run   run 23 after 22
+checks: 21    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== SHADOW CREATURE ===
+  [PASS] its numbers are the 2D Shadow Creature's (EnemyTypes.ts), in metres   30 HP, 3.5 m/s, reach 1.04 m, wind-up 320 ms, cooldown 1100 ms, sight 7.6 m, xp 1
+  [PASS] and it wants the player and nothing else
+  [PASS] it rises, notices, chases at 3.5 m/s and closes to striking range   peak 3.50 m/s, winding up after 2.23 s
+  [PASS] a tree between them: it goes round and still arrives   closest 1.04 m to the trunk's centre (trunk + body = 1.04), arrived after 3.0 s
+  [PASS] a readable wind-up: 320 ms from the first frame of it to the blow, the ground ring opening to its reach   311 ms, ring 1.39 m
+  [PASS] one blow per strike: every strike in reach hurt exactly once   4 strikes, 4 hits in 6 s ["hit", "hit", "hit", "hit"]
+  [PASS] and it waits out its cooldown between strikes (2D attackCooldownMs)
+  [PASS] stepping aside during the wind-up dodges the blow
+  [PASS] four at once still hurt no faster than the player's 750 ms of i-frames   3 hits in 5 s
+  [PASS] the player's existing swing hurts it: 12 of its 30   18 / 30
+  [PASS] and shoves it back (2D knockback, resisted 20 %)   now 1.99 m away
+  [PASS] three swings and it is dead
+  [PASS] the death is announced once, worth 1 xp, whatever lands after it   1 announcements
+  [PASS] and it leaves the world after its fade
+  [PASS] killed in its wind-up, it never strikes
+  [PASS] its body is on the enemy layer (7) and meets the world only   layer 64 mask 1
+  [PASS] the player's swing reaches the boss and enemies; the boss's paw still only the player
+  [PASS] eleven converging on the player: it is not shoved an inch
+  [PASS] they never touch each other or the player as bodies, and steer apart   closest pair 0.65 m apart
+  [PASS] the cat among them is untouched: no Health to hurt, still a loose cat
+  [PASS] PawSwipe hits the player standing in it and never the enemy beside it   enemy 30 / 30, player 9 / 10
+  [PASS] and the player's swing still lands on the boss for its 12   4000 -> 3988
+  [PASS] RUN: enemies come only from the WaveDirector   3 alive, 3 from the waves
+  [PASS] SLICE: no enemy comes at all
+  [PASS] the ritual completing takes every enemy out before the summon   6 spawned
+  [PASS] DEFEAT holds every enemy where it stands, and none strikes the body
+checks: 26    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== PLAYER DEATH WITH A CAT ===
+  [PASS] empty-handed: the run is lost cleanly
+  [PASS] normal_cat: dropped beside the body, not held, not thrown   state IDLE, 0.90 m from the body
+  [PASS] normal_cat: no energy, no sacrifice, and it is calm — not fleeing a dead cultist   state WANDER
+  [PASS] fat_cat: dropped beside the body, not held, not thrown   state IDLE, 0.90 m from the body
+  [PASS] fat_cat: no energy, no sacrifice, and it is calm — not fleeing a dead cultist   state WANDER
+  [PASS] black_cat: dropped beside the body, not held, not thrown   state IDLE, 0.90 m from the body
+  [PASS] black_cat: no energy, no sacrifice, and it is calm — not fleeing a dead cultist   state WANDER
+  [PASS] ghost_cat: dropped beside the body, not held, not thrown   state IDLE, 0.90 m from the body
+  [PASS] ghost_cat: no energy, no sacrifice, and it is calm — not fleeing a dead cultist   state WANDER
+  [PASS] the Ghost lands solid
+  [PASS] golden_cat: dropped beside the body, not held, not thrown   state IDLE, 0.90 m from the body
+  [PASS] golden_cat: no energy, no sacrifice, and it is calm — not fleeing a dead cultist   state WANDER
+  [PASS] dying mid-catch: the catch never closes and the cat stays loose
+  [PASS] a new run after it starts clean: hunting, empty hands, energy 0
+checks: 14    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== PLAYER VIEW / RIGGED CULTIST (D12-B3) ===
+  [PASS] standing still: it settles   0.00
+  [PASS] death ends the damage flash   0.00
+  [PASS] death: holds its last pose (no idle, no locomotion) while asked to run   -0.320 -> -0.320
+  [PASS] death: nothing plays after it
+  [PASS] death: the root has sunk   (0.0, -0.32, 0.0)
+  [PASS] the player's view is the rigged cultist
+  [PASS] …and the procedural one is gone (no Body/Hood pivots)
+  [PASS] speed, attack cooldown, damage and i-frames are the balance's   speed 6.00 dmg 12 iframes 750
+  [PASS] running: the player's run shows as the run
+  [PASS] …at the player's own speed   6.00 m/s
+  [PASS] stopping: the view goes back to idle
+  [PASS] the player's swing fires the view's attack
+  [PASS] …and the cooldown is the stat's   438 of 455 ms
+  [PASS] a hit grants the same i-frames as before (750 ms)
+  [PASS] …fires the view's hit and lights it   1.00
+  [PASS] …and the character is visible on every frame of the invulnerability   0 hidden
+  [PASS] …the i-frames run out on their own
+  [PASS] …and so does the flash
+  [PASS] carrying: the view carries
+  [PASS] …and runs carrying, at the carry speed
+  [PASS] carrying, standing: the dagger is folded away   scale 0.010
+  [PASS] …both hands on the cat (each within 9 cm of a cat bone)   0.066 m
+  [PASS] the cat's picture is held in the hands on every frame of the run   drift 0.0000 m
+  [PASS] …while the cat itself stays on the carry anchor   0.0000 m
+  [PASS] …no higher than the hood's brow (1.10 m), dagger still away   top 0.996 m dagger 0.010
+  [PASS] …the cradle holds while running (hands within 6 cm of the still pose, both on the cat)   stray 0.018 touch 0.073
+  [PASS] …and through a turn   drift 0.0000 anchor 0.0000 stray 0.021 touch 0.070
+  [PASS] an attack while carrying: a nod of the head, the hands stay in the cradle, the dagger stays away   stray 0.006 touch 0.066 dagger 0.010
+  [PASS] a hit while carrying: the flinch and flash, the cat still held
+  [PASS] …both hands stay in the cradle through the flinch, the cat up in front   stray 0.048 touch 0.067 front 0.230 feet 0.558
+  [PASS] …never hidden   0 hidden
+  [PASS] the throw: the offering gesture, the arms let go
+  [PASS] …from the unchanged throw anchor
+  [PASS] …the picture leaves the hands
+  [PASS] …and the dagger is back in the hand
+  [PASS] …and is back on the flying cat   (0.0, 0.0, 0.0)
+  [PASS] …then back to normal
+  [PASS] …(the last hit's flash is still running)   0.44
+  [PASS] lethal hit: dead, no extra flinch, the flash cut   hits 3->3 flash 0.00
+  [PASS] …visible on the very tick it lands
+  [PASS] …and on every frame after it (90 ticks, through where the old blink ran)   0 hidden
+  [PASS] …the run is lost
+  [PASS] the death holds its last pose until the restart (no idle, no run)   root -0.320 -> -0.320
+  [PASS] death while carrying: the cat is dropped, the view dies
+  [PASS] …never hidden   0 hidden
+  [PASS] …the dropped cat's picture is back on it
+  [PASS] …the arms let go, no folded dagger left behind, and the death holds
+  [PASS] no production file refers to the static prototype   []
+checks: 68    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== AUTO ATTACK ===
+  [PASS] with two in reach it swings at the nearer — turned round to it   1 swings
+  [PASS] and the existing swing lands on it for the existing 12   near 18, far 30
+  [PASS] the nearer one gone, it changes target
+  [PASS] nothing in reach: it does not swing at the air
+  [PASS] one in reach: swings at the existing attack speed, 2.2 a second, no faster   7 swings in 3 s
+  [PASS] each swing one hit of 12 (one hit per target per window)   84 damage from 7 swings
+  [PASS] a cat at its feet: no swing
+  [PASS] three side by side in front: one swing hits all three, once each   18 / 18 / 18 after 1 swing
+  [PASS] its target freed mid-wind-up: the swing finishes harmlessly, no swing at the air after
+  [PASS] the player dying mid-swing: the swing never lands and no other starts
+  [PASS] paused, it waits; unpaused, it swings
+  [PASS] no swings while the ritual completes or the god rises (the player has no control)
+  [PASS] in the boss fight it goes for THE GREAT ONE, for the old 12 a hit, one hit a swing   6 swings, hits [12, 12, 12, 12, 12, 12]
+  [PASS] DEFEAT: no swings after it
+  [PASS] SLICE keeps the hand-swung attack: nothing automatic
+checks: 15    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== WAVE DIRECTOR ===
+  [PASS] cycles of 60-75 s: BUILDUP ~40 s, PEAK 10-15 s, BREATHER 10-15 s, and round again   first cycles [67.0281, 68.5491, 62.9126, 69.9413] s
+  [PASS] one seed one schedule, whatever the cats draw; another seed another
+  [PASS] the curve: a gentle start, 20-50 in the middle, 50-100 late, 120 at most   start 3, first peak 9, 7 min 29 (peak 45), 14 min 96 (peak 120), breather 45
+  [PASS] bringing cats in fast does not make the first minutes much harder   2 min, ritual full: 15 against 12
+  [PASS] a breather asks for well under half a peak
+  [PASS] it runs in RUN's hunt
+  [PASS] a peak fills towards its target, at most three spawns a tick   target 39, alive 39, most in one tick 1
+  [PASS] every spawn out of the camera's sight, on free ground, 14-22 m off, clear of the pit, within 12 tries   39 spawns, 0 bad []
+  [PASS] hard against the edge it gives up on spots it cannot use rather than putting one in view   1 failed, 4 made
+  [PASS] late and the pit nearly full: it climbs to the hard cap of 120 and no further   most alive 118, target 120
+  [PASS] one seed, one game: the same spawns at the same ticks and spots, with or without cats about   18 spawns; first difference at -1:  vs 
+  [PASS] a breather is a real window: of forty round the player, all but the four nearest back off   4 engaged, 6 within 5 m
+  [PASS] and they are not removed for it   31 still about
+  [PASS] new ones come slowly then   0 spawned in 7 s
+  [PASS] and the next buildup brings them back
+  [PASS] (the set-up: one in sight, three out of it)
+  [PASS] a straggler 34 m off and out of sight is brought back into the 14-22 m ring   now 15.7 m away
+  [PASS] one in sight is never moved, however stuck; nor one mid-strike, however far
+  [PASS] one out of sight that has got no closer for 6 s is moved   2 moves in all
+  [PASS] none of it is a kill: no reward
+  [PASS] the ritual complete: waves stop and every enemy is taken into the pull at once   16 enemies
+  [PASS] they stop striking and are drawn towards the pit   total distance to the pit 215 -> 169 m
+  [PASS] all gone before the summon, which starts on its old beat (1.6 s hold)   summon after 1604 ms
+  [PASS] no reward for any of it, and the boss fight has no enemies and no waves
+  [PASS] DEFEAT: no new enemies, and those about strike no more
+  [PASS] a new run: the clock and the waves start again from the top, on the same seed's schedule, nothing left over   t 1.0 s, 1 enemies
+  [PASS] and the HUD's run clock shows it, labelled as hunt time   HUNT  00:01
+  [PASS] SLICE: no waves, no enemies, no run clock
+checks: 28    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== SURVIVORS LOOP (bot) ===
+=== SURVIVORS LOOP (bot) ===
+  LOOP 75 s of play from minute 4: 13 offerings [[&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"fat_cat", 6], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3]], energy 42, 42 kills, carrying 31 s, up to 12 enemies within 6 m while carrying, 5 hits taken while carrying, 25 dashes while carrying, longest carry 3.7 s, enemies now 26, waves PEAK
+  [PASS] cats caught and offered in the middle of the waves   13 offerings, 42 energy
+  [PASS] carried home through the horde: enemies close round the carrier   12 close, 5 hits taken while carrying
+  [PASS] the dash works with a cat in hand
+  [PASS] the automatic attack fought the whole time   42 kills
+  [PASS] nothing hung: no carry lasted forever, the run is still hunting   longest carry 3.7 s
+  [PASS] killed by the horde with a cat in hand: the run is lost and the cat is on the ground, loose, uncounted   died after 1.5 s of being caught
+checks: 6    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== EXPERIENCE ===
+  [PASS] the curve: 5 + 3(L-1) + floor((L-1)^1.25)   [5, 9, 13, 17, 22, 27, 32, 37]
+  [PASS] one XP a kill: 50 / 100 / 150 / 250 / 400 kills -> level 5 / 7 / 8 / 10 / 13   { 50: 5, 100: 7, 150: 8, 250: 10, 400: 13 }
+  [PASS] 100 XP at once: six levels, all queued, the rest kept   level 7, queued 6, xp 7
+  [PASS] and each queued level-up is taken once
+  [PASS] a new run starts at level 1 with nothing banked or queued
+  [PASS] a kill drops its XP where the enemy fell, out of the magnet's reach it waits
+  [PASS] (6 m off it stays where it is)
+  [PASS] 2.6 m off, inside the 3 m magnet: pulled in and banked   banked 1, 1 orbs left
+  [PASS] SOUL MAGNET reaches 4.05 m: an orb at 3.8 m comes too   magnet 4.05 m
+  [PASS] ten drops on one spot are one orb worth 10
+  [PASS] resting orbs in one cell fold together on the next pass   4 -> 3 orbs
+  [PASS] despawn, reposition, a debug clear, a second death and the ritual's pull drop nothing: one kill, one XP   1 dropped
+  [PASS] and the pit's energy is not experience
+  [PASS] 50 kills in one patch: every XP dropped, held in a handful of orbs   10 orbs hold 50
+  [PASS] 100 kills in one patch: every XP dropped, held in a handful of orbs   11 orbs hold 100
+  [PASS] 300 kills in one patch: every XP dropped, held in a handful of orbs   12 orbs hold 300
+  [PASS] and the field costs well under a millisecond a tick with them   0.37 ms
+  [PASS] 1000 drops: no more than 300 orbs, every XP kept   260 orbs hold 993; the 1000 drops took 44.5 ms; worst physics tick after 45.33 ms
+  [PASS] the ritual complete: every orb on the ground flies to the player and is banked   120 of 120 banked
+  [PASS] and the level-ups it makes wait (no choice opens before the boss fight)
+  [PASS] a new run: no orbs, level 1
+checks: 21    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== UPGRADES ===
+  [PASS] thirteen upgrades, each with a title, a text, an icon, a max level and an effect
+  [PASS] every offer is three different upgrades
+  [PASS] one seed and the same choices: the same offers, in the same order; another seed others   first offer [&"cat_whisperer", &"thick_skin", &"quick_recovery"]
+  [PASS] rarity: COMMON 60, UNCOMMON 28, RARE 10, EPIC 2 (of 100)   59.9 / 28.3 / 9.9 / 2.0
+  [PASS] prerequisites and exclusions: B needs A, C is shut out by A   [&"a", &"c"] -> [&"a", &"b"]
+  [PASS] max level: A at 2 of 2 is no longer offered or taken   offers [&"b"]
+  [PASS] with nothing left, no offer (nothing invented)
+  [PASS] RITUAL STRENGTH: +15 % a level, added up (not compounded), one modifier, on the swing's damage   12 -> 14 -> 16
+  [PASS] FRENZY: attack speed 2.2 -> 2.464
+  [PASS] SWIFT FEET: 6 -> 6.48 m/s
+  [PASS] THICK SKIN: 10 -> 12 max HP, and the two HP with it
+  [PASS] WIDE SWING: reach 1.92 -> 2.15 m, and the swing's box with it
+  [PASS] QUICK RECOVERY: dash 1000 -> 900 ms, weapon cooldowns x0.9
+  [PASS] CAT WHISPERER: catch reach 1.84 -> 2.12 m
+  [PASS] GENTLE HANDS: grab time x0.85 a level (x0.7225 at two)   0.7225
+  [PASS] STRONG ARMS: a fifth of the carrying slow-down gone — a Fat Cat's 0.508 becomes 0.607   0.508 -> 0.607
+  [PASS] SOUL MAGNET: the pull on experience 3 -> 4.05 m
+  [PASS] ORBITING SIGIL and SPIRIT BOLT: the weapons appear, at their levels
+  [PASS] a Fat Cat's +1 and THICK SKIN's +2 add up; each adds its HP and heals nothing more   [13, 13] -> hurt -> [12, 15] -> [13, 16]
+  [PASS] a cat's timed haste and SWIFT FEET together: 6 x 1.25 x 1.08, and the haste keeps its timer   8.100 m/s
+  [PASS] a new run: nothing owned, every stat at its default, and the definitions never written
+checks: 21    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== WEAPONS ===
+  [PASS] ORBITING SIGIL cuts an enemy on its circle for 8, from the player   3 cuts in 5 s (a lap is 2.4 s)
+  [PASS] never twice inside its 0.7 s cooldown on one enemy, however long it sits in it
+  [PASS] the cat on its circle and the player are untouched
+  [PASS] level 3: two sigils, opposite each other
+  [PASS] level 5: three, on a wider circle
+  [PASS] SPIRIT BOLT seeks the nearest enemy and hits it for 10   near 10, far 0
+  [PASS] through a cat and past the player: neither is touched
+  [PASS] its target freed in flight: the bolt flies on and expires, nothing breaks
+  [PASS] never more than 12 bolts in flight
+  [PASS] and every one is gone again after its life (pooled, not leaked)
+  [PASS] paused, neither weapon moves or hurts; unpaused they go on
+  [PASS] put away through the summon
+  [PASS] in the boss fight the Bolt hits THE GREAT ONE (14 a bolt at level 3); the Sigil, passing through it, does not   hits [14, 14, 14]
+  [PASS] DEFEAT: both put away, no more hits
+checks: 14    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== LEVEL UP ===
+  [PASS] a level-up pauses the game (through Pause) and shows three cards   [&"frenzy", &"soul_magnet", &"ritual_strength"]
+  [PASS] paused: the player does not move
+  [PASS] ESC does not skip the choice
+  [PASS] 2 takes the second card, and only it; the game goes on
+  [PASS] a click on the first card takes it   [&"thick_skin", &"soul_magnet", &"quick_recovery"]
+  [PASS] three level-ups at once: three choices in a row, paused between them, three upgrades taken   [&"cat_whisperer", &"ritual_strength", &"swift_feet"]
+  [PASS] a level-up as the ritual completes waits out the set-pieces, and opens a moment into the boss fight
+  [PASS] and the fight goes on after the choice
+  [PASS] the run lost with choices queued: they are dropped, nothing opens, nothing stays paused
+  [PASS] a new run with a choice open: no pause left over, nothing queued
+  [PASS] everything at max: a level-up passes with no screen and no pause
+  [PASS] the cards fit the screen at 1600x900 and 1920x1080   1600x900: in, 1920x1080: in
+checks: 12    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== ENEMY VARIETY ===
+  [PASS] four kinds registered
+  [PASS] Fast Shadow: 18 HP, chases at 4.4 m/s (under the player's 6), lunges 3.5 m after 450 ms, xp 2
+  [PASS] Skeleton Cultist: the 2D skeleton's body (52 HP, 2.7 m/s, xp 2), the 2D mushroom's shot (6.8 m, 620 ms, 2100 ms, 5.2 m/s)
+  [PASS] Tiny Demon: the 2D demon (22 HP, 2 damage, 5 m/s, xp 3) and a thief
+  [PASS] it chases at 4.4 m/s, then from 4 m winds up 450 ms with its path shown on the ground, then dashes into the player   peak 4.40 m/s, wind-up 449 ms
+  [PASS] its next lunge waits out the cooldown (2.2 s after the last), and stepping aside dodges it   2317 ms apart
+  [PASS] a tree between them stops the dash at the trunk   got to x 2.94
+  [PASS] killed mid-dash, it hurts no one
+  [PASS] it closes to its distance (6.8 m) and stops there   7.2 m
+  [PASS] winds up 620 ms (the staff's orb swells) and fires a slow shot that reaches the player   shot to hit 1354 ms
+  [PASS] a step aside while the shot flies avoids it
+  [PASS] a tree in the line: it moves for a clear line rather than shoot into the bark   moved 1.9 m
+  [PASS] a shot that meets a tree is gone
+  [PASS] through an enemy and a cat to the player: neither touched, and the dead shooter's shot still lands
+  [PASS] shooters freed mid-wind-up hand their slots back; the next one still shoots   shot 1.4 s after
+  [PASS] six shooters round the player: at most three wind up at once; and at most 24 shots fly   3 at once
+  [PASS] paused, shots hang where they are
+  [PASS] DEFEAT clears every shot
+  [PASS] a killing shot: the player falls, every shot is cleared, nothing read past the end
+  [PASS] the basic swing hurts every kind for its 12
+  [PASS] the Orbiting Sigil cuts every kind
+  [PASS] the Spirit Bolt hits every kind
+  [PASS] each dies once and is worth its XP (1 / 2 / 2 / 3)   { &"shadow_creature": [1], &"fast_shadow": [2], &"skeleton_cultist": [2], &"tiny_demon": [3] }
+  [PASS] ten quick hits on one enemy: one number, showing the 30 they add up to, drawn big; every point dealt
+  [PASS] sixty enemies hit at once: no more than 36 numbers, and all sixty took the damage   36 numbers
+  [PASS] the first minute is Shadow Creatures only
+  [PASS] Fast Shadows from 1:00, Demons from 1:30, Cultists from 2:30
+  [PASS] the ritual raises the Demon's share; the graveyard the Cultist's; a breather thins every special
+  [PASS] seven minutes in, the waves mix the kinds   { &"shadow_creature": 24, &"fast_shadow": 7, &"tiny_demon": 3, &"skeleton_cultist": 6 }
+  [PASS] one seed, one mix: the same kinds at the same ticks and spots
+  [PASS] no kind over its own cap (Fast 20, Cultist 6, Demon 3)   { &"shadow_creature": 23, &"fast_shadow": 7, &"tiny_demon": 3, &"skeleton_cultist": 6 }
+checks: 31    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== TINY DEMON / CAT THREATS ===
+  [PASS] a demon finds the loose cat and takes it, after a grab shown by a line and a mark over the cat   taken after 2.3 s
+  [PASS] one demon per cat: the other goes for the player
+  [PASS] a stolen cat has one holder: not available, not caught by the player
+  [PASS] it runs off with it, slowed (5 m/s -> 2.75 m/s)   4.1 m in 1.5 s, 2.75 m/s
+  [PASS] killing the thief frees the cat: on the ground beside it, winded, loose again
+  [PASS] and the player catches it
+  [PASS] a hit during the grab breaks it
+  [PASS] holding, it lets go after 12 damage (a basic swing), not before
+  [PASS] Golden is never taken
+  [PASS] three demons, three cats: two held at most   2 held
+  [PASS] a cat in flight cannot be claimed
+  [PASS] a cat out past 16 m from the player is left alone
+  [PASS] a demon after the player's cat winds up a swipe, and knocks the cat loose — no damage   after 1.9 s
+  [PASS] the cat lands beside the player, loose
+  [PASS] caught again, it cannot be knocked loose inside the 9 s grace
+  [PASS] a thief that is remove lets its cat go, alive and loose in the world
+  [PASS] a thief that is teleport lets its cat go, alive and loose in the world
+  [PASS] a thief that is freeze lets its cat go, alive and loose in the world
+  [PASS] a thief that is pull lets its cat go, alive and loose in the world
+  [PASS] a thief that is hold_timeout lets its cat go, alive and loose in the world
+  [PASS] in the level: it takes the cat out in the forest, never the one by the pit
+  [PASS] a stolen cat carried over the pit is not counted
+  [PASS] the ritual complete: the thief lets go before it is drawn in, and no reward for it
+  [PASS] and the summon starts on its beat with the cat safe on the ground
+checks: 24    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== GAME TIME (D0) ===
+  [PASS] the intro lasts its 1.4 s in ticks, whatever the frame rate   84 / 84 ticks (1.4 s = 84)
+  [PASS] INTRO -> HUNT once per run
+  [PASS] a pause in the intro stops its clock: as long in game time, longer by the pause, HUNT once   84 game ticks, 134 in all
+  [PASS] i-frames last their 750 ms in ticks, whatever the frame rate; a second hit inside them is refused   46 / 46 ticks (750 ms = 45)
+  [PASS] after them, a hit lands again
+  [PASS] a pause does not spend i-frames   46 game ticks with a 60-tick pause in the middle
+  [PASS] a hit-stop of 100 ms holds for the same ticks at any frame rate, and lets go   6 / 6 ticks
+  [PASS] a hit-stop runs out during a pause, as before: the pause never inherits the slow-down
+  [PASS] a level-up in a fight pauses the game on the same tick at any frame rate   0 / 0 ticks after the XP
+  [PASS] the player's i-frames, with the hit-stop of the hit itself, last 750 ms of game time at any frame rate   752.7 / 755.3 ms in 47 / 49 ticks
+  [PASS] DEFEAT in the middle of an attack: once, and the run stops
+  [PASS] the ritual's beats keep their game time: 1.6 s hold, 4.2 s summon, then the fight once   hold 1600 / 1600 ms (96 / 96 ticks), summon 4217 / 4217 ms (253 / 253 ticks)
+  [PASS] three restarts in a row, each from a paused, slowed run: each starts unpaused at full speed, HUNT once, a 1.4 s intro   [1400.0, 1400.0, 1400.0] / [1400.0, 1400.0, 1400.0] ms
+checks: 13    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL BLESSINGS (D1) ===
+  [PASS] RUN: four thresholds, 19 / 52 / 86 / 121 of 155   [19, 52, 86, 121]
+  [PASS] 19 crossed on the 2nd offering, owed; the blessing comes with the 3rd manual delivery   energy 23, granted after two 0, after three 1
+  [PASS] an offering's context: its id, species, effect, energy, before / after, manual
+  [PASS] one offering counts once: a repeated record is refused, a cat is swallowed once
+  [PASS] 52 reached: the second blessing   energy 53
+  [PASS] one Golden over two owed thresholds: one blessing now, the other waits   after 75, owed 1
+  [PASS] ...and comes with the next offering, once
+  [PASS] then nothing until the next threshold
+  [PASS] the offering that completes the ritual grants no blessing; nothing stays owed   [["crossed", 86], ["crossed", 121], ["cancelled", "complete", 0, 2]]
+  [PASS] all four thresholds, four blessings, by the 41st Common offering   50 offerings, granted 4
+  [PASS] no double energy: the pit holds exactly the offerings' sum   150 vs 150
+  [PASS] original eight blessings remain a stable pool   [&"consecrated_ground", &"ghost_whisperer", &"heavy_devotion", &"purring_snare", &"salt_circle", &"scent_of_the_offered", &"the_pit_remembers", &"warding_bell"]
+  [PASS] one seed, one offer: three different tablets, the same every time   [&"ghost_whisperer", &"purring_snare", &"scent_of_the_offered"]
+  [PASS] the blessings draw from their own stream: the XP cards are what they would have been   [&"swift_feet", &"wide_swing", &"gentle_hands"]
+  [PASS] taken twice to its max of 2; a third take changes nothing
+  [PASS] a one-level blessing leaves the pool once taken
+  [PASS] an empty pool offers nothing (and does not throw)
+  [PASS] the XP upgrade cards include WARDING PULSE: thirteen
+  [PASS] a new run: no blessings, an empty ledger
+  [PASS] SLICE: no thresholds, no blessing for its offerings (DR-3)   energy 20
+  [PASS] without the blessing an offering marks nothing
+  [PASS] SCENT I: the 2 nearest loose cats within 30 m are marked; not the one in the arms, not one 34 m out
+  [PASS] the mark is drawn through everything, in its own spectral colour (not the Golden Cat's gold)
+  [PASS] caught, its mark is gone
+  [PASS] the rest run out after 6 s of game time
+  [PASS] SCENT II: 3 cats, 9 s   3 marked at 8.5 s
+  [PASS] a marked cat removed from the world takes its mark with it, and the table lets go
+  [PASS] PURRING SNARE I: a tired cat is taken at once, no wind-up (without it: a wind-up)
+  [PASS] a cat that is not tired still needs the wind-up
+  [PASS] the tired spell is 1.9 s at level I, 2.8 s at II
+  [PASS] ...and a cat that runs out of breath is tired for 2.8 s   2783 ms
+  [PASS] an ethereal Ghost, tired or not, still cannot be held
+  [PASS] without it, a Ghost about to phase slips out of the grab
+  [PASS] GHOST WHISPERER: begun while solid, it stays solid until the grab ends — and is caught
+  [PASS] its ring shows the time to its next phase
+  [PASS] the grab lost: the hold ends, and it phases as it would have
+  [PASS] the player down mid-grab: no catch, DEFEAT, the hold let go   { "caught": false, "solid_through": true, "rings": 1, "ethereal_after": false, "held_after": false, "state": "DEFEAT" }
+  [PASS] a ghost removed from the world takes its ring with it
+  [PASS] HEAVY DEVOTION: a Fat Cat in the arms cannot be knocked loose (it could without)
+  [PASS] ...and the carrier still takes every hit   hp 98 after 76 ticks
+  [PASS] another species in the arms is no anchor
+  [PASS] a Fat offering: enemies within 6 m stunned, the one 9 m out not; nobody hurt
+  [PASS] the Fat Cat's own effect still happens once (+1 max HP), not twice   10 -> 11
+  [PASS] ...and thrown back out of the 6 m   5.8 m from the pit
+  [PASS] the stun lasts 0.6 s of game time
+  [PASS] HEAVY DEVOTION II: 8 m, 1.0 s
+  [PASS] it never blocks DEFEAT: the player falls, the Fat Cat drops
+  [PASS] without THE PIT REMEMBERS, no echo
+  [PASS] the 5th offering repeats the 4th's effect (Black: luck again) — once   luck 0.20, ["HEARTY OFFERING  +1 MAX HP", "FORTUNE FAVOURS  +LUCK", "THE PIT REMEMBERS: FORTUNE FAVOURS  +LUCK"]
+  [PASS] ...and nothing else: no energy, no extra offering, no extra delivery, no healing
+  [PASS] after a Fat Cat the echo is skipped (its own effect still happens, once)
+  [PASS] after a Ghost (wild magic: energy, healing, a roll) the echo is skipped
+  [PASS] after an ordinary cat (no effect) there is nothing to repeat
+  [PASS] the allowlist: fixed, energy-free, healing-free effects only
+  [PASS] without CONSECRATED GROUND an offering slows no one
+  [PASS] CONSECRATED I: enemies within 6 m slowed 40 %, the one 9 m out not, nobody hurt
+  [PASS] ...and pushed out of the 6 m   6.0 m
+  [PASS] its own stats never change
+  [PASS] the slow ends after 4 s of game time
+  [PASS] CONSECRATED II: 6 s
+  [PASS] a pause does not spend the slow
+  [PASS] killed while slowed: gone, no error
+  [PASS] without it a demon takes a cat 6 m from the player
+  [PASS] SALT CIRCLE I: within 8 m it cannot — no theft, no claim left on it
+  [PASS] outside the circle (10 m) the demon still steals
+  [PASS] SALT CIRCLE II: 10 m covers a cat 9.5 m out; one 11 m out is still taken
+  [PASS] a grab already wound up when the circle comes: refused at the grab itself, the claim let go
+  [PASS] WARDING BELL I: the stolen cat and its thief are marked, drawn through everything (not without it)
+  [PASS] ...the thief runs 30 % slower with the cat   1.93 vs 2.75 m/s
+  [PASS] let go, the marks are gone and its pace is its own again
+  [PASS] WARDING BELL II: it drops the cat after 6 s, not 12 (level I holds the full 12)   6.0 s vs 12.0 s
+  [PASS] the thief killed with the cat: the cat is free, every mark gone
+  [PASS] all eight at once: a Fat offering stuns and slows (strongest slow wins), the scent marks, the echo fires once
+  [PASS] ...and the energy is still exactly the cats'
+  [PASS] paused for 2 s: the scent marks, the stun, the slow and a cat's tiredness all stand still   [[8.98066666666667], 0.98066666666667, 5.98066666666667, 2000.0]
+  [PASS] ...and nothing in them moves the ritual's energy
+  [PASS] a restart with all eight at their max: every level 0, no marks, no salt circle, no rings   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+checks: 77    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== BLESSING SCREEN / MODALS (D1) ===
+  [PASS] ESC does not skip the choice
+  [PASS] key 2 takes the second tablet, once; another pick while it falls is ignored   [&"heavy_devotion"]
+  [PASS] the tablet falls, the screen closes, the game goes on, no pause left; the hints back if not run out
+  [PASS] the HUD's first rune is the blessing taken; four sockets; the next threshold marked on the bar   52
+  [PASS] a pick with the screen shut does nothing
+  [PASS] a blessing and a level-up owed on one tick: the blessing opens first, alone
+  [PASS] then the level-up takes over with no tick of play in between (no unpaused tick, handed over)   unpaused ticks 0
+  [PASS] no XP lost: the level-up is the one owed
+  [PASS] answered, the game goes on with no pause left
+  [PASS] a level-up alone opens as in C1
+  [PASS] level-up first, a blessing granted meanwhile: it opens straight after, no tick of play between   ["level_up", "blessing"], 0 unpaused ticks
+  [PASS] a blessing and two level-ups owed together: blessing, level-up, level-up — no gap, nothing lost   ["blessing", "level_up", "level_up"], 0 unpaused ticks
+  [PASS] DEFEAT while choosing: the screen shuts, nothing owed, no level-up opens, no pause left
+  [PASS] the ritual completed while choosing: the screen shuts, owed blessings cancelled, no pause left
+  [PASS] ...and the summon starts on its beat
+  [PASS] a restart while choosing: a fresh run, unpaused, no screen, nothing owed or taken
+  [PASS] restarted twice more mid-choice: still clean
+  [PASS] every blessing at its max: the grant opens nothing, pauses nothing, and is closed and announced   ["every blessing at its max"]
+  [PASS] another pause holds: the blessing waits, then opens
+  [PASS] SLICE: no blessing screen, no runes on the HUD
+  [PASS] one seed, one offer of tablets, at any frame rate; it opens on the same tick (uncapped / 60 / 30)   [[&"warding_bell", &"salt_circle", &"consecrated_ground"], 1] [[&"warding_bell", &"salt_circle", &"consecrated_ground"], 1] [[&"warding_bell", &"salt_circle", &"consecrated_ground"], 1]
+  [PASS] HUD, 0 blessings: four empty sockets, the first threshold (19) marked, hollow (3 deliveries first)
+  [PASS] HUD, 33 / 155 after three deliveries: 19 lit, 52 marked (solid)   energy 33
+  [PASS] HUD, 1 blessing: its rune in the first socket
+  [PASS] HUD, 4 blessings at 123 / 155: four runes, the last threshold (121) lit, nothing more to mark
+  [PASS] HUD, the ritual complete: no next mark (with nothing granted in between to refresh it)   marked 19 before
+  [PASS] HUD, SLICE: no sockets, no ticks, no mark
+  [PASS] four blessings taken: no pause left, nodes and signal connections where they were   nodes 1737 -> 1737
+checks: 31    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== SPECTRAL LEASH (D2) ===
+  [PASS] three Normal below 19: locked 
+  [PASS] threshold reached but tablet not chosen: locked 
+  [PASS] chosen first blessing opens with one charge 
+  [PASS] second blessing never resets inventory 
+  [PASS] first post-unlock manual: half recharge 
+  [PASS] second manual restores, capped at two 
+  [PASS] duplicate completed event ignored 
+  [PASS] overflow never banks progress 
+  [PASS] spectral offering never recharges 
+  [PASS] invalid spend cannot make charges negative 
+  [PASS] failed throw/capture is not recharge 
+  [PASS] new run resets all inventory and tokens 
+  [PASS] state IDLE eligibility 
+  [PASS] state WANDER eligibility 
+  [PASS] state ALERT eligibility 
+  [PASS] state FLEE eligibility 
+  [PASS] state TIRED eligibility 
+  [PASS] state APPROACH eligibility 
+  [PASS] state CAPTURED eligibility 
+  [PASS] state CARRIED eligibility 
+  [PASS] state THROWN eligibility 
+  [PASS] state GONE eligibility 
+  [PASS] state STOLEN eligibility 
+  [PASS] state LEASHED eligibility 
+  [PASS] scored never eligible 
+  [PASS] species normal_cat permission 
+  [PASS] normal_cat range boundary 
+  [PASS] normal_cat inside range 
+  [PASS] normal_cat cost 
+  [PASS] species black_cat permission 
+  [PASS] black_cat range boundary 
+  [PASS] black_cat inside range 
+  [PASS] black_cat cost 
+  [PASS] species fat_cat permission 
+  [PASS] fat_cat range boundary 
+  [PASS] fat_cat inside range 
+  [PASS] fat_cat cost 
+  [PASS] species ghost_cat permission 
+  [PASS] ghost_cat range boundary 
+  [PASS] ghost_cat inside range 
+  [PASS] ghost_cat cost 
+  [PASS] ethereal Ghost rejected 
+  [PASS] Ghost requires two charges 
+  [PASS] species golden_cat permission 
+  [PASS] species orange_cat permission 
+  [PASS] LOS blocks even SCENT-marked cat 
+  [PASS] unknown species defaults forbidden 
+  [PASS] binding starts on tired cat 
+  [PASS] SNARE does not remove shared windup 
+  [PASS] Q release cancels without spending 
+  [PASS] damage cancels binding 
+  [PASS] dash cancels binding 
+  [PASS] catch cancels binding 
+  [PASS] no automatic replacement when TIRED ends 
+  [PASS] distance loss cancels 
+  [PASS] movement and autoattack remain active in windup 
+  [PASS] LOS loss cancels without cost 
+  [PASS] normal catch wins same tick; launch refused 
+  [PASS] vertical demon tether has a valid basis 
+  [PASS] thief skips deleted candidate before cache refresh 
+  [PASS] demon claim is not ownership 
+  [PASS] Leash beats pending grab atomically 
+  [PASS] grab cannot steal launched cat 
+  [PASS] double launch/catch/throw cannot take LEASHED 
+  [PASS] post-launch cancellation keeps spend and returns origin 
+  [PASS] demon can win before launch 
+  [PASS] STOLEN cancels without spending 
+  [PASS] demon death frees cat without stuck STOLEN 
+  [PASS] Whisperer does not hold Leash phase 
+  [PASS] phase change cancels without cost 
+  [PASS] deletion during preparation clears reference 
+  [PASS] global launch 5.0m 
+  [PASS] duration scales at 12m/s 5.0m 
+  [PASS] no teleport/premature score 5.0m 
+  [PASS] premature pit call refused 5.0m 
+  [PASS] real motion retains identity 5.0m 
+  [PASS] single global sacrifice 5.0m 
+  [PASS] manual count unchanged 5.0m 
+  [PASS] global launch 20.0m 
+  [PASS] duration scales at 12m/s 20.0m 
+  [PASS] no teleport/premature score 20.0m 
+  [PASS] premature pit call refused 20.0m 
+  [PASS] real motion retains identity 20.0m 
+  [PASS] single global sacrifice 20.0m 
+  [PASS] manual count unchanged 20.0m 
+  [PASS] global launch 40.0m 
+  [PASS] duration scales at 12m/s 40.0m 
+  [PASS] no teleport/premature score 40.0m 
+  [PASS] premature pit call refused 40.0m 
+  [PASS] real motion retains identity 40.0m 
+  [PASS] single global sacrifice 40.0m 
+  [PASS] manual count unchanged 40.0m 
+  [PASS] global launch 40.5m 
+  [PASS] duration scales at 12m/s 40.5m 
+  [PASS] no teleport/premature score 40.5m 
+  [PASS] premature pit call refused 40.5m 
+  [PASS] real motion retains identity 40.5m 
+  [PASS] single global sacrifice 40.5m 
+  [PASS] manual count unchanged 40.5m 
+  [PASS] Fat launch uses two charges 
+  [PASS] Fat 40m duration is over five seconds 
+  [PASS] Fat preserves presentation scale 
+  [PASS] Fat cancellation restores collisions at launch, no refund 
+  [PASS] solid Ghost launches 
+  [PASS] Ghost effect and one offering preserved 
+  [PASS] closed pit refuses before consume/effect/ledger 
+  [PASS] open pit accepts same valid arrival once 
+  [PASS] repeat arrival refused without second effect 
+  [PASS] Ledger serial duplicate refused 
+  [PASS] different node, same serial refused before effects/consume/energy 
+  [PASS] zero-manual echo only fifth #1 
+  [PASS] zero-manual echo only fifth #2 
+  [PASS] zero-manual echo only fifth #3 
+  [PASS] zero-manual echo only fifth #4 
+  [PASS] zero-manual echo only fifth #5 
+  [PASS] zero manual, five total, one echo 
+  [PASS] manual 5 → leash → leash never repeats echo 
+  [PASS] echo has no energy/offering/recharge 
+  [PASS] multiple thresholds retained, max one grant 
+  [PASS] owed drains on next spectral offering 
+  [PASS] completion cancels owed, no extra blessing 
+  [PASS] Fat spectral offering: ordinary max HP once 
+  [PASS] HEAVY and CONSECRATED fire once on spectral offering 
+  [PASS] SALT/BELL rules unchanged 
+  [PASS] final offering completely recorded before completion 
+  [PASS] no post-completion offering 
+  [PASS] pause freezes flight/cooldown/VFX game clock 
+  [PASS] resume continues existing flight 
+  [PASS] modal cancels preparation without cost 
+  [PASS] held Q never completes old binding after modal handoff 
+  [PASS] fresh Q works after modal 
+  [PASS] HitStop slows physics-driven flight 
+  [PASS] ordinary damage does not cancel launched flight 
+  [PASS] invalid token cancels without stranded LEASHED 
+  [PASS] DEFEAT cancels flight without result 
+  [PASS] RITUAL_COMPLETE cancels flight without result 
+  [PASS] BOSS_SUMMON cancels flight without result 
+  [PASS] VICTORY cancels flight without result 
+  [PASS] player death cancels, spent charge stays spent 
+  [PASS] cat deletion clears all flight references 
+  [PASS] pit deletion returns cat without result 
+  [PASS] run reset aborts old flight and inventory 
+  [PASS] repeated cancellation idempotent 
+  [PASS] stable serial tie repeat 0 
+  [PASS] VFX consumes no cat spawn RNG 
+  [PASS] stable serial tie repeat 1 
+  [PASS] VFX consumes no cat spawn RNG 
+  [PASS] identical seed/actions repeat result 
+  [PASS] 200 starts/cancels: bounded nodes/resources 
+  [PASS] all pooled flight VFX hidden 
+  [PASS] restart iteration 0 fresh inventory before fixture unlock 
+  [PASS] restart iteration 1 fresh inventory before fixture unlock 
+  [PASS] restart iteration 2 fresh inventory before fixture unlock 
+  [PASS] restarts do not accumulate offering listeners 
+  [PASS] harness has four, gameplay still refuses fifth 
+  [PASS] four same-tick arrivals each score once 
+  [PASS] completion during concurrent arrival scores only first 
+  [PASS] remaining concurrent cats free, no stranded ownership 
+checks: 162    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== SPECTRAL LEASH UPGRADES (D3) ===
+  [PASS] 11 unique definitions, sorted by ID 
+  [PASS] original pool has exactly eight 
+  [PASS] D2 definition unchanged: consecrated_ground 
+  [PASS] D2 definition unchanged: ghost_whisperer 
+  [PASS] D2 definition unchanged: heavy_devotion 
+  [PASS] D2 definition unchanged: purring_snare 
+  [PASS] D2 definition unchanged: salt_circle 
+  [PASS] D2 definition unchanged: scent_of_the_offered 
+  [PASS] D2 definition unchanged: the_pit_remembers 
+  [PASS] D2 definition unchanged: warding_bell 
+  [PASS] two-level weighted Leash card: spectral_reach 
+  [PASS] two-level weighted Leash card: soul_reservoir 
+  [PASS] two-level weighted Leash card: phantom_current 
+  [PASS] eligibility consumes no RNG 
+  [PASS] first options match accepted D2 
+  [PASS] direct take locked: spectral_reach 
+  [PASS] direct take locked: soul_reservoir 
+  [PASS] direct take locked: phantom_current 
+  [PASS] even forced unlock cannot put Leash in first choice 
+  [PASS] first choice alone cannot bypass unlock 
+  [PASS] SLICE direct take denied: spectral_reach 
+  [PASS] SLICE direct take denied: soul_reservoir 
+  [PASS] SLICE direct take denied: phantom_current 
+  [PASS] SLICE goal/thresholds unchanged 
+  [PASS] normal_cat range level 0 
+  [PASS] normal_cat inside range 0 
+  [PASS] normal_cat exact boundary 0 
+  [PASS] normal_cat outside range 0 
+  [PASS] black_cat range level 0 
+  [PASS] black_cat inside range 0 
+  [PASS] black_cat exact boundary 0 
+  [PASS] black_cat outside range 0 
+  [PASS] fat_cat range level 0 
+  [PASS] fat_cat inside range 0 
+  [PASS] fat_cat exact boundary 0 
+  [PASS] fat_cat outside range 0 
+  [PASS] ghost_cat range level 0 
+  [PASS] ghost_cat inside range 0 
+  [PASS] ghost_cat exact boundary 0 
+  [PASS] ghost_cat outside range 0 
+  [PASS] take Reach 1 
+  [PASS] normal_cat range level 1 
+  [PASS] normal_cat inside range 1 
+  [PASS] normal_cat exact boundary 1 
+  [PASS] normal_cat outside range 1 
+  [PASS] black_cat range level 1 
+  [PASS] black_cat inside range 1 
+  [PASS] black_cat exact boundary 1 
+  [PASS] black_cat outside range 1 
+  [PASS] fat_cat range level 1 
+  [PASS] fat_cat inside range 1 
+  [PASS] fat_cat exact boundary 1 
+  [PASS] fat_cat outside range 1 
+  [PASS] ghost_cat range level 1 
+  [PASS] ghost_cat inside range 1 
+  [PASS] ghost_cat exact boundary 1 
+  [PASS] ghost_cat outside range 1 
+  [PASS] take Reach 2 
+  [PASS] normal_cat range level 2 
+  [PASS] normal_cat inside range 2 
+  [PASS] normal_cat exact boundary 2 
+  [PASS] normal_cat outside range 2 
+  [PASS] black_cat range level 2 
+  [PASS] black_cat inside range 2 
+  [PASS] black_cat exact boundary 2 
+  [PASS] black_cat outside range 2 
+  [PASS] fat_cat range level 2 
+  [PASS] fat_cat inside range 2 
+  [PASS] fat_cat exact boundary 2 
+  [PASS] fat_cat outside range 2 
+  [PASS] ghost_cat range level 2 
+  [PASS] ghost_cat inside range 2 
+  [PASS] ghost_cat exact boundary 2 
+  [PASS] ghost_cat outside range 2 
+  [PASS] Reach III denied 
+  [PASS] keyboard search reaches beyond old broad radius 
+  [PASS] mouse search reaches upgraded range 
+  [PASS] Reach and SCENT still require LOS 
+  [PASS] Reach II still rejects ethereal Ghost 
+  [PASS] Reach II allows solid tired Ghost in new range 
+  [PASS] Reach never catches an untired cat 
+  [PASS] Golden forbidden at Reach II 
+  [PASS] Reach leaves costs/windup/cooldown unchanged 
+  [PASS] old cap has no hidden refill 
+  [PASS] Reservoir I raises cap without refill 
+  [PASS] new space takes one fresh manual for half progress 
+  [PASS] Reservoir II preserves half progress and inventory 
+  [PASS] duplicate event cannot refill new capacity 
+  [PASS] second manual grants exactly one 
+  [PASS] spectral result still cannot refill 
+  [PASS] two more manuals fill fourth slot 
+  [PASS] new cap still has no hidden bank 
+  [PASS] Reservoir III denied 
+  [PASS] refresh does not move resources 
+  [PASS] normal_cat flight speed level 0 
+  [PASS] black_cat flight speed level 0 
+  [PASS] ghost_cat flight speed level 0 
+  [PASS] fat_cat flight speed level 0 
+  [PASS] launch before Current 
+  [PASS] base flight duration 
+  [PASS] Current I succeeds during flight 
+  [PASS] normal_cat flight speed level 1 
+  [PASS] black_cat flight speed level 1 
+  [PASS] ghost_cat flight speed level 1 
+  [PASS] fat_cat flight speed level 1 
+  [PASS] active base flight duration unchanged 
+  [PASS] new flight uses Current I 
+  [PASS] Current I duration 
+  [PASS] Current II succeeds during flight 
+  [PASS] normal_cat flight speed level 2 
+  [PASS] black_cat flight speed level 2 
+  [PASS] ghost_cat flight speed level 2 
+  [PASS] fat_cat flight speed level 2 
+  [PASS] active Current I flight unchanged 
+  [PASS] repeated refresh remains +70 percent from base 
+  [PASS] Current III denied 
+  [PASS] Fat new flight uses Current II 
+  [PASS] Fat Current II duration 
+  [PASS] upgraded flight still makes one pit offering 
+  [PASS] two real grants can wait before any choice 
+  [PASS] queued first screen is old pool only 
+  [PASS] next queued choice sees unlocked Leash without unpausing 
+  [PASS] refused take leaves same screen/cards/pause 
+  [PASS] refusal draws no RNG 
+  [PASS] global event sees already-updated capacity 
+  [PASS] HUD automatically shows 2/3 
+  [PASS] physics/HUD do not recalculate configuration 
+  [PASS] four rune slots show old plus three Leash cards 
+  [PASS] new card text is concrete for both levels 
+  [PASS] Restart 0: clean levels/config/inventory 
+  [PASS] Restart 1: clean levels/config/inventory 
+  [PASS] Restart 2: clean levels/config/inventory 
+  [PASS] Restart 3: clean levels/config/inventory 
+  [PASS] Restart 4: clean levels/config/inventory 
+  [PASS] Restart 5: clean levels/config/inventory 
+  [PASS] Restart does not accumulate listeners 
+  [PASS] Restart static memory remains bounded after warmup [78.9122724533081, 78.9123106002808, 78.9416265487671, 78.9463148117065, 78.9463987350464, 78.9463987350464]
+  [PASS] first D2 snapshot seed 77 repeat 0 
+  [PASS] three distinct eligible cards seed 77 draw 0 
+  [PASS] three distinct eligible cards seed 77 draw 1 
+  [PASS] three distinct eligible cards seed 77 draw 2 
+  [PASS] XP RNG unaffected by expanded draws 
+  [PASS] first D2 snapshot seed 77 repeat 1 
+  [PASS] three distinct eligible cards seed 77 draw 0 
+  [PASS] three distinct eligible cards seed 77 draw 1 
+  [PASS] three distinct eligible cards seed 77 draw 2 
+  [PASS] XP RNG unaffected by expanded draws 
+  [PASS] same seed/choices repeat expanded offers 
+  [PASS] first D2 snapshot seed 515 repeat 0 
+  [PASS] three distinct eligible cards seed 515 draw 0 
+  [PASS] three distinct eligible cards seed 515 draw 1 
+  [PASS] three distinct eligible cards seed 515 draw 2 
+  [PASS] XP RNG unaffected by expanded draws 
+  [PASS] first D2 snapshot seed 515 repeat 1 
+  [PASS] three distinct eligible cards seed 515 draw 0 
+  [PASS] three distinct eligible cards seed 515 draw 1 
+  [PASS] three distinct eligible cards seed 515 draw 2 
+  [PASS] XP RNG unaffected by expanded draws 
+  [PASS] same seed/choices repeat expanded offers 
+  [PASS] first D2 snapshot seed 2026 repeat 0 
+  [PASS] three distinct eligible cards seed 2026 draw 0 
+  [PASS] three distinct eligible cards seed 2026 draw 1 
+  [PASS] three distinct eligible cards seed 2026 draw 2 
+  [PASS] XP RNG unaffected by expanded draws 
+  [PASS] first D2 snapshot seed 2026 repeat 1 
+  [PASS] three distinct eligible cards seed 2026 draw 0 
+  [PASS] three distinct eligible cards seed 2026 draw 1 
+  [PASS] three distinct eligible cards seed 2026 draw 2 
+  [PASS] XP RNG unaffected by expanded draws 
+  [PASS] same seed/choices repeat expanded offers 
+checks: 170    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL HARMONY / SPECTRAL DECOY (D4) ===
+  [PASS] SLICE has no Harmony unlock 
+  [PASS] outside HUNT no unlock or accumulation 
+  [PASS] three manual without a blessing: no history 
+  [PASS] both conditions unlock with zero charge/no backfill 
+  [PASS] blessing with one manual remains locked 
+  [PASS] two manual remains locked 
+  [PASS] third unlock receipt is not backfilled 
+  [PASS] three species with 0 manual 
+  [PASS] three species with 1 manual 
+  [PASS] three species with 2 manual 
+  [PASS] Normal Normal is one species, two slots 
+  [PASS] Normal Black is two species 
+  [PASS] four-slot window allows repeats 
+  [PASS] fifth slot with three species/two manual readies 
+  [PASS] ready freezes memory and has no hidden charge 
+  [PASS] HUD snapshot cannot mutate state 
+  [PASS] spend once clears memory 
+  [PASS] second spend refused 
+  [PASS] new cycle starts at one 
+  [PASS] oldest evicted at five; repeat never clears whole history 
+  [PASS] Golden/Ghost each weight one; three slots suffice 
+  [PASS] duplicate Ledger receipt has zero contribution 
+  [PASS] final accepted receipt closes before any ready charge 
+  [PASS] cancel clears memory and ready 
+  [PASS] Restart creates empty locked state 
+  [PASS] SLICE creates no Harmony controller 
+  [PASS] mouse ground projection 
+  [PASS] valid free placement 
+  [PASS] pit and outside placement rejected 
+  [PASS] keyboard direction makes valid ground 
+  [PASS] bounded fallback finds nearest sampled ring 
+  [PASS] blocked placement free refusal 
+  [PASS] player outside 4m refused without cost 
+  [PASS] F creates decoy without enemies and spends once 
+  [PASS] no hidden history after creation 
+  [PASS] second active decoy refused; new ready charge retained 
+  [PASS] enemy can react after creation 
+  [PASS] expiry hides and releases references 
+  [PASS] mouse placement creates at projected point 
+  [PASS] three candidates pick two nearest with serial tie 
+  [PASS] other enemy kinds untouched 
+  [PASS] movement pursues decoy 
+  [PASS] breather preserves committed decoy attack and its slot 
+  [PASS] first real melee hit destroys decoy, no player damage 
+  [PASS] all assigned refs cleared on first hit 
+  [PASS] new decoy excludes existing player windup 
+  [PASS] existing attack still hits player 
+  [PASS] disappeared committed decoy never redirects hit to player 
+  [PASS] projectile isolation decoy created 
+  [PASS] shot passes through decoy without destroying it 
+  [PASS] shot still reaches/damages player normally 
+  [PASS] public duplicate events cannot accumulate Harmony 
+  [PASS] duplicate serial rejected before energy/Harmony 
+  [PASS] echo gives no extra Harmony or energy 
+  [PASS] failed pit gives no contribution 
+  [PASS] ethereal Ghost cannot be captured/bound or counted 
+  [PASS] cancel test launches a real flight 
+  [PASS] cancelled Leash adds no Harmony 
+  [PASS] real Leash launches 
+  [PASS] flight not counted before acceptance 
+  [PASS] accepted Leash is third species but not manual 
+  [PASS] same-tick ordering freezes on first ready receipt 
+  [PASS] 155 closes charge and window after complete offering 
+  [PASS] post-completion activation refused 
+  [PASS] lifecycle decoy created 
+  [PASS] pause freezes decoy: test_pause 
+  [PASS] pause freezes decoy: level_up 
+  [PASS] pause freezes decoy: ritual_blessing 
+  [PASS] F held during modal never fires after close 
+  [PASS] fresh F fires after release 
+  [PASS] scaled game time does not expire decoy immediately 
+  [PASS] death/DEFEAT clears state, effect and refs 
+  [PASS] new scene/Restart resets inventory and input 
+  [PASS] actual Level Up opens 
+  [PASS] actual Level Up freezes time and refuses activation 
+  [PASS] actual Blessing modal opens (including direct handoff) 
+  [PASS] actual Blessing freezes decoy 
+  [PASS] RITUAL_COMPLETE clears active decoy 
+  [PASS] BOSS_SUMMON remains closed 
+  [PASS] boss is outside decoy target population 
+  [PASS] scene deletion clears surviving enemy target 
+  [PASS] scene deletion also closes derived state 
+  [PASS] same seed/actions replay placement/targets #0 
+  [PASS] two actors retained at most #0 
+  [PASS] same seed/actions replay placement/targets #1 
+  [PASS] two actors retained at most #1 
+  [PASS] same seed/actions replay placement/targets #2 
+  [PASS] two actors retained at most #2 
+  [PASS] same seed/actions replay placement/targets #3 
+  [PASS] two actors retained at most #3 
+  [PASS] same seed/actions replay placement/targets #4 
+  [PASS] two actors retained at most #4 
+  [PASS] five Restarts have stable live node counts 
+  [PASS] 100 activations retain no targets/nodes/materials 
+  [PASS] VFX and placement consume no gameplay RNG 
+checks: 95    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== READABILITY (D5-A) ===
+  [PASS] the player carries one CatchFeedback 
+  [PASS] ring under the cat the catch would take: the nearest in reach 
+  [PASS] a cat leaving reach loses the ring to the next 
+  [PASS] no cat in reach: no ring 
+  [PASS] an ethereal Ghost in reach (cannot be caught) gets no ring 
+  [PASS] solid again: the ring returns 
+  [PASS] no control (a cinematic): no ring 
+  [PASS] 240 frames of running cats: the ring always matches the rule disagreed 0, ring shown on 80 frames
+  [PASS] TIRED shows the tired pool 
+  [PASS] …over the tired clip 
+  [PASS] leaving TIRED hides it 
+  [PASS] no movement number changed by the cue 
+  [PASS] tired again: shown again, one pool node 
+  [PASS] wind-up starts on the target with the catch's own time 
+  [PASS] no candidate ring during the wind-up 
+  [PASS] success: caught, shown, carried 
+  [PASS] the success flash ends by itself 
+  [PASS] out of range during the wind-up: reported as such 
+  [PASS] a Ghost phasing during the wind-up: escaped 
+  [PASS] the target vanishing: lost, no error 
+  [PASS] pressing with nothing in reach: no_target each press 
+  [PASS] …but the miss tone plays at most once 
+  [PASS] twenty attempts add no nodes 
+  [PASS] dying mid wind-up: interrupted 
+  [PASS] the decoy rises 
+  [PASS] two enemies retarget (the rule's cap) 
+  [PASS] exactly the retargeted enemies show the thread 
+  [PASS] …and the turn reaction 
+  [PASS] the reaction passes and the eyes come back 
+  [PASS] the thread stays while lured 
+  [PASS] the decoy's clock is untouched by its look 
+  [PASS] expiry: no longer active, references released 
+  [PASS] expiry: every thread gone at once 
+  [PASS] expiry: it fades rather than vanishing 
+  [PASS] …and is gone after the fade 
+  [PASS] raised again 
+  [PASS] a hit ends it early, threads released 
+  [PASS] …no thread survives the hit 
+  [PASS] restart during the fade: clean new clearing, no stray decoy 
+checks: 39    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== AUDIO PRIORITY / VOICE LIMITS (D5-A) ===
+  [PASS] every sound in the bank has a priority rule []
+  [PASS] no rule for a sound that does not exist []
+  [PASS] boss summon and victory are CRITICAL; the auto attack is LOW 
+  [PASS] every existing sound still plays on an idle pool []
+  [PASS] an unknown sound is refused quietly 
+  [PASS] the pool is the configured size 
+  [PASS] ten auto-attack swings in one instant: one sounds (spacing) 
+  [PASS] …spaced out and held long, never more than its cap of 2 at once 
+  [PASS] the pool fills to its cap 
+  [PASS] full of MEDIUM: a LOW sound is dropped, nothing is cut 
+  [PASS] full of MEDIUM: a CRITICAL sound takes the oldest MEDIUM voice 
+  [PASS] …the stolen one was the oldest (the first player_hit) 
+  [PASS] a storm of lower sounds never cuts the boss summon 
+  [PASS] the pool never exceeds its cap 
+  [PASS] HIGH (a catch) takes the oldest LOW voice, not an older MEDIUM one 
+  [PASS] a finished sound frees its voice 
+  [PASS] disabled: nothing plays 
+  [PASS] the same requests at the same times decide the same way admitted/dropped/stolen [235, 165, 98]
+  [PASS] the fight's own sounds play (the auto attack, hits) admitted 30 dropped 180 stolen 0
+  [PASS] thirty cats meowing at once: at most its cap of 3 sound, the rest dropped max 1 at once, dropped 180
+  [PASS] never more voices than the cap 
+  [PASS] every offering during the fight is heard 6 of 6
+  [PASS] a Blessing taken mid-fight applies; its offerings after it are still heard 
+  [PASS] the boss summon is heard over 100 enemies 
+  [PASS] …and runs on, uncut, while the fighting goes on lower sounds that took a voice meanwhile: 0
+  [PASS] no audio players accumulate 
+  [PASS] memory does not grow over the fight 6.47 MB (enemies cleared by the summon: nodes -1462)
+checks: 27    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL PRESENTATION (D5-B) ===
+  [PASS] the pit carries one RitualPresentation 
+  [PASS] an accepted offering shows its effect 
+  [PASS] …and the energy is the pit's own, unchanged by the look 
+  [PASS] a refused offering shows nothing 
+  [PASS] the same cat offered again (already consumed): one effect 
+  [PASS] a cat in the pit but not thrown: not accepted, nothing shown 
+  [PASS] normal_cat: colour from its look 
+  [PASS] fat_cat: colour from its look 
+  [PASS] Fat: a broader ring, from its look's scale 
+  [PASS] black_cat: colour from its look 
+  [PASS] ghost_cat: colour from its look 
+  [PASS] golden_cat: colour from its look 
+  [PASS] weight rises with the energy given { &"normal_cat": 0.34780417182013, &"fat_cat": 0.49186937683796, &"black_cat": 0.60241449667687, &"ghost_cat": 0.75134288379691, &"golden_cat": 0.98373875367593 }
+  [PASS] Golden reads larger, restrained: under twice the motes of a Normal for 8x the energy 24 vs 14
+  [PASS] Golden counts as a high-value offering (priority 2), Normal does not 
+  [PASS] empty: dormant band, faint inner sigil only 
+  [PASS] a sudden 90 %: the shown fraction eases 
+  [PASS] …passing each band in order to the three-quarter band [0, 1, 2, 3]
+  [PASS] from half: the outer sigil shows 
+  [PASS] …and eases back down when the energy is lower 
+  [PASS] a Blessing taken while its screen pauses the game waits 
+  [PASS] …and shows once play resumes 
+  [PASS] the Blessing reads unlike an offering: violet, two rings, a taller pillar 
+  [PASS] its cue took a voice in the full pool 
+  [PASS] …and is really being mixed: its playback moves on 0.006 -> 0.284 s
+  [PASS] Harmony not yet charged: nothing 
+  [PASS] Harmony charges: its milestone shows once 
+  [PASS] …and not again while it stays charged 
+  [PASS] Harmony's colour is the Decoy's bone, not the Blessing's violet 
+  [PASS] short of the target: no completion shown 
+  [PASS] the final offering: completion shown, sigils aligned 
+  [PASS] …the boss not yet summoned by the look 
+  [PASS] the summon itself: the collapse shown 
+  [PASS] …at the top priority 
+  [PASS] offering 1 during the Blessing leaves it showing 
+  [PASS] offering 2 during the Blessing leaves it showing 
+  [PASS] offering 3 during the Blessing leaves it showing 
+  [PASS] never more than three effects at once 
+  [PASS] sixty accepted offerings, each shown or dropped accepted 60, shown 26, dropped 34
+  [PASS] all effects end on their own 
+  [PASS] no nodes, lights or shared resources added by sixty offerings nodes +0
+  [PASS] three top-priority moments showing: an offering is dropped, not shown over them 
+  [PASS] a high-value offering takes the oldest ordinary one's slot [[&"offering", 2], [&"offering", 1], [&"offering", 1]]
+checks: 43    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== COMBAT FEEDBACK (D5-C) ===
+  [PASS] the level's Effects carries one CombatFeedback 
+  [PASS] a real paw hit: health drops by exactly the swing's damage 30 -> 18, damage 12
+  [PASS] …and shows: paw sparks, the hit tone 
+  [PASS] …and the enemy flinches (its view, not its body) 
+  [PASS] the flinch passes 
+  [PASS] a refused hit: no damage, no sparks, no flinch 
+  [PASS] fifty sparks in one frame: at most the frame budget start started 10, dropped 40
+  [PASS] …but the player being hurt still shows over the budget 
+  [PASS] six hundred sparks later: no emitter, node or particle system was added 
+  [PASS] never more emitters busy than the pool 
+  [PASS] thirty enemies struck at once: at most two hit tones play playing 1, dropped 29
+  [PASS] …and every one of them took its damage 
+  [PASS] combat sounds never cut CRITICAL audio 
+  [PASS] ten deaths in one frame: each shown once 
+  [PASS] …at most the ring pool on screen 
+  [PASS] a second death signal for the same enemy shows nothing 
+  [PASS] gameplay removal is not held for the effect: they are gone from the hunt at once 
+  [PASS] rings gone, enemies freed, no nodes left behind (damage numbers faded too) nodes +0
+  [PASS] a real hit on the player 
+  [PASS] …its own i-frames, unchanged 
+  [PASS] …shows: the red edge, the sparks 
+  [PASS] a hit during the i-frames is refused and shows nothing 
+  [PASS] the edge fades on its own, nothing lingers 
+  [PASS] a dash's invulnerability refuses the hit: no feedback 
+  [PASS] the Spirit Bolt is armed 
+  [PASS] a bolt lands: its damage is the weapon's own 
+  [PASS] …a cast flash per volley that left, a strike per bolt that landed casts +1, sparks +1, hits 1
+  [PASS] every bolt mesh carries its tail 
+  [PASS] the Sigil cuts: its own damage per cut cuts 1, damage 8
+  [PASS] …a spark per cut 
+  [PASS] …and it still forgets enemies that are gone 
+checks: 31    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== PLAYABILITY (D7-A) ===
+  [PASS] normal play: F2 adds no energy
+  [PASS] normal play: F3 summons nothing
+  [PASS] normal play: F1 opens no debug readout
+  [PASS] normal play: N / J spawn no enemies, even with the readout forced open
+  [PASS] normal play: K clears no enemies
+  [PASS] normal play: F5-F9 change no view
+  [PASS] developer mode: F1 shows the readout
+  [PASS] developer mode: F2 adds its 10 energy   0 -> 10
+  [PASS] leaving developer mode hides the readout
+  [PASS] the clock was running and the i-frames counting before it
+  [PASS] ESC in play opens the pause
+  [PASS] paused: the player does not move, even with a move key held
+  [PASS] paused: enemies, cats and shots hold still
+  [PASS] paused: the hunt's clock and the i-frames stop
+  [PASS] paused: E catches nothing
+  [PASS] paused: a sound already playing is held, not counted as finished   boss_summon voices 1
+  [PASS] ESC again resumes
+  [PASS] …and the held sound goes on, once
+  [PASS] RESUME closes it the same way
+  [PASS] play goes on after resuming: the clock runs, the i-frames run out, the player moves
+  [PASS] …and a held move key moves the player again
+  [PASS] a level-up opens
+  [PASS] ESC over the level-up: the choice stays, no pause panel
+  [PASS] the level-up is answered and play resumes
+  [PASS] a Blessing opens
+  [PASS] ESC over the Blessing: the choice stays, no pause panel
+  [PASS] the Blessing is taken and play resumes
+  [PASS] a level-up due during the pause waits behind it
+  [PASS] …and opens once play resumes
+  [PASS] RESTART RUN: a fresh run, unpaused, energy 0, one pause panel
+  [PASS] R while paused: the same fresh run
+  [PASS] the boss's bar is full from its first frame   4000 / 4000
+  [PASS] ESC pauses the boss fight too
+  [PASS] normal play: F4 does not hurt the boss
+  [PASS] the bar follows its health
+  [PASS] …to zero
+  [PASS] no pause over the victory
+  [PASS] RUN's victory ends on its own line, with the restart   RITUAL COMPLETE  R — restart
+  [PASS] …not the slice's
+  [PASS] SLICE's last line is the slice's
+  [PASS] after a restart the next boss's bar is full again
+  [PASS] no pause over the defeat
+  [PASS] R after the defeat: unpaused, playing
+  [PASS] 800x600: HP and level read at 13 px or more on screen   HP 15.5 px, LV 13.0 px
+  [PASS] 800x600: HP and level do not overlap   [P: (24.0, 20.0), S: (296.0, 44.0)] / [P: (24.0, 69.3), S: (52.0, 36.0)]
+  [PASS] 800x600: the hunt clock is on screen, top right, readable   [P: (1300.5, 22.0), S: (275.5, 46.4)] in (1600.0, 1200.0), 15.5 px
+  [PASS] 1024x768: HP and level read at 13 px or more on screen   HP 18.6 px, LV 14.7 px
+  [PASS] 1024x768: HP and level do not overlap   [P: (24.0, 20.0), S: (296.0, 40.0)] / [P: (24.0, 65.15625), S: (52.0, 36.0)]
+  [PASS] 1024x768: the hunt clock is on screen, top right, readable   [P: (1323.656, 22.0), S: (252.3438, 42.5)] in (1600.0, 1200.0), 18.6 px
+  [PASS] 1280x720: HP and level read at 13 px or more on screen   HP 18.4 px, LV 15.2 px
+  [PASS] 1280x720: HP and level do not overlap   [P: (24.0, 24.0), S: (296.0, 32.0)] / [P: (24.0, 56.125), S: (52.0, 36.0)]
+  [PASS] 1280x720: the hunt clock is on screen, top right, readable   [P: (1374.125, 22.0), S: (201.875, 34.0)] in (1600.0, 900.0), 18.4 px
+  [PASS] 800x600: every Blessing tablet, risen, is wholly on screen
+  [PASS] 800x600: a tablet can still be chosen
+  [PASS] ten pause / resume / restart cycles: one panel, no reasons left, nodes steady   [1771, 1771, 1771, 1771, 1771, 1771, 1771, 1771, 1771, 1771]
+  [PASS] …and no movement key left pressed
+checks: 56    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL CARDS (D11-UI) ===
+  [PASS] level-up: CHOOSE YOUR POWER, the ritual grows stronger, the level
+  [PASS] three grimoire cards: each its offer's title, effect and key
+  [PASS] they come up one after another (the first well ahead of the last)   0.62 / 0.00
+  [PASS] …and settle in place, fully shown, in under 0.7 s
+  [PASS] under the mouse a card is selected, lifts and brightens
+  [PASS] the mouse leaves: nothing selected, the card settles
+  [PASS] while choosing the game stands: paused, the player does not move or swing
+  [PASS] a click takes the card: applied, the screen gone, the game unpaused
+  [PASS] …while the chosen card's afterglow is still on screen
+  [PASS] the afterglow is gone within 0.6 s
+  [PASS] RIGHT with nothing selected: the first card
+  [PASS] RIGHT moves on and wraps round
+  [PASS] LEFT wraps back to the last
+  [PASS] ENTER takes the selected card
+  [PASS] SPACE (the attack) mashed as the screen opens takes nothing, selects nothing
+  [PASS] …not even with a card under the mouse
+  [PASS] ENTER as the screen opens only selects the middle card
+  [PASS] …and a second ENTER inside the first 0.25 s does not take it
+  [PASS] after that, ENTER takes it
+  [PASS] ENTER held from before the screen opened takes nothing
+  [PASS] ESC does not skip the choice, nor open the pause panel
+  [PASS] 3 takes the third card
+  [PASS] blessing: THE RITUAL ANSWERS, a blessing from beyond, and the pit's aside
+  [PASS] three arched tablets, each its blessing's name and text, unchanged
+  [PASS] they rise from the pit
+  [PASS] …and stand in their fan, the middle one higher
+  [PASS] under the mouse a tablet is selected and stands upright
+  [PASS] arrows select tablets too
+  [PASS] ENTER takes it: the tablet flares and falls, the game still held
+  [PASS] any key during the fall finishes it at once
+  [PASS] …and the game goes on
+  [PASS] a click during the fall: the fall ends, the next blessing opens, and that click takes nothing from it   taken 1 -> 2, open true
+  [PASS] a click that ends the last fall does not swing the player as the game resumes
+  [PASS] 1920x1080: the level-up opened
+  [PASS] 1920x1080 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1920x1080 level-up: card text 24.0 px, card titles 30.0 px on screen (at least 12 and 14)   k 1.000, window x1.200, view (1600.0, 900.0)
+  [PASS] 1920x1080: the blessing opened
+  [PASS] 1920x1080 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1920x1080 blessing: card text 20.4 px, card titles 28.8 px on screen (at least 12 and 14)   k 1.000, window x1.200, view (1600.0, 900.0)
+  [PASS] 1280x720: the level-up opened
+  [PASS] 1280x720 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1280x720 level-up: card text 17.6 px, card titles 22.4 px on screen (at least 12 and 14)   k 1.125, window x0.800, view (1600.0, 900.0)
+  [PASS] 1280x720: the blessing opened
+  [PASS] 1280x720 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1280x720 blessing: card text 15.2 px, card titles 20.8 px on screen (at least 12 and 14)   k 1.125, window x0.800, view (1600.0, 900.0)
+  [PASS] 1024x768: the level-up opened
+  [PASS] 1024x768 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1024x768 level-up: card text 17.9 px, card titles 22.4 px on screen (at least 12 and 14)   k 1.406, window x0.640, view (1600.0, 1200.0)
+  [PASS] 1024x768: the blessing opened
+  [PASS] 1024x768 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1024x768 blessing: card text 14.7 px, card titles 21.1 px on screen (at least 12 and 14)   k 1.406, window x0.640, view (1600.0, 1200.0)
+  [PASS] 800x600: the level-up opened
+  [PASS] 800x600 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 800x600 level-up: card text 15.0 px, card titles 18.5 px on screen (at least 12 and 14)   k 1.500, window x0.500, view (1600.0, 1200.0)
+  [PASS] 800x600: the blessing opened
+  [PASS] 800x600 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 800x600 blessing: card text 12.5 px, card titles 18.0 px on screen (at least 12 and 14)   k 1.500, window x0.500, view (1600.0, 1200.0)
+  [PASS] R with the cards open: a fresh run, unpaused, no card or afterglow left
+checks: 59    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== FERAL ANIMATION PROTOTYPE (D13-B) ===
+  [PASS] 27-bone quadruped imported 
+  [PASS] skin attached: D13B_EyeWet 
+  [PASS] approved material on D13B_EyeWet 
+  [PASS] skin attached: D13B_Hide 
+  [PASS] approved material on D13B_Hide 
+  [PASS] skin attached: D13B_Talon 
+  [PASS] approved material on D13B_Talon 
+  [PASS] skin attached: D13B_Tooth 
+  [PASS] approved material on D13B_Tooth 
+  [PASS] practical prototype budget 13910 triangles / 4 surfaces
+  [PASS] all imported vertex weights normalized 
+  [PASS] clip exists: idle 
+  [PASS] finite articulated movement: idle max 0.0068 m
+  [PASS] imported leg joints stay connected: idle max 0.0000000 m
+  [PASS] loop seam: idle 0.000000 m
+  [PASS] clip exists: walk 
+  [PASS] finite articulated movement: walk max 0.2368 m
+  [PASS] imported leg joints stay connected: walk max 0.0000000 m
+  [PASS] loop seam: walk 0.000000 m
+  [PASS] clip exists: run 
+  [PASS] finite articulated movement: run max 0.4088 m
+  [PASS] imported leg joints stay connected: run max 0.0000000 m
+  [PASS] loop seam: run 0.000000 m
+  [PASS] clip exists: attack 
+  [PASS] finite articulated movement: attack max 0.2391 m
+  [PASS] imported leg joints stay connected: attack max 0.0000000 m
+  [PASS] clip exists: hit 
+  [PASS] finite articulated movement: hit max 0.0319 m
+  [PASS] imported leg joints stay connected: hit max 0.0000000 m
+  [PASS] clip exists: death 
+  [PASS] finite articulated movement: death max 0.5473 m
+  [PASS] imported leg joints stay connected: death max 0.0000000 m
+  [PASS] death holds terminal collapse 
+  [PASS] exported planted paws: walk max 0.000885 m
+  [PASS] exported planted paws: run max 0.000698 m
+  [PASS] reaction/locomotion blends remain finite without a head snap 
+  [PASS] dedicated preview has creature, A4 reference and cultist 
+  [PASS] actual gameplay camera defaults 
+  [PASS] art preview has no enemy actors or spawners 
+  [PASS] no production references []
+checks: 40    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== FERAL READABILITY POLISH (D13-B2) ===
+  [PASS] slate: no rim effect 
+  [PASS] slate: rig, materials and budget 
+  [PASS] slate: clip idle 
+  [PASS] slate: clip walk 
+  [PASS] slate: clip run 
+  [PASS] slate: clip attack 
+  [PASS] slate: clip hit 
+  [PASS] slate: clip death 
+  [PASS] ash: no emissive hide 
+  [PASS] ash: no rim effect 
+  [PASS] ash: rig, materials and budget 
+  [PASS] ash: clip idle 
+  [PASS] ash: clip walk 
+  [PASS] ash: clip run 
+  [PASS] ash: clip attack 
+  [PASS] ash: clip hit 
+  [PASS] ash: clip death 
+  [PASS] crowd: no emissive hide 
+  [PASS] crowd: no rim effect 
+  [PASS] crowd: rig, materials and budget 
+  [PASS] crowd: clip idle 
+  [PASS] crowd: clip walk 
+  [PASS] crowd: clip run 
+  [PASS] crowd: clip attack 
+  [PASS] crowd: clip hit 
+  [PASS] crowd: clip death 
+  [PASS] two distinct pigment variants 
+  [PASS] idle-walk-run-attack-recovery: finite and continuous head step 0.0562 / height 0.0059
+  [PASS] idle-walk-run-attack-recovery: planted feet 0.000000 m
+  [PASS] idle-walk-run-attack-recovery: connected legs / floor joint 0.0003968 / floor 0.0020 FL_1 @ 0.717 idle
+  [PASS] walk-hit-walk-run-hit-run: finite and continuous head step 0.0082 / height 0.0080
+  [PASS] walk-hit-walk-run-hit-run: planted feet 0.000000 m
+  [PASS] walk-hit-walk-run-hit-run: connected legs / floor joint 0.0001667 / floor 0.0020 FL_1 @ 1.883 walk
+  [PASS] idle-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] idle-death: planted feet 0.000000 m
+  [PASS] idle-death: connected legs / floor joint 0.0003968 / floor 0.0030 FL_1 @ 0.717 idle
+  [PASS] idle-death: terminal death 
+  [PASS] walk-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] walk-death: planted feet 0.000000 m
+  [PASS] walk-death: connected legs / floor joint 0.0000369 / floor 0.0030 FL_1 @ 0.083 walk
+  [PASS] walk-death: terminal death 
+  [PASS] run-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] run-death: planted feet 0.000000 m
+  [PASS] run-death: connected legs / floor joint 0.0001383 / floor 0.0030 FL_0 @ 0.450 run
+  [PASS] run-death: terminal death 
+  [PASS] attack-death: finite and continuous head step 0.0562 / height 0.0286
+  [PASS] attack-death: planted feet 0.000000 m
+  [PASS] attack-death: connected legs / floor joint 0.0001761 / floor 0.0020 HL_0 @ 0.167 attack
+  [PASS] attack-death: terminal death 
+  [PASS] hit-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] hit-death: planted feet 0.000000 m
+  [PASS] hit-death: connected legs / floor joint 0.0000397 / floor 0.0030 FR_1 @ 0.100 hit
+  [PASS] hit-death: terminal death 
+  [PASS] interrupt-run-0.20: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-run-0.20: planted feet 0.000000 m
+  [PASS] interrupt-run-0.20: connected legs / floor joint 0.0000018 / floor 0.0030 FR_1 @ 0.200 death
+  [PASS] interrupt-run-0.20: terminal death 
+  [PASS] interrupt-run-0.45: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-run-0.45: planted feet 0.000000 m
+  [PASS] interrupt-run-0.45: connected legs / floor joint 0.0001291 / floor 0.0030 FL_0 @ 0.450 death
+  [PASS] interrupt-run-0.45: terminal death 
+  [PASS] interrupt-run-0.63: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-run-0.63: planted feet 0.000000 m
+  [PASS] interrupt-run-0.63: connected legs / floor joint 0.0001383 / floor 0.0030 FL_0 @ 0.450 run
+  [PASS] interrupt-run-0.63: terminal death 
+  [PASS] interrupt-walk-1.10: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-walk-1.10: planted feet 0.000000 m
+  [PASS] interrupt-walk-1.10: connected legs / floor joint 0.0000369 / floor 0.0030 FL_1 @ 0.083 walk
+  [PASS] interrupt-walk-1.10: terminal death 
+  [PASS] interrupt-attack-0.20: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-attack-0.20: planted feet 0.000000 m
+  [PASS] interrupt-attack-0.20: connected legs / floor joint 0.0001761 / floor 0.0030 HL_0 @ 0.167 attack
+  [PASS] interrupt-attack-0.20: terminal death 
+  [PASS] interrupt-attack-0.44: finite and continuous head step 0.0562 / height 0.0286
+  [PASS] interrupt-attack-0.44: planted feet 0.000000 m
+  [PASS] interrupt-attack-0.44: connected legs / floor joint 0.0001761 / floor 0.0020 HL_0 @ 0.167 attack
+  [PASS] interrupt-attack-0.44: terminal death 
+  [PASS] interrupt-hit-0.10: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-hit-0.10: planted feet 0.000000 m
+  [PASS] interrupt-hit-0.10: connected legs / floor joint 0.0000430 / floor 0.0030 FR_1 @ 0.100 death
+  [PASS] interrupt-hit-0.10: terminal death 
+  [PASS] interrupt-hit-0.55: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-hit-0.55: planted feet 0.000000 m
+  [PASS] interrupt-hit-0.55: connected legs / floor joint 0.0000397 / floor 0.0030 FR_1 @ 0.100 hit
+  [PASS] interrupt-hit-0.55: terminal death 
+  [PASS] eight development-only animated actors 
+  [PASS] actual gameplay camera 
+  [PASS] no production integration []
+checks: 97    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== FERAL FOCUSED HIT (D13-B2) ===
+  [PASS] walk phase 0.54 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] walk phase 0.54 blend 0.08: deformed foot skin above floor 0.00322 m
+  [PASS] walk phase 0.54 blend 0.08: weight caught after placement 2 grounded paws minimum
+  [PASS] walk phase 0.54 blend 0.08: resumed gait phase 0.5452 -> 0.5312
+  [PASS] walk phase 0.54 blend 0.08: retains phase neighbourhood 
+  [PASS] walk phase 0.54 blend 0.08: early head impulse 0.0793 m
+  [PASS] walk phase 0.72 blend 0.08: continuous contact paw step 0.0120 gap 0.00013 floor 0.0030 HL at 0.133 hit
+  [PASS] walk phase 0.72 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] walk phase 0.72 blend 0.08: deformed foot skin above floor 0.00317 m
+  [PASS] walk phase 0.72 blend 0.08: weight caught after placement 4 grounded paws minimum
+  [PASS] walk phase 0.72 blend 0.08: resumed gait phase 0.7252 -> 0.7500
+  [PASS] walk phase 0.72 blend 0.08: retains phase neighbourhood 
+  [PASS] walk phase 0.72 blend 0.08: early head impulse 0.0846 m
+  [PASS] walk phase 0.90 blend 0.08: continuous contact paw step 0.0203 gap 0.00018 floor 0.0030 HL at 1.700 walk
+  [PASS] walk phase 0.90 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] walk phase 0.90 blend 0.08: deformed foot skin above floor 0.00325 m
+  [PASS] walk phase 0.90 blend 0.08: weight caught after placement 2 grounded paws minimum
+  [PASS] walk phase 0.90 blend 0.08: resumed gait phase 0.9052 -> 0.1250
+  [PASS] walk phase 0.90 blend 0.08: retains phase neighbourhood 
+  [PASS] walk phase 0.90 blend 0.08: early head impulse 0.0863 m
+  [PASS] run phase 0.02 blend 0.08: continuous contact paw step 0.0340 gap 0.00016 floor 0.0030 HR at 0.983 run
+  [PASS] run phase 0.02 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.02 blend 0.08: deformed foot skin above floor 0.00342 m
+  [PASS] run phase 0.02 blend 0.08: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.02 blend 0.08: resumed gait phase 0.0319 -> 0.1667
+  [PASS] run phase 0.02 blend 0.08: retains phase neighbourhood 
+  [PASS] run phase 0.02 blend 0.08: early head impulse 0.0855 m
+  [PASS] run phase 0.18 blend 0.08: continuous contact paw step 0.0345 gap 0.00016 floor 0.0030 HL at 1.750 run
+  [PASS] run phase 0.18 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.18 blend 0.08: deformed foot skin above floor 0.00298 m
+  [PASS] run phase 0.18 blend 0.08: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.18 blend 0.08: resumed gait phase 0.1919 -> 0.1979
+  [PASS] run phase 0.18 blend 0.08: retains phase neighbourhood 
+  [PASS] run phase 0.18 blend 0.08: early head impulse 0.0832 m
+  [PASS] run phase 0.36 blend 0.08: continuous contact paw step 0.0338 gap 0.00012 floor 0.0030 HL at 1.425 run
+  [PASS] run phase 0.36 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.36 blend 0.08: deformed foot skin above floor 0.00340 m
+  [PASS] run phase 0.36 blend 0.08: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.36 blend 0.08: resumed gait phase 0.3719 -> 0.6562
+  [PASS] run phase 0.36 blend 0.08: retains phase neighbourhood 
+  [PASS] run phase 0.36 blend 0.08: early head impulse 0.0794 m
+  [PASS] run phase 0.54 blend 0.08: continuous contact paw step 0.0341 gap 0.00017 floor 0.0030 HL at 1.442 run
+  [PASS] run phase 0.54 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.54 blend 0.08: deformed foot skin above floor 0.00289 m
+  [PASS] run phase 0.54 blend 0.08: weight caught after placement 4 grounded paws minimum
+  [PASS] run phase 0.54 blend 0.08: resumed gait phase 0.5519 -> 0.6354
+  [PASS] run phase 0.54 blend 0.08: retains phase neighbourhood 
+  [PASS] run phase 0.54 blend 0.08: early head impulse 0.0827 m
+  [PASS] run phase 0.72 blend 0.08: continuous contact paw step 0.0348 gap 0.00015 floor 0.0030 HL at 1.417 run
+  [PASS] run phase 0.72 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.72 blend 0.08: deformed foot skin above floor 0.00304 m
+  [PASS] run phase 0.72 blend 0.08: weight caught after placement 4 grounded paws minimum
+  [PASS] run phase 0.72 blend 0.08: resumed gait phase 0.7319 -> 0.6771
+  [PASS] run phase 0.72 blend 0.08: retains phase neighbourhood 
+  [PASS] run phase 0.72 blend 0.08: early head impulse 0.0899 m
+  [PASS] run phase 0.90 blend 0.08: continuous contact paw step 0.0348 gap 0.00016 floor 0.0030 HL at 1.767 run
+  [PASS] run phase 0.90 blend 0.08: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.90 blend 0.08: deformed foot skin above floor 0.00340 m
+  [PASS] run phase 0.90 blend 0.08: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.90 blend 0.08: resumed gait phase 0.9119 -> 0.1771
+  [PASS] run phase 0.90 blend 0.08: retains phase neighbourhood 
+  [PASS] run phase 0.90 blend 0.08: early head impulse 0.0882 m
+  [PASS] run phase 0.18 blend 0.05: continuous contact paw step 0.0345 gap 0.00016 floor 0.0030 HL at 1.750 run
+  [PASS] run phase 0.18 blend 0.05: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.18 blend 0.05: deformed foot skin above floor 0.00298 m
+  [PASS] run phase 0.18 blend 0.05: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.18 blend 0.05: resumed gait phase 0.1919 -> 0.1979
+  [PASS] run phase 0.18 blend 0.05: retains phase neighbourhood 
+  [PASS] run phase 0.18 blend 0.05: early head impulse 0.0832 m
+  [PASS] run phase 0.18 blend 0.10: continuous contact paw step 0.0345 gap 0.00016 floor 0.0030 HL at 1.750 run
+  [PASS] run phase 0.18 blend 0.10: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.18 blend 0.10: deformed foot skin above floor 0.00298 m
+  [PASS] run phase 0.18 blend 0.10: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.18 blend 0.10: resumed gait phase 0.1919 -> 0.1979
+  [PASS] run phase 0.18 blend 0.10: retains phase neighbourhood 
+  [PASS] run phase 0.18 blend 0.10: early head impulse 0.0832 m
+  [PASS] run phase 0.18 blend 0.22: continuous contact paw step 0.0345 gap 0.00016 floor 0.0030 HL at 1.750 run
+  [PASS] run phase 0.18 blend 0.22: stable support drift 0.00000 error 0.00000
+  [PASS] run phase 0.18 blend 0.22: deformed foot skin above floor 0.00298 m
+  [PASS] run phase 0.18 blend 0.22: weight caught after placement 2 grounded paws minimum
+  [PASS] run phase 0.18 blend 0.22: resumed gait phase 0.1919 -> 0.1979
+  [PASS] run phase 0.18 blend 0.22: retains phase neighbourhood 
+  [PASS] Ash preserved / 27 bones 
+  [PASS] recoil tracks and duration 7
+  [PASS] hit can die; death remains terminal 
+  [PASS] entry 0.05 preserves impulse 100ms 0.1383 / raw 0.1383 / 220ms 0.0592
+  [PASS] entry 0.08 preserves impulse 100ms 0.1383 / raw 0.1383 / 220ms 0.0592
+  [PASS] entry 0.10 preserves impulse 100ms 0.1383 / raw 0.1383 / 220ms 0.0592
+checks: 110    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== FERAL RUN RECOVERY (D13-B2) ===
+  [PASS] fixed phase 0.18 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.18 / 60 Hz: coherent source body phase 0.0000003698371
+  [PASS] fixed phase 0.18 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.18 / 60 Hz: no planted-paw sliding position 0.00000016 basis 0.00019784
+  [PASS] fixed phase 0.18 / 60 Hz: continuous feet and joints step 0.05003 gap 0.00012
+  [PASS] fixed phase 0.18 / 60 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.18 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.381m
+  [PASS] fixed phase 0.18 / 60 Hz: at least three complete Run cycles 4.762 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.02 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.02 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.02 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.02 / 60 Hz: no planted-paw sliding position 0.00000012 basis 0.00019792
+  [PASS] fixed phase 0.02 / 60 Hz: continuous feet and joints step 0.05190 gap 0.00006
+  [PASS] fixed phase 0.02 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.02 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.02 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.02 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.02 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.02 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.02 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009890
+  [PASS] fixed phase 0.02 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.02 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.02 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.02 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.18 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.18 / 120 Hz: coherent source body phase 0.00000055675332
+  [PASS] fixed phase 0.18 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.18 / 120 Hz: no planted-paw sliding position 0.00000016 basis 0.00009898
+  [PASS] fixed phase 0.18 / 120 Hz: continuous feet and joints step 0.02826 gap 0.00017
+  [PASS] fixed phase 0.18 / 120 Hz: skinned soles above floor 0.00341894105077
+  [PASS] fixed phase 0.18 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.208s at 0.798m/s; push travel 0.395m
+  [PASS] fixed phase 0.18 / 120 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.36 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.36 / 60 Hz: coherent source body phase 0.0000003698371
+  [PASS] fixed phase 0.36 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.36 / 60 Hz: no planted-paw sliding position 0.00000013 basis 0.00019783
+  [PASS] fixed phase 0.36 / 60 Hz: continuous feet and joints step 0.05003 gap 0.00012
+  [PASS] fixed phase 0.36 / 60 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.36 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.381m
+  [PASS] fixed phase 0.36 / 60 Hz: at least three complete Run cycles 4.762 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.36 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.36 / 120 Hz: coherent source body phase 0.0000005470979
+  [PASS] fixed phase 0.36 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.36 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009892
+  [PASS] fixed phase 0.36 / 120 Hz: continuous feet and joints step 0.02534 gap 0.00014
+  [PASS] fixed phase 0.36 / 120 Hz: skinned soles above floor 0.00341894477606
+  [PASS] fixed phase 0.36 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.192s at 0.707m/s; push travel 0.373m
+  [PASS] fixed phase 0.36 / 120 Hz: at least three complete Run cycles 4.774 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.54 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.54 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.54 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.54 / 60 Hz: no planted-paw sliding position 0.00000013 basis 0.00019784
+  [PASS] fixed phase 0.54 / 60 Hz: continuous feet and joints step 0.05024 gap 0.00006
+  [PASS] fixed phase 0.54 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.54 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.54 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.54 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.54 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.54 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.54 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009900
+  [PASS] fixed phase 0.54 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.54 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.54 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.54 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.72 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.72 / 60 Hz: coherent source body phase 0.0000004768392
+  [PASS] fixed phase 0.72 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.72 / 60 Hz: no planted-paw sliding position 0.00000012 basis 0.00019778
+  [PASS] fixed phase 0.72 / 60 Hz: continuous feet and joints step 0.05427 gap 0.00006
+  [PASS] fixed phase 0.72 / 60 Hz: skinned soles above floor 0.00341898947954
+  [PASS] fixed phase 0.72 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.334m
+  [PASS] fixed phase 0.72 / 60 Hz: at least three complete Run cycles 4.786 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.72 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.72 / 120 Hz: coherent source body phase 0.00000049241515
+  [PASS] fixed phase 0.72 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.72 / 120 Hz: no planted-paw sliding position 0.00000014 basis 0.00009897
+  [PASS] fixed phase 0.72 / 120 Hz: continuous feet and joints step 0.02714 gap 0.00015
+  [PASS] fixed phase 0.72 / 120 Hz: skinned soles above floor 0.0034189466387
+  [PASS] fixed phase 0.72 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.192s at 0.707m/s; push travel 0.350m
+  [PASS] fixed phase 0.72 / 120 Hz: at least three complete Run cycles 4.786 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.90 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.90 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.90 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.90 / 60 Hz: no planted-paw sliding position 0.00000020 basis 0.00019788
+  [PASS] fixed phase 0.90 / 60 Hz: continuous feet and joints step 0.05024 gap 0.00006
+  [PASS] fixed phase 0.90 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.90 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.90 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] fixed phase 0.90 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.90 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.90 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.90 / 120 Hz: no planted-paw sliding position 0.00000017 basis 0.00009900
+  [PASS] fixed phase 0.90 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.90 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.90 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.90 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] Ash and 27-bone rig preserved 
+  [PASS] recovery can die; death remains terminal 
+checks: 98    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== FERAL UPPER HIT IMPULSE (D13-B2) ===
+  [PASS] fixed phase 0.02 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.02 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.02 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.02 / 60 Hz: no planted-paw sliding position 0.00000012 basis 0.00019792
+  [PASS] fixed phase 0.02 / 60 Hz: continuous feet and joints step 0.05190 gap 0.00006
+  [PASS] fixed phase 0.02 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.02 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.02 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.02 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.02 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.02 / 60 Hz: baseline leg transforms preserved 0.00000024406339
+  [PASS] impulse 0.02 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.02 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000232 m (Head); head delta 0.09373 m
+  [PASS] fixed phase 0.02 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.02 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.02 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.02 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009890
+  [PASS] fixed phase 0.02 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.02 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.02 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.02 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.02 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.02 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.02 / 120 Hz: baseline leg transforms preserved 0.00000023748542
+  [PASS] impulse 0.02 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.02 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000255 m (Head); head delta 0.09376 m
+  [PASS] fixed phase 0.18 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.18 / 60 Hz: coherent source body phase 0.0000003698371
+  [PASS] fixed phase 0.18 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.18 / 60 Hz: no planted-paw sliding position 0.00000016 basis 0.00019784
+  [PASS] fixed phase 0.18 / 60 Hz: continuous feet and joints step 0.05003 gap 0.00012
+  [PASS] fixed phase 0.18 / 60 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.18 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.381m
+  [PASS] fixed phase 0.18 / 60 Hz: at least three complete Run cycles 4.762 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.18 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.18 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.18 / 60 Hz: baseline leg transforms preserved 0.00000024119817
+  [PASS] impulse 0.18 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.18 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000221 m (Head); head delta 0.09471 m
+  [PASS] fixed phase 0.18 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.18 / 120 Hz: coherent source body phase 0.00000055675332
+  [PASS] fixed phase 0.18 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.18 / 120 Hz: no planted-paw sliding position 0.00000016 basis 0.00009898
+  [PASS] fixed phase 0.18 / 120 Hz: continuous feet and joints step 0.02826 gap 0.00017
+  [PASS] fixed phase 0.18 / 120 Hz: skinned soles above floor 0.00341894105077
+  [PASS] fixed phase 0.18 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.208s at 0.798m/s; push travel 0.395m
+  [PASS] fixed phase 0.18 / 120 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.18 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.18 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.18 / 120 Hz: baseline leg transforms preserved 0.00000024499272
+  [PASS] impulse 0.18 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.18 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000255 m (Head); head delta 0.09473 m
+  [PASS] fixed phase 0.36 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.36 / 60 Hz: coherent source body phase 0.0000003698371
+  [PASS] fixed phase 0.36 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.36 / 60 Hz: no planted-paw sliding position 0.00000013 basis 0.00019783
+  [PASS] fixed phase 0.36 / 60 Hz: continuous feet and joints step 0.05003 gap 0.00012
+  [PASS] fixed phase 0.36 / 60 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.36 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.381m
+  [PASS] fixed phase 0.36 / 60 Hz: at least three complete Run cycles 4.762 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.36 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.36 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.36 / 60 Hz: baseline leg transforms preserved 0.0000003698371
+  [PASS] impulse 0.36 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.36 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000203 m (Head); head delta 0.09475 m
+  [PASS] fixed phase 0.36 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.36 / 120 Hz: coherent source body phase 0.0000005470979
+  [PASS] fixed phase 0.36 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.36 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009892
+  [PASS] fixed phase 0.36 / 120 Hz: continuous feet and joints step 0.02534 gap 0.00014
+  [PASS] fixed phase 0.36 / 120 Hz: skinned soles above floor 0.00341894477606
+  [PASS] fixed phase 0.36 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.192s at 0.707m/s; push travel 0.373m
+  [PASS] fixed phase 0.36 / 120 Hz: at least three complete Run cycles 4.774 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.36 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.36 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.36 / 120 Hz: baseline leg transforms preserved 0.00000038365178
+  [PASS] impulse 0.36 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.36 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000203 m (Head); head delta 0.09474 m
+  [PASS] fixed phase 0.54 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.54 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.54 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.54 / 60 Hz: no planted-paw sliding position 0.00000013 basis 0.00019784
+  [PASS] fixed phase 0.54 / 60 Hz: continuous feet and joints step 0.05024 gap 0.00006
+  [PASS] fixed phase 0.54 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.54 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.54 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.54 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.54 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.54 / 60 Hz: baseline leg transforms preserved 0.00000021410699
+  [PASS] impulse 0.54 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.54 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000164 m (Head); head delta 0.09365 m
+  [PASS] fixed phase 0.54 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.54 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.54 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.54 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009900
+  [PASS] fixed phase 0.54 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.54 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.54 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.54 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.54 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.54 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.54 / 120 Hz: baseline leg transforms preserved 0.00000027767786
+  [PASS] impulse 0.54 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.54 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000176 m (Head); head delta 0.09363 m
+  [PASS] fixed phase 0.72 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.72 / 60 Hz: coherent source body phase 0.0000004768392
+  [PASS] fixed phase 0.72 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.72 / 60 Hz: no planted-paw sliding position 0.00000012 basis 0.00019778
+  [PASS] fixed phase 0.72 / 60 Hz: continuous feet and joints step 0.05427 gap 0.00006
+  [PASS] fixed phase 0.72 / 60 Hz: skinned soles above floor 0.00341898947954
+  [PASS] fixed phase 0.72 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.334m
+  [PASS] fixed phase 0.72 / 60 Hz: at least three complete Run cycles 4.786 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.72 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.72 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.72 / 60 Hz: baseline leg transforms preserved 0.00000024978897
+  [PASS] impulse 0.72 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.72 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000260 m (Head); head delta 0.09248 m
+  [PASS] fixed phase 0.72 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.72 / 120 Hz: coherent source body phase 0.00000049241515
+  [PASS] fixed phase 0.72 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.72 / 120 Hz: no planted-paw sliding position 0.00000014 basis 0.00009897
+  [PASS] fixed phase 0.72 / 120 Hz: continuous feet and joints step 0.02714 gap 0.00015
+  [PASS] fixed phase 0.72 / 120 Hz: skinned soles above floor 0.0034189466387
+  [PASS] fixed phase 0.72 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.192s at 0.707m/s; push travel 0.350m
+  [PASS] fixed phase 0.72 / 120 Hz: at least three complete Run cycles 4.786 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.72 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.72 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.72 / 120 Hz: baseline leg transforms preserved 0.00000025023306
+  [PASS] impulse 0.72 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.72 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000203 m (Head); head delta 0.09247 m
+  [PASS] fixed phase 0.90 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.90 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.90 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.90 / 60 Hz: no planted-paw sliding position 0.00000020 basis 0.00019788
+  [PASS] fixed phase 0.90 / 60 Hz: continuous feet and joints step 0.05024 gap 0.00006
+  [PASS] fixed phase 0.90 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.90 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.90 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.90 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.90 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.90 / 60 Hz: baseline leg transforms preserved 0.00000021126863
+  [PASS] impulse 0.90 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.90 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000319 m (Head); head delta 0.09283 m
+  [PASS] fixed phase 0.90 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.90 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.90 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.90 / 120 Hz: no planted-paw sliding position 0.00000017 basis 0.00009900
+  [PASS] fixed phase 0.90 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.90 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.90 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.90 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.90 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.90 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.90 / 120 Hz: baseline leg transforms preserved 0.00000025506679
+  [PASS] impulse 0.90 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [PASS] impulse 0.90 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.000000180 m (Head); head delta 0.09285 m
+  [PASS] impulse peak 80ms; 16 percent settling; fully gone by 440ms 
+  [PASS] Ash and 27-bone rig unchanged 
+  [PASS] death interrupts upper impulse and stays terminal 
+  [PASS] A/B camera, lane, lighting, Ash, model and Hit timing match 
+checks: 160    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== ENEMY LOAD (headless) ===
+=== ENEMY LOAD ===
+  LOAD   0 enemies: physics 0.57 ms/tick (p95 0.62), alive 0
+  LOAD   1 enemies: physics 2.04 ms/tick (p95 4.07), alive 1
+  LOAD  20 enemies: physics 6.24 ms/tick (p95 12.10), alive 20
+  LOAD  50 enemies: physics 5.67 ms/tick (p95 9.08), alive 50
+  LOAD 100 enemies: physics 17.51 ms/tick (p95 33.58), alive 100
+  LOAD 200 enemies apart: physics 8.99 ms/tick (p95 14.52)
+  LOAD 200 enemies colliding with each other: physics 9.73 ms/tick (p95 14.29)
+  [FAIL] 100 Shadow Creatures stay within the headless physics gate (8 ms; ~2.7 ms in a window)   17.51 ms against 0.57 with none
+  [PASS] every enemy measured was alive and in the world
+checks: 2    failures: 1
+RESULT: FAILURES PRESENT
+SUITE FAILED: exit 1; FAIL lines;
+
+=== MAIN SCENE (4000 frames) ===
+expected main scene: res://scenes/world/ritual_clearing.tscn
+project.godot says:  res://scenes/world/ritual_clearing.tscn
+errors+warnings: 0
+
+=================================
+REGRESSION: 51 suites, 2036 checks, 1 failed
+  failed: ENEMY LOAD (headless)
+RESULT: FAILURES PRESENT

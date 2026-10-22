@@ -1,0 +1,11 @@
+{
+  "files_checked": 603,
+  "modified": [
+    "run_all_tests.sh"
+  ],
+  "missing": [],
+  "allowed_modifications": [
+    "run_all_tests.sh"
+  ],
+  "result": "PASS"
+}

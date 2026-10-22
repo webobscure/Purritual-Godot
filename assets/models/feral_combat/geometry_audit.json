@@ -1,0 +1,11 @@
+{
+  "file": "assets/models/feral_readability/export/feral_ash.glb",
+  "sha256": "083fc08b27357546fc58b2c535de644869260b6343aa3e74a4209f238e222b4f",
+  "base_triangles": 13910,
+  "meshes": 4,
+  "materials": 4,
+  "skeleton_joints": 27,
+  "six_base_triangles": 83460,
+  "six_joints": 162,
+  "runtime_LOD": "inherited import defaults; per-frame monitor primitives include scene and passes"
+}

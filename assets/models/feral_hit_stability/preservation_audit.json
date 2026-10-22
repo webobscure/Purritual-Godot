@@ -1,0 +1,27 @@
+{
+  "protected_files": 1669,
+  "changed_existing": [],
+  "missing_existing": [],
+  "snapshot_files": 180,
+  "snapshot_hash_failures": [],
+  "working_source_hash_failures": [],
+  "protected_blender_backups": 18,
+  "snapshot_blender_backups": 13,
+  "new_source_report_files": [
+    "tools/freeze_feral_hit_candidate.py",
+    "tools/run_feral_hit_stability.py",
+    "docs/reports/D13-B2-CANDIDATE-B-STABILITY.md"
+  ],
+  "new_artifact_directory": "assets/models/feral_hit_stability",
+  "baseline_excludes": [
+    ".git",
+    ".godot",
+    ".omc",
+    "__pycache__",
+    ".agents",
+    ".codex",
+    ".aws",
+    ".DS_Store",
+    "assets/models/feral_hit_stability"
+  ]
+}

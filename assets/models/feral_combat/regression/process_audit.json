@@ -1,0 +1,7 @@
+{
+  "samples": 123,
+  "ps_errors": 0,
+  "max_Godot_processes": 1,
+  "capture_or_ffmpeg_observed": false,
+  "scope": "periodic filtered process samples, not continuous system tracing"
+}

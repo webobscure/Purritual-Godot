@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "protected_files": 1277,
+  "changed": [],
+  "missing": [],
+  "candidate_controller_unchanged": true,
+  "approved_single_018_clip_unchanged": true,
+  "includes_blender_backups": true
+}

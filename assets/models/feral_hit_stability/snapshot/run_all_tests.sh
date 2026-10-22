@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Runs every regression gate and prints a compact summary.
+#
+# Every suite runs through run_tests.sh, which starts its scene with --scene and never
+# touches project.godot, so two regressions may run at once (Stage D0). Logs are private
+# temporary files. The one step that writes into the project, the asset re-import, holds a
+# lock so two runs never import at the same time.
+#
+# ONLY=<regex> runs just the suites whose scene name matches (MAIN SCENE counts as "main"),
+# e.g. ONLY='enemy|main' ./run_all_tests.sh — for working on a few suites at a time.
+#
+# A suite fails when its scene exits non-zero, prints a FAIL, never prints its closing line
+# (a hang that ran out its frame budget), or — where marked — logs an ERROR. The last line
+# is the verdict; the exit code is 0 only when every suite passed.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+# The game's main scene. The MAIN SCENE step fails if project.godot says otherwise — it
+# never corrects the file.
+EXPECTED_MAIN_SCENE="res://scenes/world/ritual_clearing.tscn"
+
+FAILED=()
+SUITES=0
+CHECKS=0
+
+# suite <title> <scene name> <lines to show (egrep)> <tail> <count errors: yes|no> [done marker]
+suite() {
+	local title="$1" scene="$2" show="$3" keep="$4" errors="$5" marker="${6:-checks:}"
+	local log code n_err why=""
+	if [ -n "${ONLY:-}" ] && ! [[ "$scene" =~ $ONLY ]]; then
+		return
+	fi
+	SUITES=$((SUITES + 1))
+	echo
+	echo "=== $title ==="
+	log="$(mktemp)"
+	"$HERE/run_tests.sh" "res://tests/$scene.tscn" > "$log" 2>&1
+	code=$?
+	grep -E "$show" "$log" | tail -"$keep"
+	n_err=$(grep -cE "SCRIPT ERROR|ERROR" "$log")
+	if [ "$errors" = "yes" ]; then
+		echo "errors: $n_err"
+		grep -E "ERROR" "$log" | sort | uniq -c | sort -rn | head -5
+	fi
+	CHECKS=$((CHECKS + $(grep -E "^checks:" "$log" | awk '{s+=$2} END {print s+0}')))
+	[ "$code" -ne 0 ] && why="$why exit $code;"
+	grep -q "\[FAIL\]" "$log" && why="$why FAIL lines;"
+	grep -qE "$marker" "$log" || why="$why never finished ('$marker' missing);"
+	grep -q "SCRIPT ERROR" "$log" && why="$why SCRIPT ERROR;"
+	[ "$errors" = "yes" ] && [ "$n_err" -gt 0 ] && why="$why $n_err errors;"
+	if [[ "$scene" =~ ^spectral_leash(_upgrade)?_test$ || "$scene" == "ritual_harmony_test" ]] && grep -q "WARNING:" "$log"; then
+		why="$why engine warnings;"
+		grep "WARNING:" "$log"
+	fi
+	if [ -n "$why" ]; then
+		echo "SUITE FAILED:$why"
+		FAILED+=("$title")
+	fi
+	rm -f "$log"
+}
+
+suite "SLICE TESTS" slice_tests "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "SOAK TEST" soak_test "node count:|\[PASS\]|\[FAIL\]|checks:|RESULT:" 10 no
+suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is terminal" 15 no "PawSwipe cycle ran: +true"
+suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
+suite "CAMERA FRAMING" camera_framing_test "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" 16 no
+
+NEEDS_IMPORT=""
+for s in rig_test c2_cat_test cat_cycle_test model_review_test cat_species_test player_view_test; do
+	[[ "$s" =~ ${ONLY:-.} ]] && NEEDS_IMPORT=1
+done
+if [ -n "$NEEDS_IMPORT" ]; then
+echo
+echo "=== (re-import) ==="
+# Godot caches GLB imports, so a freshly exported model still presents its previous
+# skeleton until the asset is re-imported. Without this the rig gate reports on a stale
+# file, which is worse than not running it at all. Two imports at once would write the
+# same .godot/imported files, so the import holds a lock (lockf on macOS, flock on Linux).
+LOCK="$HERE/.godot/purritual-import.lock"
+mkdir -p "$HERE/.godot"
+if command -v flock > /dev/null; then
+	flock "$LOCK" "$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
+elif command -v lockf > /dev/null; then
+	lockf -k "$LOCK" "$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
+else
+	echo "no lock tool (flock/lockf): importing without a lock"
+	"$GODOT" --headless --path "$HERE" --import > /dev/null 2>&1
+fi
+echo "done"
+fi
+suite "COMMON CAT RIG (rollback model)" rig_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "C2 CAT MODEL / SPECIES" c2_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
+suite "CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
+suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
+suite "GREAT ONE PRESENTATION" boss_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "GREAT ONE PHASES / HIT (D10-T)" boss_phase_hit_test "\[PASS\]|\[FAIL\]|\[KNOWN\]|checks:|RESULT:" 60 yes
+suite "RITUAL PIT PRESENTATION" ritual_pit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "VICTORY PRESENTATION" victory_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 no
+suite "RUN STATE / STAT BLOCK" run_state_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 no
+suite "DEFEAT" defeat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+# These run on the shipped scene, so their logs are held to the main scene's bar.
+suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "RUN FOUNDATION (seed, streams, pause)" run_foundation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "SHADOW CREATURE" enemy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "PLAYER DEATH WITH A CAT" player_death_carry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
+suite "PLAYER VIEW / RIGGED CULTIST (D12-B3)" player_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
+suite "AUTO ATTACK" auto_attack_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "WEAPONS" weapons_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "LEVEL UP" level_up_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "RITUAL BLESSINGS (D1)" ritual_blessing_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 80 yes
+suite "BLESSING SCREEN / MODALS (D1)" blessing_modal_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 30 yes
+suite "SPECTRAL LEASH (D2)" spectral_leash_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
+suite "SPECTRAL LEASH UPGRADES (D3)" spectral_leash_upgrade_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 200 yes
+suite "RITUAL HARMONY / SPECTRAL DECOY (D4)" ritual_harmony_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
+suite "READABILITY (D5-A)" readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "RITUAL PRESENTATION (D5-B)" ritual_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "COMBAT FEEDBACK (D5-C)" combat_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "PLAYABILITY (D7-A)" playability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "FERAL ANIMATION PROTOTYPE (D13-B)" feral_animation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "FERAL READABILITY POLISH (D13-B2)" feral_readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+suite "FERAL FOCUSED HIT (D13-B2)" feral_hit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+suite "FERAL RUN RECOVERY (D13-B2)" feral_run_recovery_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 110 yes
+suite "FERAL UPPER HIT IMPULSE (D13-B2)" feral_hit_impulse_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 170 yes
+suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
+
+if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
+echo
+echo "=== MAIN SCENE (4000 frames) ==="
+# The game itself, by its expected path: project.godot must name it (a mismatch fails and
+# is left for a person to fix), and the run starts that scene explicitly.
+SUITES=$((SUITES + 1))
+ACTUAL_MAIN_SCENE="$(sed -n 's/^run\/main_scene="\(.*\)"$/\1/p' "$HERE/project.godot")"
+MAIN_WHY=""
+echo "expected main scene: $EXPECTED_MAIN_SCENE"
+echo "project.godot says:  $ACTUAL_MAIN_SCENE"
+if [ "$ACTUAL_MAIN_SCENE" != "$EXPECTED_MAIN_SCENE" ]; then
+	MAIN_WHY="$MAIN_WHY project.godot names '$ACTUAL_MAIN_SCENE';"
+fi
+MAIN_DIR="$(mktemp -d)"
+"$GODOT" --headless --path "$HERE" --scene "$EXPECTED_MAIN_SCENE" --log-file "$MAIN_DIR/godot.log" \
+	--quit-after 4000 > "$MAIN_DIR/out.log" 2>&1
+MAIN_CODE=$?
+# A test scene in its place would print its tally: that is a failure, not a pass.
+grep -qE "^checks:|RESULT:" "$MAIN_DIR/out.log" && MAIN_WHY="$MAIN_WHY a test scene ran instead of the game;"
+# Count, never head: a truncated grep looks identical to a clean run.
+MAIN_ERRORS=$(grep -cE 'ERROR|WARNING|Stack underflow' "$MAIN_DIR/out.log")
+echo "errors+warnings: $MAIN_ERRORS"
+grep -E "ERROR|WARNING|Stack underflow" "$MAIN_DIR/out.log" | sort | uniq -c | sort -rn | head -5
+[ "$MAIN_CODE" -ne 0 ] && MAIN_WHY="$MAIN_WHY exit $MAIN_CODE;"
+[ "$MAIN_ERRORS" -gt 0 ] && MAIN_WHY="$MAIN_WHY $MAIN_ERRORS errors/warnings;"
+grep -qE "Failed loading scene" "$MAIN_DIR/out.log" && MAIN_WHY="$MAIN_WHY scene failed to load;"
+if [ -n "$MAIN_WHY" ]; then
+	echo "SUITE FAILED:$MAIN_WHY"
+	FAILED+=("MAIN SCENE")
+fi
+rm -rf "$MAIN_DIR"
+fi
+
+echo
+echo "================================="
+echo "REGRESSION: $SUITES suites, $CHECKS checks, ${#FAILED[@]} failed"
+if [ ${#FAILED[@]} -gt 0 ]; then
+	printf '  failed: %s\n' "${FAILED[@]}"
+	echo "RESULT: FAILURES PRESENT"
+	exit 1
+fi
+echo "RESULT: ALL PASS"
+exit 0

@@ -1,0 +1,126 @@
+{
+  "checks": 97,
+  "failures": 0,
+  "sequences": [
+    {
+      "max_head_step_m": 0.056217223405838,
+      "max_height_step_m": 0.00591492652893066,
+      "max_joint_gap_m": 0.000396777468267828,
+      "max_planted_drift_m": 0.000000120367815270583,
+      "min_sole_height_m": 0.00199996295571327,
+      "sequence": "idle-walk-run-attack-recovery"
+    },
+    {
+      "max_head_step_m": 0.00820640847086906,
+      "max_height_step_m": 0.00803244113922119,
+      "max_joint_gap_m": 0.000166735291713849,
+      "max_planted_drift_m": 0.000000133488128994941,
+      "min_sole_height_m": 0.00199996295571327,
+      "sequence": "walk-hit-walk-run-hit-run"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000396777468267828,
+      "max_planted_drift_m": 0.0000000933555099891237,
+      "min_sole_height_m": 0.0029999649822712,
+      "sequence": "idle-death"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000036931895010639,
+      "max_planted_drift_m": 0.0000000988431239079546,
+      "min_sole_height_m": 0.0029999649822712,
+      "sequence": "walk-death"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000138257630169392,
+      "max_planted_drift_m": 0.0000000965705595490363,
+      "min_sole_height_m": 0.00299995008111,
+      "sequence": "run-death"
+    },
+    {
+      "max_head_step_m": 0.056217223405838,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000176103014382534,
+      "max_planted_drift_m": 0.0000000759813119088903,
+      "min_sole_height_m": 0.00199997785687447,
+      "sequence": "attack-death"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.0000396903233195189,
+      "max_planted_drift_m": 0.0000000748774056091861,
+      "min_sole_height_m": 0.0029999649822712,
+      "sequence": "hit-death"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.00000184852490292542,
+      "max_planted_drift_m": 0.0000000909459245690414,
+      "min_sole_height_m": 0.0029999649822712,
+      "sequence": "interrupt-run-0.20"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000129125648527406,
+      "max_planted_drift_m": 0.0000000965705595490363,
+      "min_sole_height_m": 0.00299995008111,
+      "sequence": "interrupt-run-0.45"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000138257630169392,
+      "max_planted_drift_m": 0.0000000965705595490363,
+      "min_sole_height_m": 0.00299995008111,
+      "sequence": "interrupt-run-0.63"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000036931895010639,
+      "max_planted_drift_m": 0.000000119209289550781,
+      "min_sole_height_m": 0.0029999649822712,
+      "sequence": "interrupt-walk-1.10"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000176103014382534,
+      "max_planted_drift_m": 0.0000000682857006495396,
+      "min_sole_height_m": 0.00299997988343239,
+      "sequence": "interrupt-attack-0.20"
+    },
+    {
+      "max_head_step_m": 0.056217223405838,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.000176103014382534,
+      "max_planted_drift_m": 0.0000000759813119088903,
+      "min_sole_height_m": 0.00199999275803566,
+      "sequence": "interrupt-attack-0.44"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.0000429621468356345,
+      "max_planted_drift_m": 0.0000000906402277678353,
+      "min_sole_height_m": 0.00299997988343239,
+      "sequence": "interrupt-hit-0.10"
+    },
+    {
+      "max_head_step_m": 0.028639554977417,
+      "max_height_step_m": 0.0286245346069336,
+      "max_joint_gap_m": 0.0000396903233195189,
+      "max_planted_drift_m": 0.0000000748774056091861,
+      "min_sole_height_m": 0.0029999649822712,
+      "sequence": "interrupt-hit-0.55"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "stage": "D13-B2",
+  "source": "approved D13-B copy; unchanged anatomy and proportions",
+  "triangles": 13910,
+  "crowd_triangles": 7040,
+  "crowd_meshes": {
+    "D13B_EyeWet": 80,
+    "D13B_Hide": 6200,
+    "D13B_Talon": 360,
+    "D13B_Tooth": 400
+  },
+  "bones": 27,
+  "materials": 4,
+  "clips": {
+    "idle": 4.0,
+    "walk": 1.6,
+    "run": 0.7,
+    "attack": 1.5,
+    "hit": 0.6,
+    "death": 2.2
+  },
+  "motion_m_per_second": {
+    "walk": 0.19736842105263155,
+    "run": 1.3953488372093024
+  },
+  "masks": {
+    "slate": {
+      "masked_vertices": 1488,
+      "max_mask": 1,
+      "lower_vertices_unchanged": true
+    },
+    "ash": {
+      "masked_vertices": 1949,
+      "max_mask": 1,
+      "lower_vertices_unchanged": true
+    }
+  },
+  "attack_timing": {
+    "anticipation_end": 0.38,
+    "strike_end": 0.5,
+    "recovery_end": 1.5
+  },
+  "variants": [
+    "current",
+    "slate",
+    "ash",
+    "crowd"
+  ]
+}

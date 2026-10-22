@@ -1,0 +1,8 @@
+{
+  "javascript_syntax": "PASS",
+  "static_links": "PASS",
+  "dynamic_video_targets": "PASS",
+  "offline_control_smoke": "PASS",
+  "browser_ui_verified": false,
+  "limitation": "Interactive controls validated offline; local-file browser automation is unavailable."
+}

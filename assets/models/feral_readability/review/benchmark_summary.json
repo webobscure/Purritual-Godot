@@ -1,0 +1,1087 @@
+{
+  "method": "Live; 2 s warmup + 5 s sample; one successful run per case; no MovieWriter",
+  "gpu_timer_available": false,
+  "frame_intervals_display_limited": true,
+  "rows": [
+    {
+      "file": "bench_ash_0_animated_1280x720.json",
+      "count": 0,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 0.0,
+        "p95": 1,
+        "min": 0,
+        "max": 2
+      },
+      "draw_calls": {
+        "median": 868.0,
+        "p95": 868,
+        "min": 868,
+        "max": 868
+      },
+      "frame_ms": {
+        "median": 16.695,
+        "p95": 17.295,
+        "min": 15.165,
+        "max": 18.236
+      },
+      "primitives": {
+        "median": 779274.0,
+        "p95": 779274,
+        "min": 779274,
+        "max": 779274
+      },
+      "render_cpu_ms": {
+        "median": 1.5865000166893,
+        "p95": 1.99099994468689,
+        "min": 0.675999997138977,
+        "max": 2.33700005149841
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.086,
+        "p95": 0.187,
+        "min": 0.02,
+        "max": 0.212
+      },
+      "viewport_cpu_ms": {
+        "median": 1.5,
+        "p95": 1.88499999046326,
+        "min": 0.652999997138977,
+        "max": 2.24600005149841
+      }
+    },
+    {
+      "file": "bench_ash_0_animated_800x600.json",
+      "count": 0,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 0.0,
+        "p95": 1,
+        "min": 0,
+        "max": 1
+      },
+      "draw_calls": {
+        "median": 777.0,
+        "p95": 777,
+        "min": 777,
+        "max": 777
+      },
+      "frame_ms": {
+        "median": 16.6425,
+        "p95": 17.576,
+        "min": 14.67,
+        "max": 18.729
+      },
+      "primitives": {
+        "median": 699774.0,
+        "p95": 699774,
+        "min": 699774,
+        "max": 699774
+      },
+      "render_cpu_ms": {
+        "median": 1.84149996519089,
+        "p95": 2.05200005912781,
+        "min": 0.714999986171722,
+        "max": 2.36400006484985
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.088,
+        "p95": 0.16,
+        "min": 0.024,
+        "max": 0.213
+      },
+      "viewport_cpu_ms": {
+        "median": 1.73699998855591,
+        "p95": 1.9650000333786,
+        "min": 0.663999974727631,
+        "max": 2.28200006484985
+      }
+    },
+    {
+      "file": "bench_ash_30_animated_1280x720.json",
+      "count": 30,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 2454.5,
+        "p95": 2604,
+        "min": 1530,
+        "max": 3167
+      },
+      "draw_calls": {
+        "median": 1460.0,
+        "p95": 1460,
+        "min": 1460,
+        "max": 1460
+      },
+      "frame_ms": {
+        "median": 16.671,
+        "p95": 16.982,
+        "min": 15.53,
+        "max": 17.987
+      },
+      "primitives": {
+        "median": 2837934.0,
+        "p95": 2837934,
+        "min": 2837934,
+        "max": 2837934
+      },
+      "render_cpu_ms": {
+        "median": 0.867000026464462,
+        "p95": 1.00300000572205,
+        "min": 0.777999984741211,
+        "max": 1.36000000858307
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.061,
+        "p95": 0.087,
+        "min": 0.05,
+        "max": 0.138
+      },
+      "viewport_cpu_ms": {
+        "median": 0.802999973297119,
+        "p95": 0.922999978065491,
+        "min": 0.690999984741211,
+        "max": 1.29100000858307
+      }
+    },
+    {
+      "file": "bench_ash_30_animated_800x600.json",
+      "count": 30,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 2494.0,
+        "p95": 2584,
+        "min": 1785,
+        "max": 2683
+      },
+      "draw_calls": {
+        "median": 1369.0,
+        "p95": 1369,
+        "min": 1369,
+        "max": 1369
+      },
+      "frame_ms": {
+        "median": 16.674500000000002,
+        "p95": 16.912,
+        "min": 15.877,
+        "max": 17.296
+      },
+      "primitives": {
+        "median": 2758434.0,
+        "p95": 2758434,
+        "min": 2758434,
+        "max": 2758434
+      },
+      "render_cpu_ms": {
+        "median": 0.850999997138977,
+        "p95": 0.974999974727631,
+        "min": 0.696000029087067,
+        "max": 1.14599994945526
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.062,
+        "p95": 0.083,
+        "min": 0.051,
+        "max": 0.124
+      },
+      "viewport_cpu_ms": {
+        "median": 0.7874999940395355,
+        "p95": 0.907999992370605,
+        "min": 0.632000029087067,
+        "max": 1.07799994945526
+      }
+    },
+    {
+      "file": "bench_ash_30_frozen_1280x720.json",
+      "count": 30,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": true,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 24.0,
+        "p95": 56,
+        "min": 9,
+        "max": 68
+      },
+      "draw_calls": {
+        "median": 1460.0,
+        "p95": 1460,
+        "min": 1460,
+        "max": 1460
+      },
+      "frame_ms": {
+        "median": 16.673000000000002,
+        "p95": 17.465,
+        "min": 14.888,
+        "max": 18.219
+      },
+      "primitives": {
+        "median": 2837934.0,
+        "p95": 2837934,
+        "min": 2837934,
+        "max": 2837934
+      },
+      "render_cpu_ms": {
+        "median": 1.118999981880185,
+        "p95": 2.10399989891052,
+        "min": 0.940000008583069,
+        "max": 2.35399988555908
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.036,
+        "p95": 0.104,
+        "min": 0.02,
+        "max": 0.136
+      },
+      "viewport_cpu_ms": {
+        "median": 1.07200002670288,
+        "p95": 2.03099989891052,
+        "min": 0.916000008583069,
+        "max": 2.24499988555908
+      }
+    },
+    {
+      "file": "bench_ash_30_frozen_800x600.json",
+      "count": 30,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": true,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 25.0,
+        "p95": 54,
+        "min": 8,
+        "max": 74
+      },
+      "draw_calls": {
+        "median": 1369.0,
+        "p95": 1369,
+        "min": 1369,
+        "max": 1369
+      },
+      "frame_ms": {
+        "median": 16.644,
+        "p95": 17.253,
+        "min": 15.426,
+        "max": 17.91
+      },
+      "primitives": {
+        "median": 2758434.0,
+        "p95": 2758434,
+        "min": 2758434,
+        "max": 2758434
+      },
+      "render_cpu_ms": {
+        "median": 1.114000014305115,
+        "p95": 2.18300006866455,
+        "min": 0.948000003814697,
+        "max": 2.36700011444092
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.044,
+        "p95": 0.109,
+        "min": 0.02,
+        "max": 0.125
+      },
+      "viewport_cpu_ms": {
+        "median": 1.06049996614456,
+        "p95": 2.10700011253357,
+        "min": 0.919000029563904,
+        "max": 2.25500011444092
+      }
+    },
+    {
+      "file": "bench_ash_60_animated_1280x720.json",
+      "count": 60,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 3511.5,
+        "p95": 3663,
+        "min": 3218,
+        "max": 3742
+      },
+      "draw_calls": {
+        "median": 2000.0,
+        "p95": 2000,
+        "min": 2000,
+        "max": 2000
+      },
+      "frame_ms": {
+        "median": 16.7055,
+        "p95": 17.18,
+        "min": 15.785,
+        "max": 17.383
+      },
+      "primitives": {
+        "median": 4715784.0,
+        "p95": 4715784,
+        "min": 4715784,
+        "max": 4715784
+      },
+      "render_cpu_ms": {
+        "median": 0.8805000047683715,
+        "p95": 1.0000000166893,
+        "min": 0.78699998664856,
+        "max": 1.29499994468689
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.075,
+        "p95": 0.094,
+        "min": 0.064,
+        "max": 0.123
+      },
+      "viewport_cpu_ms": {
+        "median": 0.804000020027161,
+        "p95": 0.920000016689301,
+        "min": 0.71399998664856,
+        "max": 1.20799994468689
+      }
+    },
+    {
+      "file": "bench_ash_60_animated_800x600.json",
+      "count": 60,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 3532.0,
+        "p95": 3666,
+        "min": 3258,
+        "max": 5732
+      },
+      "draw_calls": {
+        "median": 1909.0,
+        "p95": 1909,
+        "min": 1909,
+        "max": 1909
+      },
+      "frame_ms": {
+        "median": 16.661,
+        "p95": 16.921,
+        "min": 16.092,
+        "max": 17.326
+      },
+      "primitives": {
+        "median": 4636284.0,
+        "p95": 4636284,
+        "min": 4636284,
+        "max": 4636284
+      },
+      "render_cpu_ms": {
+        "median": 0.8654999973773956,
+        "p95": 0.996999978065491,
+        "min": 0.774999975204468,
+        "max": 1.22900005340576
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.073,
+        "p95": 0.089,
+        "min": 0.064,
+        "max": 0.122
+      },
+      "viewport_cpu_ms": {
+        "median": 0.790000021457672,
+        "p95": 0.922999978065491,
+        "min": 0.700999975204468,
+        "max": 1.14400005340576
+      }
+    },
+    {
+      "file": "bench_ash_60_frozen_1280x720.json",
+      "count": 60,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": true,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 24.0,
+        "p95": 92,
+        "min": 16,
+        "max": 115
+      },
+      "draw_calls": {
+        "median": 2000.0,
+        "p95": 2000,
+        "min": 2000,
+        "max": 2000
+      },
+      "frame_ms": {
+        "median": 16.6385,
+        "p95": 17.558,
+        "min": 10.084,
+        "max": 27.205
+      },
+      "primitives": {
+        "median": 4715784.0,
+        "p95": 4715784,
+        "min": 4715784,
+        "max": 4715784
+      },
+      "render_cpu_ms": {
+        "median": 1.34999998521805,
+        "p95": 1.9510000371933,
+        "min": 1.20100002002716,
+        "max": 2.38900010299683
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.029,
+        "p95": 0.084,
+        "min": 0.02,
+        "max": 0.095
+      },
+      "viewport_cpu_ms": {
+        "median": 1.30849999189377,
+        "p95": 1.8860000371933,
+        "min": 1.17900002002716,
+        "max": 2.36700010299683
+      }
+    },
+    {
+      "file": "bench_ash_60_frozen_800x600.json",
+      "count": 60,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": true,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 28.0,
+        "p95": 77,
+        "min": 16,
+        "max": 100
+      },
+      "draw_calls": {
+        "median": 1909.0,
+        "p95": 1909,
+        "min": 1909,
+        "max": 1909
+      },
+      "frame_ms": {
+        "median": 16.676,
+        "p95": 17.407,
+        "min": 14.71,
+        "max": 17.888
+      },
+      "primitives": {
+        "median": 4636284.0,
+        "p95": 4636284,
+        "min": 4636284,
+        "max": 4636284
+      },
+      "render_cpu_ms": {
+        "median": 1.3004999790191651,
+        "p95": 1.73599995040894,
+        "min": 1.1140000333786,
+        "max": 2.46099999427795
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.029,
+        "p95": 0.085,
+        "min": 0.02,
+        "max": 0.113
+      },
+      "viewport_cpu_ms": {
+        "median": 1.2610000371933,
+        "p95": 1.682000041008,
+        "min": 1.0900000333786,
+        "max": 2.43099999427795
+      }
+    },
+    {
+      "file": "bench_ash_8_animated_1280x720.json",
+      "count": 8,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 860.0,
+        "p95": 1104,
+        "min": 650,
+        "max": 1166
+      },
+      "draw_calls": {
+        "median": 1028.0,
+        "p95": 1028,
+        "min": 1028,
+        "max": 1028
+      },
+      "frame_ms": {
+        "median": 16.6835,
+        "p95": 17.529,
+        "min": 14.169,
+        "max": 18.583
+      },
+      "primitives": {
+        "median": 1335654.0,
+        "p95": 1335654,
+        "min": 1335654,
+        "max": 1335654
+      },
+      "render_cpu_ms": {
+        "median": 0.8465000143051145,
+        "p95": 1.16599996852875,
+        "min": 0.752000012397766,
+        "max": 1.65799999809265
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.043,
+        "p95": 0.15,
+        "min": 0.033,
+        "max": 0.207
+      },
+      "viewport_cpu_ms": {
+        "median": 0.791999995708466,
+        "p95": 1.05799996852875,
+        "min": 0.707000017166138,
+        "max": 1.54700005054474
+      }
+    },
+    {
+      "file": "bench_ash_8_animated_800x600.json",
+      "count": 8,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 900.5,
+        "p95": 1052,
+        "min": 674,
+        "max": 1122
+      },
+      "draw_calls": {
+        "median": 937.0,
+        "p95": 937,
+        "min": 937,
+        "max": 937
+      },
+      "frame_ms": {
+        "median": 16.6505,
+        "p95": 17.305,
+        "min": 15.469,
+        "max": 17.899
+      },
+      "primitives": {
+        "median": 1256154.0,
+        "p95": 1256154,
+        "min": 1256154,
+        "max": 1256154
+      },
+      "render_cpu_ms": {
+        "median": 0.791999990224838,
+        "p95": 1.11000001382828,
+        "min": 0.738999983310699,
+        "max": 1.65400003528595
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.044,
+        "p95": 0.125,
+        "min": 0.032,
+        "max": 0.177
+      },
+      "viewport_cpu_ms": {
+        "median": 0.735000014305115,
+        "p95": 1.02600002288818,
+        "min": 0.700999975204468,
+        "max": 1.61300003528595
+      }
+    },
+    {
+      "file": "bench_ash_8_frozen_1280x720.json",
+      "count": 8,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": true,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 9.0,
+        "p95": 20,
+        "min": 3,
+        "max": 34
+      },
+      "draw_calls": {
+        "median": 1028.0,
+        "p95": 1028,
+        "min": 1028,
+        "max": 1028
+      },
+      "frame_ms": {
+        "median": 16.676000000000002,
+        "p95": 17.239,
+        "min": 15.485,
+        "max": 17.727
+      },
+      "primitives": {
+        "median": 1335654.0,
+        "p95": 1335654,
+        "min": 1335654,
+        "max": 1335654
+      },
+      "render_cpu_ms": {
+        "median": 1.39300000143051,
+        "p95": 1.96999994850159,
+        "min": 0.779999979019165,
+        "max": 2.18199991416931
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.077,
+        "p95": 0.127,
+        "min": 0.022,
+        "max": 0.223
+      },
+      "viewport_cpu_ms": {
+        "median": 1.31850004196167,
+        "p95": 1.86899995803833,
+        "min": 0.741999983787537,
+        "max": 2.08999991416931
+      }
+    },
+    {
+      "file": "bench_ash_8_frozen_800x600.json",
+      "count": 8,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": true,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "ash",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 11.0,
+        "p95": 22,
+        "min": 4,
+        "max": 39
+      },
+      "draw_calls": {
+        "median": 937.0,
+        "p95": 937,
+        "min": 937,
+        "max": 937
+      },
+      "frame_ms": {
+        "median": 16.6655,
+        "p95": 17.196,
+        "min": 15.824,
+        "max": 17.638
+      },
+      "primitives": {
+        "median": 1256154.0,
+        "p95": 1256154,
+        "min": 1256154,
+        "max": 1256154
+      },
+      "render_cpu_ms": {
+        "median": 1.9189999718666049,
+        "p95": 2.18400002670288,
+        "min": 0.754000023841858,
+        "max": 2.37799991989136
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.09,
+        "p95": 0.146,
+        "min": 0.023,
+        "max": 0.181
+      },
+      "viewport_cpu_ms": {
+        "median": 1.82299995422363,
+        "p95": 2.06699991226196,
+        "min": 0.716000020503998,
+        "max": 2.28399991989136
+      }
+    },
+    {
+      "file": "bench_crowd_30_animated_1280x720.json",
+      "count": 30,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "crowd",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 2436.5,
+        "p95": 2567,
+        "min": 1138,
+        "max": 2737
+      },
+      "draw_calls": {
+        "median": 1460.0,
+        "p95": 1460,
+        "min": 1460,
+        "max": 1460
+      },
+      "frame_ms": {
+        "median": 16.674,
+        "p95": 17.028,
+        "min": 15.183,
+        "max": 17.642
+      },
+      "primitives": {
+        "median": 1821178.0,
+        "p95": 1821178,
+        "min": 1821178,
+        "max": 1821178
+      },
+      "render_cpu_ms": {
+        "median": 0.87199999833107,
+        "p95": 1.00399999284744,
+        "min": 0.641999999523163,
+        "max": 1.18600004863739
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.063,
+        "p95": 0.097,
+        "min": 0.052,
+        "max": 0.171
+      },
+      "viewport_cpu_ms": {
+        "median": 0.8064999878406525,
+        "p95": 0.936999976634979,
+        "min": 0.587999999523163,
+        "max": 1.10399997234344
+      }
+    },
+    {
+      "file": "bench_crowd_30_animated_800x600.json",
+      "count": 30,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "crowd",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 2502.0,
+        "p95": 2577,
+        "min": 1828,
+        "max": 2648
+      },
+      "draw_calls": {
+        "median": 1369.0,
+        "p95": 1369,
+        "min": 1369,
+        "max": 1369
+      },
+      "frame_ms": {
+        "median": 16.666,
+        "p95": 16.947,
+        "min": 15.611,
+        "max": 17.7
+      },
+      "primitives": {
+        "median": 1741678.0,
+        "p95": 1741678,
+        "min": 1741678,
+        "max": 1741678
+      },
+      "render_cpu_ms": {
+        "median": 0.877000022649765,
+        "p95": 1.00599997186661,
+        "min": 0.772999991416931,
+        "max": 1.23699997806549
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.061,
+        "p95": 0.091,
+        "min": 0.05,
+        "max": 0.14
+      },
+      "viewport_cpu_ms": {
+        "median": 0.810999989509583,
+        "p95": 0.935999989509583,
+        "min": 0.707000017166138,
+        "max": 1.17299997806549
+      }
+    },
+    {
+      "file": "bench_crowd_60_animated_1280x720.json",
+      "count": 60,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(1280.0, 720.0)",
+      "variant": "crowd",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 3462.5,
+        "p95": 3542,
+        "min": 3035,
+        "max": 3648
+      },
+      "draw_calls": {
+        "median": 2000.0,
+        "p95": 2000,
+        "min": 2000,
+        "max": 2000
+      },
+      "frame_ms": {
+        "median": 16.675,
+        "p95": 16.916,
+        "min": 16.152,
+        "max": 17.309
+      },
+      "primitives": {
+        "median": 2771578.0,
+        "p95": 2771578,
+        "min": 2771578,
+        "max": 2771578
+      },
+      "render_cpu_ms": {
+        "median": 0.9199999752044675,
+        "p95": 1.12400004386902,
+        "min": 0.826999977588654,
+        "max": 1.34099996566772
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.0885,
+        "p95": 0.133,
+        "min": 0.065,
+        "max": 0.294
+      },
+      "viewport_cpu_ms": {
+        "median": 0.8285000026226045,
+        "p95": 0.985000014305115,
+        "min": 0.74099999666214,
+        "max": 1.15400004386902
+      }
+    },
+    {
+      "file": "bench_crowd_60_animated_800x600.json",
+      "count": 60,
+      "cpu": "Apple M4",
+      "driver": "metal",
+      "frozen": false,
+      "gpu": "Apple M4 (Apple9)",
+      "renderer": "forward_plus",
+      "resolution": "(800.0, 600.0)",
+      "variant": "crowd",
+      "sample_count": 302,
+      "animation_contact_us": {
+        "median": 3492.0,
+        "p95": 3592,
+        "min": 3204,
+        "max": 3685
+      },
+      "draw_calls": {
+        "median": 1909.0,
+        "p95": 1909,
+        "min": 1909,
+        "max": 1909
+      },
+      "frame_ms": {
+        "median": 16.674,
+        "p95": 17.009,
+        "min": 16.103,
+        "max": 17.295
+      },
+      "primitives": {
+        "median": 2692078.0,
+        "p95": 2692078,
+        "min": 2692078,
+        "max": 2692078
+      },
+      "render_cpu_ms": {
+        "median": 0.8894999887943269,
+        "p95": 1.01599997997284,
+        "min": 0.771000000953674,
+        "max": 1.07000001907349
+      },
+      "render_gpu_ms": {
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "render_setup_cpu_ms": {
+        "median": 0.079,
+        "p95": 0.127,
+        "min": 0.067,
+        "max": 0.246
+      },
+      "viewport_cpu_ms": {
+        "median": 0.805999994277954,
+        "p95": 0.904999971389771,
+        "min": 0.699000000953674,
+        "max": 0.990000009536743
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "assets/models/feral_hit_stability/freeze_manifest.json": "c1256437757160355aaa5fd7772b27f4ec61fd420a916dfece3b9875846e6f57",
+  "assets/models/feral_hit_stability/preservation_audit.json": "e927352ce1511d1784596334ee1cf71b5126526ee2d7a5b05dac3c1b8248a6b0",
+  "assets/models/feral_hit_stability/stability_analysis.json": "2bb8e7b44a1006b9867ae97dd665bcc38149b8ac490670f6025589728b6bd168",
+  "assets/models/feral_hit_stability/runs/results.json": "c8fa20fe52830f536b12e589c8be81dcb0fe4f0eb3c1db05fc7f6f95da7a0341",
+  "assets/models/feral_hit_stability/runs/full_sequential.log": "185780b95033f8b7d41e97db0523ae51571a8dba8c349f31e6b2cfd436a5bca6",
+  "assets/models/feral_hit_stability/runs/full_sequential.json": "1be5496cae4b6dcd2034008edaeca62a249fa111575a75b7815c8be9be734b13",
+  "docs/reports/D13-B2-CANDIDATE-B-STABILITY.md": "be948b2e5772ef3e252ea3eb80170bb123b7680b11011d65ac329874d8b37dc1"
+}

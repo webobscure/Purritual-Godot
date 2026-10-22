@@ -1,0 +1,22 @@
+{
+  "candidate_id": "D13-C-51dd49298d2a8b7d",
+  "focused": {
+    "checks": 33,
+    "failures": 0,
+    "log": "review/focused_final.log"
+  },
+  "full": {
+    "suites": 52,
+    "checks": 2069,
+    "failures": 0,
+    "runs": 1,
+    "retries": 0,
+    "log": "regression/full_sequential.log"
+  },
+  "contact_data_checks": 33,
+  "contact_data_failures": 0,
+  "video_validation": "4 native videos, 60fps, full decode PASS; same source code hashes",
+  "visual_method": "selected native frames only; no continuous 1x recognition/weight confirmation",
+  "performance": "separate windowed chase/attack scenarios, 1 and 6 living enemies; GPU timestamp unavailable; no production claim",
+  "preservation": "1860 existing files unchanged; sole allowed change is one test suite line; frozen A/B 180 files intact"
+}

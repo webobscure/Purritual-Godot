@@ -1,0 +1,19 @@
+{
+  "focused_checks": 160,
+  "focused_failures": 0,
+  "full_result": "RUNNING",
+  "full_detail": "RUNNING",
+  "ab_initial_conditions_equal": true,
+  "all_six_phases_60_120_hz_recovery_equal": true,
+  "max_recovery_pose_difference": 0.0,
+  "min_original_run_cycles": 4.71428579456952,
+  "max_locked_drift_m": 2.00613015977069e-07,
+  "min_skinned_sole_m": 0.00341885350644588,
+  "max_leg_transform_difference": 3.83651780566652e-07,
+  "head_origin_peak_delta_m": [
+    0.0924712345004082,
+    0.0947477892041206
+  ],
+  "visual_method": "Frame-by-frame only; no continuous 1x recognition or weight approval",
+  "performance": "Not measured; fixed-fps movie capture is not a production performance result"
+}

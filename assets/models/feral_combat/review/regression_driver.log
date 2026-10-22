@@ -1,0 +1,66 @@
+START full_sequential
+=== SLICE TESTS ===
+=== SOAK TEST ===
+=== PAWSWIPE PROBE ===
+=== PAWSWIPE DIRECTION ===
+=== CAMERA FRAMING ===
+=== (re-import) ===
+=== COMMON CAT RIG (rollback model) ===
+=== C2 CAT MODEL / SPECIES ===
+=== CAT FULL CYCLE ===
+=== COMMON CAT MODEL REVIEW ===
+=== GREAT ONE MODEL ===
+=== GREAT ONE PRESENTATION ===
+=== GREAT ONE PHASES / HIT (D10-T) ===
+=== RITUAL PIT PRESENTATION ===
+=== VICTORY PRESENTATION ===
+=== RUN STATE / STAT BLOCK ===
+=== DEFEAT ===
+=== WORLD ===
+=== CAT REGISTRY ===
+=== CAT SPECIES (RUN) ===
+=== RUN FOUNDATION (seed, streams, pause) ===
+=== SHADOW CREATURE ===
+=== PLAYER DEATH WITH A CAT ===
+=== PLAYER VIEW / RIGGED CULTIST (D12-B3) ===
+=== AUTO ATTACK ===
+=== WAVE DIRECTOR ===
+=== SURVIVORS LOOP (bot) ===
+=== SURVIVORS LOOP (bot) ===
+=== EXPERIENCE ===
+=== UPGRADES ===
+=== WEAPONS ===
+=== LEVEL UP ===
+=== ENEMY VARIETY ===
+=== TINY DEMON / CAT THREATS ===
+=== GAME TIME (D0) ===
+=== RITUAL BLESSINGS (D1) ===
+=== BLESSING SCREEN / MODALS (D1) ===
+=== SPECTRAL LEASH (D2) ===
+=== SPECTRAL LEASH UPGRADES (D3) ===
+=== RITUAL HARMONY / SPECTRAL DECOY (D4) ===
+=== READABILITY (D5-A) ===
+=== AUDIO PRIORITY / VOICE LIMITS (D5-A) ===
+=== RITUAL PRESENTATION (D5-B) ===
+=== COMBAT FEEDBACK (D5-C) ===
+=== PLAYABILITY (D7-A) ===
+=== RITUAL CARDS (D11-UI) ===
+=== FERAL ANIMATION PROTOTYPE (D13-B) ===
+=== FERAL READABILITY POLISH (D13-B2) ===
+=== FERAL FOCUSED HIT (D13-B2) ===
+=== FERAL RUN RECOVERY (D13-B2) ===
+=== FERAL UPPER HIT IMPULSE (D13-B2) ===
+=== FERAL COMBAT DEV (D13-C) ===
+=== ENEMY LOAD (headless) ===
+=== ENEMY LOAD ===
+  LOAD   0 enemies: physics 0.84 ms/tick (p95 1.24), alive 0
+  LOAD   1 enemies: physics 1.13 ms/tick (p95 1.49), alive 1
+  LOAD  20 enemies: physics 2.22 ms/tick (p95 2.48), alive 20
+  LOAD  50 enemies: physics 4.04 ms/tick (p95 4.21), alive 50
+  LOAD 100 enemies: physics 5.05 ms/tick (p95 5.49), alive 100
+  LOAD 200 enemies apart: physics 5.56 ms/tick (p95 5.73)
+  LOAD 200 enemies colliding with each other: physics 7.42 ms/tick (p95 7.97)
+=== MAIN SCENE (4000 frames) ===
+REGRESSION: 52 suites, 2069 checks, 0 failed
+END full_sequential: 0
+ONE FULL RUN COMPLETE; no retries scheduled

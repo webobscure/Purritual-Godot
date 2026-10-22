@@ -1,0 +1,44 @@
+{
+  "result": "PASS",
+  "protected_files": 1503,
+  "changed_except_exact_test_registration": [],
+  "missing": [],
+  "allowed_change": "run_all_tests.sh: exactly one added dev test suite; original copied to run_all_tests.control.sh",
+  "sources_control_candidate_blender_backups_unchanged": true,
+  "finder_metadata_excluded_from_source_audit": [
+    {
+      "file": "assets/models/feral_animation/.DS_Store",
+      "baseline_sha256": "725b84a8e2cec29ee2850bd2074f0f358f8d087492ed68e83892c6e214ad3329",
+      "current_sha256": "725b84a8e2cec29ee2850bd2074f0f358f8d087492ed68e83892c6e214ad3329"
+    },
+    {
+      "file": "assets/models/feral_readability/.DS_Store",
+      "baseline_sha256": "ca849271b787a913775c86650cc3ac030eafed143d7538f1f7680ae1c17918ab",
+      "current_sha256": "00813eb81615a9f8ae41719afeba497b9b4f63ad22bc1e32facc888a75716bfb"
+    },
+    {
+      "file": "scripts/.DS_Store",
+      "baseline_sha256": "e93f1ddc20c96fb640a03b2450e63bbd7249f076bd6659396485c57a69e0cc9e",
+      "current_sha256": "e93f1ddc20c96fb640a03b2450e63bbd7249f076bd6659396485c57a69e0cc9e"
+    },
+    {
+      "file": "scenes/.DS_Store",
+      "baseline_sha256": "a7a1eb473f35a7d8db690fc4687a4158041982d540ac30f14def71bebbf029bf",
+      "current_sha256": "a7a1eb473f35a7d8db690fc4687a4158041982d540ac30f14def71bebbf029bf"
+    },
+    {
+      "file": "docs/.DS_Store",
+      "baseline_sha256": "e04a6d6002c8346b357e54eaecfada86ce9f997bd3d09f912ec81ce30e523adb",
+      "current_sha256": "001daf4b02d92a2b6a0b7a0007a38999f835a33603a02d674f886a3be04f3552"
+    },
+    {
+      "file": "docs/art/.DS_Store",
+      "baseline_sha256": "7f7655fad6a88d0b15143de6cbb4f9ab65eb1374abb9c62d169e7051c8cedeb4",
+      "current_sha256": "7f7655fad6a88d0b15143de6cbb4f9ab65eb1374abb9c62d169e7051c8cedeb4"
+    }
+  ],
+  "finder_metadata_changes": [
+    "assets/models/feral_readability/.DS_Store",
+    "docs/.DS_Store"
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "adapters": [
+    {
+      "events": [
+        {
+          "event": "state",
+          "frame": 0,
+          "game": "SPAWNING",
+          "speed": 0.0,
+          "tick": 1,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 22,
+          "game": "IDLE",
+          "speed": 0.0,
+          "tick": 23,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 23,
+          "game": "NOTICE",
+          "speed": 0.0,
+          "tick": 24,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 43,
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 44,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 44,
+          "game": "CHASE",
+          "speed": 0.707101039588451,
+          "tick": 45,
+          "visual": "run"
+        },
+        {
+          "event": "state",
+          "frame": 155,
+          "game": "WINDUP",
+          "speed": 2.8757681697607,
+          "tick": 156,
+          "visual": "attack"
+        },
+        {
+          "event": "strike",
+          "frame": 175,
+          "outcome": "hit",
+          "tick": 176,
+          "visual_sample": 0.5
+        },
+        {
+          "event": "state",
+          "frame": 175,
+          "game": "RECOVER",
+          "speed": 0.0,
+          "tick": 176,
+          "visual": "attack"
+        },
+        {
+          "event": "state",
+          "frame": 194,
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 195,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 195,
+          "game": "CHASE",
+          "speed": 0.707095954567194,
+          "tick": 196,
+          "visual": "run"
+        },
+        {
+          "event": "state",
+          "frame": 231,
+          "game": "CHASE",
+          "speed": 0.408596992492676,
+          "tick": 232,
+          "visual": "walk"
+        },
+        {
+          "event": "state",
+          "frame": 232,
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 233,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 244,
+          "game": "WINDUP",
+          "speed": 0.0,
+          "tick": 245,
+          "visual": "attack"
+        },
+        {
+          "event": "strike",
+          "frame": 264,
+          "outcome": "hit",
+          "tick": 265,
+          "visual_sample": 0.5
+        },
+        {
+          "event": "state",
+          "frame": 264,
+          "game": "RECOVER",
+          "speed": 0.0,
+          "tick": 265,
+          "visual": "attack"
+        },
+        {
+          "event": "damage",
+          "frame": 275,
+          "game_state": "RECOVER",
+          "tick": 276
+        },
+        {
+          "event": "state",
+          "frame": 283,
+          "game": "CHASE",
+          "speed": 2.01074101030827,
+          "tick": 284,
+          "visual": "run"
+        },
+        {
+          "event": "state",
+          "frame": 285,
+          "game": "CHASE",
+          "speed": 0.461007244884968,
+          "tick": 286,
+          "visual": "walk"
+        },
+        {
+          "event": "state",
+          "frame": 287,
+          "game": "CHASE",
+          "speed": 1.23710766434669,
+          "tick": 288,
+          "visual": "run"
+        },
+        {
+          "event": "state",
+          "frame": 308,
+          "game": "CHASE",
+          "speed": 0.269192308187485,
+          "tick": 309,
+          "visual": "walk"
+        },
+        {
+          "event": "state",
+          "frame": 313,
+          "game": "CHASE",
+          "speed": 0.0217911408981308,
+          "tick": 314,
+          "visual": "idle"
+        },
+        {
+          "event": "damage",
+          "frame": 317,
+          "game_state": "CHASE",
+          "tick": 318
+        },
+        {
+          "event": "state",
+          "frame": 317,
+          "game": "CHASE",
+          "speed": 6.72000512480736,
+          "tick": 318,
+          "visual": "hit"
+        },
+        {
+          "event": "state",
+          "frame": 333,
+          "game": "WINDUP",
+          "speed": 1.56297851353884,
+          "tick": 334,
+          "visual": "attack"
+        },
+        {
+          "event": "strike",
+          "frame": 353,
+          "outcome": "hit",
+          "tick": 354,
+          "visual_sample": 0.5
+        },
+        {
+          "event": "state",
+          "frame": 353,
+          "game": "RECOVER",
+          "speed": 0.0294684560503811,
+          "tick": 354,
+          "visual": "attack"
+        },
+        {
+          "event": "death",
+          "frame": 361,
+          "tick": 362
+        }
+      ],
+      "serial": 0
+    }
+  ],
+  "auto_attack": false,
+  "benchmark": false,
+  "count": 1,
+  "events": [
+    {
+      "amount": 1,
+      "event": "player_damage",
+      "frame": 175,
+      "hp": 9,
+      "t": 2.93333333333333
+    },
+    {
+      "amount": 1,
+      "event": "player_damage",
+      "frame": 264,
+      "hp": 8,
+      "t": 4.37066666666666
+    },
+    {
+      "amount": 12,
+      "event": "enemy_damage",
+      "frame": 275,
+      "game_state": "RECOVER",
+      "hp": 18,
+      "serial": 0,
+      "t": 4.49133333333332
+    },
+    {
+      "amount": 12,
+      "event": "enemy_damage",
+      "frame": 317,
+      "game_state": "CHASE",
+      "hp": 6,
+      "serial": 0,
+      "t": 5.19133333333332
+    },
+    {
+      "amount": 1,
+      "event": "player_damage",
+      "frame": 353,
+      "hp": 7,
+      "t": 5.80799999999998
+    },
+    {
+      "amount": 12,
+      "event": "enemy_damage",
+      "frame": 361,
+      "game_state": "RECOVER",
+      "hp": 0,
+      "serial": 0,
+      "t": 5.87866666666665
+    },
+    {
+      "event": "enemy_death",
+      "frame": 361,
+      "serial": 0,
+      "t": 5.87866666666665
+    }
+  ],
+  "frames": [],
+  "input": "real player controller / button replay",
+  "movie": true,
+  "seconds": 9.01333333333336,
+  "viewport": "(1280.0, 720.0)"
+}

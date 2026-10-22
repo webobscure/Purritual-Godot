@@ -1,0 +1,1389 @@
+{
+  "name": "full_sequential",
+  "start_utc": "2026-10-20T18:32:25.989854+00:00",
+  "command": [
+    "./run_all_tests.sh"
+  ],
+  "ONLY": null,
+  "GODOT": "/Applications/Godot.app/Contents/MacOS/Godot",
+  "TEST_FRAMES": "default 400000",
+  "events": [
+    {
+      "utc": "2026-10-20T18:32:26.023801+00:00",
+      "line": "=== SLICE TESTS ==="
+    },
+    {
+      "utc": "2026-10-20T18:32:46.488239+00:00",
+      "line": "=== SOAK TEST ==="
+    },
+    {
+      "utc": "2026-10-20T18:33:14.401206+00:00",
+      "line": "=== PAWSWIPE PROBE ==="
+    },
+    {
+      "utc": "2026-10-20T18:33:24.214283+00:00",
+      "line": "=== PAWSWIPE DIRECTION ==="
+    },
+    {
+      "utc": "2026-10-20T18:33:50.498185+00:00",
+      "line": "=== CAMERA FRAMING ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:06.308663+00:00",
+      "line": "=== (re-import) ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:08.302771+00:00",
+      "line": "=== COMMON CAT RIG (rollback model) ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:09.296840+00:00",
+      "line": "=== C2 CAT MODEL / SPECIES ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:11.282202+00:00",
+      "line": "=== CAT FULL CYCLE ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:19.460258+00:00",
+      "line": "=== COMMON CAT MODEL REVIEW ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:20.961712+00:00",
+      "line": "=== GREAT ONE MODEL ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:21.442921+00:00",
+      "line": "=== GREAT ONE PRESENTATION ==="
+    },
+    {
+      "utc": "2026-10-20T18:34:31.409320+00:00",
+      "line": "=== GREAT ONE PHASES / HIT (D10-T) ==="
+    },
+    {
+      "utc": "2026-10-20T18:37:02.334163+00:00",
+      "line": "=== RITUAL PIT PRESENTATION ==="
+    },
+    {
+      "utc": "2026-10-20T18:37:08.102329+00:00",
+      "line": "=== VICTORY PRESENTATION ==="
+    },
+    {
+      "utc": "2026-10-20T18:37:47.440224+00:00",
+      "line": "=== RUN STATE / STAT BLOCK ==="
+    },
+    {
+      "utc": "2026-10-20T18:37:49.944930+00:00",
+      "line": "=== DEFEAT ==="
+    },
+    {
+      "utc": "2026-10-20T18:38:12.992271+00:00",
+      "line": "=== WORLD ==="
+    },
+    {
+      "utc": "2026-10-20T18:38:44.744087+00:00",
+      "line": "=== CAT REGISTRY ==="
+    },
+    {
+      "utc": "2026-10-20T18:38:45.752328+00:00",
+      "line": "=== CAT SPECIES (RUN) ==="
+    },
+    {
+      "utc": "2026-10-20T18:39:57.840645+00:00",
+      "line": "=== RUN FOUNDATION (seed, streams, pause) ==="
+    },
+    {
+      "utc": "2026-10-20T18:41:00.556017+00:00",
+      "line": "=== SHADOW CREATURE ==="
+    },
+    {
+      "utc": "2026-10-20T18:41:44.257198+00:00",
+      "line": "=== PLAYER DEATH WITH A CAT ==="
+    },
+    {
+      "utc": "2026-10-20T18:42:13.584663+00:00",
+      "line": "=== PLAYER VIEW / RIGGED CULTIST (D12-B3) ==="
+    },
+    {
+      "utc": "2026-10-20T18:42:42.300985+00:00",
+      "line": "=== AUTO ATTACK ==="
+    },
+    {
+      "utc": "2026-10-20T18:43:07.494041+00:00",
+      "line": "=== WAVE DIRECTOR ==="
+    },
+    {
+      "utc": "2026-10-20T18:44:53.382962+00:00",
+      "line": "=== SURVIVORS LOOP (bot) ==="
+    },
+    {
+      "utc": "2026-10-20T18:46:15.697837+00:00",
+      "line": "=== SURVIVORS LOOP (bot) ==="
+    },
+    {
+      "utc": "2026-10-20T18:46:15.727883+00:00",
+      "line": "=== EXPERIENCE ==="
+    },
+    {
+      "utc": "2026-10-20T18:46:36.823297+00:00",
+      "line": "=== UPGRADES ==="
+    },
+    {
+      "utc": "2026-10-20T18:46:38.515414+00:00",
+      "line": "=== WEAPONS ==="
+    },
+    {
+      "utc": "2026-10-20T18:47:05.367242+00:00",
+      "line": "=== LEVEL UP ==="
+    },
+    {
+      "utc": "2026-10-20T18:47:28.666232+00:00",
+      "line": "=== ENEMY VARIETY ==="
+    },
+    {
+      "utc": "2026-10-20T18:50:43.223551+00:00",
+      "line": "=== TINY DEMON / CAT THREATS ==="
+    },
+    {
+      "utc": "2026-10-20T18:51:36.104242+00:00",
+      "line": "=== GAME TIME (D0) ==="
+    },
+    {
+      "utc": "2026-10-20T18:52:35.414226+00:00",
+      "line": "=== RITUAL BLESSINGS (D1) ==="
+    },
+    {
+      "utc": "2026-10-20T18:54:54.005302+00:00",
+      "line": "=== BLESSING SCREEN / MODALS (D1) ==="
+    },
+    {
+      "utc": "2026-10-20T18:55:45.724860+00:00",
+      "line": "=== SPECTRAL LEASH (D2) ==="
+    },
+    {
+      "utc": "2026-10-20T18:57:06.555334+00:00",
+      "line": "=== SPECTRAL LEASH UPGRADES (D3) ==="
+    },
+    {
+      "utc": "2026-10-20T18:57:29.360534+00:00",
+      "line": "=== RITUAL HARMONY / SPECTRAL DECOY (D4) ==="
+    },
+    {
+      "utc": "2026-10-20T18:57:58.667189+00:00",
+      "line": "=== READABILITY (D5-A) ==="
+    },
+    {
+      "utc": "2026-10-20T18:58:13.761507+00:00",
+      "line": "=== AUDIO PRIORITY / VOICE LIMITS (D5-A) ==="
+    },
+    {
+      "utc": "2026-10-20T18:58:26.211908+00:00",
+      "line": "=== RITUAL PRESENTATION (D5-B) ==="
+    },
+    {
+      "utc": "2026-10-20T18:58:50.518408+00:00",
+      "line": "=== COMBAT FEEDBACK (D5-C) ==="
+    },
+    {
+      "utc": "2026-10-20T18:59:13.573275+00:00",
+      "line": "=== PLAYABILITY (D7-A) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:07.895280+00:00",
+      "line": "=== RITUAL CARDS (D11-UI) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:38.233604+00:00",
+      "line": "=== FERAL ANIMATION PROTOTYPE (D13-B) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:39.342700+00:00",
+      "line": "=== FERAL READABILITY POLISH (D13-B2) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:40.329870+00:00",
+      "line": "=== FERAL FOCUSED HIT (D13-B2) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:41.328583+00:00",
+      "line": "=== FERAL RUN RECOVERY (D13-B2) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:42.907897+00:00",
+      "line": "=== FERAL UPPER HIT IMPULSE (D13-B2) ==="
+    },
+    {
+      "utc": "2026-10-20T19:00:45.209308+00:00",
+      "line": "=== FERAL COMBAT DEV (D13-C) ==="
+    },
+    {
+      "utc": "2026-10-20T19:01:41.723954+00:00",
+      "line": "=== ENEMY LOAD (headless) ==="
+    },
+    {
+      "utc": "2026-10-20T19:02:33.219176+00:00",
+      "line": "=== ENEMY LOAD ==="
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251472+00:00",
+      "line": "  LOAD   0 enemies: physics 0.84 ms/tick (p95 1.24), alive 0"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251485+00:00",
+      "line": "  LOAD   1 enemies: physics 1.13 ms/tick (p95 1.49), alive 1"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251493+00:00",
+      "line": "  LOAD  20 enemies: physics 2.22 ms/tick (p95 2.48), alive 20"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251500+00:00",
+      "line": "  LOAD  50 enemies: physics 4.04 ms/tick (p95 4.21), alive 50"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251506+00:00",
+      "line": "  LOAD 100 enemies: physics 5.05 ms/tick (p95 5.49), alive 100"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251512+00:00",
+      "line": "  LOAD 200 enemies apart: physics 5.56 ms/tick (p95 5.73)"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.251517+00:00",
+      "line": "  LOAD 200 enemies colliding with each other: physics 7.42 ms/tick (p95 7.97)"
+    },
+    {
+      "utc": "2026-10-20T19:02:33.278453+00:00",
+      "line": "=== MAIN SCENE (4000 frames) ==="
+    },
+    {
+      "utc": "2026-10-20T19:03:01.753513+00:00",
+      "line": "REGRESSION: 52 suites, 2069 checks, 0 failed"
+    }
+  ],
+  "process_samples": [
+    {
+      "utc": "2026-10-20T18:32:26.011966+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": []
+    },
+    {
+      "utc": "2026-10-20T18:32:26.046967+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       00:00   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:32:46.485223+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       00:20   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:32:46.511873+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       00:20   1.0 bash ./run_all_tests.sh",
+        "33055 33009       00:00   1.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/soak_test.tscn",
+        "33060 33055       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/soak_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.CZaQmO/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:33:14.398198+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       00:48   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:33:14.425001+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       00:48   0.0 bash ./run_all_tests.sh",
+        "33132 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/probe.tscn",
+        "33137 33132       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/probe.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.jXvW3Z/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:33:24.239352+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       00:58   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:33:39.300362+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:13   0.0 bash ./run_all_tests.sh",
+        "33154 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/paw_swipe_direction_test.tscn",
+        "33159 33154       00:15   7.2 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/paw_swipe_direction_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.VSxK8M/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:33:50.524214+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:24   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:05.585733+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:39   0.0 bash ./run_all_tests.sh",
+        "33182 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/camera_framing_test.tscn",
+        "33187 33182       00:15  15.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/camera_framing_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.21PwOv/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:06.333676+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:40   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:08.326120+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:42   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:09.322212+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:43   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:11.306658+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:45   0.6 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:19.485486+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:53   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:20.986873+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:54   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:21.466340+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       01:55   0.2 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:31.406352+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       02:05   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:34:31.434330+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       02:05   0.0 bash ./run_all_tests.sh",
+        "33379 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/boss_phase_hit_test.tscn",
+        "33384 33379       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/boss_phase_hit_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ySoKfY/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:35:01.504213+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       02:35   0.0 bash ./run_all_tests.sh",
+        "33379 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/boss_phase_hit_test.tscn",
+        "33384 33379       00:30   9.9 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/boss_phase_hit_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ySoKfY/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:35:31.576723+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       03:05   0.0 bash ./run_all_tests.sh",
+        "33379 33009       01:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/boss_phase_hit_test.tscn",
+        "33384 33379       01:00   8.3 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/boss_phase_hit_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ySoKfY/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:36:01.644983+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       03:35   0.0 bash ./run_all_tests.sh",
+        "33379 33009       01:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/boss_phase_hit_test.tscn",
+        "33384 33379       01:30   8.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/boss_phase_hit_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ySoKfY/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:36:31.703580+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       04:05   0.0 bash ./run_all_tests.sh",
+        "33379 33009       02:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/boss_phase_hit_test.tscn",
+        "33384 33379       02:00   8.7 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/boss_phase_hit_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ySoKfY/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:01.766815+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       04:35   0.0 bash ./run_all_tests.sh",
+        "33379 33009       02:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/boss_phase_hit_test.tscn",
+        "33384 33379       02:30   8.9 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/boss_phase_hit_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ySoKfY/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:02.358844+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       04:36   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:08.127898+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       04:42   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:23.188938+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       04:57   0.0 bash ./run_all_tests.sh",
+        "33480 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/victory_presentation_test.tscn",
+        "33485 33480       00:15  12.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/victory_presentation_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.21fETC/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:47.437412+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       05:21   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:47.463728+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       05:21   1.0 bash ./run_all_tests.sh",
+        "33507 33009       00:00   0.9 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/run_state_test.tscn",
+        "33512 33507       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/run_state_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ygYkqy/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:37:49.970960+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       05:23   0.6 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:38:12.989199+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       05:46   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:38:13.016990+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       05:47   1.0 bash ./run_all_tests.sh",
+        "33557 33009       00:01   0.6 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/world_test.tscn",
+        "33562 33557       00:01   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/world_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.GqLFrv/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:38:43.079430+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       06:17   0.0 bash ./run_all_tests.sh",
+        "33557 33009       00:31   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/world_test.tscn",
+        "33562 33557       00:31  17.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/world_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.GqLFrv/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:38:44.769526+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       06:18   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:38:45.774370+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       06:19   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:39:15.835734+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       06:49   0.0 bash ./run_all_tests.sh",
+        "33605 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/cat_species_test.tscn",
+        "33610 33605       00:30   8.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/cat_species_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ZvqbRe/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:39:45.905049+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       07:19   0.0 bash ./run_all_tests.sh",
+        "33605 33009       01:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/cat_species_test.tscn",
+        "33610 33605       01:00  15.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/cat_species_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ZvqbRe/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:39:57.865402+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       07:31   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:40:12.927340+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       07:46   0.0 bash ./run_all_tests.sh",
+        "33651 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/run_foundation_test.tscn",
+        "33656 33651       00:15  11.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/run_foundation_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.fpYn53/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:40:42.993504+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       08:16   0.0 bash ./run_all_tests.sh",
+        "33651 33009       00:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/run_foundation_test.tscn",
+        "33656 33651       00:45  10.9 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/run_foundation_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.fpYn53/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:41:00.581099+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       08:34   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:41:15.642383+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       08:49   0.0 bash ./run_all_tests.sh",
+        "33695 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_test.tscn",
+        "33700 33695       00:15   9.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.VHvHeS/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:41:44.254280+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       09:18   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:41:44.280662+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       09:18   1.0 bash ./run_all_tests.sh",
+        "33727 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/player_death_carry_test.tscn",
+        "33732 33727       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/player_death_carry_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.HltCiM/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:42:13.581681+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       09:47   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:42:13.608449+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       09:47   0.0 bash ./run_all_tests.sh",
+        "33762 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/player_view_test.tscn",
+        "33768 33762       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/player_view_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Tb5V3N/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:42:42.297938+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       10:16   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:42:42.324398+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       10:16   0.0 bash ./run_all_tests.sh",
+        "33793 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/auto_attack_test.tscn",
+        "33798 33793       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/auto_attack_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.wOgiRt/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:43:07.491187+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       10:41   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:43:07.518625+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       10:41   0.0 bash ./run_all_tests.sh",
+        "33847 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/wave_director_test.tscn",
+        "33852 33847       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/wave_director_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.1n0wGs/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:43:37.581713+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       11:11   0.0 bash ./run_all_tests.sh",
+        "33847 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/wave_director_test.tscn",
+        "33852 33847       00:30  15.2 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/wave_director_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.1n0wGs/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:44:07.652186+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       11:41   0.0 bash ./run_all_tests.sh",
+        "33847 33009       01:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/wave_director_test.tscn",
+        "33852 33847       01:00  11.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/wave_director_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.1n0wGs/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:44:37.725557+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       12:11   0.0 bash ./run_all_tests.sh",
+        "33847 33009       01:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/wave_director_test.tscn",
+        "33852 33847       01:30  21.3 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/wave_director_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.1n0wGs/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:44:53.407987+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       12:27   0.3 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:45:08.460672+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       12:42   0.0 bash ./run_all_tests.sh",
+        "33896 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/survivors_loop_test.tscn",
+        "33901 33896       00:15  23.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/survivors_loop_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.DgY40q/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:45:38.530462+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       13:12   0.0 bash ./run_all_tests.sh",
+        "33896 33009       00:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/survivors_loop_test.tscn",
+        "33901 33896       00:45  22.4 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/survivors_loop_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.DgY40q/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:08.591011+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       13:42   0.0 bash ./run_all_tests.sh",
+        "33896 33009       01:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/survivors_loop_test.tscn",
+        "33901 33896       01:15  29.7 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/survivors_loop_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.DgY40q/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:15.724991+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       13:49   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:15.751110+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       13:49   0.0 bash ./run_all_tests.sh",
+        "33956 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/experience_test.tscn",
+        "33961 33956       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/experience_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.t4qqyc/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:30.785536+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       14:04   0.0 bash ./run_all_tests.sh",
+        "33956 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/experience_test.tscn",
+        "33961 33956       00:15  26.9 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/experience_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.t4qqyc/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:36.848049+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       14:10   1.6 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:38.541800+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       14:12   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:46:53.599788+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       14:27   0.0 bash ./run_all_tests.sh",
+        "34012 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/weapons_test.tscn",
+        "34017 34012       00:15  12.4 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/weapons_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ltTYqh/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:47:05.392727+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       14:39   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:47:20.445121+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       14:54   0.0 bash ./run_all_tests.sh",
+        "34048 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/level_up_test.tscn",
+        "34053 34048       00:15  20.6 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/level_up_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.BTUbHe/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:47:28.692144+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       15:02   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:47:43.753301+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       15:17   0.0 bash ./run_all_tests.sh",
+        "34081 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_variety_test.tscn",
+        "34086 34081       00:15   8.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_variety_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ghjXUn/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:48:13.817706+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       15:47   0.0 bash ./run_all_tests.sh",
+        "34081 33009       00:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_variety_test.tscn",
+        "34086 34081       00:45   7.6 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_variety_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ghjXUn/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:48:43.886414+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       16:17   0.0 bash ./run_all_tests.sh",
+        "34081 33009       01:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_variety_test.tscn",
+        "34086 34081       01:15  20.4 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_variety_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ghjXUn/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:49:13.944631+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       16:47   0.0 bash ./run_all_tests.sh",
+        "34081 33009       01:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_variety_test.tscn",
+        "34086 34081       01:45  19.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_variety_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ghjXUn/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:49:44.006484+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       17:18   0.0 bash ./run_all_tests.sh",
+        "34081 33009       02:16   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_variety_test.tscn",
+        "34086 34081       02:16  18.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_variety_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ghjXUn/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:50:14.063424+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       17:48   0.0 bash ./run_all_tests.sh",
+        "34081 33009       02:46   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_variety_test.tscn",
+        "34086 34081       02:46  18.4 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_variety_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ghjXUn/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:50:43.220460+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       18:17   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:50:43.249041+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       18:17   0.9 bash ./run_all_tests.sh",
+        "34157 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/tiny_demon_test.tscn",
+        "34162 34157       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/tiny_demon_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.0KzQM8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:51:13.316213+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       18:47   0.0 bash ./run_all_tests.sh",
+        "34157 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/tiny_demon_test.tscn",
+        "34162 34157       00:30  14.7 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/tiny_demon_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.0KzQM8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:51:36.101100+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       19:10   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:51:36.127964+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       19:10   0.0 bash ./run_all_tests.sh",
+        "34201 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/game_time_test.tscn",
+        "34206 34201       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/game_time_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.bdMCZ8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:52:06.181074+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       19:40   0.0 bash ./run_all_tests.sh",
+        "34201 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/game_time_test.tscn",
+        "34206 34201       00:30  27.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/game_time_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.bdMCZ8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:52:35.411246+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       20:09   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:52:35.437694+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       20:09   0.0 bash ./run_all_tests.sh",
+        "34261 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_blessing_test.tscn",
+        "34266 34261       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_blessing_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Ht0TbL/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:53:05.491690+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       20:39   0.0 bash ./run_all_tests.sh",
+        "34261 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_blessing_test.tscn",
+        "34266 34261       00:30  28.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_blessing_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Ht0TbL/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:53:35.562365+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       21:09   0.0 bash ./run_all_tests.sh",
+        "34261 33009       01:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_blessing_test.tscn",
+        "34266 34261       01:00  15.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_blessing_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Ht0TbL/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:54:05.631624+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       21:39   0.0 bash ./run_all_tests.sh",
+        "34261 33009       01:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_blessing_test.tscn",
+        "34266 34261       01:30  13.7 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_blessing_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Ht0TbL/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:54:35.700514+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       22:09   0.0 bash ./run_all_tests.sh",
+        "34261 33009       02:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_blessing_test.tscn",
+        "34266 34261       02:00  13.6 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_blessing_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Ht0TbL/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:54:54.029971+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       22:28   0.9 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:55:09.089703+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       22:43   0.0 bash ./run_all_tests.sh",
+        "34347 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/blessing_modal_test.tscn",
+        "34352 34347       00:15  19.4 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/blessing_modal_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.zA4j3Q/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:55:39.161739+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       23:13   0.0 bash ./run_all_tests.sh",
+        "34347 33009       00:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/blessing_modal_test.tscn",
+        "34352 34347       00:45  20.3 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/blessing_modal_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.zA4j3Q/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:55:45.749475+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       23:19   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:56:00.797420+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       23:34   0.0 bash ./run_all_tests.sh",
+        "34386 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/spectral_leash_test.tscn",
+        "34391 34386       00:15  19.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/spectral_leash_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.yCDJu8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:56:30.868944+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       24:04   0.0 bash ./run_all_tests.sh",
+        "34386 33009       00:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/spectral_leash_test.tscn",
+        "34391 34386       00:45  13.5 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/spectral_leash_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.yCDJu8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:57:00.933586+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       24:34   0.0 bash ./run_all_tests.sh",
+        "34386 33009       01:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/spectral_leash_test.tscn",
+        "34391 34386       01:15  15.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/spectral_leash_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.yCDJu8/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:57:06.579846+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       24:40   0.4 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:57:21.623224+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       24:55   0.0 bash ./run_all_tests.sh",
+        "34435 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/spectral_leash_upgrade_test.tscn",
+        "34440 34435       00:15  19.4 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/spectral_leash_upgrade_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.Dc8qNA/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:57:29.384569+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       25:03   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:57:44.438058+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       25:18   0.0 bash ./run_all_tests.sh",
+        "34472 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_harmony_test.tscn",
+        "34477 34472       00:15  11.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_harmony_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.uWYOTw/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:57:58.691901+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       25:32   0.4 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:58:13.751273+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       25:47   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:58:13.787053+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       25:47   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:58:26.235963+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       26:00   0.9 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:58:41.290576+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       26:15   0.0 bash ./run_all_tests.sh",
+        "34566 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_presentation_test.tscn",
+        "34571 34566       00:15  13.2 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_presentation_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.ha62eJ/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:58:50.544765+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       26:24   1.2 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:59:05.587834+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       26:39   0.0 bash ./run_all_tests.sh",
+        "34603 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/combat_feedback_test.tscn",
+        "34608 34603       00:15  18.9 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/combat_feedback_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.AggVhD/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:59:13.598401+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       26:47   1.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:59:28.658989+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       27:02   0.0 bash ./run_all_tests.sh",
+        "34637 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/playability_test.tscn",
+        "34642 34637       00:15  11.2 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/playability_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.HYj8n2/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T18:59:58.719164+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       27:32   0.0 bash ./run_all_tests.sh",
+        "34637 33009       00:45   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/playability_test.tscn",
+        "34642 34637       00:45  15.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/playability_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.HYj8n2/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:07.920922+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       27:41   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:22.976672+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       27:56   0.0 bash ./run_all_tests.sh",
+        "34678 33009       00:15   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/ritual_cards_test.tscn",
+        "34683 34678       00:15  11.8 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/ritual_cards_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.WSrrzx/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:38.257632+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:12   1.3 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:39.366028+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:13   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:40.351363+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:14   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:41.350908+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:15   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:42.928191+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:16   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:45.206442+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:19   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:00:45.232168+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:19   0.0 bash ./run_all_tests.sh",
+        "34873 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/feral_combat_test.tscn",
+        "34878 34873       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/feral_combat_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.KTnO0g/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:01:15.303019+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       28:49   0.0 bash ./run_all_tests.sh",
+        "34873 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/feral_combat_test.tscn",
+        "34878 34873       00:30   7.9 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/feral_combat_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.KTnO0g/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:01:41.720811+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       29:15   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:01:41.747547+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       29:15   0.0 bash ./run_all_tests.sh",
+        "34926 33009       00:00   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_load_test.tscn",
+        "34931 34926       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_load_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.cH6kOV/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:02:11.816767+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       29:45   0.0 bash ./run_all_tests.sh",
+        "34926 33009       00:30   0.0 bash /Users/atfamily/Game Development/Purritual/run_tests.sh res://tests/enemy_load_test.tscn",
+        "34931 34926       00:30  25.1 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://tests/enemy_load_test.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T//purritual-test.cH6kOV/godot.log --quit-after 400000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:02:33.248425+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       30:07   0.0 bash ./run_all_tests.sh"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:02:33.275563+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       30:07   0.6 bash ./run_all_tests.sh",
+        "34982 33009       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://scenes/world/ritual_clearing.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/tmp.LTcjt2qCSD/godot.log --quit-after 4000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:02:33.300952+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": [
+        "33009 33005       30:07   0.6 bash ./run_all_tests.sh",
+        "34982 33009       00:00   0.0 /Applications/Godot.app/Contents/MacOS/Godot --headless --path /Users/atfamily/Game Development/Purritual --scene res://scenes/world/ritual_clearing.tscn --log-file /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/tmp.LTcjt2qCSD/godot.log --quit-after 4000"
+      ]
+    },
+    {
+      "utc": "2026-10-20T19:03:01.750417+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": []
+    },
+    {
+      "utc": "2026-10-20T19:03:01.777121+00:00",
+      "ps_exit": 0,
+      "error": "",
+      "relevant_processes": []
+    }
+  ],
+  "exit_code": 0,
+  "end_utc": "2026-10-20T19:03:01.753617+00:00",
+  "elapsed_s": 1835.727,
+  "log_sha256": "4e5aeec105a297f2e26b0418f586d304b9ba5934a388811385bdb9fea7eb5cd6",
+  "summary": "REGRESSION: 52 suites, 2069 checks, 0 failed",
+  "load_lines": [
+    "LOAD   0 enemies: physics 0.84 ms/tick (p95 1.24), alive 0",
+    "LOAD   1 enemies: physics 1.13 ms/tick (p95 1.49), alive 1",
+    "LOAD  20 enemies: physics 2.22 ms/tick (p95 2.48), alive 20",
+    "LOAD  50 enemies: physics 4.04 ms/tick (p95 4.21), alive 50",
+    "LOAD 100 enemies: physics 5.05 ms/tick (p95 5.49), alive 100",
+    "LOAD 200 enemies apart: physics 5.56 ms/tick (p95 5.73)",
+    "LOAD 200 enemies colliding with each other: physics 7.42 ms/tick (p95 7.97)"
+  ],
+  "enemy_load_failed": false
+}

@@ -1,0 +1,166 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== FERAL UPPER HIT IMPULSE ===
+  [PASS] fixed phase 0.02 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.02 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.02 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.02 / 60 Hz: no planted-paw sliding position 0.00000012 basis 0.00019792
+  [PASS] fixed phase 0.02 / 60 Hz: continuous feet and joints step 0.05190 gap 0.00006
+  [PASS] fixed phase 0.02 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.02 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.02 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.02 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.02 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.02 / 60 Hz: baseline leg transforms preserved 0.00000024406339
+  [PASS] impulse 0.02 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.02 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003037236 m; head delta 0.09373 m
+  [PASS] fixed phase 0.02 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.02 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.02 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.02 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009890
+  [PASS] fixed phase 0.02 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.02 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.02 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.02 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.02 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.02 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.02 / 120 Hz: baseline leg transforms preserved 0.00000023748542
+  [PASS] impulse 0.02 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.02 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003032352 m; head delta 0.09376 m
+  [PASS] fixed phase 0.18 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.18 / 60 Hz: coherent source body phase 0.0000003698371
+  [PASS] fixed phase 0.18 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.18 / 60 Hz: no planted-paw sliding position 0.00000016 basis 0.00019784
+  [PASS] fixed phase 0.18 / 60 Hz: continuous feet and joints step 0.05003 gap 0.00012
+  [PASS] fixed phase 0.18 / 60 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.18 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.381m
+  [PASS] fixed phase 0.18 / 60 Hz: at least three complete Run cycles 4.762 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.18 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.18 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.18 / 60 Hz: baseline leg transforms preserved 0.00000024119817
+  [PASS] impulse 0.18 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.18 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.002875327 m; head delta 0.09471 m
+  [PASS] fixed phase 0.18 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.18 / 120 Hz: coherent source body phase 0.00000055675332
+  [PASS] fixed phase 0.18 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.18 / 120 Hz: no planted-paw sliding position 0.00000016 basis 0.00009898
+  [PASS] fixed phase 0.18 / 120 Hz: continuous feet and joints step 0.02826 gap 0.00017
+  [PASS] fixed phase 0.18 / 120 Hz: skinned soles above floor 0.00341894105077
+  [PASS] fixed phase 0.18 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.208s at 0.798m/s; push travel 0.395m
+  [PASS] fixed phase 0.18 / 120 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.18 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.18 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.18 / 120 Hz: baseline leg transforms preserved 0.00000024499272
+  [PASS] impulse 0.18 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.18 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.002873760 m; head delta 0.09473 m
+  [PASS] fixed phase 0.36 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.36 / 60 Hz: coherent source body phase 0.0000003698371
+  [PASS] fixed phase 0.36 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.36 / 60 Hz: no planted-paw sliding position 0.00000013 basis 0.00019783
+  [PASS] fixed phase 0.36 / 60 Hz: continuous feet and joints step 0.05003 gap 0.00012
+  [PASS] fixed phase 0.36 / 60 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.36 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.381m
+  [PASS] fixed phase 0.36 / 60 Hz: at least three complete Run cycles 4.762 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.36 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.36 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.36 / 60 Hz: baseline leg transforms preserved 0.0000003698371
+  [PASS] impulse 0.36 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.36 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.002944184 m; head delta 0.09475 m
+  [PASS] fixed phase 0.36 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.36 / 120 Hz: coherent source body phase 0.0000005470979
+  [PASS] fixed phase 0.36 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.36 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009892
+  [PASS] fixed phase 0.36 / 120 Hz: continuous feet and joints step 0.02534 gap 0.00014
+  [PASS] fixed phase 0.36 / 120 Hz: skinned soles above floor 0.00341894477606
+  [PASS] fixed phase 0.36 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.192s at 0.707m/s; push travel 0.373m
+  [PASS] fixed phase 0.36 / 120 Hz: at least three complete Run cycles 4.774 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.36 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.36 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.36 / 120 Hz: baseline leg transforms preserved 0.00000038365178
+  [PASS] impulse 0.36 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.36 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.002947852 m; head delta 0.09474 m
+  [PASS] fixed phase 0.54 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.54 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.54 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.54 / 60 Hz: no planted-paw sliding position 0.00000013 basis 0.00019784
+  [PASS] fixed phase 0.54 / 60 Hz: continuous feet and joints step 0.05024 gap 0.00006
+  [PASS] fixed phase 0.54 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.54 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.54 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.54 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.54 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.54 / 60 Hz: baseline leg transforms preserved 0.00000021410699
+  [PASS] impulse 0.54 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.54 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003182458 m; head delta 0.09365 m
+  [PASS] fixed phase 0.54 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.54 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.54 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.54 / 120 Hz: no planted-paw sliding position 0.00000013 basis 0.00009900
+  [PASS] fixed phase 0.54 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.54 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.54 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.54 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.54 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.54 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.54 / 120 Hz: baseline leg transforms preserved 0.00000027767786
+  [PASS] impulse 0.54 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.54 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003186994 m; head delta 0.09363 m
+  [PASS] fixed phase 0.72 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.72 / 60 Hz: coherent source body phase 0.0000004768392
+  [PASS] fixed phase 0.72 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.72 / 60 Hz: no planted-paw sliding position 0.00000012 basis 0.00019778
+  [PASS] fixed phase 0.72 / 60 Hz: continuous feet and joints step 0.05427 gap 0.00006
+  [PASS] fixed phase 0.72 / 60 Hz: skinned soles above floor 0.00341898947954
+  [PASS] fixed phase 0.72 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.200s at 0.753m/s; push travel 0.334m
+  [PASS] fixed phase 0.72 / 60 Hz: at least three complete Run cycles 4.786 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.72 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.72 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.72 / 60 Hz: baseline leg transforms preserved 0.00000024978897
+  [PASS] impulse 0.72 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.72 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003334540 m; head delta 0.09248 m
+  [PASS] fixed phase 0.72 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.72 / 120 Hz: coherent source body phase 0.00000049241515
+  [PASS] fixed phase 0.72 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.72 / 120 Hz: no planted-paw sliding position 0.00000014 basis 0.00009897
+  [PASS] fixed phase 0.72 / 120 Hz: continuous feet and joints step 0.02714 gap 0.00015
+  [PASS] fixed phase 0.72 / 120 Hz: skinned soles above floor 0.0034189466387
+  [PASS] fixed phase 0.72 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.192s at 0.707m/s; push travel 0.350m
+  [PASS] fixed phase 0.72 / 120 Hz: at least three complete Run cycles 4.786 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.72 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.72 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.72 / 120 Hz: baseline leg transforms preserved 0.00000025023306
+  [PASS] impulse 0.72 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.72 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003334651 m; head delta 0.09247 m
+  [PASS] fixed phase 0.90 / 60 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.90 / 60 Hz: coherent source body phase 0.00000041723254
+  [PASS] fixed phase 0.90 / 60 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.90 / 60 Hz: no planted-paw sliding position 0.00000020 basis 0.00019788
+  [PASS] fixed phase 0.90 / 60 Hz: continuous feet and joints step 0.05024 gap 0.00006
+  [PASS] fixed phase 0.90 / 60 Hz: skinned soles above floor 0.00341885350645
+  [PASS] fixed phase 0.90 / 60 Hz: fore support then hind gather/propulsion front 2 hind 0.233s at 0.932m/s; push travel 0.374m
+  [PASS] fixed phase 0.90 / 60 Hz: at least three complete Run cycles 4.738 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.90 / 60 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.90 / 60 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.90 / 60 Hz: baseline leg transforms preserved 0.00000021126863
+  [PASS] impulse 0.90 / 60 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.90 / 60 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003212387 m; head delta 0.09283 m
+  [PASS] fixed phase 0.90 / 120 Hz: unchanged pre-recovery Hit position 0.00000000 basis 0.00000000
+  [PASS] fixed phase 0.90 / 120 Hz: coherent source body phase 0.00000047683722
+  [PASS] fixed phase 0.90 / 120 Hz: no support after swing starts 0
+  [PASS] fixed phase 0.90 / 120 Hz: no planted-paw sliding position 0.00000017 basis 0.00009900
+  [PASS] fixed phase 0.90 / 120 Hz: continuous feet and joints step 0.03160 gap 0.00018
+  [PASS] fixed phase 0.90 / 120 Hz: skinned soles above floor 0.00341889075935
+  [PASS] fixed phase 0.90 / 120 Hz: fore support then hind gather/propulsion front 2 hind 0.225s at 0.888m/s; push travel 0.404m
+  [PASS] fixed phase 0.90 / 120 Hz: at least three complete Run cycles 4.714 original Run cycles / phase error 0.000000
+  [PASS] impulse 0.90 / 120 Hz: identical root, clocks, speed, phase and recovery onset 
+  [PASS] impulse 0.90 / 120 Hz: identical support decisions and placement bridges 
+  [PASS] impulse 0.90 / 120 Hz: baseline leg transforms preserved 0.00000025506679
+  [PASS] impulse 0.90 / 120 Hz: exact baseline pose before/after upper impulse 0.0
+  [FAIL] impulse 0.90 / 120 Hz: attachment offsets/scales preserved; head displacement exists attachment 0.003208137 m; head delta 0.09285 m
+  [PASS] impulse peak 80ms; 16 percent settling; fully gone by 440ms 
+  [PASS] Ash and 27-bone rig unchanged 
+  [PASS] death interrupts upper impulse and stays terminal 
+FINAL_REVIEW_LANE z_offset=-2.8; camera/arena/light/actor controller unchanged
+  [PASS] A/B camera, lane, lighting, Ash, model and Hit timing match 
+checks: 160    failures: 12
+RESULT: FAILURES PRESENT

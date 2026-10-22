@@ -1,0 +1,27 @@
+{
+  "result": "PASS",
+  "stage": "D13-B2 focused Hit",
+  "clip": "hit",
+  "duration": 0.6,
+  "fps": 60,
+  "keys": 37,
+  "primary_peak_s": [
+    0.075,
+    0.1
+  ],
+  "secondary_peak_s": 0.28,
+  "secondary_ratio": -0.24,
+  "root_knockback_m": 0,
+  "geometry_unchanged": true,
+  "geometry_hashes": {
+    "D13B_EyeWet": "ae3b389c2601ca2282c30215c305c9f7726701f7efc914d134013b911038d6d3",
+    "D13B_Hide": "d03d35f8e1f8c00db7be3ae740381a3b753033224dcd9d48b221b3c8952cc63a",
+    "D13B_Talon": "7c81cbb326601dd323de1fad54119fd5fcea25ec82869d3bc9c9bb0f756afc4e",
+    "D13B_Tooth": "4734edb3f71d0b3f7ad59e55e6c0bc61404f1a33ad11f3e426224a2c83320c89"
+  },
+  "ash_attribute": "B2_ash",
+  "bones": 27,
+  "materials": 4,
+  "triangles": 13910,
+  "other_clips": "Inherited unchanged from the preserved B2 GLB by the preview actor."
+}

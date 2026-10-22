@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "existing_files_checked": 728,
+  "changed": [
+    "run_all_tests.sh"
+  ],
+  "missing": [],
+  "checked_after_full_regression": true,
+  "note": "Only the existing test runner changed to register the isolated suite. Earlier source assets, Blender backups, reports and production gameplay files match their starting hashes."
+}

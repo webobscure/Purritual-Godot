@@ -1,0 +1,18 @@
+
+=== ENEMY LOAD (headless) ===
+=== ENEMY LOAD ===
+  LOAD   0 enemies: physics 0.62 ms/tick (p95 0.68), alive 0
+  LOAD   1 enemies: physics 1.29 ms/tick (p95 2.54), alive 1
+  LOAD  20 enemies: physics 3.62 ms/tick (p95 6.04), alive 20
+  LOAD  50 enemies: physics 8.35 ms/tick (p95 18.31), alive 50
+  LOAD 100 enemies: physics 7.01 ms/tick (p95 8.26), alive 100
+  LOAD 200 enemies apart: physics 7.09 ms/tick (p95 8.85)
+  LOAD 200 enemies colliding with each other: physics 11.36 ms/tick (p95 21.67)
+  [PASS] 100 Shadow Creatures stay within the headless physics gate (8 ms; ~2.7 ms in a window)   7.01 ms against 0.62 with none
+  [PASS] every enemy measured was alive and in the world
+checks: 2    failures: 0
+RESULT: ALL PASS
+
+=================================
+REGRESSION: 1 suites, 2 checks, 0 failed
+RESULT: ALL PASS

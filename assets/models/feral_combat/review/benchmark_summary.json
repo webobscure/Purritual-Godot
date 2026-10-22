@@ -1,0 +1,230 @@
+[
+  {
+    "file": "benchmark_1_feral_1280x720.json",
+    "count": 1,
+    "viewport": "(1280.0, 720.0)",
+    "frames": 371,
+    "alive": [
+      1
+    ],
+    "movie": false,
+    "metrics": {
+      "frame_ms": {
+        "mean": 16.66335579514825,
+        "median": 16.668,
+        "p95": 17.624
+      },
+      "physics_ms": {
+        "mean": 1.053466307277628,
+        "median": 0.97,
+        "p95": 1.422
+      },
+      "process_ms": {
+        "mean": 11.649552560646901,
+        "median": 10.518,
+        "p95": 16.817
+      },
+      "pose_ms": {
+        "mean": 0.15330188679245282,
+        "median": 0.139,
+        "p95": 0.253
+      },
+      "render_cpu_ms": {
+        "mean": 1.0687008085597878,
+        "median": 0.896000027656555,
+        "p95": 1.61600005626678
+      },
+      "render_setup_cpu_ms": {
+        "mean": 0.09795417789757413,
+        "median": 0.087,
+        "p95": 0.175
+      },
+      "render_gpu_ms": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "draw_calls": {
+        "mean": 859.3477088948787,
+        "median": 856.0,
+        "p95": 888.0
+      },
+      "primitives": {
+        "mean": 812771.5040431267,
+        "median": 810552.0,
+        "p95": 832412.0
+      }
+    }
+  },
+  {
+    "file": "benchmark_1_feral_800x600.json",
+    "count": 1,
+    "viewport": "(800.0, 600.0)",
+    "frames": 371,
+    "alive": [
+      1
+    ],
+    "movie": false,
+    "metrics": {
+      "frame_ms": {
+        "mean": 16.6652102425876,
+        "median": 16.662,
+        "p95": 18.061
+      },
+      "physics_ms": {
+        "mean": 0.883822102425876,
+        "median": 0.906,
+        "p95": 0.99
+      },
+      "process_ms": {
+        "mean": 10.336832884097035,
+        "median": 10.215,
+        "p95": 10.628
+      },
+      "pose_ms": {
+        "mean": 0.15141509433962264,
+        "median": 0.145,
+        "p95": 0.237
+      },
+      "render_cpu_ms": {
+        "mean": 1.1050646899524081,
+        "median": 0.949000000953674,
+        "p95": 1.67299997806549
+      },
+      "render_setup_cpu_ms": {
+        "mean": 0.11321293800539084,
+        "median": 0.12,
+        "p95": 0.204
+      },
+      "render_gpu_ms": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "draw_calls": {
+        "mean": 761.3099730458221,
+        "median": 758.0,
+        "p95": 806.0
+      },
+      "primitives": {
+        "mean": 724018.4528301887,
+        "median": 728928.0,
+        "p95": 759778.0
+      }
+    }
+  },
+  {
+    "file": "benchmark_6_feral_1280x720.json",
+    "count": 6,
+    "viewport": "(1280.0, 720.0)",
+    "frames": 374,
+    "alive": [
+      6
+    ],
+    "movie": false,
+    "metrics": {
+      "frame_ms": {
+        "mean": 16.665566844919788,
+        "median": 16.663,
+        "p95": 18.123
+      },
+      "physics_ms": {
+        "mean": 1.5768877005347595,
+        "median": 1.651,
+        "p95": 1.903
+      },
+      "process_ms": {
+        "mean": 3.746989304812834,
+        "median": 3.279,
+        "p95": 4.579
+      },
+      "pose_ms": {
+        "mean": 0.49688235294117644,
+        "median": 0.504,
+        "p95": 0.677
+      },
+      "render_cpu_ms": {
+        "mean": 0.7958422466554744,
+        "median": 0.796000003814697,
+        "p95": 1.01199996471405
+      },
+      "render_setup_cpu_ms": {
+        "mean": 0.08364438502673797,
+        "median": 0.069,
+        "p95": 0.179
+      },
+      "render_gpu_ms": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "draw_calls": {
+        "mean": 967.6818181818181,
+        "median": 974.0,
+        "p95": 1006.0
+      },
+      "primitives": {
+        "mean": 1012426.0374331551,
+        "median": 1020912.0,
+        "p95": 1056580.0
+      }
+    }
+  },
+  {
+    "file": "benchmark_6_feral_800x600.json",
+    "count": 6,
+    "viewport": "(800.0, 600.0)",
+    "frames": 374,
+    "alive": [
+      6
+    ],
+    "movie": false,
+    "metrics": {
+      "frame_ms": {
+        "mean": 16.666040106951872,
+        "median": 16.661,
+        "p95": 17.219
+      },
+      "physics_ms": {
+        "mean": 1.5072486631016042,
+        "median": 1.537,
+        "p95": 1.559
+      },
+      "process_ms": {
+        "mean": 3.8760080213903745,
+        "median": 3.822,
+        "p95": 5.05
+      },
+      "pose_ms": {
+        "mean": 0.517548128342246,
+        "median": 0.518,
+        "p95": 0.652
+      },
+      "render_cpu_ms": {
+        "mean": 0.805294118941149,
+        "median": 0.7834999859333035,
+        "p95": 1.09599995613098
+      },
+      "render_setup_cpu_ms": {
+        "mean": 0.08308021390374332,
+        "median": 0.073,
+        "p95": 0.186
+      },
+      "render_gpu_ms": {
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "draw_calls": {
+        "mean": 879.5160427807486,
+        "median": 890.0,
+        "p95": 931.0
+      },
+      "primitives": {
+        "mean": 838139.8823529412,
+        "median": 834260.0,
+        "p95": 877976.0
+      }
+    }
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "static_links": "PASS",
+  "native_video_targets": 3,
+  "maximum_display_width_css_px": 800,
+  "browser_ui_verified": false,
+  "visual_method": "Frame-only"
+}

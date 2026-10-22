@@ -1,0 +1,128 @@
+[
+  {
+    "file": "studio_idle_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "121"
+  },
+  {
+    "file": "studio_walk_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "145"
+  },
+  {
+    "file": "studio_hit_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "37"
+  },
+  {
+    "file": "studio_idle_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "121"
+  },
+  {
+    "file": "studio_walk_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "145"
+  },
+  {
+    "file": "studio_hit_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "37"
+  },
+  {
+    "file": "studio_run_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "85"
+  },
+  {
+    "file": "studio_run_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "85"
+  },
+  {
+    "file": "studio_attack_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "64"
+  },
+  {
+    "file": "studio_attack_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "64"
+  },
+  {
+    "file": "studio_death_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "91"
+  },
+  {
+    "file": "studio_death_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "91"
+  },
+  {
+    "file": "arena_reel_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "577"
+  },
+  {
+    "file": "gameplay_reel_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "577"
+  },
+  {
+    "file": "side_reel_1280x720.mp4",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "nb_frames": "577"
+  },
+  {
+    "file": "arena_reel_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "577"
+  },
+  {
+    "file": "gameplay_reel_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "577"
+  },
+  {
+    "file": "side_reel_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "577"
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "total_process_samples": 120,
+  "ps_errors": 0,
+  "max_simultaneous_godot": 1,
+  "capture_or_ffmpeg_observed": false,
+  "limits": "Filtered periodic ps snapshots, not continuous trace; no thermal, power or complete system CPU telemetry; no raw physics samples.",
+  "full_result": "PASS: 51 suites, 2036 checks, 0 failed",
+  "enemy_load_mean_100_ms": 6.04,
+  "enemy_load_p95_100_ms": 7.23,
+  "diagnostic_runs": [],
+  "diagnostic_omission_reason": "ENEMY LOAD passed the sole new full run; conditional three runs not triggered",
+  "prior_failure_cause": "Not established. Old full failure is retained and is not invalidated by either later PASS."
+}

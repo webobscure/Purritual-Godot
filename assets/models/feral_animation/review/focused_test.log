@@ -1,0 +1,49 @@
+
+=== FERAL ANIMATION PROTOTYPE (D13-B) ===
+  [PASS] 27-bone quadruped imported 
+  [PASS] skin attached: D13B_EyeWet 
+  [PASS] approved material on D13B_EyeWet 
+  [PASS] skin attached: D13B_Hide 
+  [PASS] approved material on D13B_Hide 
+  [PASS] skin attached: D13B_Talon 
+  [PASS] approved material on D13B_Talon 
+  [PASS] skin attached: D13B_Tooth 
+  [PASS] approved material on D13B_Tooth 
+  [PASS] practical prototype budget 13910 triangles / 4 surfaces
+  [PASS] all imported vertex weights normalized 
+  [PASS] clip exists: idle 
+  [PASS] finite articulated movement: idle max 0.0068 m
+  [PASS] imported leg joints stay connected: idle max 0.0000000 m
+  [PASS] loop seam: idle 0.000000 m
+  [PASS] clip exists: walk 
+  [PASS] finite articulated movement: walk max 0.2368 m
+  [PASS] imported leg joints stay connected: walk max 0.0000000 m
+  [PASS] loop seam: walk 0.000000 m
+  [PASS] clip exists: run 
+  [PASS] finite articulated movement: run max 0.4088 m
+  [PASS] imported leg joints stay connected: run max 0.0000000 m
+  [PASS] loop seam: run 0.000000 m
+  [PASS] clip exists: attack 
+  [PASS] finite articulated movement: attack max 0.2391 m
+  [PASS] imported leg joints stay connected: attack max 0.0000000 m
+  [PASS] clip exists: hit 
+  [PASS] finite articulated movement: hit max 0.0319 m
+  [PASS] imported leg joints stay connected: hit max 0.0000000 m
+  [PASS] clip exists: death 
+  [PASS] finite articulated movement: death max 0.5473 m
+  [PASS] imported leg joints stay connected: death max 0.0000000 m
+  [PASS] death holds terminal collapse 
+  [PASS] exported planted paws: walk max 0.000885 m
+  [PASS] exported planted paws: run max 0.000698 m
+  [PASS] reaction/locomotion blends remain finite without a head snap 
+  [PASS] dedicated preview has creature, A4 reference and cultist 
+  [PASS] actual gameplay camera defaults 
+  [PASS] art preview has no enemy actors or spawners 
+  [PASS] no production references []
+checks: 40    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=================================
+REGRESSION: 1 suites, 40 checks, 0 failed
+RESULT: ALL PASS

@@ -1,0 +1,129 @@
+{
+  "adapters": [
+    {
+      "corpse": true,
+      "events": [
+        {
+          "event": "state",
+          "game": "SPAWNING",
+          "speed": 0.0,
+          "tick": 1,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "game": "IDLE",
+          "speed": 0.0,
+          "tick": 23,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "game": "NOTICE",
+          "speed": 0.0,
+          "tick": 24,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 44,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "game": "CHASE",
+          "speed": 0.707101039588451,
+          "tick": 45,
+          "visual": "run"
+        },
+        {
+          "event": "damage",
+          "game_state": "CHASE",
+          "tick": 73
+        },
+        {
+          "event": "state",
+          "game": "CHASE",
+          "speed": 3.2200026512146,
+          "tick": 73,
+          "visual": "hit"
+        },
+        {
+          "event": "damage",
+          "game_state": "CHASE",
+          "tick": 101
+        },
+        {
+          "event": "state",
+          "game": "WINDUP",
+          "speed": 3.92704144120216,
+          "tick": 101,
+          "visual": "attack"
+        },
+        {
+          "event": "strike",
+          "outcome": "hit",
+          "tick": 121,
+          "visual_sample": 0.45
+        },
+        {
+          "event": "state",
+          "game": "RECOVER",
+          "speed": 0.329096792265773,
+          "tick": 121,
+          "visual": "attack"
+        },
+        {
+          "event": "death",
+          "tick": 132
+        }
+      ]
+    }
+  ],
+  "benchmark": false,
+  "count": 1,
+  "events": [
+    {
+      "amount": 12,
+      "event": "enemy_damage",
+      "game_state": "CHASE",
+      "hp": 18,
+      "serial": 0,
+      "t": 1.2
+    },
+    {
+      "amount": 12,
+      "event": "enemy_damage",
+      "game_state": "CHASE",
+      "hp": 6,
+      "serial": 0,
+      "t": 1.66666666666667
+    },
+    {
+      "amount": 1,
+      "event": "player_damage",
+      "hp": 9,
+      "t": 2.01666666666666
+    },
+    {
+      "amount": 12,
+      "event": "enemy_damage",
+      "game_state": "RECOVER",
+      "hp": 0,
+      "serial": 0,
+      "t": 2.13733333333333
+    },
+    {
+      "event": "enemy_death",
+      "serial": 0,
+      "t": 2.13733333333333
+    }
+  ],
+  "frames": [],
+  "input": "real player controller / button replay",
+  "movie": false,
+  "seconds": 4.00533333333332,
+  "viewport": "(1600.0, 1600.0)"
+}

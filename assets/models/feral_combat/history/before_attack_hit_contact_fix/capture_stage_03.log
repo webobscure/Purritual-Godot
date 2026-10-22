@@ -1,0 +1,3 @@
+START capture_1_feral_1280x720
+END capture_1_feral_1280x720 exit 0 errors False
+CAPTURE_FINISHED

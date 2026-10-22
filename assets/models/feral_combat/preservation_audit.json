@@ -1,0 +1,17 @@
+{
+  "baseline_files": 1861,
+  "changed_existing": [
+    {
+      "path": "run_all_tests.sh",
+      "before": "1aabb45177384d2483802b18df31cd0292d2a55e9936d8c1a34038427a5cc704",
+      "after": "1d52fcea8947701ba0970dde32e0584cc6dee4d27c3e7eaa8dd212007f281583"
+    }
+  ],
+  "missing_existing": [],
+  "runner_change_is_exactly_one_new_suite": true,
+  "unexpected_changes": [],
+  "frozen_AB_snapshot_files": 180,
+  "frozen_AB_hash_failures": [],
+  "original_blender_backups": 18,
+  "protected_snapshot_blender_backups": 13
+}

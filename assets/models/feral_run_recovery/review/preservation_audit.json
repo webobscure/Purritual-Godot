@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "protected_existing_files": 1128,
+  "changed": [
+    "run_all_tests.sh"
+  ],
+  "missing": [],
+  "note": "Only one development test registration was added. Previous Run/Hit sources, clips, Ash, all earlier review files and Blender backups retain their original bytes."
+}

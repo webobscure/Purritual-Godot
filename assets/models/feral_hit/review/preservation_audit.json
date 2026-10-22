@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "existing_files_checked": 884,
+  "changed": [
+    "run_all_tests.sh"
+  ],
+  "missing": [],
+  "note": "Only the test runner gained a focused Hit suite. Earlier B2 sources, review media, Blender backups and all production files retain their starting bytes."
+}

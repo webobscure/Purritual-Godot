@@ -1,0 +1,8 @@
+{
+  "javascript_syntax": "PASS",
+  "static_links": "PASS",
+  "video_targets": 48,
+  "offline_control_smoke": "PASS",
+  "browser_ui_verified": false,
+  "limitation": "Offline controls/targets only; local-file browser automation unavailable."
+}

@@ -1,0 +1,147 @@
+00:00.414  blend            | Read blend: "/Users/atfamily/Game Development/Purritual/assets/models/feral_readability/source/feral_d13b2_crowd.blend"
+{
+  "weights": {
+    "D13B_EyeWet": {
+      "vertices": 44,
+      "unweighted": 0,
+      "max_influences": 1
+    },
+    "D13B_Hide": {
+      "vertices": 3062,
+      "unweighted": 0,
+      "max_influences": 4
+    },
+    "D13B_Talon": {
+      "vertices": 216,
+      "unweighted": 0,
+      "max_influences": 1
+    },
+    "D13B_Tooth": {
+      "vertices": 254,
+      "unweighted": 0,
+      "max_influences": 1
+    }
+  },
+  "clips": {
+    "idle": {
+      "frames": 121,
+      "max_edge_stretch": 1.0726,
+      "worst_edge": "D13B_Hide:1862-2069@30",
+      "min_z": -0.00038,
+      "max_z": 0.77695,
+      "nonfinite": 0,
+      "per_mesh_stretch": {
+        "D13B_EyeWet": 1.0011947824520733,
+        "D13B_Hide": 1.072585173062587,
+        "D13B_Talon": 1.0037511380156818,
+        "D13B_Tooth": 1.0012196784568312
+      },
+      "min_blended_joint_singular_value": 0.99147,
+      "joint_vertices_checked": 2029,
+      "max_leg_joint_gap_m": 2.2e-07,
+      "loop_matrix_max_delta": 0.0
+    },
+    "walk": {
+      "frames": 49,
+      "max_edge_stretch": 1.6514,
+      "worst_edge": "D13B_Hide:2164-2165@22",
+      "min_z": -0.00031,
+      "max_z": 0.77518,
+      "nonfinite": 0,
+      "per_mesh_stretch": {
+        "D13B_EyeWet": 1.0000385030512426,
+        "D13B_Hide": 1.651433550734893,
+        "D13B_Talon": 1.0000068319817599,
+        "D13B_Tooth": 1.0000574795673254
+      },
+      "min_blended_joint_singular_value": 0.94811,
+      "joint_vertices_checked": 2029,
+      "max_leg_joint_gap_m": 2.6e-07,
+      "loop_matrix_max_delta": 5.143184055728112e-18
+    },
+    "run": {
+      "frames": 22,
+      "max_edge_stretch": 2.4551,
+      "worst_edge": "D13B_Hide:2164-2165@16",
+      "min_z": -0.00031,
+      "max_z": 0.77273,
+      "nonfinite": 0,
+      "per_mesh_stretch": {
+        "D13B_EyeWet": 1.0000500982437395,
+        "D13B_Hide": 2.455085357437658,
+        "D13B_Talon": 1.0000074568398691,
+        "D13B_Tooth": 1.000061155558655
+      },
+      "min_blended_joint_singular_value": 0.84267,
+      "joint_vertices_checked": 2029,
+      "max_leg_joint_gap_m": 1.8e-07,
+      "loop_matrix_max_delta": 0.0
+    },
+    "attack": {
+      "frames": 46,
+      "max_edge_stretch": 2.7068,
+      "worst_edge": "D13B_Hide:2038-2043@15",
+      "min_z": -0.00031,
+      "max_z": 0.77392,
+      "nonfinite": 0,
+      "per_mesh_stretch": {
+        "D13B_EyeWet": 1.0000441707644776,
+        "D13B_Hide": 2.706774214574081,
+        "D13B_Talon": 1.0000056368886614,
+        "D13B_Tooth": 1.000055476620742
+      },
+      "min_blended_joint_singular_value": 0.79119,
+      "joint_vertices_checked": 2029,
+      "max_leg_joint_gap_m": 2.2e-07
+    },
+    "hit": {
+      "frames": 19,
+      "max_edge_stretch": 1.1715,
+      "worst_edge": "D13B_Hide:2164-2165@8",
+      "min_z": -0.00031,
+      "max_z": 0.77394,
+      "nonfinite": 0,
+      "per_mesh_stretch": {
+        "D13B_EyeWet": 1.0000518566354257,
+        "D13B_Hide": 1.171496537265775,
+        "D13B_Talon": 1.0000043077399023,
+        "D13B_Tooth": 1.0000568175778717
+      },
+      "min_blended_joint_singular_value": 0.99285,
+      "joint_vertices_checked": 2029,
+      "max_leg_joint_gap_m": 1.9e-07
+    },
+    "death": {
+      "frames": 67,
+      "max_edge_stretch": 2.5849,
+      "worst_edge": "D13B_Hide:2164-2165@16",
+      "min_z": -0.00056,
+      "max_z": 0.77394,
+      "nonfinite": 0,
+      "per_mesh_stretch": {
+        "D13B_EyeWet": 1.000045654467608,
+        "D13B_Hide": 2.5848750361323445,
+        "D13B_Talon": 1.0000136352067053,
+        "D13B_Tooth": 1.0000584119010223
+      },
+      "min_blended_joint_singular_value": 0.70012,
+      "joint_vertices_checked": 2029,
+      "max_leg_joint_gap_m": 1.6e-07
+    }
+  },
+  "foot_contact": {
+    "walk": {
+      "samples": 141,
+      "maximum_world_drift_per_30hz_step_m": 6e-07
+    },
+    "run": {
+      "samples": 33,
+      "maximum_world_drift_per_30hz_step_m": 5e-07
+    }
+  },
+  "failures": [],
+  "result": "PASS"
+}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit

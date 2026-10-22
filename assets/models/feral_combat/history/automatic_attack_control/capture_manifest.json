@@ -1,0 +1,47 @@
+[
+  {
+    "mode": "capture",
+    "count": 1,
+    "resolution": "800x600",
+    "start_utc": "2026-10-20T18:19:46.322951+00:00",
+    "command": [
+      "/Applications/Godot.app/Contents/MacOS/Godot",
+      "--path",
+      "/var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/feral-d13c-ci9jg9pg",
+      "--scene",
+      "res://scenes/dev/feral_combat_preview.tscn",
+      "--resolution",
+      "800x600",
+      "--log-file",
+      "/var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/feral-d13c-ci9jg9pg/engine.log",
+      "--fixed-fps",
+      "60",
+      "--write-movie",
+      "/var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/feral-d13c-ci9jg9pg/capture_1_feral_800x600.avi",
+      "--",
+      "--count=1",
+      "--review-input",
+      "--seconds=9",
+      "--result-out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/review/capture_1_feral_800x600.json"
+    ],
+    "code_sha256": {
+      "scripts/dev/feral_combat_adapter.gd": "a3b9f980068d47ea5f74c9dff3ce45b00b64c0938c6082291f4c5b5db0909ac5",
+      "scripts/dev/feral_combat_pose.gd": "3c4903827097e965bae2988f7ee317d0334c1b263279924e8889ee9aa8a2e246",
+      "scripts/dev/feral_combat_preview.gd": "131e4a20336a01d30a50131ea51bb5384d88e9760f34c0ec3d7cedb45dea52da"
+    },
+    "exit_code": 0,
+    "end_utc": "2026-10-20T18:19:56.840861+00:00",
+    "log_sha256": "106af2963dca09482c5d16cb9bd23c52f150e69503a1c5c8f95f3b2d2ed1ebbf",
+    "engine_errors": false,
+    "file": "capture_1_feral_800x600_clean.mp4",
+    "sha256": "fcc73e6ffdfb65aafa745d641e95d59bef093caf0f1aec0e035cbc7990620dfd",
+    "video": {
+      "width": 800,
+      "height": 600,
+      "r_frame_rate": "60/1",
+      "duration": "9.116667",
+      "nb_frames": "547"
+    },
+    "telemetry_sha256": "cb7477fcd7bd97fd30abda8f47a1691fae77387956b65d0e2e7d837a410846a2"
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "limitation": "Frame-by-frame inspection only; sheets do not establish normal-speed recognition. Arena crop sheets are magnified analysis aids; native full frames and native videos are retained.",
+  "cycle_sheet_times_s": [
+    2.5,
+    2.7,
+    2.9,
+    3.1,
+    3.3,
+    3.5,
+    3.7,
+    3.9000000000000004,
+    4.1,
+    4.3,
+    4.5,
+    4.7,
+    4.9,
+    5.1,
+    5.300000000000001,
+    5.5,
+    5.7,
+    5.9,
+    6.1,
+    6.300000000000001
+  ],
+  "hit_sheet_times_s": [
+    1.85,
+    1.9000000000000001,
+    1.9500000000000002,
+    2.0,
+    2.0500000000000003,
+    2.1,
+    2.1500000000000004,
+    2.2,
+    2.25,
+    2.3000000000000003,
+    2.35,
+    2.4000000000000004
+  ],
+  "native_arena_frame_s": 2.1,
+  "clips": 48
+}

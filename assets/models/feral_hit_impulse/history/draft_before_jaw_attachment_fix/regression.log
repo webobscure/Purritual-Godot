@@ -1,0 +1,417 @@
+
+=== SLICE TESTS ===
+  [PASS] cat starts idle or wandering   state=IDLE
+  [PASS] cat notices and flees   state=FLEE
+  [PASS] capture -> CAPTURED   state=CAPTURED
+  [PASS] attach -> CARRIED   state=CARRIED
+  [PASS] carried cat is parented to the player
+  [PASS] throw -> THROWN   state=THROWN
+  [PASS] thrown cat is airborne   y=1.35
+  [PASS] cat was consumed by the pit   sacrifices=1
+  [PASS] energy increased by exactly one cat   energy=10
+  [PASS] second consume() is refused
+  [PASS] energy unchanged after second attempt   energy=10
+  [PASS] energy reached the target   energy=30/30
+  [PASS] ritual_complete fired exactly once   count=1
+  [PASS] level left HUNT   state=RITUAL_COMPLETE
+  [PASS] boss summon started exactly once   count=1
+  [PASS] boss exists
+  [PASS] level reached BOSS_FIGHT   state=BOSS_FIGHT
+  [PASS] boss finished rising out of the pit   y=0.000
+  [PASS] boss entered paw_swipe   states=["idle", "idle", "chase", "idle", "paw_swipe", "idle", "paw_swipe"]
+  [PASS] paw hitbox opened   opens=2
+  [PASS] boss_defeated fired exactly once   count=1
+  [PASS] level reached VICTORY   state=VICTORY
+  [PASS] victory still fired only once   count=1
+checks: 23    failures: 0
+RESULT: ALL PASS
+
+=== SOAK TEST ===
+  node count: first=1764  last=1764  peak=1765  growth=0 over 18 s
+  [PASS] node count does not grow unbounded   growth=0
+  [PASS] peak node count stays modest   peak=1765
+  [PASS] no runtime failures during the fight
+checks: 3    failures: 0
+RESULT: ALL PASS
+
+=== PAWSWIPE PROBE ===
+frame  151  state -> paw_swipe
+frame  212  HITBOX OPEN
+frame  224  HITBOX CLOSED (open for 12 frames = 200 ms)
+frame  259  state -> idle
+frame  330  state -> hit
+frame  341  state -> idle
+frame  391  state -> paw_swipe
+frame  426  HITBOX OPEN
+frame  438  HITBOX CLOSED (open for 12 frames = 200 ms)
+frame  460  state -> defeat
+PawSwipe cycle ran:   true
+hitbox opened:        true
+defeat is terminal:   true
+
+=== PAWSWIPE DIRECTION ===
+  [PASS] [front] locked direction points at the player   locked -0.0 deg, want -0.0 deg
+  [PASS] [front] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [front] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [behind] locked direction points at the player   locked -180.0 deg, want -180.0 deg
+  [PASS] [behind] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [behind] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [left] locked direction points at the player   locked 90.0 deg, want 90.0 deg
+  [PASS] [left] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [left] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [right] locked direction points at the player   locked -90.0 deg, want -90.0 deg
+  [PASS] [right] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [right] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [diagonal front-right] locked direction points at the player   locked -45.0 deg, want -45.0 deg
+  [PASS] [diagonal front-right] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [diagonal front-right] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [diagonal behind-left] locked direction points at the player   locked 135.0 deg, want 135.0 deg
+  [PASS] [diagonal behind-left] telegraph and hitbox point along it, model faces it   telegraph 0.0, hitbox 0.0, model 0.0 deg off
+  [PASS] [diagonal behind-left] the player in the wedge is hit, the opposite side is not   player hp 9, opposite hp 10
+  [PASS] [player moves after wind-up] the wedge stays where it was aimed   yaw moved 0.000 deg, telegraph moved 0.0000 m, hitbox moved 0.0000 m
+  [PASS] [player moves after wind-up] the player who left is not hit, the spot is   moved player hp 10, stand-in on the aimed spot hp 9
+checks: 20    failures: 0
+RESULT: ALL PASS
+
+=== CAMERA FRAMING ===
+    spot 0 (12,0): screen x=0.53 y=0.45  ok
+    spot 1 (8,8): screen x=0.49 y=0.49  ok
+    spot 2 (0,12): screen x=0.47 y=0.48  ok
+    spot 3 (-8,8): screen x=0.47 y=0.46  ok
+    spot 4 (-12,0): screen x=0.49 y=0.45  ok
+    spot 5 (-8,-8): screen x=0.51 y=0.44  ok
+    spot 6 (-0,-12): screen x=0.53 y=0.46  ok
+    spot 7 (8,-8): screen x=0.53 y=0.47  ok
+    spot 8 (0,0): screen x=0.48 y=0.48  ok
+  [PASS] player stays well inside the frame at every arena edge   worst off-centre = 0.057 (0 = dead centre)
+  [PASS] player sits near the centre, not at an edge   worst = 0.057
+  [PASS] rig follows without jerking   largest settled single-frame move = 0.183 m
+  [PASS] pit does not pull the framing during HUNT   rig is 0.52 m from the player
+checks: 4    failures: 0
+RESULT: ALL PASS
+
+=== (re-import) ===
+done
+
+=== COMMON CAT RIG (rollback model) ===
+  [PASS] material colours arrive as the Palette colours   4 materials
+  [PASS] freeze record is readable   res://assets/models/cats/common_cat/source/SHAPE_FREEZE.json
+  [PASS] height matches the frozen shape   y=0.3977 m  frozen 0.3977
+  [PASS] length matches the frozen shape   z=0.4913 m  frozen 0.4913
+  [PASS] width matches the frozen shape   x=0.2419 m  frozen 0.2419
+  [PASS] feet sit on y = 0   y_min=0.0000 m
+  [PASS] model needs no scale correction   scale=(1.0, 1.0, 1.0)
+  [PASS] the model itself faces +Z   jaw z=0.278  tail z=-0.140
+  [PASS] rotating Neck moves Head   moved 0.0155 m
+  [PASS] resetting the pose restores the rest position   delta 0.00000 m
+  [PASS] GLB carries an AnimationPlayer
+  [PASS] one clip per pose in CatPose.ALL, plus the capture startle   clips=9
+  [PASS] clip lengths match what was authored
+  [PASS] the view builds a skeleton
+  [PASS] every pose loops; the capture startle plays once
+  [PASS] the view turns the cat to face -Z   jaw z=-0.278
+  [PASS] walk drives the skeleton   moved 0.0080 m
+  [PASS] switching pose keeps the skeleton moving   moved 0.0067 m
+checks: 27    failures: 0
+RESULT: ALL PASS
+
+=== C2 CAT MODEL / SPECIES ===
+  [PASS] GLB loads as a scene   res://assets/models/cats/c2_cat/export/c2_cat.glb
+  [PASS] scene contains one Skeleton3D
+  [PASS] bone count is 47 (Rig A)   found=47
+  [PASS] every Rig A bone is present   missing=[]
+  [PASS] no unexpected bones   extra=[]
+  [PASS] spine, neck, tail and leg chains are parented   []
+  [PASS] meshes are Body, Eye_0, Eye_1   ["Body", "Eye_0", "Eye_1"]
+  [PASS] every mesh is skinned to the skeleton   []
+  [PASS] LOD0 is the optimized mesh (~6 900 triangles)   triangles=6900
+  [PASS] Godot generated LODs for the body   3 of 3 surfaces
+  [PASS] skin influences: 8 per body vertex, 4 per eye vertex
+  [PASS] Body carries the Fat morph
+  [PASS] Body carries the Zones vertex colours (socks, muzzle, chest)   zoned vertices=1026
+  [PASS] eyes carry the EyePlane UV2 the eye shader reads
+  [PASS] imported materials are CatCoat and CatEye   ["CatCoat", "CatEye", "CatEye"]
+  [PASS] GLB carries an AnimationPlayer
+  [PASS] nine clips: every pose plus the capture startle   clips=9 missing=[]
+  [PASS] clip lengths match what was authored   []
+  [PASS] every track lands on a skeleton bone   unresolved=0 node tracks=0
+  [PASS] no scale tracks   scale tracks=0
+  [PASS] keys sit on the 24 fps grid (animation/fps=24)   off-grid keys=0
+  [PASS] the skeleton's parent node is not animated
+  [PASS] the model itself faces +Z   head z=2.774 tail z=-3.769
+  [PASS] the C2 view builds a skeleton
+  [PASS] length is the approved 0.4913 m   z=0.4919 m
+  [PASS] height is 0.467 m   y=0.4677 m
+  [PASS] width is 0.205 m   x=0.2055 m
+  [PASS] feet sit on y = 0   y_min=-0.0000 m
+  [PASS] the view turns the cat to face -Z   head z=-0.154
+  [PASS] the presentation builds the model CatVisualModel selects   CAT_VISUAL_MODEL=c2
+  [PASS] all five species render C2 with its coat and eye shaders   []
+  [PASS] cats of one species share one mesh and one coat material
+  [PASS] Fat: the Fat morph is on
+  [PASS] Fat: animation plays at the species rate
+  [PASS] the other four species have no Fat morph
+  [PASS] Fat: the species scale still applies at the presentation
+  [PASS] Golden: sparkle and trail motes kept
+  [PASS] Black: graphite coat with its rim and glow
+  [PASS] Golden: metallic gold coat
+  [PASS] Ghost: its own see-through coat
+  [PASS] Ghost: casts no shadow
+  [PASS] Ghost: phasing fades its coat, solidifying restores it
+  [PASS] Ghost: the view has a Lift node
+  [PASS] Ghost: hovers on the visual child only   lift moved 0.0013 m
+  [PASS] Ghost: a hidden view stops hovering
+  [PASS] non-hovering species do not process every frame
+  [PASS] all eight poses play and move the skeleton   []
+  [PASS] the capture startle fires on entering CARRIED
+checks: 50    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== CAT FULL CYCLE ===
+  [PASS] the cat builds a CatPresentation
+  [PASS] the presentation starts rigged for this test
+  [PASS] cats share one imported mesh and its materials   model c2
+  [PASS] the procedural view answers every pose in CatPose.ALL   8 poses
+  [PASS] the procedural view startles once on capture, then settles
+  [PASS] ALERT played the alert clip on the rigged view
+  [PASS] FLEE shows the flee clip, not run   blend tree in flee
+  [PASS] F9 mid-flee: still FLEE, procedural view flees too, then back to rigged
+  [PASS] flee speed is cat.gd's whichever view is showing   rigged 6.60 m/s, procedural 6.60 m/s
+  [PASS] flee playback rate follows the cat's speed   rate 1.45 at speed01 1.00
+  [PASS] TIRED shows the tired clip
+  [PASS] CARRIED entry fires the capture startle   reacting=true fires=1
+  [PASS] under the startle, the pose is already the carried loop   carried
+  [PASS] the startle finishes and gives way to the carried loop
+  [PASS] F9 mid-carry: still CARRIED, and neither view replays the capture
+  [PASS] over 90 carried frames the startle fired exactly once   fires=1
+  [PASS] THROWN shows the thrown clip
+  [PASS] the thrown clip adds no spin of its own   Hip 0.036 rad, Spine 0.036 rad
+  [PASS] F9 mid-air: still THROWN, flight unchanged
+  [PASS] the throw spins the cat exactly at gameplay's rate   frames off: 0
+  [PASS] landing: back to FLEE, flee clip, spin reset to zero   state FLEE, pose flee, spin 0.000
+  [PASS] the cycle visited idle, wander, alert, flee, tired, carried, thrown
+  [PASS] every frame asked the presentation for its state's pose   []
+  [PASS] exactly one contact shadow visible on every frame   frames with != 1: 0
+checks: 24    failures: 0
+RESULT: ALL PASS
+
+=== COMMON CAT MODEL REVIEW ===
+  [PASS] animation review builds a rigged and a procedural view
+  [PASS] all 9 clips reachable, played by both views, named on the panel   []
+  [PASS] the capture startle fires when selected
+  [PASS] leaving the mode hides the animated views
+checks: 4    failures: 0
+RESULT: ALL PASS
+
+=== GREAT ONE MODEL ===
+  [PASS] GLB loads as a scene   res://assets/models/great_one/export/great_one.glb
+  [PASS] scene contains a Skeleton3D
+  [PASS] every contract bone is present   bones=25
+  [PASS] no unexpected bones   found=25 expected=25
+  [PASS] spine chain is parented Root..Jaw
+  [PASS] PawTip_R rides the striking paw
+  [PASS] every mesh is skinned to the skeleton   meshes=10 unskinned=0
+  [PASS] material colours arrive as the Palette colours   5 materials
+  [PASS] GLB carries an AnimationPlayer
+  [PASS] one clip per BossModel state, at the gameplay lengths   clips=7
+  [PASS] the model itself faces +Z   jaw z=1.66  hips z=-0.30
+  [PASS] height matches the freeze record   4.588 m, frozen 4.588 m
+  [PASS] feet on y = 0   y_min=0.0000
+  [PASS] body width fits the 3 m collider   half-width 2.76 m
+  [PASS] the model builds an AnimationPlayer and skeleton
+  [PASS] idle and chase loop; every other state holds its last pose
+  [PASS] the model turns the boss to face -Z   jaw z=-1.66
+  [PASS] a stretched telegraph plays at clip length / telegraph   speed 1.696, want 1.696
+  [PASS] the windup is still running just before the telegraph ends
+  [PASS] the windup ends exactly at the telegraph
+  [PASS] the paw is raised at the end of the windup   tip y 0.16 -> 1.65
+  [PASS] the strike moves the paw tip by contact time   moved 1.33 m in 0.10 s
+  [PASS] flash_hit lights this boss's fur   fur materials=5
+  [PASS] flash_hit leaves another boss untouched
+  [PASS] the flash clears after the hit window
+  [PASS] set_phase_aura tints this boss's eyes
+  [PASS] set_phase_aura leaves another boss's eyes alone
+  [PASS] set_phase_aura recolours the aura lights
+  [PASS] the defeat collapse holds its final pose   drift 0.0000 m
+  [PASS] the collapse actually moved the boss   4.03 m from rest
+checks: 30    failures: 0
+RESULT: ALL PASS
+
+=== GREAT ONE PRESENTATION ===
+  [PASS] chase_state asks the model for chase, and the chase clip plays   state chase, clip chase
+  [PASS] the chase clip is in place: no horizontal travel, only a bob   hips moved x 0.0000  z 0.0000  y 0.049 m
+  [PASS] chase speed is GreatOne.drive()'s, not the clip's   1.92 m/s, phase speed 1.92
+  [PASS] in range again, the model is back to idle
+  [PASS] the head is actually turned toward the player beside, within the limits   head turned 27.9 deg from the clip's pose
+  [PASS] head tracking is limited with the player beside   yaw -25.0 deg (limit 25), pitch 12.0 deg (limit 12)
+  [PASS] the head is actually turned toward the player behind, within the limits   head turned 27.9 deg from the clip's pose
+  [PASS] head tracking is limited with the player behind   yaw 25.0 deg (limit 25), pitch 12.0 deg (limit 12)
+  [PASS] during the swipe the model faces the locked attack direction   0.0 deg off
+  [PASS] head tracking lets go for the whole swipe   max weight 0.000, max head turn 0.000 rad
+  [PASS] presentation never moves attack_yaw, though the player walked round   drift 0.000000 rad
+  [PASS] no ear twitch over an attack
+  [PASS] after the swipe, head tracking comes back
+  [PASS] the idle ear twitch moves the ear   14.3 deg
+  [PASS] and changes no gameplay state or transform
+checks: 15    failures: 0
+RESULT: ALL PASS
+
+=== GREAT ONE PHASES / HIT (D10-T) ===
+  [PASS] at exactly 65 % (2600): phase 2, once   [[1, "THE PIT\'S CHOSEN"]]
+  [PASS] more damage inside phase 2: no further transition   hp 1600
+  [PASS] one HP above 30 %: still phase 2 (1201)
+  [PASS] at exactly 30 % (1200): phase 3, once   [[1, "THE PIT\'S CHOSEN"], [2, "ABSOLUTELY DONE WITH THIS"]]
+  [PASS] more damage inside phase 3: no further transition   hp 450
+  [PASS] the lethal hit: defeat, no phase event
+  [PASS] phases only ever went forward: 2 then 3
+  [PASS] one hit from 100 % to 17.5 %: straight to phase 3, one event   [[2, "ABSOLUTELY DONE WITH THIS"]]
+  [PASS] phase 1: chases at 1.92 m/s (Balance 96 px/s)   1.920 m/s
+  [PASS] phase 1: the telegraph takes the phase's aura
+  [PASS] phase 1: from idle to the swipe in 2500 ms   2516.7 ms
+  [PASS] phase 1: windup (telegraph) 950 ms, then the hitbox opens   966.7 ms
+  [PASS] phase 1: no transition from fighting
+  [PASS] phase 2: chases at 2.64 m/s (Balance 132 px/s)   2.640 m/s
+  [PASS] phase 2: the telegraph takes the phase's aura
+  [PASS] phase 2: from idle to the swipe in 2000 ms   2000.0 ms
+  [PASS] phase 2: windup (telegraph) 780 ms, then the hitbox opens   783.3 ms
+  [PASS] phase 2: no transition from fighting
+  [PASS] phase 3: chases at 3.56 m/s (Balance 178 px/s)   3.560 m/s
+  [PASS] phase 3: the telegraph takes the phase's aura
+  [PASS] phase 3: from idle to the swipe in 1450 ms   1450.0 ms
+  [PASS] phase 3: windup (telegraph) 560 ms, then the hitbox opens   566.7 ms
+  [PASS] phase 3: no transition from fighting
+  [PASS] idle + damage: hit at once
+  [PASS] hit lasts 140 ms, then idle   ["hit", "idle"], 152.7 ms
+  [PASS] chase + damage: hit -> idle -> chase (hit_state returns to idle, idle re-decides)   ["hit", "idle", "chase"]
+  [PASS] a second hit during hit restarts the 140 ms (one hit entry, 69 + 140 ms)   222.0 ms
+  [PASS] damage during the windup: the swipe goes on and releases, no hit   []
+  [PASS] the lethal hit ends in defeat and stays there
+  [PASS] idle 1 s, hit, idle again: the swipe comes after 2500 ms of idle in all, not a fresh 2500 ms   2516.7 ms of idle in 2 stretches
+  [PASS] …and the hit itself is not counted: ["idle", "hit", "idle", "paw_swipe"]
+  [PASS] chase, hit, idle: a fresh 2500 ms, not the 330 ms left from before the chase   ["hit", "idle", "paw_swipe"], 2516.7 ms of idle
+  [PASS] a hit into phase 3 during idle: the wait is cut to phase 3's 1450 ms   1450.0 ms of idle
+  [PASS] no damage: the boss attacks (at least 2 swipes in 8 s)   2 swipes in 8 s, 0 hit entries, longest hit 0 ms, 0.0 damage/s
+  [PASS] phase 1: under the basic attack the boss still attacks (D10-T-01)   2 swipes in 12 s, 16 hit entries, longest hit 153 ms, 24.0 damage/s
+  [PASS] phase 1, basic attack: between swipes the boss spends one phase interval in idle (hits pause it, 1 gaps)   worst 16.7 ms off
+  [PASS] phase 1, basic attack: every swipe opened after its full telegraph (2 swipes)   closest to early: +22.0 ms
+  [PASS] phase 2: under the basic attack the boss still attacks (D10-T-01)   2 swipes in 12 s, 17 hit entries, longest hit 153 ms, 24.0 damage/s
+  [PASS] phase 2, basic attack: between swipes the boss spends one phase interval in idle (hits pause it, 1 gaps)   worst 0.0 ms off
+  [PASS] phase 2, basic attack: every swipe opened after its full telegraph (2 swipes)   closest to early: +25.3 ms
+  [PASS] phase 3: under the basic attack the boss still attacks (D10-T-01)   3 swipes in 12 s, 14 hit entries, longest hit 153 ms, 24.0 damage/s
+  [PASS] phase 3, basic attack: between swipes the boss spends one phase interval in idle (hits pause it, 2 gaps)   worst 0.0 ms off
+  [PASS] phase 3, basic attack: every swipe opened after its full telegraph (3 swipes)   closest to early: +26.0 ms
+  [PASS] SPIRIT BOLT 1: the boss still attacks   2 swipes in 12 s, 6 hit entries, longest hit 137 ms, 6.7 damage/s
+  [PASS] SPIRIT BOLT 1: between swipes the boss spends one phase interval in idle (hits pause it, 1 gaps)   worst 50.0 ms off
+  [PASS] SPIRIT BOLT 1: every swipe opened after its full telegraph (2 swipes)   closest to early: +20.7 ms
+  [PASS] FRENZY 5: the boss still attacks   1 swipes in 12 s, 32 hit entries, longest hit 153 ms, 38.0 damage/s
+  [PASS] max reachable combination: the boss is not locked out (attacks within 20 s)   1 swipes in 20 s, 70 hit entries, longest hit 343 ms, 69.0 damage/s
+  [PASS] max combination: every swipe opened after its full telegraph (1 swipes)   closest to early: +17.3 ms
+  [PASS] basic attack alone: every reaction ends after one hit (under 160 ms)   153 ms
+  [PASS] max reachable combination: hit is extended by overlapping weapons but ends (under 1 s), never held   1 swipes in 20 s, 70 hit entries, longest hit 343 ms, 69.0 damage/s
+  [PASS] artificial 1 HP every 2.5 s (the old lock-out): the boss attacks   2 swipes in 8 s, 3 hit entries, longest hit 137 ms, 0.5 damage/s
+  [PASS] artificial hits slower than interval + reaction: the boss attacks   2 swipes in 8 s, 2 hit entries, longest hit 137 ms, 0.4 damage/s
+  [KNOWN] D10-T-02: hits under 140 ms apart hold the boss in hit for as long as they come (artificial only)   0 swipes in 8 s, 1 hit entries, longest hit 639 ms, 60.0 damage/s
+  [PASS] hits under 140 ms apart: no swipe starts without its telegraph, and none at all while held
+  [PASS] no hitbox ever opened outside a swipe, in any case above   0
+  [PASS] defeat under constant fire: no state, swipe or hitbox after it, telegraph hidden   ["defeat"]
+  [PASS] a swipe kills the player: the boss stops, the paw closes and stops monitoring   alive false, open false, monitoring false
+checks: 59    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL PIT PRESENTATION ===
+  [PASS] the arcs start at full height
+  [PASS] HUNT: full height   1.00
+  [PASS] BOSS_SUMMON: full height   1.00
+  [PASS] BOSS_FIGHT: the arcs stand at 0.6   0.600
+  [PASS] and keep spinning   0.060 rad in 0.5 s
+  [PASS] and keep their glow
+  [PASS] only their height changes: radius and upright tilt are kept
+  [PASS] VICTORY: still lowered   0.600
+  [PASS] back to HUNT: full height again   1.000
+  [PASS] the pit light reaches every layer but the boss's fur
+  [PASS] the pit's fur light reaches the fur and nothing else
+  [PASS] the pit light still casts shadows; the fur light adds none
+  [PASS] the fur light sits below the core, out of reach of the boss
+  [PASS] through the summon it follows the pit light: colour, range, a share of energy   pit 43.4, fur 10.9
+  [PASS] every mesh of the boss draws on the fur layer alone   10 meshes
+checks: 15    failures: 0
+RESULT: ALL PASS
+
+=== VICTORY PRESENTATION ===
+  [PASS] dies 0.5 m out, falls 0 deg: the whole fall stays on screen   closest to an edge 336 px
+  [PASS] dies 0.5 m out, falls 0 deg: the kitten is held still for the close-up
+  [PASS] dies 0.5 m out, falls 0 deg: and lit through the pit's soft light, as the god's fur is
+  [PASS] dies 0.5 m out, falls 0 deg: the close-up is the camera's
+  [PASS] dies 0.5 m out, falls 0 deg: the kitten lands clear of the fallen god and the player   2.53 m from the body's skin, 3.14 m from the player
+  [PASS] dies 0.5 m out, falls 0 deg: nothing of the god between the close-up camera and the kitten   0 spheres on the line
+  [PASS] dies 0.5 m out, falls 0 deg: on screen, above the banner   at 55% across, 37% down
+  [PASS] dies 0.5 m out, falls 0 deg: on release, control is back and the kitten is a cat again
+  [PASS] dies 0.5 m out, falls 0 deg: the beats come in order, once each   ["fall", "summoned", "kitten", "release", "end"]
+  [PASS] dies 0.5 m out, falls 0 deg: the kitten line follows the kitten, and the last line the camera's return   summoned 2.34, kitten 3.29, release 4.59, end 5.39 s
+  [PASS] dies 0.5 m out, falls 0 deg: each line shows on its beat   { "fall": "THE RITUAL IS COMPLETE.", "summoned": "YOU HAVE SUMMONED...", "kitten": "A CAT.", "release": "A CAT.", "end": "VERTICAL SLICE COMPLETE\n\nR — restart" }
+  [PASS] dies 0.5 m out, falls 0 deg: by the last line the camera is back on the player   0.53 m off, boom 17.33 m
+  [PASS] dies 3.0 m out, falls 90 deg: control is taken for the staging
+  [PASS] dies 3.0 m out, falls 90 deg: the whole fall stays on screen   closest to an edge 433 px
+  [PASS] dies 3.0 m out, falls 90 deg: the kitten is held still for the close-up
+  [PASS] dies 3.0 m out, falls 90 deg: and lit through the pit's soft light, as the god's fur is
+  [PASS] dies 3.0 m out, falls 90 deg: the close-up is the camera's
+  [PASS] dies 3.0 m out, falls 90 deg: the kitten lands clear of the fallen god and the player   2.27 m from the body's skin, 7.41 m from the player
+  [PASS] dies 3.0 m out, falls 90 deg: nothing of the god between the close-up camera and the kitten   0 spheres on the line
+  [PASS] dies 3.0 m out, falls 90 deg: on screen, above the banner   at 40% across, 33% down
+  [PASS] dies 3.0 m out, falls 90 deg: on release, control is back and the kitten is a cat again
+  [PASS] dies 3.0 m out, falls 90 deg: the beats come in order, once each   ["fall", "summoned", "kitten", "release", "end"]
+  [PASS] dies 3.0 m out, falls 90 deg: the kitten line follows the kitten, and the last line the camera's return   summoned 2.35, kitten 3.29, release 4.60, end 5.40 s
+  [PASS] dies 3.0 m out, falls 90 deg: each line shows on its beat   { "fall": "THE RITUAL IS COMPLETE.", "summoned": "YOU HAVE SUMMONED...", "kitten": "A CAT.", "release": "A CAT.", "end": "VERTICAL SLICE COMPLETE\n\nR — restart" }
+  [PASS] dies 3.0 m out, falls 90 deg: by the last line the camera is back on the player   0.61 m off, boom 17.33 m
+  [PASS] dies 6.0 m out, falls 270 deg: control is taken for the staging
+  [PASS] dies 6.0 m out, falls 270 deg: the whole fall stays on screen   closest to an edge 320 px
+  [PASS] dies 6.0 m out, falls 270 deg: the kitten is held still for the close-up
+  [PASS] dies 6.0 m out, falls 270 deg: and lit through the pit's soft light, as the god's fur is
+  [PASS] dies 6.0 m out, falls 270 deg: the close-up is the camera's
+  [PASS] dies 6.0 m out, falls 270 deg: the kitten lands clear of the fallen god and the player   9.36 m from the body's skin, 4.24 m from the player
+  [PASS] dies 6.0 m out, falls 270 deg: nothing of the god between the close-up camera and the kitten   0 spheres on the line
+  [PASS] dies 6.0 m out, falls 270 deg: on screen, above the banner   at 50% across, 38% down
+  [PASS] dies 6.0 m out, falls 270 deg: on release, control is back and the kitten is a cat again
+  [PASS] dies 6.0 m out, falls 270 deg: the beats come in order, once each   ["fall", "summoned", "kitten", "release", "end"]
+  [PASS] dies 6.0 m out, falls 270 deg: the kitten line follows the kitten, and the last line the camera's return   summoned 2.34, kitten 3.28, release 4.59, end 5.39 s
+  [PASS] dies 6.0 m out, falls 270 deg: each line shows on its beat   { "fall": "THE RITUAL IS COMPLETE.", "summoned": "YOU HAVE SUMMONED...", "kitten": "A CAT.", "release": "A CAT.", "end": "VERTICAL SLICE COMPLETE\n\nR — restart" }
+  [PASS] dies 6.0 m out, falls 270 deg: by the last line the camera is back on the player   0.57 m off, boom 17.33 m
+checks: 40    failures: 0
+RESULT: ALL PASS
+
+=== RUN STATE / STAT BLOCK ===
+  [PASS] base value
+  [PASS] flat adds to the base   12.00
+  [PASS] (base + flat) * (1 + mult)   18.00
+  [PASS] multipliers compound, as in 2D: +50 % and +20 % make 1.8x   21.60
+  [PASS] other stats are untouched
+  [PASS] removing a modifier by id   14.40
+  [PASS] removing by source, then the last one: back to base
+  [PASS] add_base moves the base
+  [PASS] a timed modifier applies
+  [PASS] and still applies before it runs out
+  [PASS] then expires, and is reported
+  [PASS] every change is announced   [&"speed", &"speed", &"speed", &"speed", &"speed", &"speed", &"hp", &"speed", &"speed"]
+  [PASS] snapshot holds every stat's current value
+  [PASS] every default is the 3D build's current value   16 stats
+  [PASS] the player starts with the default max HP
+  [PASS] and the default attack
+  [PASS] move speed: default 6 m/s, and +50 % applies while moving   6.00 -> 9.00 m/s
+  [PASS] carrying uses the carry_speed stat (0.82)   4.92 m/s
+  [PASS] attack damage and range are pushed to the attack area at once   damage 20, reach 1.92 -> 2.88 m
+  [PASS] attack speed sets the cooldown (2.2/s doubled: 227 ms)   227.3 ms
+  [PASS] dash cooldown comes from the stat   500 ms
+  [PASS] dash speed from dash_distance (5.2 m in 170 ms)   30.59 m/s
+  [PASS] catch speed shortens the wind-up (180 ms at 2x: 90 ms)   90.0 ms
+  [PASS] catch range from the stat: 2.5 m is out of reach at 1.84 m, in reach at 2.84 m
+  [PASS] raising max HP raises Health's and heals by as much   9 / 12
+  [PASS] lowering it trims current HP to fit   6 / 6
+  [PASS] a timed modifier applies through RunState
+  [PASS] and RunState ticks it away   6.00 m/s
+  [PASS] a new run puts everything back on this player   max HP 10, damage 12
+checks: 29    failures: 0
+RESULT: ALL PASS
+
+=== DEFEAT ===

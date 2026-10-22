@@ -1,0 +1,105 @@
+[
+  {
+    "log": "assets/models/feral_combat/review/attack_hit_contact_recheck.log",
+    "checks": 4,
+    "failures": 0,
+    "parse_error": false,
+    "first_difference": false,
+    "counts_source": "individual check lines; no final tally",
+    "result": "PASS"
+  },
+  {
+    "log": "assets/models/feral_combat/review/focused_attempt_01.log",
+    "checks": null,
+    "failures": null,
+    "parse_error": true,
+    "first_difference": false,
+    "counts_source": "no executed check tally",
+    "result": "PARSE_ERROR (stopped)"
+  },
+  {
+    "log": "assets/models/feral_combat/review/focused_attempt_02.log",
+    "checks": 25,
+    "failures": 1,
+    "parse_error": false,
+    "first_difference": false,
+    "result": "FAIL"
+  },
+  {
+    "log": "assets/models/feral_combat/review/focused_attempt_03.log",
+    "checks": 25,
+    "failures": 0,
+    "parse_error": false,
+    "first_difference": false,
+    "result": "PASS"
+  },
+  {
+    "log": "assets/models/feral_combat/review/focused_attempt_04.log",
+    "checks": 30,
+    "failures": 1,
+    "parse_error": false,
+    "first_difference": false,
+    "result": "FAIL"
+  },
+  {
+    "log": "assets/models/feral_combat/review/focused_final.log",
+    "checks": 33,
+    "failures": 0,
+    "parse_error": false,
+    "first_difference": false,
+    "result": "PASS"
+  },
+  {
+    "log": "assets/models/feral_combat/review/paired_diagnosis.log",
+    "checks": null,
+    "failures": null,
+    "parse_error": false,
+    "first_difference": true,
+    "counts_source": "no executed check tally",
+    "result": "TEST_FIXTURE_DIFFERENCE"
+  },
+  {
+    "log": "assets/models/feral_combat/review/sole_diagnosis_01.log",
+    "checks": 4,
+    "failures": 1,
+    "parse_error": false,
+    "first_difference": false,
+    "counts_source": "individual check lines; no final tally",
+    "result": "FAIL"
+  },
+  {
+    "log": "assets/models/feral_combat/review/sole_diagnosis_02.log",
+    "checks": 4,
+    "failures": 1,
+    "parse_error": false,
+    "first_difference": false,
+    "counts_source": "individual check lines; no final tally",
+    "result": "FAIL"
+  },
+  {
+    "log": "assets/models/feral_combat/review/sole_diagnosis_03.log",
+    "checks": 4,
+    "failures": 0,
+    "parse_error": false,
+    "first_difference": false,
+    "counts_source": "individual check lines; no final tally",
+    "result": "PASS"
+  },
+  {
+    "log": "assets/models/feral_combat/history/before_attack_hit_contact_fix/focused_final.log",
+    "checks": 33,
+    "failures": 2,
+    "scope": "before local Hit/IK order correction",
+    "result": "FAIL"
+  },
+  {
+    "log": "assets/models/feral_combat/review/import_initial.log",
+    "scope": "preparatory sandboxed editor import",
+    "result": "system CA/editor-settings filesystem errors; not a regression result"
+  },
+  {
+    "log": "assets/models/feral_combat/review/smoke_initial.log",
+    "scope": "initial four-second dev scene smoke",
+    "result": "completed, no engine errors"
+  }
+]

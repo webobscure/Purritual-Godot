@@ -1,0 +1,31 @@
+{
+  "method": "Frame-by-frame only. No normal-speed perceptual claim.",
+  "times_s": [
+    2.55,
+    2.6,
+    2.65,
+    2.7,
+    2.75,
+    2.8,
+    2.85,
+    2.9,
+    2.95,
+    3.0,
+    3.05,
+    3.1
+  ],
+  "views": [
+    "side",
+    "threequarter"
+  ],
+  "phases": [
+    0.02,
+    0.18,
+    0.36,
+    0.54,
+    0.72,
+    0.9
+  ],
+  "source_resolution": "800x600",
+  "sheets": 12
+}

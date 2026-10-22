@@ -1,0 +1,23 @@
+[
+  {
+    "file": "crowd_current_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "61"
+  },
+  {
+    "file": "crowd_slate_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "61"
+  },
+  {
+    "file": "crowd_ash_800x600.mp4",
+    "width": 800,
+    "height": 600,
+    "r_frame_rate": "30/1",
+    "nb_frames": "61"
+  }
+]

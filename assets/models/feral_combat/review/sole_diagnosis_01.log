@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== FERAL COMBAT DEV ===
+FERAL_COMBAT_READY count=6 resolution=(64.0, 64.0) input=manual
+LOWEST_SOLE { "tick": 384, "serial": 1, "point": "(-8.053473, 0.113248, 1.654027)", "influences": "[{ \"bone\": 5, \"point\": (-0.000402, 0.031615, 0.007778), \"weight\": 1.0 }]", "state": "run", "age": 0.56666666666667, "feet": { "FL": "(-8.5972, 0.025, 1.712163)", "FR": "(-8.503695, 0.025, 1.462697)", "HL": "(-8.025801, 0.130187, 1.651291)", "HR": "(-8.160713, 0.080753, 1.428923)" } }
+  [FAIL] CPU-skinned soles stay above visible floor within 6mm tolerance -0.16149958223104
+  [PASS] six-body movement never translates visual anchor independently 
+  [PASS] world-planted paws stay at reachable supports contacts 6875 max error 0.000002m
+  [PASS] no stale locomotion support after swing release 0

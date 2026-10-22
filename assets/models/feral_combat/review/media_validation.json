@@ -1,0 +1,53 @@
+{
+  "same_code_for_all_four": true,
+  "videos": [
+    {
+      "file": "capture_1_feral_800x600_clean.mp4",
+      "full_decode": "PASS",
+      "metadata": {
+        "width": 800,
+        "height": 600,
+        "r_frame_rate": "60/1",
+        "duration": "9.266667",
+        "nb_frames": "556"
+      },
+      "sha256": "5748d0356dfd546a86c04dc3a1c66057b3efd7f010b6fdf6c3d7fe4c328ef9ee"
+    },
+    {
+      "file": "capture_6_feral_800x600_clean.mp4",
+      "full_decode": "PASS",
+      "metadata": {
+        "width": 800,
+        "height": 600,
+        "r_frame_rate": "60/1",
+        "duration": "14.366667",
+        "nb_frames": "862"
+      },
+      "sha256": "7a18ca55d3710961c192af8fb6ff365e81b52af67ced486f182dcdd461ad3718"
+    },
+    {
+      "file": "capture_1_feral_1280x720_clean.mp4",
+      "full_decode": "PASS",
+      "metadata": {
+        "width": 1280,
+        "height": 720,
+        "r_frame_rate": "60/1",
+        "duration": "9.266667",
+        "nb_frames": "556"
+      },
+      "sha256": "41018b5a100f8aa9275df318787a59d4774a2ad7c32943588a17906f64134d3a"
+    },
+    {
+      "file": "capture_6_feral_1280x720_clean.mp4",
+      "full_decode": "PASS",
+      "metadata": {
+        "width": 1280,
+        "height": 720,
+        "r_frame_rate": "60/1",
+        "duration": "14.366667",
+        "nb_frames": "862"
+      },
+      "sha256": "45e4ab05e0b251579f660f6cbce33120cd7c7a5847b956a18d287fd0fe94f82d"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "D13-C-51dd49298d2a8b7d",
+  "content_sha256": "51dd49298d2a8b7d7d43398f15cbf6bdce5b90a9aab87c6b3e21084845748a01",
+  "status": "development combat prototype awaiting visual review",
+  "files": [
+    {
+      "path": "run_all_tests.sh",
+      "sha256": "1d52fcea8947701ba0970dde32e0584cc6dee4d27c3e7eaa8dd212007f281583",
+      "bytes": 10176
+    },
+    {
+      "path": "scenes/dev/feral_combat_preview.tscn",
+      "sha256": "1ab7fb1e591288629dc87f4811e74403c57f97da8af1b361342f6e08a3f6609b",
+      "bytes": 191
+    },
+    {
+      "path": "scripts/dev/feral_combat_adapter.gd",
+      "sha256": "991d5ea6466fd0d8cd0ea21e1cb4ee3c74be9d2e11ab3b7811965f34c4ed9461",
+      "bytes": 3642
+    },
+    {
+      "path": "scripts/dev/feral_combat_adapter.gd.uid",
+      "sha256": "1bb0e5cd157e9f1e2a54007842b5746591e1b7324b9f552dc615f069baa8e36a",
+      "bytes": 20
+    },
+    {
+      "path": "scripts/dev/feral_combat_pose.gd",
+      "sha256": "3513af439ad5a3b74c6942d9aaad2df6df8335e8d6e763bd7f613cf6191dc108",
+      "bytes": 4056
+    },
+    {
+      "path": "scripts/dev/feral_combat_pose.gd.uid",
+      "sha256": "48fe75c26bd47a55fc7a4cdb88ceaf6afbd037533498dfe39c17ec8e4f5584c5",
+      "bytes": 19
+    },
+    {
+      "path": "scripts/dev/feral_combat_preview.gd",
+      "sha256": "ccfbf4458910df7fa13da2ac8ca2883c1e9dc8130d957aa25aa48871111635d0",
+      "bytes": 10402
+    },
+    {
+      "path": "scripts/dev/feral_combat_preview.gd.uid",
+      "sha256": "29af54f134421ef1792ca35267dfde88c661ef7ec5b6afde24bceda3cd15070f",
+      "bytes": 19
+    },
+    {
+      "path": "tests/feral_combat_test.gd",
+      "sha256": "edf4c50ef70a57b378fbc7a8a627de5157c24332a451683fa1bdee314844e87e",
+      "bytes": 12102
+    },
+    {
+      "path": "tests/feral_combat_test.gd.uid",
+      "sha256": "795705da2c378734e7888503cf5c3dfd815755e9e97d421e2b96216133fb48d3",
+      "bytes": 20
+    },
+    {
+      "path": "tests/feral_combat_test.tscn",
+      "sha256": "01333366b540f40bc2d46b1549cc19dd1e1542124ab1295bd7d16249ef67722f",
+      "bytes": 179
+    },
+    {
+      "path": "tools/review_feral_combat.py",
+      "sha256": "8734f9b8935fc0a18dfaaa49cf0af70fe5d7ca951e4bb4e8ae75e2472f08dd95",
+      "bytes": 4695
+    },
+    {
+      "path": "tools/run_feral_combat_regression.py",
+      "sha256": "2d7b46f17c272f0e814a0312eee5d91227eb42eb1f2ef8d4ef038ad973ccffba",
+      "bytes": 1098
+    },
+    {
+      "path": "tools/run_feral_hit_stability.py",
+      "sha256": "1ac14e4d46c5958181eceba520b0d93ed6372d40e55325cfdd9fdd0e34b88dc8",
+      "bytes": 4667
+    }
+  ],
+  "approved_control": "assets/models/feral_hit_stability/freeze_manifest.json",
+  "geometry": {
+    "file": "assets/models/feral_readability/export/feral_ash.glb",
+    "sha256": "083fc08b27357546fc58b2c535de644869260b6343aa3e74a4209f238e222b4f",
+    "base_triangles": 13910,
+    "meshes": 4,
+    "materials": 4,
+    "skeleton_joints": 27,
+    "six_base_triangles": 83460,
+    "six_joints": 162,
+    "runtime_LOD": "inherited import defaults; per-frame monitor primitives include scene and passes"
+  },
+  "capture_manifest": "review/capture_manifest.json",
+  "benchmark_manifest": "review/benchmark_manifest.json",
+  "full_regression": "regression/result.json"
+}

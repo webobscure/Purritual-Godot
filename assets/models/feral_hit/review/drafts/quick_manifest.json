@@ -1,0 +1,83 @@
+[
+  {
+    "name": "quick_single_run_after_side_800x600",
+    "resolution": "800x600",
+    "view": "side",
+    "gait": "run",
+    "revision": "after",
+    "sequence": "single",
+    "entry": 0.08,
+    "events": [
+      2.0
+    ],
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "271"
+        }
+      ],
+      "format": {
+        "duration": "4.516667"
+      }
+    }
+  },
+  {
+    "name": "quick_travel_run_after_side_800x600",
+    "resolution": "800x600",
+    "view": "side",
+    "gait": "run",
+    "revision": "after",
+    "sequence": "travel",
+    "entry": 0.08,
+    "events": [
+      1.0
+    ],
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "205"
+        }
+      ],
+      "format": {
+        "duration": "3.416667"
+      }
+    }
+  },
+  {
+    "name": "quick_single_run_after_arena_800x600",
+    "resolution": "800x600",
+    "view": "arena",
+    "gait": "run",
+    "revision": "after",
+    "sequence": "single",
+    "entry": 0.08,
+    "events": [
+      2.0
+    ],
+    "probe": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 800,
+          "height": 600,
+          "r_frame_rate": "60/1",
+          "nb_frames": "271"
+        }
+      ],
+      "format": {
+        "duration": "4.516667"
+      }
+    }
+  }
+]

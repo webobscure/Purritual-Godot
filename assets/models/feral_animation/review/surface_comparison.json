@@ -1,0 +1,30 @@
+{
+  "method": "bidirectional nearest-surface distance; all reduced hide vertices and every fourth source hide vertex; not a silhouette pixel metric",
+  "samples": 23453,
+  "p95_m": 0.0007251346250995994,
+  "max_m": 0.001602371339686215,
+  "source_bounds_xyz": [
+    [
+      -0.15294083952903748,
+      -0.7095051407814026,
+      0.0006582284113392234
+    ],
+    [
+      0.15333440899848938,
+      0.6526387929916382,
+      0.7826511263847351
+    ]
+  ],
+  "prototype_bounds_xyz": [
+    [
+      -0.1532222181558609,
+      -0.7097891569137573,
+      0.00041891535511240363
+    ],
+    [
+      0.153529554605484,
+      0.6530096530914307,
+      0.7830631136894226
+    ]
+  ]
+}

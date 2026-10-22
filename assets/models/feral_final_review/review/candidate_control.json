@@ -1,0 +1,9 @@
+{
+  "status": "conditionally approved phase .18; frozen for final review",
+  "clip": "assets/models/feral_run_recovery/review/single_run_fixed_side_800x600_clean.mp4",
+  "clip_sha256": "0738982e52f44f8c683254b773fed920bf070bcf8aeb29aa8f13d6579e50c47e",
+  "protected_files": 1277,
+  "prior_media_hashes_verified": 90,
+  "controller_sha256": "107ea9f7d2352c591e5faf8b238a38892e42986f81741d79c014594f1dcc6179",
+  "preview_sha256": "2edf7b5993e7fde36020f4ccabf8e4551d1e86686d42d0785c9b8467be506c55"
+}

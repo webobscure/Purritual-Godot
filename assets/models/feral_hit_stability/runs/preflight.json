@@ -1,0 +1,12 @@
+{
+  "utc": "2026-10-20T14:23:26.565556+00:00",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "godot_version": "4.7.2.stable.official.ed1daf0bf",
+  "processes": {
+    "utc": "2026-10-20T14:23:26.561863+00:00",
+    "ps_exit": 0,
+    "error": "",
+    "relevant_processes": []
+  },
+  "policy": "one full run; exactly three separate sequential diagnostics only if ENEMY LOAD fails"
+}

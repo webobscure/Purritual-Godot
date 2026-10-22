@@ -1,0 +1,63 @@
+00:00.462  blend            | Read blend: "/Users/atfamily/Game Development/Purritual/assets/models/feral_animation/source/feral_d13b.blend"
+BAKED idle 121
+BAKED walk 49
+BAKED run 22
+BAKED attack 46
+BAKED hit 19
+BAKED death 67
+Информация: Сохранено как "feral_d13b2.blend"
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+18:40:16 | INFO: Starting glTF 2.0 export
+18:40:16 | INFO: Extracting primitive: FR_Feral_EyeWet
+18:40:16 | INFO: Primitives created: 1
+18:40:16 | INFO: Extracting primitive: FR_Feral_Hide
+18:40:16 | INFO: Primitives created: 1
+18:40:16 | INFO: Extracting primitive: FR_Feral_Talon
+18:40:16 | INFO: Primitives created: 1
+18:40:16 | INFO: Extracting primitive: FR_Feral_Tooth
+18:40:16 | INFO: Primitives created: 1
+18:40:17 | INFO: Finished glTF 2.0 export in 0.43582677841186523 s
+
+18:40:17 | INFO: Starting glTF 2.0 export
+18:40:17 | INFO: Extracting primitive: FR_Feral_EyeWet
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Extracting primitive: FR_Feral_Hide
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Extracting primitive: FR_Feral_Talon
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Extracting primitive: FR_Feral_Tooth
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Finished glTF 2.0 export in 0.42999911308288574 s
+
+18:40:17 | INFO: Starting glTF 2.0 export
+18:40:17 | INFO: Extracting primitive: FR_Feral_EyeWet
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Extracting primitive: FR_Feral_Hide
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Extracting primitive: FR_Feral_Talon
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Extracting primitive: FR_Feral_Tooth
+18:40:17 | INFO: Primitives created: 1
+18:40:17 | INFO: Finished glTF 2.0 export in 0.4303109645843506 s
+
+Информация: Применённый модификатор был не первым в списке, поэтому результат может отличаться от ожидаемого
+Информация: Применённый модификатор был не первым в списке, поэтому результат может отличаться от ожидаемого
+Информация: Применённый модификатор был не первым в списке, поэтому результат может отличаться от ожидаемого
+Информация: Применённый модификатор был не первым в списке, поэтому результат может отличаться от ожидаемого
+18:40:18 | INFO: Starting glTF 2.0 export
+18:40:18 | INFO: Extracting primitive: FR_Feral_EyeWet
+18:40:18 | INFO: Primitives created: 1
+18:40:18 | INFO: Extracting primitive: FR_Feral_Hide
+18:40:18 | INFO: Primitives created: 1
+18:40:18 | INFO: Extracting primitive: FR_Feral_Talon
+18:40:18 | INFO: Primitives created: 1
+18:40:18 | INFO: Extracting primitive: FR_Feral_Tooth
+18:40:18 | INFO: Primitives created: 1
+18:40:18 | INFO: Finished glTF 2.0 export in 0.41408300399780273 s
+
+Информация: Сохранено как "feral_d13b2_crowd.blend"
+B2_BUILD_OK {"stage": "D13-B2", "source": "approved D13-B copy; unchanged anatomy and proportions", "triangles": 13910, "crowd_triangles": 7040, "crowd_meshes": {"D13B_EyeWet": 80, "D13B_Hide": 6200, "D13B_Talon": 360, "D13B_Tooth": 400}, "bones": 27, "materials": 4, "clips": {"idle": 4.0, "walk": 1.6, "run": 0.7, "attack": 1.5, "hit": 0.6, "death": 2.2}, "motion_m_per_second": {"walk": 0.19736842105263155, "run": 1.3953488372093024}, "masks": {"slate": {"masked_vertices": 1488, "max_mask": 1, "lower_vertices_unchanged": true}, "ash": {"masked_vertices": 1949, "max_mask": 1, "lower_vertices_unchanged": true}}, "attack_timing": {"anticipation_end": 0.38, "strike_end": 0.5, "recovery_end": 1.5}, "variants": ["current", "slate", "ash", "crowd"]}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit

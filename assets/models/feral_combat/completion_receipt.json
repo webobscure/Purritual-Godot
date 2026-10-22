@@ -1,0 +1,12 @@
+{
+  "assets/models/feral_combat/candidate_manifest.json": "5b2a4388757eec9544b7b861c7aa129376eb3a7abb46ac73cbcee53fcb2a0c71",
+  "assets/models/feral_combat/preservation_audit.json": "6f0a27077929b926ef5a661e1ccce79d890c94a836284b265f9c4f94452ceca4",
+  "assets/models/feral_combat/test_results.json": "d782831409191041bd46e3776f10d4295197a6ad6afbb84824152adab4c96cd0",
+  "assets/models/feral_combat/geometry_audit.json": "45f6f68f0aedc10df0f5d27b1d1ba9cae72bee6bc58521980634365c91d73dd5",
+  "assets/models/feral_combat/regression/result.json": "8adf3c61c9e4db8e8225ddd3e1fc91bc896f16c97b9a230069312817ff9af682",
+  "assets/models/feral_combat/regression/full_sequential.log": "4e5aeec105a297f2e26b0418f586d304b9ba5934a388811385bdb9fea7eb5cd6",
+  "assets/models/feral_combat/review/capture_manifest.json": "6973f0c8803eb32b736e044552b12bada66679b8a39a4271e15019b15f6e6f6c",
+  "assets/models/feral_combat/review/benchmark_manifest.json": "6fe7542311c6363a05cc4105cc114e190322eb582f2d8f942317415bc432ce6b",
+  "assets/models/feral_combat/review/benchmark_summary.json": "a497cf0c7fe484c7019a573484dc4c7aa64a1985ead713e755a7f9214be6ece3",
+  "docs/reports/D13-C-FERAL-COMBAT-PROTOTYPE.md": "2f7ee3c830e5219acdce02547959fb82463002fbbadcfe36ba3190835f22ef16"
+}

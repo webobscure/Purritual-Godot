@@ -1,0 +1,19 @@
+bench_ash_0_animated_1280x720
+bench_ash_8_frozen_1280x720
+bench_ash_8_animated_1280x720
+bench_ash_30_frozen_1280x720
+bench_ash_30_animated_1280x720
+Traceback (most recent call last):
+  File "/Users/atfamily/Game Development/Purritual/tools/review_feral_readability.py", line 17, in <module>
+    with log.open('w') as f:subprocess.run(command,stdout=f,stderr=subprocess.STDOUT,check=True,timeout=45)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 507, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1134, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 2005, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1189, in wait
+    return self._wait(timeout=timeout)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1909, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['/Applications/Godot.app/Contents/MacOS/Godot', '--path', '/var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/purritual-d13b2-ltdj9lpq', '--scene', 'res://scenes/dev/feral_readability_preview.tscn', '--resolution', '1280x720', '--log-file', '/var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/purritual-d13b2-ltdj9lpq/engine.log', '--', '--mode=benchmark', '--variant=ash', '--count=30', '--bench-out=/Users/atfamily/Game Development/Purritual/assets/models/feral_readability/review/bench_ash_30_animated_1280x720.json']' timed out after 44.99994845899999 seconds

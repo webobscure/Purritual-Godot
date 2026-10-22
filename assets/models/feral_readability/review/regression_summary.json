@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "suites": 48,
+  "checks": 1668,
+  "failed": 0,
+  "main_scene": "res://scenes/world/ritual_clearing.tscn",
+  "main_scene_frames": 4000,
+  "main_scene_errors_and_warnings": 0,
+  "focused_checks": 97,
+  "completed_utc": "2026-10-19T16:11:03.123421+00:00"
+}

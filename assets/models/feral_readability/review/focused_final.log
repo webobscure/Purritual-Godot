@@ -1,0 +1,102 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== FERAL READABILITY (D13-B2) ===
+  [PASS] current: no emissive hide 
+  [PASS] current: rig, materials and budget 
+  [PASS] current: clip idle 
+  [PASS] current: clip walk 
+  [PASS] current: clip run 
+  [PASS] current: clip attack 
+  [PASS] current: clip hit 
+  [PASS] current: clip death 
+  [PASS] slate: no emissive hide 
+  [PASS] slate: no rim effect 
+  [PASS] slate: rig, materials and budget 
+  [PASS] slate: clip idle 
+  [PASS] slate: clip walk 
+  [PASS] slate: clip run 
+  [PASS] slate: clip attack 
+  [PASS] slate: clip hit 
+  [PASS] slate: clip death 
+  [PASS] ash: no emissive hide 
+  [PASS] ash: no rim effect 
+  [PASS] ash: rig, materials and budget 
+  [PASS] ash: clip idle 
+  [PASS] ash: clip walk 
+  [PASS] ash: clip run 
+  [PASS] ash: clip attack 
+  [PASS] ash: clip hit 
+  [PASS] ash: clip death 
+  [PASS] crowd: no emissive hide 
+  [PASS] crowd: no rim effect 
+  [PASS] crowd: rig, materials and budget 
+  [PASS] crowd: clip idle 
+  [PASS] crowd: clip walk 
+  [PASS] crowd: clip run 
+  [PASS] crowd: clip attack 
+  [PASS] crowd: clip hit 
+  [PASS] crowd: clip death 
+  [PASS] two distinct pigment variants 
+  [PASS] idle-walk-run-attack-recovery: finite and continuous head step 0.0562 / height 0.0059
+  [PASS] idle-walk-run-attack-recovery: planted feet 0.000000 m
+  [PASS] idle-walk-run-attack-recovery: connected legs / floor joint 0.0003968 / floor 0.0020 FL_1 @ 0.717 idle
+  [PASS] walk-hit-walk-run-hit-run: finite and continuous head step 0.0082 / height 0.0080
+  [PASS] walk-hit-walk-run-hit-run: planted feet 0.000000 m
+  [PASS] walk-hit-walk-run-hit-run: connected legs / floor joint 0.0001667 / floor 0.0020 FL_1 @ 1.883 walk
+  [PASS] idle-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] idle-death: planted feet 0.000000 m
+  [PASS] idle-death: connected legs / floor joint 0.0003968 / floor 0.0030 FL_1 @ 0.717 idle
+  [PASS] idle-death: terminal death 
+  [PASS] walk-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] walk-death: planted feet 0.000000 m
+  [PASS] walk-death: connected legs / floor joint 0.0000369 / floor 0.0030 FL_1 @ 0.083 walk
+  [PASS] walk-death: terminal death 
+  [PASS] run-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] run-death: planted feet 0.000000 m
+  [PASS] run-death: connected legs / floor joint 0.0001383 / floor 0.0030 FL_0 @ 0.450 run
+  [PASS] run-death: terminal death 
+  [PASS] attack-death: finite and continuous head step 0.0562 / height 0.0286
+  [PASS] attack-death: planted feet 0.000000 m
+  [PASS] attack-death: connected legs / floor joint 0.0001761 / floor 0.0020 HL_0 @ 0.167 attack
+  [PASS] attack-death: terminal death 
+  [PASS] hit-death: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] hit-death: planted feet 0.000000 m
+  [PASS] hit-death: connected legs / floor joint 0.0000397 / floor 0.0030 FR_1 @ 0.100 hit
+  [PASS] hit-death: terminal death 
+  [PASS] interrupt-run-0.20: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-run-0.20: planted feet 0.000000 m
+  [PASS] interrupt-run-0.20: connected legs / floor joint 0.0000018 / floor 0.0030 FR_1 @ 0.200 death
+  [PASS] interrupt-run-0.20: terminal death 
+  [PASS] interrupt-run-0.45: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-run-0.45: planted feet 0.000000 m
+  [PASS] interrupt-run-0.45: connected legs / floor joint 0.0001291 / floor 0.0030 FL_0 @ 0.450 death
+  [PASS] interrupt-run-0.45: terminal death 
+  [PASS] interrupt-run-0.63: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-run-0.63: planted feet 0.000000 m
+  [PASS] interrupt-run-0.63: connected legs / floor joint 0.0001383 / floor 0.0030 FL_0 @ 0.450 run
+  [PASS] interrupt-run-0.63: terminal death 
+  [PASS] interrupt-walk-1.10: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-walk-1.10: planted feet 0.000000 m
+  [PASS] interrupt-walk-1.10: connected legs / floor joint 0.0000369 / floor 0.0030 FL_1 @ 0.083 walk
+  [PASS] interrupt-walk-1.10: terminal death 
+  [PASS] interrupt-attack-0.20: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-attack-0.20: planted feet 0.000000 m
+  [PASS] interrupt-attack-0.20: connected legs / floor joint 0.0001761 / floor 0.0030 HL_0 @ 0.167 attack
+  [PASS] interrupt-attack-0.20: terminal death 
+  [PASS] interrupt-attack-0.44: finite and continuous head step 0.0562 / height 0.0286
+  [PASS] interrupt-attack-0.44: planted feet 0.000000 m
+  [PASS] interrupt-attack-0.44: connected legs / floor joint 0.0001761 / floor 0.0020 HL_0 @ 0.167 attack
+  [PASS] interrupt-attack-0.44: terminal death 
+  [PASS] interrupt-hit-0.10: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-hit-0.10: planted feet 0.000000 m
+  [PASS] interrupt-hit-0.10: connected legs / floor joint 0.0000430 / floor 0.0030 FR_1 @ 0.100 death
+  [PASS] interrupt-hit-0.10: terminal death 
+  [PASS] interrupt-hit-0.55: finite and continuous head step 0.0286 / height 0.0286
+  [PASS] interrupt-hit-0.55: planted feet 0.000000 m
+  [PASS] interrupt-hit-0.55: connected legs / floor joint 0.0000397 / floor 0.0030 FR_1 @ 0.100 hit
+  [PASS] interrupt-hit-0.55: terminal death 
+  [PASS] eight development-only animated actors 
+  [PASS] actual gameplay camera 
+  [PASS] no production integration []
+checks: 97    failures: 0
+RESULT: ALL PASS
