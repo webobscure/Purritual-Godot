@@ -448,7 +448,7 @@ func _boss_armaments() -> void:
 	check("actual boss fight begins", is_instance_valid(boss) and main.flow.state_name() == "BOSS_FIGHT")
 	if not is_instance_valid(boss): return
 	boss.set_physics_process(false)
-	var radius := Balance.boss_body_radius()
+	var radius := (boss.get_node("Collision").shape as CylinderShape3D).radius
 	_place_player(boss.global_position + Vector3.BACK*(radius+4.3),Vector3.FORWARD)
 	await _ticks(2)
 	await _cooldown()

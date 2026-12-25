@@ -1,5 +1,8 @@
 # D16-A — Forked Omens (experimental playtest)
 
+> **D23 update:** Ordinary RUN can now reveal one [second fork](#d23--the-second-fork-in-ordinary-run)
+> after a marked offering and the first altar threshold. The classic trial remains one fork.
+>
 > **D20-A update:** Forked Omens now also appear in ordinary RUN's larger
 > seeded 54m-radius world. The documented F6 scene and explicit `--route-trial`
 > still reproduce the old 41m comparison geometry. SLICE remains unchanged.
@@ -10,6 +13,34 @@
 random arrangement of props. Preserve the recognisable cat hunt, ritual pit, and
 boss. This is a staged original design: the useful principle of a roguelite is
 choosing between visible tradeoffs, not reproducing another game's rooms or art.
+
+## D23 — The second fork in ordinary RUN
+
+Fulfil the first selected omen by actually offering its marked cat. Once the
+altar has also crossed its **first existing energy threshold (19 of 155)**,
+two new optional hunts appear at the exits of the **other two districts**.
+Either condition may come first. The same stone seals relight, labelled
+**SECOND FORK** / **РАЗВИЛКА II**. When close, each seal names its actual
+destination district as well as the quarry, energy and carry/catch tradeoff. Before the threshold the fulfilled seal shows
+the required altar energy; no popup or permanent HUD widget is added.
+
+Hearth offers a different ordinary species than its first proposal (Fat or
+Normal); Whisper varies by the new district (a Ghost or Black Cat in the
+Graveyard, a Black Cat in the Ruins). The original species, rewards, dangers,
+pit rules, and ordinary capped spawn slots remain authoritative. Decline the
+second fork simply by not stopping on a seal. If a new seal appears underfoot,
+step off and return. A new commitment changes the route affinity used for the
+boss draw; without it the first chosen omen still counts. Even after two
+successful hunts no third pair appears. A lost or merely caught first quarry,
+a replayed signal and the ritual-completing final offering cannot open a fork.
+No change to the original 41 m comparison trial or SLICE.
+
+The D23 focused regression `res://tests/second_fork_test.tscn` verifies 32
+seeds, both marked cats caught and thrown with physical E in the ordinary
+entry scene, both real pit receipts, commitment history and EN/RU live
+waymark text. At 800×600 the measured Russian fulfilled sign was 360×53 px
+and the near second-fork preview 327×99 px using the production camera
+transform. This headless projection check is not a gameplay screenshot.
 
 ## Why start here
 

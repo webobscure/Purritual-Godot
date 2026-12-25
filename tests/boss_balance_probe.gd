@@ -132,13 +132,16 @@ func _fixture(seed: int, build: String, phase_fixture: int) -> bool:
 			if not RunState.upgrades.take(UpgradeRegistry.get_upgrade(id)): return false
 			taken += 1
 	if taken != 6: return false
+	# This baseline measures the Great One specifically, not the seeded normal boss pool.
+	stage.flow.boss_roster_trial = true
+	stage.flow.boss_trial_override = &"great_one"
 	stage.flow.debug_force_summon()
 	for i in 1000:
 		if stage.flow.state_name() == "BOSS_FIGHT": break
 		await _ticks(1)
 	if stage.flow.state_name() != "BOSS_FIGHT": return false
 	boss = stage.flow.boss
-	if boss == null or not is_instance_valid(boss): return false
+	if not is_instance_valid(boss) or boss.boss_id() != &"great_one": return false
 	# One fixture placement before the measurement, then ordinary movement only.
 	p.global_position = boss.global_position + Vector3.BACK * NEAR_CENTER_M
 	p.velocity = Vector3.ZERO

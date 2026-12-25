@@ -277,6 +277,14 @@ func _restart_from_pause() -> void:
 
 # --- the boss, the victory -----------------------------------------------------------------------
 
+# Infer the expected HUD maximum from the actual summoned identity, not from the
+# bar or Health values under test; an unknown archetype must not pass by accident.
+func _expected_boss_max(boss: Node) -> int:
+	match boss.boss_id():
+		&"great_one": return Balance.BOSS_MAX_HP
+		&"veiled_oracle": return Balance.ORACLE_HP
+	return -1
+
 func _boss_bar_and_victory() -> void:
 	main.flow.debug_force_summon()
 	for i in 600:
@@ -284,8 +292,11 @@ func _boss_bar_and_victory() -> void:
 		if main.flow.state_name() == "BOSS_SUMMON": break
 	await get_tree().process_frame
 	var hud := _hud()
-	check("the boss's bar is full from its first frame", hud.boss_panel.visible and hud.boss_bar.max_value == Balance.BOSS_MAX_HP
-		and hud.boss_bar.value == Balance.BOSS_MAX_HP, "%.0f / %.0f" % [hud.boss_bar.value, hud.boss_bar.max_value])
+	var expected_max := _expected_boss_max(main.flow.boss)
+	var first_boss_max := expected_max
+	check("the summoned boss and its bar are both full from the first frame", expected_max > 0 and hud.boss_panel.visible
+		and main.flow.boss.health.max_hp == expected_max and main.flow.boss.health.hp == expected_max
+		and hud.boss_bar.max_value == expected_max and hud.boss_bar.value == expected_max, "%.0f / %.0f" % [hud.boss_bar.value, hud.boss_bar.max_value])
 	for i in 900:
 		await _phys(1)
 		if main.flow.state_name() == "BOSS_FIGHT": break
@@ -295,10 +306,10 @@ func _boss_bar_and_victory() -> void:
 	var bh: Health = main.flow.boss.get_node("Health")
 	await _tap("debug_damage_boss")
 	await _phys(3)
-	check("normal play: F4 does not hurt the boss", bh.hp == Balance.BOSS_MAX_HP)
+	check("normal play: F4 does not hurt the boss", bh.hp == expected_max)
 	bh.apply_damage(400, main.player)
 	await get_tree().process_frame
-	check("the bar follows its health", hud.boss_bar.value == bh.hp and bh.hp == Balance.BOSS_MAX_HP - 400)
+	check("the bar follows its health", hud.boss_bar.value == bh.hp and bh.hp == expected_max - 400)
 	while bh.is_alive():
 		bh._invuln_left = 0.0
 		bh.apply_damage(500, main.player)
@@ -322,13 +333,20 @@ func _boss_bar_and_victory() -> void:
 	await _restart()
 	check("SLICE's last line is the slice's", _hud().victory_end_line() == "VERTICAL SLICE COMPLETE\n\nR — restart")
 	RunState.requested_mode = RunState.Mode.RUN
+	# With no route choice, 11 and 0 naturally draw different bosses; do not override the roster.
+	RunState.requested_seed = 0
 	await _restart()
 	main.flow.debug_force_summon()
 	for i in 600:
 		await _phys(1)
 		if main.flow.state_name() == "BOSS_SUMMON": break
 	await get_tree().process_frame
-	check("after a restart the next boss's bar is full again", _hud().boss_bar.value == Balance.BOSS_MAX_HP)
+	expected_max = _expected_boss_max(main.flow.boss)
+	check("after a restart the other summoned boss has its own full bar", expected_max > 0 and expected_max != first_boss_max
+		and _hud().boss_panel.visible
+		and _hud().boss_bar.max_value == expected_max and _hud().boss_bar.value == expected_max
+		and main.flow.boss.health.hp == expected_max and main.flow.boss.health.max_hp == expected_max)
+	RunState.requested_seed = 11
 	await _restart()
 
 func _defeat_no_pause() -> void:

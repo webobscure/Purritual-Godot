@@ -1,6 +1,6 @@
 extends RefCounted
 ## Stable, value-only boss catalog. Nothing here spawns a boss or consumes another
-## system's RNG. Experimental scenes are deliberately ineligible in normal RUN/SLICE.
+## system's RNG. Both released encounters are live in RUN; SLICE keeps its original boss.
 const GREAT_ONE := &"great_one"
 const ORACLE := &"veiled_oracle"
 const STREAM := &"boss_roster"
@@ -11,7 +11,7 @@ const CATALOG := [
 		"routes": [&"hearth"], "zones": [&"forest", &"swamp"]},
 	{"id": ORACLE, "name": "The Veiled Oracle", "breed": "Sphynx",
 		"description": "A hairless keeper of seals. Alternates a marked inner blast with a marked outer ring. Move to the unmarked ground.",
-		"scene": "res://scenes/entities/bosses/veiled_oracle.tscn", "trial_only": true,
+		"scene": "res://scenes/entities/bosses/veiled_oracle.tscn", "trial_only": false,
 		"routes": [&"whisper"], "zones": [&"graveyard", &"ruins"]},
 ]
 
@@ -38,9 +38,9 @@ static func eligible(trial: bool, slice: bool = false) -> Array[Dictionary]:
 static func select(trial: bool, route: StringName = &"", zone: StringName = &"",
 		override_id: StringName = &"") -> StringName:
 	var pool := eligible(trial, RunState.is_slice())
-	if not trial or RunState.is_slice():
+	if RunState.is_slice():
 		return GREAT_ONE
-	if override_id != &"":
+	if trial and override_id != &"":
 		for entry in pool:
 			if entry.id == override_id:
 				return override_id

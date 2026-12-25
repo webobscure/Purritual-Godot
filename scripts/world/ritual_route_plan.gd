@@ -30,8 +30,21 @@ static func options(layout: WorldLayout) -> Array[Dictionary]:
 	var far_id: StringName = FAR_ZONES[rng.randi_range(0, FAR_ZONES.size() - 1)]
 	return [_option(layout, rng, HEARTH, near_id), _option(layout, rng, WHISPER, far_id)]
 
-static func _option(layout: WorldLayout, rng: RandomNumberGenerator, id: StringName, zone_id: StringName) -> Dictionary:
-	var kinds: Array = SPECIES[zone_id]
+## Only the expanded RUN gets a second, finite chapter. Each new seal points
+## into the other district of its family; chapter I's seed stream is untouched.
+static func second_options(layout: WorldLayout, first: Array[Dictionary]) -> Array[Dictionary]:
+	if not layout.expanded_run or first.size() != 2:
+		return []
+	var rng := layout.rng_for("forked_omens_ii")
+	var near_id: StringName = NEAR_ZONES[1] if first[0]["zone"] == NEAR_ZONES[0] else NEAR_ZONES[0]
+	var far_id: StringName = FAR_ZONES[1] if first[1]["zone"] == FAR_ZONES[0] else FAR_ZONES[0]
+	return [_option(layout, rng, HEARTH, near_id, first[0]["species"]),
+		_option(layout, rng, WHISPER, far_id, first[1]["species"])]
+
+static func _option(layout: WorldLayout, rng: RandomNumberGenerator, id: StringName, zone_id: StringName, avoid: StringName = &"") -> Dictionary:
+	var kinds: Array = SPECIES[zone_id].duplicate()
+	if kinds.size() > 1:
+		kinds.erase(avoid)
 	var species: StringName = kinds[rng.randi_range(0, kinds.size() - 1)]
 	var definition := CatRegistry.get_species(species)
 	var path := path_for(layout, zone_id)

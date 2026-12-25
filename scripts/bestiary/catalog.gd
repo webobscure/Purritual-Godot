@@ -5,11 +5,13 @@ const SEEN := 1
 const CAUGHT := 2
 const OFFERED := 4
 const DEFEATED := 8
-const GOD := "boss/great_one"
+const GOD := "boss/great_one" # Frozen v1 Godfall credit.
+const ORACLE := "boss/veiled_oracle"
 ## Only playable encounters. Key by the packed scene actually used by LevelFlow, not node
 ## names or display text. A multi-variant boss roster can supply definitions at this seam.
 const BOSS_FOLIOS := {
-	"res://scenes/entities/great_one.tscn": {"id": &"great_one", "title": "The Great One"}
+	"res://scenes/entities/great_one.tscn": {"id": &"great_one", "title": "The Great One"},
+	"res://scenes/entities/bosses/veiled_oracle.tscn": {"id": &"veiled_oracle", "title": "The Veiled Oracle"}
 }
 const SHELVES := ["Familiars", "Adversaries", "Divinities"]
 const HINTS := {
@@ -22,14 +24,16 @@ const HINTS := {
 	"fast_shadow": "The narrow shadow lunges along its tell. Sidestep the line, then strike during recovery.",
 	"skeleton_cultist": "It keeps its distance and throws bolts. Cross the firing line instead of following it.",
 	"tiny_demon": "Watch the cats as well as yourself. This thief can seize a loose cat and run away.",
-	"great_one": "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands."
+	"great_one": "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands.",
+	"veiled_oracle": "When the disc lights up, step outside it. When only the ring lights up, the middle is safe."
 }
 const NOTES := {
 	"shadow_creature": "The ash kept the shape of the animal after the animal had gone.",
 	"fast_shadow": "Its shadow arrives first. Its feet rarely touch the same patch of earth twice.",
 	"skeleton_cultist": "A congregation of one, still reciting its last service.",
 	"tiny_demon": "The margins of this page are full of tiny, paw-shaped corrections.",
-	"great_one": "Pilgrims call the clearing empty. The thing asleep beneath it disagrees."
+	"great_one": "Pilgrims call the clearing empty. The thing asleep beneath it disagrees.",
+	"veiled_oracle": "No one saw the Sphynx draw its first circle. The stone remembers every one since."
 }
 
 var pages: Dictionary = {}

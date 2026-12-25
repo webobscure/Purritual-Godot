@@ -38,6 +38,16 @@ func _draw() -> void:
 			draw_arc(c, 32, 0.45, 2.67, 25, DUST, 2, true)
 		elif key == "black_cat":
 			draw_arc(Vector2(50,27), 6, 0.0, 3.9, 20, INK, 2, true)
+	elif key == "veiled_oracle":
+		# Long upright ears, narrow Sphynx muzzle and the two concentric spell seals.
+		line([Vector2(50,74),Vector2(34,60),Vector2(24,22),Vector2(43,39),Vector2(57,39),
+			Vector2(76,22),Vector2(66,60),Vector2(50,74)])
+		for d in [-1,1]:
+			line([c+Vector2(4*d,1),c+Vector2(15*d,-4),c+Vector2(9*d,3)], INK, 1.8)
+			line([c+Vector2(22*d,-20),c+Vector2(15*d,-11)], DUST, 1)
+		draw_arc(Vector2(50,43), 4, 0, TAU, 22, DUST, 1, true)
+		draw_arc(c, 31, 0.63, PI-0.63, 24, INK, 1.5, true)
+		draw_arc(c, 36, 0.63, PI-0.63, 24, DUST, 1, true)
 	elif key == "skeleton_cultist":
 		line([Vector2(21,66),Vector2(31,40),Vector2(50,19),Vector2(69,40),Vector2(79,66),Vector2(50,78),Vector2(21,66)])
 		draw_arc(c, 16, -PI, 0, 28, INK, 2, true)

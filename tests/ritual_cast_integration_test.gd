@@ -350,8 +350,9 @@ func _boss_stages() -> void:
 		check("boss exists during BOSS_SUMMON", false)
 		return
 	var hp: int = boss.health.hp
+	var radius := (boss.get_node("Collision").shape as CylinderShape3D).radius
 	p.auto_attack = false
-	p.global_position = boss.global_position + Vector3(0, 0, Balance.boss_body_radius() + 1.0)
+	p.global_position = boss.global_position + Vector3(0, 0, radius + 1.0)
 	# Let a previous cooldown expire before testing the cinematic gate.
 	for i in 180:
 		if _remaining() <= 0.0: break
@@ -366,7 +367,7 @@ func _boss_stages() -> void:
 		if main.flow.state_name() == "BOSS_FIGHT": break
 		await _ticks(1)
 	boss.set_physics_process(false)
-	p.global_position = boss.global_position + Vector3(0, 0, Balance.boss_body_radius() + 4.3)
+	p.global_position = boss.global_position + Vector3(0, 0, radius + 4.3)
 	await _ticks(2)
 	await _cooldown()
 	var boss_hits: Array[int] = []

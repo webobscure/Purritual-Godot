@@ -1,7 +1,7 @@
 extends Node3D
 ## The two extra weapons on the real player, enemies, cats, Health and physics: the Sigil
 ## cuts what it passes, each enemy at most once per its cooldown, never a cat, the player or
-## THE GREAT ONE; the Bolt seeks the nearest, copes with its target vanishing, never flies
+## the summoned boss; the Bolt seeks the nearest, copes with its target vanishing, never flies
 ## more than its cap, hurts no cat or player; both pause, both stand down outside the hunt
 ## and the boss fight; and in the shipped scene the Bolt hits the boss in the fight while
 ## the Sigil does not, and DEFEAT puts them away.
@@ -184,15 +184,16 @@ func _in_the_level() -> void:
 		await get_tree().process_frame
 		hid = hid or (main.flow.state_name() == "BOSS_SUMMON" and not sigil.visible)
 	var boss: Node3D = main.flow.boss
+	var radius := (boss.get_node("Collision").shape as CylinderShape3D).radius
 	boss.set_fight_active(false)
 	var bh: Health = boss.get_node("Health")
 	var hits := []
 	bh.damaged.connect(func(a: int, _r: int, s: Node) -> void: hits.append(a))
 	# Close enough that the sigils pass through the boss's body as well.
-	player.global_position = boss.global_position + Vector3(0, 0, Balance.boss_body_radius() + 1.0)
+	player.global_position = boss.global_position + Vector3(0, 0, radius + 1.0)
 	await get_tree().create_timer(4.0).timeout
 	check("put away through the summon", hid)
-	check("in the boss fight the Bolt hits THE GREAT ONE (14 a bolt at level 3); the Sigil, passing through it, does not",
+	check("in the boss fight the Bolt hits the summoned boss (14 a bolt at level 3); the Sigil, passing through it, does not",
 		hits.size() >= 3 and hits.all(func(a: int) -> bool: return a == 14), "hits %s" % str(hits))
 	var ph: Health = player.get_node("Health")
 	ph._invuln_left = 0.0

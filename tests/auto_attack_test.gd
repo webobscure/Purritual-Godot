@@ -3,7 +3,7 @@ extends Node3D
 ## it picks the nearest enemy in reach, turns the existing swing to it, keeps the existing
 ## cooldown, never swings at the air or at a cat, hits everything in the swing once, copes
 ## with its target vanishing mid-wind-up and with the player dying, stops while paused, and
-## in the shipped scene goes for THE GREAT ONE in the fight for exactly the old 12 a hit —
+## in the shipped scene goes for the summoned boss in the fight for exactly the old 12 a hit —
 ## and stays off in SLICE.
 
 const PLAYER := preload("res://scenes/entities/player.tscn")
@@ -189,16 +189,17 @@ func _boss_and_states() -> void:
 	var hunt_or_cinema := swings.filter(func(s: Array) -> bool: return s[0] in ["RITUAL_COMPLETE", "BOSS_SUMMON"]).size()
 	check("no swings while the ritual completes or the god rises (the player has no control)", hunt_or_cinema == 0)
 	var boss: Node3D = main.flow.boss
+	var radius := (boss.get_node("Collision").shape as CylinderShape3D).radius
 	var bh: Health = boss.get_node("Health")
 	boss.set_fight_active(false)
-	player.global_position = boss.global_position + Vector3(0, 0, Balance.boss_body_radius() + 1.0)
+	player.global_position = boss.global_position + Vector3(0, 0, radius + 1.0)
 	var hits := []
 	var on_hit := func(amount: int, _r: int, _s: Node) -> void: hits.append(amount)
 	bh.damaged.connect(on_hit)
 	await get_tree().create_timer(2.5).timeout
 	bh.damaged.disconnect(on_hit)
 	var on_boss := swings.filter(func(s: Array) -> bool: return s[0] == "BOSS_FIGHT" and s[1] == boss).size()
-	check("in the boss fight it goes for THE GREAT ONE, for the old 12 a hit, one hit a swing",
+	check("in the boss fight it goes for the summoned boss, for the old 12 a hit, one hit a swing",
 		on_boss >= 4 and hits.size() >= on_boss - 1 and hits.size() <= on_boss and hits.all(func(a: int) -> bool: return a == 12),
 		"%d swings, hits %s" % [on_boss, str(hits)])
 	# The run lost: no more swings.

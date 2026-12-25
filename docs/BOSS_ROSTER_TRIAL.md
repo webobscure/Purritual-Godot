@@ -1,7 +1,8 @@
-# Boss roster trial — The Veiled Oracle
+# Boss roster — The Great One and The Veiled Oracle
 
-Experimental only. Ordinary F5 RUN and SLICE keep the existing Great One. On a
-runtime build, the explicit route trial opts into the implemented boss pool:
+D23: ordinary F5/desktop RUN chooses between both released bosses. No flag is needed.
+SLICE keeps the original Great One. The explicit route trial still uses its comparison
+map and permits a test-only override:
 
 ```sh
 godot --path . -- --route-trial --run-seed=642
@@ -17,21 +18,21 @@ override warns and safely uses Great One. SLICE ignores the roster.
 ## Selection
 
 One fresh dedicated `RunState.make_rng(&"boss_roster")` stream, at the single
-boss summit commit, stable sorted implemented IDs. Same run seed and route context
+boss summon commit, stable sorted implemented IDs. Same run seed and route context
 replay the same boss. All eligible bosses remain possible; a chosen matching route
-or zone doubles that definition's weight, only once even if both match. A real
-chosen Forked Omen supplies its retained route/zone via a read-only adapter, or
+or zone doubles that definition's weight, only once even if both match. The latest actually chosen Forked Omen
+supplies its retained route/zone; merely seeing a new choice never changes the affinity. Alternatively,
 LevelFlow may be explicitly given context before summon. No chosen omen leaves
 equal weights. Fresh seeds may legitimately repeat a boss. No other world, cat,
 wave, blessing or upgrade RNG stream is consumed.
 
-The current trial roster is Great One (Scottish Fold) and Veiled Oracle (Sphynx).
+The current normal roster is Great One (Scottish Fold) and Veiled Oracle (Sphynx).
 The future roster may add other breeds as original, distinct encounters (Maine
 Coon charge-lane guardian, Bengal locked pounce hunter, Russian Blue crescent
 caster), only after each has a real scene, fair counter, QA and measured balance.
-No additional XP, loot or achievement economy is introduced by this trial.
+No additional XP, loot or achievement economy is introduced by the roster.
 
-## Prototype encounter
+## Oracle encounter
 
 An original procedural angular Sphynx model: upright tall ears, lean long torso,
 bare neck folds, four articulated limbs, whip tail, a copper seal and glowing
@@ -46,8 +47,7 @@ as overlapping; each window attempts Health damage at most once. Player
 i-frames, pause, defeat, run reset and fight lock work as before. The three
 phases use longer disc warnings so base movement from the center can reach safe
 ground; no dash is required in that idealized calculation. Actual reaction
-time and carried-cat slowdown still matter. Initial HP is 3600, a provisional
-trial number, not a balance claim. Original Great One health and timing remain
+time and carried-cat slowdown still matter. Initial HP is 3600, the tested starting value; no human difficulty claim. Original Great One health and timing remain
 unchanged.
 
 ## Validation
@@ -80,8 +80,7 @@ Each Oracle fight credited exactly 3600 damage; no incoming damage under this
 ideal reactive policy, with 34 and 20 committed pulse releases respectively.
 No claim of human reaction difficulty is made: the controller sees the real
 hazard state and begins moving immediately. The comparable synthetic duration
-supports retaining 3600 HP for initial human trial, not promoting balance into
-standard RUN. Damage/utility fixtures use the original six fixed choices, not
+supported retaining 3600 HP in the original trial and subsequent RUN promotion. Damage/utility fixtures use the original six fixed choices, not
 the two new armaments. Separate focused integration covers their actual damage,
 Oracle's real body radius and Oathfang's marker height.
 
@@ -93,5 +92,6 @@ summon, the forced Oracle and the experimental bestiary persistence guard:
 godot --headless --fixed-fps 60 --path . --scene res://tests/boss_roster_test.tscn -- --route-trial --run-seed=642 --boss=veiled_oracle
 ```
 
-The trial is excluded from Field Bestiary recording. Its catalog and achievement
-cohort remain unchanged until the roster receives ordinary-RUN approval.
+The explicit trial is excluded from Field Bestiary recording. Ordinary RUN records
+each real encounter and defeat under its own stable ID. The original ten-entry v1
+achievement cohort is unchanged; the Oracle cannot grant Great One Godfall.

@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## An independent, trial-only boss behind the same LevelFlow/BossModel/Health seam
+## An independent RUN boss behind the same LevelFlow/BossModel/Health seam
 ## as the Great One. Damage authority stays here; the two floor seals only observe.
 signal hp_changed(hp: int, max_hp: int)
 signal phase_changed(index: int, name: String)

@@ -34,7 +34,7 @@ func _run() -> void:
 	# Ignore random seed cats in this isolated sightline fixture.
 	recorder.set_process(false)
 	check("new game has no pre-discovered entries and makes no file", p.seen_count()==0 and not FileAccess.file_exists(path))
-	check("registry parity: only five spawnable cats, all four hunt enemies, one god", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.pages.size()==10 and not p.catalog.pages.has("cat/gregory"))
+	check("registry parity: only five spawnable cats, all four hunt enemies, both released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE] and p.catalog.pages.size()==11 and not p.catalog.pages.has("cat/gregory"))
 	recorder._trial_launch = true
 	check("experimental route launch in the main scene remains ineligible", not recorder._genuine())
 	recorder._trial_launch = false
@@ -131,10 +131,11 @@ func _run() -> void:
 	main.flow.debug_force_summon()
 	main.flow._physics_process(60.0)
 	main.flow._physics_process(60.0)
-	check("real boss fight introduces the divinity", main.flow.state_name()=="BOSS_FIGHT" and p.bits(Catalog.GOD)==1)
+	var deity: String = recorder._boss_id()
+	check("real boss fight introduces its actual divinity", main.flow.state_name()=="BOSS_FIGHT" and deity in [Catalog.GOD,Catalog.ORACLE] and p.bits(deity)==1)
 	if main.flow.state_name()=="BOSS_FIGHT":
 		main.flow.boss.health.apply_damage(main.flow.boss.health.max_hp,main.player)
-		check("accepted zero-HP victory permits local godfall milestone",p.bits(Catalog.GOD)==9 and p.milestones().has("FIELD_GODFALL_V1"))
+		check("accepted zero-HP victory stamps the right boss; v1 Godfall conditional on Fold",p.bits(deity)==9 and p.milestones().has("FIELD_GODFALL_V1")==(deity==Catalog.GOD))
 	await _frames(2)
 	get_tree().current_scene = self
 	main.queue_free()
@@ -142,7 +143,7 @@ func _run() -> void:
 	await _new_main()
 	check("fresh main opts in to the same isolated archive",recorder.use_test_profile(path))
 	recorder.prepare()
-	check("new run preserves archive without counting old encounters twice",recorder.profile.bits("cat/normal_cat")==7 and recorder.profile.bits(Catalog.GOD)==9 and recorder.profile.bits("cat/black_cat")==5)
+	check("new run preserves archive without counting old encounters twice",recorder.profile.bits("cat/normal_cat")==7 and recorder.profile.bits(deity)==9 and recorder.profile.bits("cat/black_cat")==5)
 	get_tree().current_scene = self
 	main.queue_free()
 	await _frames(2)
@@ -216,7 +217,7 @@ func _store_tests(filename: String) -> void:
 	check("malformed facts do not award any discoveries",c.seen_count()==0)
 	for id in Profile.ARCHIVIST_V1:
 		c.stamp(id,Catalog.OFFERED if id.begins_with("cat/") else Catalog.DEFEATED)
-	check("ten real entries derive four stable future achievement keys",c.milestones().size()==4 and c.milestones().has("FIELD_ARCHIVIST_V1"))
+	check("original ten still earn all v1 achievements without seeing the new Oracle", Profile.ARCHIVIST_V1.size()==10 and c.bits(Catalog.ORACLE)==0 and c.milestones()==PackedStringArray(["FIELD_ARCHIVIST_V1","FIELD_FIVE_OFFERINGS_V1","FIELD_FOUR_ADVERSARIES_V1","FIELD_GODFALL_V1"]))
 	_clean(filename)
 
 	# A missing parent makes writes fail without filesystem permissions or permanent
@@ -254,7 +255,7 @@ func _layout(book: Control) -> void:
 				for ctl in [book.mast,book.collection,book.chapter,book.title,book.tag,book.legend,book.caution,book.stats,book.back,book.hint]+book.tabs+book.rows:
 					if ctl.visible: fits = fits and bounds.encloses(ctl.get_global_rect())
 				fits = fits and book.legend.position.y + book.legend.size.y <= book.caution.position.y and book.caution.position.y + book.caution.size.y <= book.stats.position.y and book.title.position.y + book.title.size.y <= book.tag.position.y
-		check("%s: all 10 illustrated folios and controls fit without clipping prose" % str(res),fits)
+		check("%s: all 11 illustrated folios and controls fit without clipping prose" % str(res),fits)
 	book.profile = original
 	book._chapter_to(0)
 func _write(file: String, data: String) -> void:

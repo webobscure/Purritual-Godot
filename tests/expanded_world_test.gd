@@ -463,4 +463,5 @@ func _boundary() -> void:
 		await _ticks(1)
 	check("actual original boss barrier draws outer player back, not an expanded boss arena",main.flow.state_name()=="BOSS_SUMMON"
 		and main.get_node("World").is_barrier_on() and player.global_position.length()<14.6
-		and main.flow.selected_boss_id()==&"great_one")
+		and is_instance_valid(main.flow.boss) and main.flow.selected_boss_id()==main.flow.boss.boss_id()
+		and main.flow._boss_route==&"hearth" and main.flow.selected_boss_id() in [&"great_one", &"veiled_oracle"])

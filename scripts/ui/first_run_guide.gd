@@ -11,10 +11,10 @@ const MAIN_SCENE := "res://scenes/world/ritual_clearing.tscn"
 const PAGES := [
 	{
 		"chapter": "I  /  THE CLEARING", "title": "A ritual, not a rescue.",
-		"body": "You have entered a clearing devoted to a sleeping cat god. Its altar is hungry.\n\nCatch the wandering cats and offer them to the central pit. Each offering feeds the ritual. Fill it, awaken the Great One, then survive the encounter.",
+		"body": "The altar is hungry. Offer cats to the central pit to awaken one of the cat gods.\n\nWant a second hunt? Offer your marked cat and reach the first blessing threshold.",
 		"key": "W A S D", "action": "Explore the four districts",
-		"note": "Fighting alone will not fill the ritual. In RUN, stand on an omen seal to choose a hunt.",
-		"caption": "THE OFFERING CALLS THE GREAT ONE"
+		"note": "Stand still on an omen seal to choose a hunt. Your last choice tips the odds of which god wakes.",
+		"caption": "THE PIT ANSWERS"
 	},
 	{
 		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
@@ -38,8 +38,8 @@ const PAGES := [
 		"caption": "NO TWO PILGRIMAGES NEED BE ALIKE"
 	},
 	{
-		"chapter": "V  /  THE AWAKENING", "title": "Answer the Great One.",
-		"body": "When the ritual is full, the Great One awakens. Dodge its attacks, then get close enough for your dagger. Cast magic from farther away.\n\nYour upgrades matter: one build may tear through the fight; another may need patience. Defeat what you have summoned.",
+		"chapter": "V  /  THE AWAKENING", "title": "Face the awakened god.",
+		"body": "A great paw sweeps the marked ground. An oracle draws a burning disc or ring. Watch what wakes: each god warns you in its own way.\n\nLeave the mark, then close in with your dagger or cast magic from afar.",
 		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
 		"note": "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting.",
 		"caption": "LET THE PURRITUAL BEGIN"

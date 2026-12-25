@@ -439,6 +439,9 @@ func _ritual_fan() -> void:
 
 func _boss_contact() -> void:
 	await _start()
+	# This baseline measures the Great One specifically, not the seeded normal boss pool.
+	main.flow.boss_roster_trial = true
+	main.flow.boss_trial_override = &"great_one"
 	main.flow.debug_force_summon()
 	for i in 480:
 		if main.flow.state_name() == "BOSS_FIGHT": break
@@ -447,7 +450,7 @@ func _boss_contact() -> void:
 	if boss == null:
 		check("real boss fight reached", false)
 		return
-	check("real Great One reached BOSS_FIGHT", main.flow.state_name() == "BOSS_FIGHT" and boss._fight_active)
+	check("real Great One reached BOSS_FIGHT", main.flow.state_name() == "BOSS_FIGHT" and boss._fight_active and boss.boss_id() == &"great_one")
 	boss.set_physics_process(false)
 	p.global_position = boss.global_position + Vector3(0, 0, Balance.boss_body_radius() + 1.0)
 	await _ticks(2)

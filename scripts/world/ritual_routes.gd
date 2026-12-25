@@ -6,6 +6,7 @@ extends Node3D
 ## No action key, damage, movement, bonus, level-up, audio or scoring is changed.
 
 const PLAN := preload("res://scripts/world/ritual_route_plan.gd")
+const DISTRICT_SIGNS := preload("res://scripts/world/district_waymarks.gd")
 const HOLD_S := 0.65
 const HOLD_RADIUS := 1.05
 const STOP_SPEED := 0.75
@@ -29,6 +30,10 @@ const CLOSED := &"closed"
 var layout: WorldLayout
 var options: Array[Dictionary] = []
 var selection := -1
+## Boss context records the player's last commitment, not which gates are lit.
+var chapter := 1
+var _chosen_context: Dictionary = {}
+var _must_leave_gate := -1
 var route_state: StringName = AVAILABLE
 var hold_index := -1
 var hold_left := 0.0
@@ -36,6 +41,7 @@ var chosen_target_serial := -1
 var target_spawn_at := Vector3.INF
 var target_cat: Node3D
 
+var _pit: Node
 var _spawner: Node
 var _player: CharacterBody3D
 var _leash: Node
@@ -54,6 +60,7 @@ func _ready() -> void:
 		hide()
 		set_physics_process(false)
 		return
+	_pit = get_parent().get_parent().get_node_or_null("RitualPit")
 	_spawner = get_parent().get_parent().get_node_or_null("CatSpawner")
 	if _spawner == null:
 		route_state = CLOSED
@@ -97,11 +104,11 @@ func _on_phase(state: String) -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(_spawner):
-		_spawner.cancel_omen(TICKET)
+		_spawner.cancel_omen(_ticket())
 
 func _close() -> void:
 	if is_instance_valid(_spawner):
-		_spawner.cancel_omen(TICKET)
+		_spawner.cancel_omen(_ticket())
 	route_state = CLOSED
 	target_cat = null
 	hold_index = -1
@@ -148,6 +155,13 @@ func _can_hold() -> bool:
 		and Input.get_vector("move_left", "move_right", "move_up", "move_down").length_squared() < 0.01
 
 func _update_hold(delta: float) -> void:
+	# A remotely carried cat could arrive while the player stands on a gate
+	# that has just appeared underfoot. Require stepping off before opting in.
+	if _must_leave_gate >= 0:
+		if _distance_to(options[_must_leave_gate]["gate"]) <= HOLD_RADIUS:
+			_reset_hold()
+			return
+		_must_leave_gate = -1
 	var index := -1
 	if _can_hold():
 		for i in options.size():
@@ -177,11 +191,12 @@ func _commit(index: int) -> void:
 	if route_state != AVAILABLE or selection >= 0:
 		return
 	var offer := options[index]
-	if not _spawner.reserve_omen(CatRegistry.get_species(offer["species"]), offer["zone"], offer["candidates"], TICKET):
+	if not _spawner.reserve_omen(CatRegistry.get_species(offer["species"]), offer["zone"], offer["candidates"], _ticket()):
 		# The choice wasn't accepted. Require another complete deliberate hold.
 		_reset_hold()
 		return
 	selection = index
+	_chosen_context = {"id": offer["id"], "zone": offer["zone"]}
 	route_state = RESERVED
 	_reset_hold()
 	for i in _gates.size():
@@ -198,7 +213,7 @@ func _commit(index: int) -> void:
 	_target_mark.modulate = _colour(offer["id"])
 
 func _on_omen_spawned(cat: Node3D, ticket: int) -> void:
-	if ticket != TICKET or route_state != RESERVED or _phase != "HUNT" or RunState.run_number != _run:
+	if ticket != _ticket() or route_state != RESERVED or _phase != "HUNT" or RunState.run_number != _run:
 		return
 	target_cat = cat
 	chosen_target_serial = int(cat.get("serial"))
@@ -208,14 +223,59 @@ func _on_omen_spawned(cat: Node3D, ticket: int) -> void:
 	_target_mark.show()
 
 func _on_offering(offering: Dictionary) -> void:
-	if route_state != TRACKING or offering.get("run", -1) != _run or offering.get("id", -1) != chosen_target_serial:
+	# A replayed public signal, historical ledger ID, debug energy change or
+	# wrong scene/run must never unlock another reservation.
+	var id := int(offering.get("id", -1))
+	if _phase != "HUNT" or RunState.run_number != _run or offering.get("run", -1) != _run \
+			or not is_instance_valid(_pit) or not _pit.is_scoring_offering() or not RunState.ledger.has_offering(id):
 		return
-	# Observe the real consumed cat's already-credited transaction. Never
-	# modify energy, offer an additional item, or handle cat ownership here.
-	route_state = FULFILLED
-	target_cat = null
-	_target_mark.hide()
-	_hide_trail()
+	if route_state == TRACKING and id == chosen_target_serial:
+		route_state = FULFILLED
+		target_cat = null
+		_target_mark.hide()
+		_hide_trail()
+	# This is an observation of the original committed receipt. Never update
+	# the pit, HUD toast, ledger, spawner clock or perks here. A final offering
+	# already closed the ledger; no second fork should flash before the boss.
+	var ledger := RunState.ledger
+	if layout.expanded_run and chapter == 1 and route_state == FULFILLED and not ledger.closed \
+			and not ledger.thresholds.is_empty() and ledger.crossed.has(ledger.thresholds[0]):
+		_open_second_fork()
+
+func last_chosen_omen() -> Dictionary:
+	return _chosen_context.duplicate()
+
+func _ticket() -> int:
+	return TICKET + chapter - 1
+
+func _open_second_fork() -> void:
+	var next := PLAN.second_options(layout, options)
+	if next.size() != 2:
+		return
+	chapter = 2
+	options = next
+	selection = -1
+	chosen_target_serial = -1
+	target_spawn_at = Vector3.INF
+	route_state = AVAILABLE
+	for i in options.size():
+		var gate: Node3D = _gates[i]["root"]
+		var label: Label3D = _gates[i]["label"]
+		var ink: StandardMaterial3D = _gates[i]["material"]
+		var pips: MultiMesh = _gates[i]["pips"]
+		gate.position = options[i]["gate"]
+		if is_instance_valid(_player) and _distance_to(gate.position) <= HOLD_RADIUS:
+			_must_leave_gate = i
+		gate.rotation.y = atan2(-gate.position.x, -gate.position.z)
+		var colour := _colour(options[i]["id"])
+		ink.albedo_color = colour
+		ink.emission = colour
+		ink.emission_energy_multiplier = 0.65
+		pips.visible_instance_count = 0
+		label.modulate = colour.lightened(0.18)
+		label.text = _offer_text(options[i], false)
+	if is_instance_valid(_player):
+		_update_labels()
 
 func _distance_to(at: Vector3) -> float:
 	return Vector2(at.x - _player.global_position.x, at.z - _player.global_position.z).length()
@@ -225,12 +285,17 @@ func _colour(id: StringName) -> Color:
 
 func _offer_text(option: Dictionary, near: bool) -> String:
 	var name := tr(String(option["id"]).to_upper())
+	if chapter == 2:
+		name = tr("SECOND FORK · %s") % name
 	var cat := tr(CatRegistry.get_species(option["species"]).display_name).to_upper()
 	if not near:
 		return name + "\n" + cat
 	var trail := "NEAR" if option["id"] == PLAN.HEARTH else "FAR"
+	var destination := tr(trail)
+	if layout.expanded_run:
+		destination += " · " + tr(DISTRICT_SIGNS.SHORT[option["zone"]])
 	var distance := roundi((option["anchor"] as Vector3).length())
-	return tr("%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\n%s") % [name, cat, tr(trail), distance,
+	return tr("%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\n%s") % [name, cat, destination, distance,
 		option["base_energy"], tr(option["tradeoff"]), tr("STAND STILL TO CHOOSE")]
 
 func _update_labels() -> void:
@@ -243,7 +308,9 @@ func _update_labels() -> void:
 		var text := ""
 		if selection < 0:
 			text = _offer_text(options[i], distance <= READ_RADIUS)
-			if i == hold_index and hold_left > 0.0:
+			if i == _must_leave_gate:
+				text = text.replace(tr("STAND STILL TO CHOOSE"), tr("STEP OFF, THEN RETURN"))
+			elif i == hold_index and hold_left > 0.0:
 				text = _offer_text(options[i], true).replace(tr("STAND STILL TO CHOOSE"), tr("HOLD… %d%%") % mini(99, roundi(hold_left / HOLD_S * 100.0)))
 		elif i != selection:
 			text = "UNLIT OMEN"
@@ -252,7 +319,11 @@ func _update_labels() -> void:
 			match route_state:
 				RESERVED: text = "OMEN CHOSEN\nFOLLOW THE TRAIL\nNEXT AVAILABLE CAT"
 				TRACKING: text = tr("OMEN CHOSEN\nFOLLOW THE TRAIL\n%s") % tr(CatRegistry.get_species(options[i]["species"]).display_name).to_upper()
-				FULFILLED: text = "OMEN FULFILLED"
+				FULFILLED:
+					if layout.expanded_run and chapter == 1 and not RunState.ledger.thresholds.is_empty():
+						text = tr("OMEN FULFILLED\nNEXT FORK: %d ALTAR ENERGY") % RunState.ledger.thresholds[0]
+					else:
+						text = "OMEN FULFILLED"
 				LOST: text = "OMEN LOST"
 		if label.text != text:
 			label.text = text

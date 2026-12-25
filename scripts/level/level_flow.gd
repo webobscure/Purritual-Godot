@@ -12,7 +12,7 @@ enum State { INTRO, HUNT, RITUAL_COMPLETE, BOSS_SUMMON, BOSS_FIGHT, VICTORY, DEF
 const GREAT_ONE := preload("res://scenes/entities/great_one.tscn")
 
 const BOSS_ROSTER_PATH := "res://scripts/bosses/boss_roster.gd"
-## Only the explicit inherited trial scene turns this on. Never change normal RUN/SLICE.
+## Only explicit trials allow a boss override. Ordinary RUN always uses the seeded draw.
 @export var boss_roster_trial := false
 @export var boss_trial_override: StringName = &""
 var _boss_route: StringName = &""
@@ -143,14 +143,19 @@ func set_boss_route_context(route: StringName, zone: StringName) -> void:
 func selected_boss_id() -> StringName:
 	return _committed_boss_id
 
-func _trial_route_context() -> void:
-	# Optional read-only adapter for the independent route trial. A real selected
-	# omen retains its id/zone even when its gate closes at ritual completion.
+func _read_route_context() -> void:
+	# Read at summon, not when new gates open: an unchosen offer must not change affinity.
 	if _boss_route != &"" or _boss_zone != &"" or not is_instance_valid(_pit):
 		return
 	var clearing := _pit.get_parent()
 	var omens: Node = clearing.get_node_or_null("World/ForkedOmens") if clearing != null else null
-	if omens == null or not ("selection" in omens) or not ("options" in omens):
+	if omens == null: return
+	if omens.has_method("last_chosen_omen"):
+		var chosen: Dictionary = omens.call("last_chosen_omen")
+		_boss_route = StringName(chosen.get("id", &""))
+		_boss_zone = StringName(chosen.get("zone", &""))
+		if _boss_route != &"" or _boss_zone != &"": return
+	if not ("selection" in omens) or not ("options" in omens):
 		return
 	var selected := int(omens.get("selection"))
 	var choices: Array = omens.get("options")
@@ -161,20 +166,22 @@ func _trial_route_context() -> void:
 func _choose_boss_scene() -> PackedScene:
 	_committed_boss_id = &"great_one"
 	var experimental := boss_roster_trial or "--route-trial" in OS.get_cmdline_user_args()
-	if not experimental or RunState.is_slice():
+	if RunState.is_slice():
 		return GREAT_ONE
-	_trial_route_context()
+	_read_route_context()
 	# Explicit trial-only CLI override. Invalid/missing asset falls back safely;
 	# forcing it cannot leak into normal play or another named RNG stream.
-	var override_id := boss_trial_override
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--boss="):
-			override_id = StringName(arg.get_slice("=", 1))
+	var override_id := &""
+	if experimental:
+		override_id = boss_trial_override
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--boss="):
+				override_id = StringName(arg.get_slice("=", 1))
 	var roster = load(BOSS_ROSTER_PATH)
 	if roster == null:
-		push_warning("Boss roster trial unavailable; using Great One.")
+		push_warning("Boss roster unavailable; using Great One.")
 		return GREAT_ONE
-	_committed_boss_id = roster.select(true, _boss_route, _boss_zone, override_id)
+	_committed_boss_id = roster.select(experimental, _boss_route, _boss_zone, override_id)
 	var entry: Dictionary = roster.definition(_committed_boss_id)
 	var path := String(entry.get("scene", ""))
 	var packed: PackedScene = load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null

@@ -1,5 +1,5 @@
 extends Node
-## Opt-in boss roster: real seeded selection, shipped flow, authored Sphynx model,
+## Ordinary RUN and explicit trial roster: real seeded selection, shipped flow, authored Sphynx model,
 ## exact disc/annulus timing, true Health, radius-aware existing combat and victory.
 const ROSTER := preload("res://scripts/bosses/boss_roster.gd")
 const ORACLE := preload("res://scripts/bosses/veiled_oracle.gd")
@@ -40,6 +40,7 @@ func _run() -> void:
 		TestExit.quit(get_tree(), 0 if failures == 0 else 1)
 		return
 	_seed_roster()
+	await _ordinary_journal()
 	_geometry()
 	await _fresh()
 	await _actual_combat_radii()
@@ -77,7 +78,7 @@ func _packaged_route_entry() -> void:
 	main.level_up.process_mode = Node.PROCESS_MODE_DISABLED
 	player.auto_attack = false
 	var omens: Node3D = main.get_node_or_null("World/ForkedOmens")
-	check("actual ordinary runtime scene enables seeded location and omens only by route CLI", main.scene_file_path == MAIN.resource_path \
+	check("actual ordinary runtime scene enables comparison route geometry and omens by route CLI", main.scene_file_path == MAIN.resource_path \
 		and not main.flow.boss_roster_trial and is_instance_valid(omens) and omens.options.size() == 2)
 	if not is_instance_valid(omens): return
 	var route: StringName = omens.options[1].id
@@ -94,7 +95,7 @@ func _packaged_route_entry() -> void:
 	var expected := ROSTER.select(true, route, zone, override_id)
 	var journal := main.get_node("BestiaryRecorder")
 	check("experimental route launch cannot write even an explicitly offered isolated profile", journal.use_test_profile("user://bestiary_test_oracle.json") \
-		and not journal.prepare() and journal.profile.catalog.pages.size() == 10)
+		and not journal.prepare() and journal.profile.catalog.pages.size() == 11)
 	main.pit.add_energy(main.pit.target_energy)
 	for i in 600:
 		if main.flow.state_name() == "BOSS_FIGHT": break
@@ -104,8 +105,8 @@ func _packaged_route_entry() -> void:
 		and main.flow._boss_route == route and main.flow._boss_zone == zone and main.flow.selected_boss_id() == expected \
 		and is_instance_valid(boss) and boss.boss_id() == expected and main.flow.state_name() == "BOSS_FIGHT")
 	if is_instance_valid(boss) and boss.boss_id() == &"veiled_oracle":
-		check("Oracle does not count as Great One and has no unapproved journal page", journal._boss_id().is_empty() \
-			and not journal.prepare() and not journal.profile.catalog.pages.has("boss/veiled_oracle"))
+		check("Oracle has its own folio, but an explicit trial cannot record it", journal._boss_id() == "boss/veiled_oracle" \
+			and not journal.prepare() and journal.profile.bits("boss/veiled_oracle") == 0 and journal.profile.bits("boss/great_one") == 0)
 
 func _seed_roster() -> void:
 	var no_route := {&"great_one": 0, &"veiled_oracle": 0}
@@ -117,33 +118,34 @@ func _seed_roster() -> void:
 		RunState.begin_run(RunState.Mode.RUN, seed)
 		var other := RunState.rng(RunState.STREAM_CATS_SPAWN)
 		var before := other.state
-		var first := ROSTER.select(true)
+		var first := ROSTER.select(false)
 		independent = independent and other.state == before
 		other.randi()
-		stable = stable and ROSTER.select(true) == first
+		stable = stable and ROSTER.select(false) == first and ROSTER.select(true) == first
 		no_route[first] += 1
-		hearth[ROSTER.select(true, &"hearth", &"forest")] += 1
-		var chosen := ROSTER.select(true, &"whisper", &"ruins")
+		hearth[ROSTER.select(false, &"hearth", &"forest")] += 1
+		var chosen := ROSTER.select(false, &"whisper", &"ruins")
 		whisper[chosen] += 1
 		if chosen == &"veiled_oracle" and _oracle_seed < 0:
 			_oracle_seed = seed
 		elif chosen == &"great_one" and _great_seed < 0:
 			_great_seed = seed
-	check("same seed replays a stable boss despite unrelated RNG draws; both trial bosses occur",
+	check("same seed replays a stable boss despite unrelated RNG draws; both released bosses occur",
 		stable and no_route[&"great_one"] > 30 and no_route[&"veiled_oracle"] > 30, str(no_route))
 	check("selector leaves the existing cat stream untouched", independent)
 	check("actual affinity is a weight, not a forced result; both routes retain both bosses",
 		hearth[&"great_one"] > no_route[&"great_one"] and whisper[&"veiled_oracle"] > no_route[&"veiled_oracle"] \
 		and hearth[&"veiled_oracle"] > 20 and whisper[&"great_one"] > 20, "%s / %s" % [hearth, whisper])
 	check("trial override pins Oracle, production override can't leak", ROSTER.select(true, &"", &"", &"veiled_oracle") == &"veiled_oracle" \
-		and ROSTER.select(false, &"", &"", &"veiled_oracle") == &"great_one")
+		and ROSTER.select(false, &"", &"", &"veiled_oracle") == ROSTER.select(false) \
+		and ROSTER.select(false, &"", &"", &"great_one") == ROSTER.select(false))
 	check("unknown explicit trial boss falls back to Great One", ROSTER.select(true, &"", &"", &"unavailable") == &"great_one")
 	RunState.begin_run(RunState.Mode.SLICE, 12)
 	check("SLICE retains its one Great One even with a trial override", ROSTER.select(true, &"", &"", &"veiled_oracle") == &"great_one")
 	var normal := MAIN.instantiate()
 	var flow := normal.get_node("LevelFlow")
 	flow.boss_trial_override = &"veiled_oracle"
-	check("ordinary scene's LevelFlow still chooses original scene", flow._choose_boss_scene() == load("res://scenes/entities/great_one.tscn"))
+	check("ordinary scene's LevelFlow still chooses original scene in SLICE", flow._choose_boss_scene() == load("res://scenes/entities/great_one.tscn"))
 	normal.free()
 	for case in [[_oracle_seed, &"veiled_oracle"], [_great_seed, &"great_one"]]:
 		RunState.begin_run(RunState.Mode.RUN, int(case[0]))
@@ -154,6 +156,75 @@ func _seed_roster() -> void:
 		check("real trial scene factory selects %s from seed %d without override" % [case[1], case[0]],
 			trial_flow.selected_boss_id() == case[1] and packed.resource_path == ROSTER.definition(case[1]).scene)
 		trial.free()
+
+## Use the true main scene, actual omen gate and pit transition; no trial flag,
+## boss id injection or simulated archive calls. First defeat is the new Oracle.
+func _ordinary_journal() -> void:
+	const PROFILE := preload("res://scripts/bestiary/profile.gd")
+	var path := "user://bestiary_test_pantheon_%d.json" % OS.get_process_id()
+	var legacy := FileAccess.open(path, FileAccess.WRITE)
+	legacy.store_string('{"version":1,"stamps":{"cat/fat_cat":7,"cat/future":1}}')
+	legacy.close()
+	var previous := DevMode.override
+	DevMode.override = 0
+	for sample in [[_oracle_seed, &"veiled_oracle"], [_great_seed, &"great_one"]]:
+		await _dispose()
+		RunState.requested_mode = RunState.Mode.RUN
+		RunState.requested_seed = sample[0]
+		main = MAIN.instantiate()
+		main.process_mode = Node.PROCESS_MODE_PAUSABLE
+		get_tree().root.add_child(main)
+		get_tree().current_scene = main
+		var journal: Node = main.get_node("BestiaryRecorder")
+		check("production journal loads existing v1 save on seed %d" % sample[0],
+			journal.use_test_profile(path) and journal.prepare() and journal.profile.bits("cat/fat_cat") == 7)
+		for i in 200:
+			if main.flow.state_name() == "HUNT": break
+			await _ticks(1)
+		player = main.player
+		main.waves.active = false
+		main.modals.process_mode = Node.PROCESS_MODE_DISABLED
+		main.blessing_screen.process_mode = Node.PROCESS_MODE_DISABLED
+		main.level_up.process_mode = Node.PROCESS_MODE_DISABLED
+		player.auto_attack = false
+		var omens := main.get_node("World/ForkedOmens")
+		player.global_position = omens.options[1].gate
+		for i in 120:
+			if omens.selection == 1: break
+			await _ticks(1)
+		check("ordinary RUN physically selects Whisper before summon", omens.selection == 1 and World.layout.expanded_run)
+		var key := "boss/" + String(sample[1])
+		check("not-yet-fought boss is still sealed", journal.profile.bits(key) == 0)
+		main.pit.add_energy(main.pit.target_energy)
+		for i in 600:
+			if main.flow.state_name() == "BOSS_FIGHT": break
+			await _ticks(1)
+		boss = main.flow.boss
+		check("ordinary RUN seed %d summons real %s on its chosen route" % [sample[0], sample[1]],
+			is_instance_valid(boss) and boss.boss_id() == sample[1] and main.flow._boss_route == &"whisper"
+			and not main.flow.boss_roster_trial and boss.scene_file_path == ROSTER.definition(sample[1]).scene
+			and main.flow.selected_boss_id() == sample[1] and main.flow.state_name() == "BOSS_FIGHT")
+		if not is_instance_valid(boss): continue
+		var id := boss.get_instance_id()
+		var zone: StringName = main.flow._boss_zone
+		main.flow.set_boss_route_context(&"hearth", &"forest")
+		main.flow._begin_summon()
+		check("committed summon stays frozen; exactly one boss and only its seen stamp", boss.get_instance_id() == id
+			and main.flow._boss_zone == zone and main.flow._boss_route == &"whisper"
+			and get_tree().get_nodes_in_group("boss").size() == 1 and journal.profile.bits(key) == 1)
+		boss.health.apply_damage(boss.health.hp, player)
+		await _frames(3)
+		var disk := PROFILE.new(path)
+		disk.load_local()
+		var fold: bool = sample[1] == &"great_one"
+		check("real victory persists %s only; v1 Godfall still requires Great One" % key,
+			main.flow.state_name() == "VICTORY" and disk.bits(key) == 9 and disk.bits("boss/veiled_oracle") == 9
+			and disk.bits("boss/great_one") == (9 if fold else 0) and disk.milestones().has("FIELD_GODFALL_V1") == fold
+			and disk.bits("cat/fat_cat") == 7 and disk.bits("cat/future") == 1)
+	await _dispose()
+	DevMode.override = previous
+	for suffix in ["", ".bak", ".tmp", ".next", ".corrupt"]:
+		if FileAccess.file_exists(path + suffix): DirAccess.remove_absolute(path + suffix)
 
 func _geometry() -> void:
 	var r := Balance.player_radius()

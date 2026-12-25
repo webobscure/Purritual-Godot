@@ -179,8 +179,8 @@ msgstr "Уже мёртв, так что для ямы это почти фор�
 msgid "An easy catch, but a heavy passenger. Carry it closer before throwing."
 msgstr "Поймать легко, нести тяжело. Подойдите ближе к яме перед броском."
 
-msgid "Answer the Great One."
-msgstr "Встреть Великого."
+msgid "Face the awakened god."
+msgstr "Встреть пробуждённого бога."
 
 msgid "B"
 msgstr "Ч"
@@ -410,8 +410,8 @@ msgstr "Толстый кот"
 msgid "Fell out of the sky on purpose. Has been sulking about it ever since."
 msgstr "Упал с неба нарочно. С тех пор так и дуется."
 
-msgid "Fighting alone will not fill the ritual. In RUN, stand on an omen seal to choose a hunt."
-msgstr "Одними боями ритуал не завершить. В забеге можно выбрать охоту: встань на печать знамения."
+msgid "Stand still on an omen seal to choose a hunt. Your last choice tips the odds of which god wakes."
+msgstr "Замри на печати знамения. Последняя выбранная тропа повышает шанс встретить одного из богов."
 
 msgid "Flight speed: +35% from base\nNormal / Black / Ghost: 12 -> 16.2 m/s\nFat: 8 -> 10.8 m/s"
 msgstr "Скорость полёта: +35% к базовой\nОбычн./чёрн./призрак:\n12 → 16,2 м/с\nТолстый: 8 → 10,8 м/с"
@@ -686,6 +686,15 @@ msgstr "ПЕЧАТЬ ВЫБРАНА\nИДИ ПО СЛЕДУ\n%s"
 msgid "OMEN CHOSEN\nFOLLOW THE TRAIL\nNEXT AVAILABLE CAT"
 msgstr "ПЕЧАТЬ ВЫБРАНА\nИДИ ПО СЛЕДУ\nЖДИ ПОЯВЛЕНИЯ КОТА"
 
+msgid "STEP OFF, THEN RETURN"
+msgstr "СОЙДИ С ПЕЧАТИ И ВЕРНИСЬ"
+
+msgid "SECOND FORK · %s"
+msgstr "РАЗВИЛКА II · %s"
+
+msgid "OMEN FULFILLED\nNEXT FORK: %d ALTAR ENERGY"
+msgstr "ЗНАМЕНИЕ СБЫЛОСЬ\nНОВЫЕ ТРОПЫ ПРИ %d ЭНЕРГИИ АЛТАРЯ"
+
 msgid "OMEN FULFILLED"
 msgstr "ЗНАМЕНИЕ СБЫЛОСЬ"
 
@@ -947,8 +956,8 @@ msgstr "ВЕЛИКИЙ"
 msgid "THE LAST OMEN"
 msgstr "ПОСЛЕДНЕЕ ЗНАМЕНИЕ"
 
-msgid "THE OFFERING CALLS THE GREAT ONE"
-msgstr "ПОДНОШЕНИЕ ПРОБУЖДАЕТ ВЕЛИКОГО"
+msgid "THE PIT ANSWERS"
+msgstr "ЯМА ОТВЕЧАЕТ"
 
 msgid "THE PIT HAS NOTHING LEFT TO GIVE"
 msgstr "ЯМЕ БОЛЬШЕ НЕЧЕГО ДАТЬ"
@@ -1000,6 +1009,12 @@ msgstr "Полевой бестиарий"
 
 msgid "The Great One"
 msgstr "Великий"
+
+msgid "When the disc lights up, step outside it. When only the ring lights up, the middle is safe."
+msgstr "Если светится круг, выйди за его край. Если горит только кольцо, в середине безопасно."
+
+msgid "No one saw the Sphynx draw its first circle. The stone remembers every one since."
+msgstr "Никто не видел, как сфинкс начертил первый круг. Камень помнит все последующие."
 
 msgid "The Veiled Oracle"
 msgstr "Сокрытый Оракул"
@@ -1136,8 +1151,8 @@ msgstr "Следите, куда он убегает. Уставшего кот�
 msgid "When E CATCH appears, press E and stay close. Carry the cat back to the central pit; the compass points home.\n\nFace the pit, line up the dotted arc and press E to throw. A miss lets the cat run free. Land the offering in the pit to feed the ritual and summon the boss."
 msgstr "Увидишь «E  ПОЙМАТЬ» — нажми E и не отходи. Отнеси кота к яме в центре. Обратный путь покажет компас.\n\nПовернись к яме, нацель пунктирную дугу и нажми E. Промахнёшься — кот убежит. Попадёшь — ритуал получит энергию для призыва босса."
 
-msgid "When the ritual is full, the Great One awakens. Dodge its attacks, then get close enough for your dagger. Cast magic from farther away.\n\nYour upgrades matter: one build may tear through the fight; another may need patience. Defeat what you have summoned."
-msgstr "Когда шкала ритуала заполнится, Великий проснётся. Уклоняйся от атак. Вблизи бей кинжалом, издали — магией.\n\nОдни улучшения помогут быстро закончить бой, с другими придётся запастись терпением. Одолей того, кого призвал."
+msgid "A great paw sweeps the marked ground. An oracle draws a burning disc or ring. Watch what wakes: each god warns you in its own way.\n\nLeave the mark, then close in with your dagger or cast magic from afar."
+msgstr "Лапа Великого бьёт по отмеченной земле. Оракул чертит огненный круг или кольцо. У каждого бога свой знак перед ударом.\n\nУйди с метки. Бей кинжалом вблизи или посохом издали."
 
 msgid "Wider and faster circle"
 msgstr "Круг шире, вращение быстрее"
@@ -1166,8 +1181,8 @@ msgstr "ТЫ ПРИЗВАЛ…"
 msgid "Yes"
 msgstr "Да"
 
-msgid "You have entered a clearing devoted to a sleeping cat god. Its altar is hungry.\n\nCatch the wandering cats and offer them to the central pit. Each offering feeds the ritual. Fill it, awaken the Great One, then survive the encounter."
-msgstr "На этой поляне поклоняются спящему кошачьему богу. Его алтарь голоден.\n\nЛови бродячих котов и бросай их в яму в центре. Каждый дар питает ритуал. Наполни шкалу, разбуди Великого и переживи встречу с ним."
+msgid "The altar is hungry. Offer cats to the central pit to awaken one of the cat gods.\n\nWant a second hunt? Offer your marked cat and reach the first blessing threshold."
+msgstr "Алтарь голоден. Приноси котов в центральную яму, чтобы пробудить одного из кошачьих богов.\n\nХочешь вторую охоту? Принеси отмеченного кота и накопи энергию для первого благословения."
 
 msgid "Your offerings frighten the faithless."
 msgstr "Ваши подношения пугают неверных."

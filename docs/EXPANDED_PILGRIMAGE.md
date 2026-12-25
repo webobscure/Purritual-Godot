@@ -32,8 +32,8 @@ The explicit D16 comparison launch remains reproducible:
 godot --path . -- --route-trial --run-seed=42
 ```
 That flag and the old F6 trial scene deliberately keep radius41 geometry,
-whereas an ordinary run with `-- --run-seed=42` is radius54. The existing boss
-roster's trial flags and normal Great One boss are not promoted or altered.
+whereas an ordinary run with `-- --run-seed=42` is radius54. As of D23, ordinary RUN draws from the same two released
+bosses; only explicit trials permit a boss override. See [Boss roster](BOSS_ROSTER_TRIAL.md).
 SLICE remains the old compact 41m world with its original target, cap and
 default geography; direct legacy `WorldLayout.new(seed[,variant])` fixtures
 remain stable.
@@ -57,7 +57,7 @@ or restarting discards candidate bookkeeping. If there is no safe eligible
 candidate or destination it waits. This is intentionally conservative, not
 an invisible cat reroll.
 
-## Verification (official Godot 4.7.2, cloud headless)
+## D20 verification before the D23 boss roster (official Godot 4.7.2, cloud headless)
 
 - **42/42** focused checks. Across 12 actual seeds, all primary and outer
   corridors have their full clearance against solid circles, endpoints connect
