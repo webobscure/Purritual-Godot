@@ -28,6 +28,8 @@ var _announce_tween: Tween
 ## the ritual completes, so the clock holds through the boss fight and the victory. Labelled
 ## HUNT so it reads as that (Stage D7-A).
 var _clock: Label
+## D15-D: wave rhythm on the hunt clock, not a popup.
+var _wave_phase: Label
 ## The level beside the HP (RUN only); experience is at the bottom, under the ritual's
 ## energy (Stage D14-A).
 var _level_label: Label
@@ -126,6 +128,7 @@ func _ready() -> void:
 		show_announcement(text, 2.6)
 		AudioManager.play("ritual_pulse"))
 	_build_corners()
+	Events.wave_phase_changed.connect(_on_wave_phase)
 	_build_cast_plate()
 	_build_ritual_row()
 	_style_rest()
@@ -155,12 +158,36 @@ func _fit_corners() -> void:
 	_vitals_row.add_theme_constant_override("separation", int(16 * k))
 	_vitals.position = Vector2(18, 14)
 	_clock.add_theme_font_size_override("font_size", int(21 * k))
-	# Offsets from the top-right anchor: a position set in the tree is in the parent's frame.
-	_clock_plate.offset_right = -18
-	_clock_plate.offset_left = -18 - _clock_plate.get_combined_minimum_size().x
-	_clock_plate.offset_top = 14
+	_wave_phase.add_theme_font_size_override("font_size", int(18 * k))
+	_wave_phase.add_theme_constant_override("outline_size", int(3 * k))
+	_fit_clock_plate()
 	_fit_altar(k)
 	_fit_cast_plate(k)
+
+func _fit_clock_plate() -> void:
+	# Dynamic width/height keep even the longest phase within the anchored corner.
+	var minimum := _clock_plate.get_combined_minimum_size()
+	_clock_plate.offset_right = -18
+	_clock_plate.offset_left = -18 - minimum.x
+	_clock_plate.offset_top = 14
+	_clock_plate.offset_bottom = 14 + minimum.y
+
+func _on_wave_phase(phase: String, _cycle: int) -> void:
+	if _wave_phase == null:
+		return
+	match phase:
+		"BUILDUP":
+			_wave_phase.text = "WAVE   BUILDUP"
+			_wave_phase.add_theme_color_override("font_color", HudStyle.BONE)
+		"PEAK":
+			_wave_phase.text = "WAVE   PEAK"
+			_wave_phase.add_theme_color_override("font_color", HudStyle.EMBER_HOT)
+		"BREATHER":
+			_wave_phase.text = "WAVE   BREATHER"
+			_wave_phase.add_theme_color_override("font_color", CAST_COLOUR)
+		_:
+			return
+	_fit_clock_plate()
 
 func _fit_altar(k: float) -> void:
 	_altar.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 10, 16, 8) * k, 9.0 * k))
@@ -244,6 +271,7 @@ func _build_corners() -> void:
 	_clock_plate.name = "ClockPlate"
 	_clock_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clock_plate.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_clock_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_clock_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 5, 16, 6), 7.0, false))
 	_clock_plate.visible = not RunState.is_slice()
 	add_child(_clock_plate)
@@ -253,7 +281,19 @@ func _build_corners() -> void:
 	HudStyle.label(_clock, HudStyle.BONE, 21)
 	_clock.visible = not RunState.is_slice()
 	_clock.text = "HUNT  00:00"
-	_clock_plate.add_child(_clock)
+	var clock_rows := VBoxContainer.new()
+	clock_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clock_rows.add_theme_constant_override("separation", 1)
+	_clock_plate.add_child(clock_rows)
+	clock_rows.add_child(_clock)
+	_wave_phase = Label.new()
+	_wave_phase.name = "WavePhase"
+	_wave_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_wave_phase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.label(_wave_phase, HudStyle.BONE, 18)
+	_wave_phase.text = "WAVE   BUILDUP"
+	_wave_phase.hide()
+	clock_rows.add_child(_wave_phase)
 
 ## Bottom-left: a fixed-size two-line plate, visually separate from the altar and XP.
 ## It observes the same game-time cooldown as the player; never drives a timer itself.
@@ -500,6 +540,11 @@ func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.value = float(hp)
 
 func _on_level_state(state_name: String) -> void:
+	_wave_phase.visible = state_name == "HUNT" and not RunState.is_slice()
+	if _wave_phase.visible:
+		_on_wave_phase("BUILDUP", 0)
+	else:
+		_fit_clock_plate()
 	_cast_playing = state_name in ["HUNT", "BOSS_FIGHT"]
 	_cast_plate.visible = _cast_playing and not _hints_suppressed
 	# The ritual's completion, DEFEAT and VICTORY close the blessings (the ModalDirector does,
@@ -532,6 +577,10 @@ func level_text() -> String:
 ## For tests.
 func clock_text() -> String:
 	return _clock.text if _clock.visible else ""
+
+## For tests: no wave indicator outside the hunt or in SLICE.
+func wave_phase_text() -> String:
+	return _wave_phase.text if _wave_phase.visible else ""
 
 func toast_text() -> String:
 	return _toast.text if _toast.modulate.a > 0.0 else ""

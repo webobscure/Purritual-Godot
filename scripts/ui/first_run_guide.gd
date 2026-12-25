@@ -27,7 +27,7 @@ const PAGES := [
 		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
 		"body": "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims a ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Keep moving and leave yourself an escape route.",
 		"key": "LMB / SPACE  ·  RMB / C", "action": "Dagger  ·  Ritual cast  ·  SHIFT dash",
-		"note": "Enemies have different targets and behaviours. Not every creature will chase you forever.",
+		"note": "In a breather, most enemies retreat. Some chase cats instead of you.",
 		"caption": "BLADE AND RITE. KEEP MOVING."
 	},
 	{

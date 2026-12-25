@@ -304,16 +304,26 @@ func state_name() -> String:
 	return State.keys()[state]
 
 func set_engaged(on: bool) -> void:
-	if on == engaged:
-		return
 	engaged = on
+	_sync_engagement()
+
+## Reconcile uncommitted pursuit states, even if an upkeep pass repeats the same flag.
+## Do not interrupt a committed attack, recovery, stolen-cat escape or terminal state.
+## Repeated upkeep in NOTICE/RETREAT does not restart its timer or steering.
+func _sync_engagement() -> void:
 	if _died or state == State.PULLED:
 		return
-	if not on and state in [State.IDLE, State.NOTICE, State.CHASE]:
-		state = State.RETREAT
-	elif on and state == State.RETREAT:
+	if not engaged and (state == State.IDLE or state == State.NOTICE or state == State.CHASE):
+		_enter_retreat()
+	elif engaged and state == State.RETREAT:
 		state = State.NOTICE
 		_timer = NOTICE_MS
+		_steer_dir = Vector3.ZERO
+
+func _enter_retreat() -> void:
+	state = State.RETREAT
+	# Don't reuse a formerly forward pursuit vector on the first retreat step.
+	_steer_dir = Vector3.ZERO
 
 ## Whether the WaveDirector may move or remove it now: not mid-strike, not dying, not
 ## being drawn into the pit, not still rising out of the ground.
@@ -327,7 +337,11 @@ func teleport_to(at: Vector3) -> void:
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO
 	_steer_dir = Vector3.ZERO
-	if state != State.RETREAT:
+	# A relocated breather must remain a breather. An engaged relocation restarts
+	# the usual notice, without carrying an old pursuit direction to its new spot.
+	if not engaged:
+		_enter_retreat()
+	else:
 		state = State.NOTICE
 		_timer = NOTICE_MS
 
@@ -415,6 +429,9 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		_view.update(self, delta)
 		return
+	# A disengaged actor cannot tick an uncommitted chase even if its flag changed
+	# during spawning, or a stale state was assigned between upkeep passes.
+	_sync_engagement()
 	var ms := delta * 1000.0
 	_cooldown = maxf(0.0, _cooldown - ms)
 	if _slow_left > 0.0:
@@ -455,7 +472,12 @@ func _physics_process(delta: float) -> void:
 		State.SPAWNING:
 			_timer -= ms
 			if _timer <= 0.0:
-				state = State.IDLE
+				# WaveDirector can disengage a newborn before it has risen. Do not
+				# let its normal spawn-to-idle path bypass the breather.
+				if engaged:
+					state = State.IDLE
+				else:
+					_enter_retreat()
 		State.IDLE:
 			if hunting and (definition.pursue_beyond_detection or dist <= definition.detection_radius()):
 				state = State.NOTICE
@@ -497,7 +519,7 @@ func _physics_process(delta: float) -> void:
 			_timer -= ms
 			if _timer <= 0.0:
 				if not engaged:
-					state = State.RETREAT
+					_enter_retreat()
 				else:
 					state = State.CHASE if hunting else State.IDLE
 		State.RETREAT:

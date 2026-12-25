@@ -237,6 +237,15 @@ func _layout() -> void:
 		var on_screen: float = main.get_viewport().get_final_transform().get_scale().x
 		var altar: Rect2 = hud._altar.get_global_rect()
 		var vitals: Rect2 = hud._vitals.get_global_rect()
+		check("%dx%d: RUN hunt shows the wave phase without replacing its clock" % [sz.x, sz.y],
+			hud.wave_phase_text().begins_with("WAVE") and hud.clock_text().begins_with("HUNT"))
+		Events.wave_phase_changed.emit("PEAK", 0)
+		check("peak signal updates the same phase label", hud.wave_phase_text() == "WAVE   PEAK")
+		Events.wave_phase_changed.emit("BREATHER", 0)
+		await _frames(2)
+		check("breather signal displays the retreat phase at readable size",
+			hud.wave_phase_text() == "WAVE   BREATHER"
+			and hud._wave_phase.get_theme_font_size("font_size") * on_screen >= 12.0)
 		var clock: Rect2 = hud._clock_plate.get_global_rect()
 		check("%dx%d: the altar, the vitals and the clock wholly on screen" % [sz.x, sz.y],
 			vp.encloses(altar) and vp.encloses(vitals) and vp.encloses(clock), "%s %s %s in %s" % [altar, vitals, clock, vp])

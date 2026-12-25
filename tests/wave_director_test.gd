@@ -32,6 +32,8 @@ func _ready() -> void:
 	await _cap()
 	await _same_seed()
 	await _breather()
+	await _breather_newborn()
+	await _breather_committed_actions()
 	await _stragglers()
 	await _ritual()
 	await _defeat_and_restart()
@@ -281,6 +283,169 @@ func _breather() -> void:
 			back += 1
 	check("and the next buildup brings them back", back == main.enemy_spawner.alive_count())
 	await _close(main)
+
+## A real newborn spawned during a breather used to keep SPAWNING, then go
+## IDLE→NOTICE→CHASE→WINDUP although the director had set engaged=false.
+## Repeated upkeep writes false again, so the state must honor the flag itself.
+func _breather_newborn() -> void:
+	var main: Node = await _level(642)
+	var w: WaveDirector = main.waves
+	main.enemy_spawner.clear()
+	await _frames(2)
+	var pp: Vector3 = main.player.global_position
+	var shadow := EnemyRegistry.get_enemy(EnemyRegistry.SHADOW_CREATURE)
+	for i in WaveDirector.BREATHER_ENGAGED:
+		var keeper: Enemy = main.enemy_spawner.spawn(shadow, pp + Vector3(0, 0, 0.23).rotated(Vector3.UP, TAU * i / WaveDirector.BREATHER_ENGAGED))
+		keeper.set_active(false)
+	var at := _near_free_point(pp, 3.2)
+	var newborn: Enemy = main.enemy_spawner.spawn(shadow, at)
+	var d0: float = newborn.global_position.distance_to(pp)
+	var cycle := w.cycle(0)
+	w.run_time = cycle["start"] + cycle["buildup"] + cycle["peak"] + 1.0
+	w._upkeep = 0.0  # production physics tick performs its normal phase ranking
+	await _frames(3)
+	check("BREATHER marks the fifth newborn unengaged while still SPAWNING",
+		w.phase == WaveDirector.Phase.BREATHER and not newborn.engaged and newborn.state == Enemy.State.SPAWNING,
+		"state %s, engaged %s" % [newborn.state_name(), newborn.engaged])
+	var states: Array[String] = [newborn.state_name()]
+	var has_engaged := false
+	var uncommitted_attack := false
+	for i in 180:
+		await _frames(1)
+		if states[-1] != newborn.state_name(): states.append(newborn.state_name())
+		has_engaged = has_engaged or newborn.engaged
+		uncommitted_attack = uncommitted_attack or newborn.state in [Enemy.State.CHASE, Enemy.State.WINDUP, Enemy.State.DASH]
+	var d1: float = newborn.global_position.distance_to(pp)
+	check("a newborn stays disengaged through repeated real upkeep, never starts a strike",
+		not has_engaged and not uncommitted_attack and newborn.strike_count() == 0,
+		"%s, strikes %d" % [states, newborn.strike_count()])
+	check("after the spawn rise it visibly retreats instead of chasing",
+		newborn.state == Enemy.State.RETREAT and d1 > d0 + 0.4,
+		"%.2f -> %.2f m" % [d0, d1])
+	# Repositioning and stale-state repair cannot bypass the flag, either.
+	newborn.teleport_to(_near_free_point(pp, 5.0))
+	check("a repositioned disengaged enemy remains RETREAT rather than NOTICE",
+		not newborn.engaged and newborn.state == Enemy.State.RETREAT)
+	newborn.state = Enemy.State.NOTICE
+	newborn.set_engaged(false)
+	check("repeated disengagement repairs stale uncommitted state immediately",
+		not newborn.engaged and newborn.state == Enemy.State.RETREAT)
+	newborn.state = Enemy.State.CHASE
+	await _frames(2)
+	check("even stale CHASE reconciles to RETREAT before simulating a new attack",
+		not newborn.engaged and newborn.state == Enemy.State.RETREAT and newborn.strike_count() == 0)
+	# In the next actual wave, not a manual state change, the director engages it.
+	w.run_time = w.cycle(1)["start"] + 1.0
+	w._upkeep = 0.0
+	await _frames(3)
+	check("next BUILDUP reengages the newborn through NOTICE",
+		w.phase == WaveDirector.Phase.BUILDUP and newborn.engaged and newborn.state == Enemy.State.NOTICE,
+		newborn.state_name())
+	await _frames(24)
+	check("notice completes into ordinary CHASE",
+		newborn.engaged and newborn.state == Enemy.State.CHASE, newborn.state_name())
+	await _close(main)
+
+func _near_free_point(pp: Vector3, distance: float) -> Vector3:
+	for i in 16:
+		var at := pp + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0) * distance
+		if World.is_free(at, 0.65) and World.segment_clear(at, pp, 0.45):
+			return at
+	return pp + Vector3.RIGHT * distance
+
+func _wait_state(enemy: Enemy, state: Enemy.State, limit: int) -> bool:
+	for i in limit:
+		if enemy.state == state: return true
+		await _frames(1)
+	return enemy.state == state
+
+## Disengagement blocks a NEW action, not an already committed attack or theft.
+## Test the lifecycle seam with real enemies and actual simulation, no forced release.
+func _breather_committed_actions() -> void:
+	var main: Node = await _level(642)
+	main.waves.active = false
+	main.enemy_spawner.clear()
+	await _frames(2)
+	var pp: Vector3 = main.player.global_position
+	var melee: Enemy = main.enemy_spawner.spawn(EnemyRegistry.get_enemy(EnemyRegistry.SHADOW_CREATURE),
+		_near_free_point(pp, 0.9))
+	melee.state = Enemy.State.CHASE
+	melee._cooldown = 0.0
+	var windup: bool = await _wait_state(melee, Enemy.State.WINDUP, 10)
+	melee.set_engaged(false)
+	check("a committed melee WINDUP is not canceled by a breather", windup and not melee.engaged and melee.state == Enemy.State.WINDUP)
+	var recovered: bool = await _wait_state(melee, Enemy.State.RECOVER, 40)
+	check("the committed melee releases exactly once and then RECOVERs", recovered and melee.strike_count() == 1)
+	var retreated: bool = await _wait_state(melee, Enemy.State.RETREAT, 45)
+	await _frames(30)
+	check("after committed melee recovery, RETREAT does not begin another strike",
+		retreated and melee.state == Enemy.State.RETREAT and melee.strike_count() == 1)
+	main.enemy_spawner.clear()
+	await _frames(2)
+
+	var fast: Enemy = main.enemy_spawner.spawn(EnemyRegistry.get_enemy(EnemyRegistry.FAST_SHADOW),
+		_near_free_point(pp, 3.2))
+	fast.state = Enemy.State.CHASE
+	fast._cooldown = 0.0
+	var dashed: bool = await _wait_state(fast, Enemy.State.DASH, 55)
+	fast.set_engaged(false)
+	check("a committed Fast Shadow DASH is not canceled", dashed and not fast.engaged and fast.state == Enemy.State.DASH and fast.lunges == 1)
+	recovered = await _wait_state(fast, Enemy.State.RECOVER, 50)
+	retreated = await _wait_state(fast, Enemy.State.RETREAT, 60)
+	await _frames(20)
+	check("the dash finishes recovery, then RETREATs with no extra lunge",
+		recovered and retreated and fast.state == Enemy.State.RETREAT and fast.lunges == 1 and fast.strike_count() == 1)
+	main.enemy_spawner.clear()
+	await _frames(2)
+
+	# Ranged spacing in CHASE is a different behavior from disengaged RETREAT.
+	var skeleton: Enemy = main.enemy_spawner.spawn(EnemyRegistry.get_enemy(EnemyRegistry.SKELETON_CULTIST),
+		_near_free_point(pp, 3.0))
+	skeleton.state = Enemy.State.CHASE
+	skeleton._cooldown = 2000.0
+	var before: float = skeleton.global_position.distance_to(pp)
+	await _frames(36)
+	var after: float = skeleton.global_position.distance_to(pp)
+	check("engaged ranged cultist intentionally backs away at close range but remains CHASE",
+		skeleton.engaged and skeleton.state == Enemy.State.CHASE and after > before + 0.5,
+		"%.2f -> %.2f m" % [before, after])
+	skeleton.set_engaged(false)
+	check("breather still moves an ordinary engaged CHASE into RETREAT",
+		not skeleton.engaged and skeleton.state == Enemy.State.RETREAT)
+	main.enemy_spawner.clear()
+	await _frames(2)
+
+	# A thief can complete a grab already in windup and run off holding the cat.
+	# Set up a real eligible loose cat well away from the pit.
+	var cat: CharacterBody3D = main.spawner.spawn_one(CatRegistry.get_species(CatRegistry.NORMAL))
+	cat.global_position = _near_free_point(pp, 3.0)
+	cat.state = cat.State.TIRED
+	cat._tired_ms = 100000.0
+	cat.set_physics_process(false)
+	var thief: Enemy = main.enemy_spawner.spawn(EnemyRegistry.get_enemy(EnemyRegistry.TINY_DEMON),
+		cat.global_position + Vector3.RIGHT * 0.7)
+	thief.state = Enemy.State.CHASE
+	thief._decide_left = 0.0
+	thief._cooldown = 0.0
+	var grabbing := false
+	for i in 90:
+		if thief.is_grabbing():
+			grabbing = true
+			break
+		await _frames(1)
+	thief.set_engaged(false)
+	check("a committed Tiny Demon grab remains in its WINDUP", grabbing and thief.is_grabbing() and not thief.engaged)
+	var holding: bool = await _wait_state(thief, Enemy.State.HOLDING, 90)
+	await _frames(15)
+	check("the grab completes, disengaged thief retains its cat in HOLDING",
+		holding and thief.is_holding() and cat.is_stolen() and thief.held_cat() == cat and thief.state == Enemy.State.HOLDING)
+	thief.health.apply_damage(thief.definition.drop_damage, main.player)
+	recovered = thief.state == Enemy.State.RECOVER
+	retreated = await _wait_state(thief, Enemy.State.RETREAT, 40)
+	check("damage frees the held cat as before; thief then RETREATs",
+		recovered and retreated and not thief.is_holding() and not cat.is_stolen() and thief.state == Enemy.State.RETREAT)
+	await _close(main)
+
 
 func _stragglers() -> void:
 	var main: Node = await _level(6200)
