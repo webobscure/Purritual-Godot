@@ -14,8 +14,10 @@ extends CultistModel
 ##   dash         blended over locomotion while dashing
 ##   carry        arms, spine, head and the dagger (folded away) only, over whatever the
 ##                legs do
+##   ritual       a left-arm seal gesture, gathered until the real magic release, then a
+##                short sweep and recovery; head only with a cat, never the dagger arm
 ##   attack       one-shot, right arm, spine and head only — the legs keep running (the
-##                head only while carrying a cat)
+##                head only while carrying a cat, taking priority over the shared head)
 ##   hit          one-shot, everything above the feet (not the arms while they carry a cat)
 ##   offer        one-shot (the throw), arms, spine, head, root
 ##   death        a state of its own; it plays once and holds its last pose, and nothing
@@ -57,6 +59,16 @@ const UPPER := ["spine", "head", "hood_tip", "arm_L", "arm_R"]
 ## The carry layer: the cradle (both arms, the hunch) and the dagger folded into the fist.
 const CARRY_BONES := ["spine", "head", "arm_L", "arm_R", "dagger"]
 const RIGHT_SWING := ["spine", "head", "arm_R"]
+## Original ritual sign, in the spine's local axes (+Z front in this GLB). The left arm
+## rises outside the hood, then sweeps outward/down. Bone +Y points along the arm.
+const RITUAL_GATHER_DIR := Vector3(-0.70, 0.57, 0.43)
+const RITUAL_OPEN_DIR := Vector3(-0.86, -0.05, 0.51)
+const RITUAL_GATHER_FRACTION := 0.65
+const RITUAL_OPEN_S := 0.045
+const RITUAL_HOLD_S := 0.07
+const RITUAL_END_S := 0.22
+const RITUAL_LIBRARY := &"ritual_gesture"
+enum RitualGesturePhase { IDLE, WINDUP, RELEASED }
 ## Locomotion speeds up to this much at full speed. The run's planted foot sweeps 0.44 m in
 ## 5 frames at 24 fps (2.11 m/s); x2.3 puts it at 4.9 m/s under a body moving at 6 m/s
 ## (D12-B2.1: measured in the game, see docs/reports/D12-B2.1-CULTIST-ANIMATION-POLISH.md).
@@ -88,6 +100,14 @@ var dead: bool = false
 var attacks: int = 0
 var hits: int = 0
 var offers: int = 0
+## Observables of presentation only, not the spell's gameplay clock.
+var ritual_gestures: int = 0
+var ritual_gesture_releases: int = 0
+var ritual_gesture_phase := RitualGesturePhase.IDLE
+var ritual_gesture_age: float = 0.0
+var ritual_gesture_weight: float = 0.0
+var ritual_pose_weight: float = 0.0
+var ritual_gesture_uses_head: bool = false
 
 var _last_pos := Vector3.INF
 var _last_yaw := 0.0
@@ -96,6 +116,9 @@ var _flash_t := INF
 var _cloth_mats: Array[StandardMaterial3D] = []
 var _hit_shot: AnimationNodeOneShot
 var _attack_shot: AnimationNodeOneShot
+var _ritual_mix: AnimationNodeBlend2
+var _ritual_windup_s: float = 0.18
+var _ritual_release_weight: float = 0.0
 ## Tunable for review captures; production uses the constants.
 var hold_offset := HOLD_OFFSET
 var hold_yaw := HOLD_YAW
@@ -113,6 +136,7 @@ func _ready() -> void:
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	for n in LOOPS:
 		anim_player.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_build_ritual_poses()
 	_build_tree()
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -132,6 +156,7 @@ func set_pose(new_pose: String, new_speed01: float = 0.0, new_carrying: bool = f
 	pose = new_pose
 	speed01 = clampf(new_speed01, 0.0, 1.0)
 	carrying = new_carrying
+	_sync_ritual_filter()
 
 ## Fired by the player when an attack starts; a one-shot swing of the right arm.
 func trigger_attack() -> void:
@@ -145,10 +170,92 @@ func trigger_attack() -> void:
 		_attack_shot.set_filter_path(NodePath("%s:%s" % [SKEL, bone]), not carrying)
 	_fire("attack")
 
+## Presentation events from the committed spell. The gather can hold longer than its
+## authored wind-up; only the real release event opens the gesture, never its age.
+func begin_ritual_gesture(windup_s: float) -> void:
+	if _ritual_blocked() or not is_finite(windup_s) or windup_s <= 0.0:
+		return
+	ritual_gestures += 1
+	_ritual_windup_s = windup_s
+	ritual_gesture_phase = RitualGesturePhase.WINDUP
+	ritual_gesture_age = 0.0
+	_sync_ritual_filter()
+	_set_ritual_weights(0.0, 0.0)
+
+func release_ritual_gesture() -> void:
+	if ritual_gesture_phase != RitualGesturePhase.WINDUP:
+		return
+	if _ritual_blocked():
+		cancel_ritual_gesture()
+		return
+	ritual_gesture_releases += 1
+	ritual_gesture_phase = RitualGesturePhase.RELEASED
+	ritual_gesture_age = 0.0
+	# On a slow drawing frame the gather may not have reached full weight yet.
+	# Continue from the visible pose rather than jump when the spell releases.
+	_ritual_release_weight = ritual_gesture_weight
+
+func cancel_ritual_gesture() -> void:
+	ritual_gesture_phase = RitualGesturePhase.IDLE
+	ritual_gesture_age = 0.0
+	_ritual_release_weight = 0.0
+	_set_ritual_weights(0.0, 0.0)
+
+## Only the display ticks here, on scaled game time. No gameplay reads this state.
+func advance_ritual_gesture(delta: float) -> void:
+	if ritual_gesture_phase == RitualGesturePhase.IDLE:
+		return
+	if _ritual_blocked():
+		cancel_ritual_gesture()
+		return
+	if not is_finite(delta) or delta <= 0.0 or get_tree().paused:
+		return
+	ritual_gesture_age += delta
+	_sync_ritual_filter()
+	if ritual_gesture_phase == RitualGesturePhase.WINDUP:
+		_set_ritual_weights(smoothstep(0.0, _ritual_windup_s * RITUAL_GATHER_FRACTION, ritual_gesture_age), 0.0)
+	elif ritual_gesture_age >= RITUAL_END_S:
+		cancel_ritual_gesture()
+	else:
+		var open := smoothstep(0.0, RITUAL_OPEN_S, ritual_gesture_age)
+		var fade := 1.0 - smoothstep(RITUAL_HOLD_S, RITUAL_END_S, ritual_gesture_age)
+		_set_ritual_weights(lerpf(_ritual_release_weight, 1.0, open) * fade, open)
+
+func _set_ritual_weights(weight: float, pose_mix: float) -> void:
+	ritual_gesture_weight = weight
+	ritual_pose_weight = pose_mix
+	if tree != null:
+		tree.set("parameters/ritual_mix/blend_amount", weight)
+		tree.set("parameters/ritual_pose/blend_amount", pose_mix)
+
+## Catching a cat during the wind-up switches the mask before the next tree sample.
+## The two-handed cradle is never overlaid by the ritual gesture, even for one frame.
+func _sync_ritual_filter() -> void:
+	if _ritual_mix == null:
+		return
+	var use_head := carrying or is_instance_valid(_held)
+	if ritual_gesture_uses_head == use_head:
+		return
+	ritual_gesture_uses_head = use_head
+	_ritual_mix.set_filter_path(NodePath("%s:arm_L" % SKEL), not use_head)
+	_ritual_mix.set_filter_path(NodePath("%s:head" % SKEL), use_head)
+
+func _ritual_blocked() -> bool:
+	if dead or tree == null:
+		return true
+	# A flinch or throw may have requested FIRE earlier this same tick, before
+	# AnimationTree has consumed it and reported the active one-shot.
+	for shot in ["hit", "offer"]:
+		if is_playing(shot) or int(tree.get("parameters/%s_shot/request" % shot)) == AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE:
+			return true
+	return false
+
 ## A hit that did not kill: the flinch and the damage flash.
 func hurt() -> void:
 	if dead:
 		return
+	# Cancel just the character gesture. The committed spell belongs to gameplay.
+	cancel_ritual_gesture()
 	hits += 1
 	# Carrying, the flinch leaves the arms alone: the hit clip holds them at rest (hanging),
 	# which would drop the cat into the robe for a moment (D12-B3.1).
@@ -162,6 +269,7 @@ func hurt() -> void:
 func offer() -> void:
 	if dead:
 		return
+	cancel_ritual_gesture()
 	offers += 1
 	_fire("offer")
 
@@ -170,6 +278,7 @@ func die() -> void:
 	if dead:
 		return
 	dead = true
+	cancel_ritual_gesture()
 	for shot in ["attack", "hit", "offer"]:
 		tree.set("parameters/%s_shot/request" % shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 	tree.set("parameters/life/transition_request", "dead")
@@ -193,6 +302,7 @@ func hold(visual: Node3D) -> void:
 		# Its own place under the cat is the origin, at its own scale (a species' size).
 		_held_rest = Transform3D(Basis.from_scale(visual.transform.basis.get_scale()), Vector3.ZERO)
 		_held_placed = false
+	_sync_ritual_filter()
 
 ## The cat's visual, if one is held (tests).
 func held() -> Node3D:
@@ -253,6 +363,7 @@ func _process(delta: float) -> void:
 	tree.set("parameters/loco_speed/scale", lerpf(1.0, RUN_TIME_SCALE, blend))
 	_approach("parameters/dash_mix/blend_amount", 1.0 if pose == POSE_DASH else 0.0, 14.0, delta)
 	_approach("parameters/carry_mix/blend_amount", 1.0 if carrying else 0.0, 10.0, delta)
+	advance_ritual_gesture(delta)
 	_feed_lag(delta)
 	_tick_flash(delta)
 	if dead:
@@ -299,6 +410,39 @@ func _fire(shot: String) -> void:
 
 # --- the tree ------------------------------------------------------------------------------
 
+## Two held poses, made once for this view's AnimationPlayer (the original GLB library
+## and its authored animations are not modified). The blend graph, not the clip length,
+## decides when they appear and how long they last.
+func _build_ritual_poses() -> void:
+	var arm := skeleton.find_bone("arm_L")
+	var head := skeleton.find_bone("head")
+	var arm_rest := skeleton.get_bone_rest(arm).basis.orthonormalized().get_rotation_quaternion()
+	var head_rest := skeleton.get_bone_rest(head).basis.orthonormalized().get_rotation_quaternion()
+	var arm_gather := _ritual_arm_rotation(arm_rest, RITUAL_GATHER_DIR)
+	var arm_open := _ritual_arm_rotation(arm_rest, RITUAL_OPEN_DIR)
+	# A wary lift and nod when both hands are occupied. No spine change means the
+	# hands, the attached cat and folded dagger keep the ordinary carry pose.
+	var head_gather := Quaternion(Vector3.BACK, deg_to_rad(6.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-18.0)) * head_rest
+	var head_open := Quaternion(Vector3.RIGHT, deg_to_rad(8.0)) * head_rest
+	var library := AnimationLibrary.new()
+	library.add_animation(&"gather", _ritual_pose_clip(arm_gather, head_gather))
+	library.add_animation(&"open", _ritual_pose_clip(arm_open, head_open))
+	anim_player.add_animation_library(RITUAL_LIBRARY, library)
+
+func _ritual_arm_rotation(rest: Quaternion, toward: Vector3) -> Quaternion:
+	return (Quaternion((rest * Vector3.UP).normalized(), toward.normalized()) * rest).normalized()
+
+func _ritual_pose_clip(arm: Quaternion, head: Quaternion) -> Animation:
+	var clip := Animation.new()
+	clip.length = 1.0
+	clip.loop_mode = Animation.LOOP_LINEAR
+	for item in [["arm_L", arm], ["head", head]]:
+		var track := clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("%s:%s" % [SKEL, item[0]]))
+		clip.rotation_track_insert_key(track, 0.0, item[1])
+		clip.rotation_track_insert_key(track, clip.length, item[1])
+	return clip
+
 func _anim(clip: String) -> AnimationNodeAnimation:
 	var a := AnimationNodeAnimation.new()
 	a.animation = clip
@@ -335,6 +479,13 @@ func _build_tree() -> void:
 	bt.add_node("attack", _anim("attack"))
 	_attack_shot = _shot(0.04, 0.12, RIGHT_SWING)
 	bt.add_node("attack_shot", _attack_shot)
+	bt.add_node("ritual_gather", _anim("ritual_gesture/gather"))
+	bt.add_node("ritual_open", _anim("ritual_gesture/open"))
+	bt.add_node("ritual_pose", AnimationNodeBlend2.new())
+	_ritual_mix = AnimationNodeBlend2.new()
+	_filtered(_ritual_mix, ["arm_L"])
+	_sync_ritual_filter()
+	bt.add_node("ritual_mix", _ritual_mix)
 	bt.add_node("hit", _anim("hit"))
 	_hit_shot = _shot(0.03, 0.10, ["root", "hips"] + UPPER)
 	bt.add_node("hit_shot", _hit_shot)
@@ -353,7 +504,13 @@ func _build_tree() -> void:
 	bt.connect_node("dash_mix", 1, "dash")
 	bt.connect_node("carry_mix", 0, "dash_mix")
 	bt.connect_node("carry_mix", 1, "carry")
-	bt.connect_node("attack_shot", 0, "carry_mix")
+	bt.connect_node("ritual_pose", 0, "ritual_gather")
+	bt.connect_node("ritual_pose", 1, "ritual_open")
+	bt.connect_node("ritual_mix", 0, "carry_mix")
+	bt.connect_node("ritual_mix", 1, "ritual_pose")
+	# Preserve the dagger's normal head nod when both attacks overlap in a cradle.
+	# Outside carry, the ritual sign occupies only arm_L, not the dagger's bones.
+	bt.connect_node("attack_shot", 0, "ritual_mix")
 	bt.connect_node("attack_shot", 1, "attack")
 	bt.connect_node("hit_shot", 0, "attack_shot")
 	bt.connect_node("hit_shot", 1, "hit")
@@ -372,4 +529,5 @@ func _build_tree() -> void:
 	tree.set("parameters/loco_speed/scale", 1.0)
 	tree.set("parameters/dash_mix/blend_amount", 0.0)
 	tree.set("parameters/carry_mix/blend_amount", 0.0)
+	_set_ritual_weights(0.0, 0.0)
 	tree.set("parameters/life/transition_request", "alive")

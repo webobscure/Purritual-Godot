@@ -110,6 +110,7 @@ suite "AUTO ATTACK" auto_attack_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40
 suite "DAGGER SWEEP INTEGRATION" dagger_sweep_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "RITUAL CAST INTEGRATION" ritual_cast_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "RITUAL CAST VIEW" ritual_cast_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "RITUAL GESTURE" ritual_gesture_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes

@@ -130,6 +130,9 @@ func _ready() -> void:
 	ritual_cast.name = "RitualCast"
 	ritual_cast.player = self
 	ritual_cast.view = cast_view
+	ritual_cast.gesture_windup.connect(_view.begin_ritual_gesture)
+	ritual_cast.gesture_release.connect(_view.release_ritual_gesture)
+	ritual_cast.gesture_cancelled.connect(_view.cancel_ritual_gesture)
 	add_child(ritual_cast)
 	var catch_view := CatchFeedback.new()
 	catch_view.name = "CatchFeedback"

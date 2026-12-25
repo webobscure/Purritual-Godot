@@ -12,6 +12,12 @@ const EPSILON := 0.00001
 const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_view.gd")
 const HALF_ANGLE := deg_to_rad(Balance.RITUAL_CAST_HALF_ANGLE_DEG)
 
+## Observational events for the separate character gesture. A listener cannot decide
+## when the weapon hits: these are emitted at the existing gameplay transitions.
+signal gesture_windup(windup_s: float)
+signal gesture_release
+signal gesture_cancelled
+
 var player: Node3D
 var view: RitualCastViewScript
 ## All clocks in gameplay seconds. Cooldown begins at acceptance, even on a miss.
@@ -50,6 +56,7 @@ func try_cast(aim: Vector3) -> bool:
 	last_hit_count = 0
 	if is_instance_valid(view):
 		view.begin_windup(origin, direction, Balance.RITUAL_CAST_REACH_M, HALF_ANGLE, windup_left)
+	gesture_windup.emit(windup_left)
 	_publish(true)
 	return true
 
@@ -80,12 +87,15 @@ func context_changed() -> void:
 		_publish()
 
 func _clear_commitment() -> void:
+	var had_commitment := pending or _cast_run >= 0
 	pending = false
 	windup_left = 0.0
 	_cast_phase = ""
 	_cast_run = -1
 	if is_instance_valid(view):
 		view.cancel()
+	if had_commitment:
+		gesture_cancelled.emit()
 
 func cancel() -> void:
 	var was_pending := pending
@@ -144,6 +154,7 @@ func _release() -> void:
 	var cast_direction := direction
 	if is_instance_valid(view):
 		view.release(cast_origin, cast_direction)
+	gesture_release.emit()
 	AudioManager.play("ritual_cast")
 	if cast_phase == "BOSS_FIGHT":
 		_strike_boss(cast_origin, cast_direction, cast_run)
