@@ -20,7 +20,7 @@ const PAGES := [
 		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
 		"body": "Get close to a cat and press E to catch it. Carry it back to the ritual pit.\n\nNear the pit, face its centre and press E again to throw your offering in. The throw follows the direction you are facing, so line it up first.",
 		"key": "E", "action": "Catch nearby  /  throw at the pit",
-		"note": "Carrying slows you down. An amber ring warns a thief may knock your cat loose.",
+		"note": "Carrying slows you and shortens dashes. An amber ring warns a thief may knock your cat loose.",
 		"caption": "A SMALL PASSENGER. A LARGE RESPONSIBILITY."
 	},
 	{

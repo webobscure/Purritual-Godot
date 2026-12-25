@@ -58,6 +58,7 @@ const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
 const MANUAL_AIM_BUFFER_S := 0.5
 # Explicit dependencies: a checkout may have a class cache from before D15.
 const DaggerSweepScript := preload("res://scripts/presentation/dagger_sweep.gd")
+const DashTrailScript := preload("res://scripts/presentation/dash_trail_view.gd")
 const RitualCastScript := preload("res://scripts/combat/ritual_cast.gd")
 const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_view.gd")
 
@@ -75,12 +76,17 @@ var _manual_aim_yaw: float = 0.0
 var _last_attack_was_auto: bool = false
 var _dash_left: float = 0.0
 var _dash_cooldown: float = 0.0
+## Observational HUD denominator: an upgrade cannot rewrite the already spent cooldown.
+var _dash_total_ms: float = 0.0
+var _dash_published_remaining: float = -1.0
+var _dash_published_total: float = -1.0
+var _dash_published_available: bool = false
+var _dash_published_carrying: bool = false
 var _dash_dir := Vector3.ZERO
 var _carried_cat: Node3D = null
 var _catch_windup: float = 0.0
 var _catch_target: Node3D = null
-var _trail: Array[Node3D] = []
-var _trail_timer: float = 0.0
+var _dash_trail: DashTrailScript
 var _view: PlayerView
 ## Presentation only, kept outside the leaning/animated model.
 var _dagger_sweep: DaggerSweepScript
@@ -94,8 +100,11 @@ var control_enabled: bool = true:
 		control_enabled = value
 		if not value:
 			_clear_manual_aim()
+			if is_instance_valid(_dash_trail):
+				_dash_trail.cancel()
 		if is_instance_valid(ritual_cast):
 			ritual_cast.context_changed()
+		_publish_dash()
 ## RUN attacks by itself; SLICE does not (set at each run's start).
 var auto_attack: bool = true
 ## The direction of the swing under way.
@@ -123,6 +132,9 @@ func _ready() -> void:
 	_dagger_sweep.name = "DaggerSweep"
 	_dagger_sweep.configure(RunState.value(RunState.ATTACK_RANGE), false)
 	add_child(_dagger_sweep)
+	_dash_trail = DashTrailScript.new()
+	_dash_trail.name = "DashTrail"
+	add_child(_dash_trail)
 	var cast_view := RitualCastViewScript.new()
 	cast_view.name = "RitualCastView"
 	add_child(cast_view)
@@ -145,9 +157,12 @@ func _ready() -> void:
 	RunState.stat_changed.connect(_on_stat_changed)
 	RunState.run_started.connect(_on_run_started)
 	Events.level_state_changed.connect(_on_level_state_changed)
+	Events.player_carry_changed.connect(_on_dash_carry_changed)
+	Pause.changed.connect(_on_dash_pause_changed)
 	auto_attack = not RunState.is_slice()
 	hp_changed.emit(health.hp, health.max_hp)
 	Events.player_hp_changed.emit(health.hp, health.max_hp)
+	_publish_dash(true)
 
 func is_carrying() -> bool:
 	return _carried_cat != null
@@ -183,7 +198,21 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0
 
 	_knockback = _knockback.move_toward(Vector3.ZERO, 22.0 * delta)
+	# Timers already ran at the top of this tick. Record ONLY the movement
+	# that actually uses the existing dash velocity, never its nominal range.
+	var tracing := _dash_left > 0.0 and is_instance_valid(_dash_trail) and _dash_trail.recording
+	var dash_from := global_position if tracing else Vector3.ZERO
+	var dash_limit := Vector2(velocity.x, velocity.z).length() * delta if tracing else 0.0
 	move_and_slide()
+	if tracing and control_enabled and health.is_alive():
+		var blocked := false
+		for i in get_slide_collision_count():
+			if absf(get_slide_collision(i).get_normal().y) < 0.7:
+				blocked = true
+				break
+		_dash_trail.record_segment(dash_from, global_position, dash_limit, blocked)
+	elif _dash_left <= 0.0 and is_instance_valid(_dash_trail) and _dash_trail.recording:
+		_dash_trail.end_dash()
 
 	if is_swinging():
 		model_root.rotation.y = attack_yaw
@@ -273,9 +302,12 @@ func _on_level_state_changed(state: String) -> void:
 	if state != _level_state:
 		_clear_manual_aim()
 		_last_attack_was_auto = false
+		if is_instance_valid(_dash_trail):
+			_dash_trail.cancel()
 	_level_state = state
 	if ritual_cast != null:
 		ritual_cast.context_changed()
+	_publish_dash()
 
 func set_camera_yaw(yaw: float) -> void:
 	_camera_yaw = yaw
@@ -306,12 +338,10 @@ func _tick_timers(delta: float) -> void:
 
 	if _dash_left > 0.0:
 		_dash_left -= ms
-		_trail_timer -= ms
-		if _trail_timer <= 0.0:
-			_spawn_trail_ghost()
-			_trail_timer = 28.0
 		if _dash_left <= 0.0:
 			_dash_left = 0.0
+			if is_instance_valid(_dash_trail):
+				_dash_trail.end_dash()
 
 	if _catch_windup > 0.0:
 		_catch_windup -= ms
@@ -320,6 +350,7 @@ func _tick_timers(delta: float) -> void:
 
 	if ritual_cast != null:
 		ritual_cast.tick(delta)
+	_publish_dash()
 
 # --- stats ---------------------------------------------------------------------------------
 
@@ -344,6 +375,8 @@ func _on_stat_changed(stat: StringName) -> void:
 		_apply_max_hp()
 	elif stat == RunState.ATTACK_DAMAGE or stat == RunState.ATTACK_RANGE:
 		_apply_attack_stats()
+	elif stat == RunState.DASH_COOLDOWN:
+		_publish_dash()
 
 ## A new run while this player exists (tests do this): every pushed value back to default.
 func _on_run_started() -> void:
@@ -353,9 +386,14 @@ func _on_run_started() -> void:
 		ritual_cast.reset()
 	if _dagger_sweep != null:
 		_dagger_sweep.cancel()
+	if is_instance_valid(_dash_trail):
+		_dash_trail.cancel()
 	auto_attack = not RunState.is_slice()
 	_apply_max_hp()
 	_apply_attack_stats()
+	# The legacy same-player reset keeps its remaining dash timers. Clear
+	# presentation, but still report the real clock and committed denominator.
+	_publish_dash(true)
 
 ## Raising max HP heals by the same amount, as the 2D build's THICK ROBES does; lowering
 ## it only trims current HP to fit.
@@ -503,25 +541,59 @@ func _try_dash() -> void:
 	interaction_interrupted.emit("dash")
 	_dash_left = Balance.DASH_DURATION_MS
 	_dash_cooldown = RunState.value(RunState.DASH_COOLDOWN)
+	_dash_total_ms = _dash_cooldown
 	# Prototype i-frames: exposed as a parameter rather than hard-coded into the dash.
 	health.grant_invulnerability(Balance.DASH_IFRAMES_MS)
-	_trail_timer = 0.0
+	if is_instance_valid(_dash_trail) and _dash_input_context():
+		_dash_trail.begin_dash()
+	_publish_dash()
 
-func _spawn_trail_ghost() -> void:
-	var ghost := Stylized.capsule(0.22, 0.9, Palette.PLAYER_ROBE_LIGHT)
-	# The ghost fades its own alpha, so it gets a private material.
-	var mat := Stylized.unique_material(Palette.PLAYER_ROBE_LIGHT)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color.a = 0.35
-	mat.emission_enabled = true
-	mat.emission = Palette.PLAYER_TRIM
-	mat.emission_energy_multiplier = 0.5
-	ghost.material_override = mat
-	get_parent().add_child(ghost)
-	ghost.global_position = global_position + Vector3.UP * 0.7
-	var tween := ghost.create_tween()
-	tween.tween_property(mat, "albedo_color:a", 0.0, 0.22)
-	tween.tween_callback(ghost.queue_free)
+## Observer of the actual input gate (not an additional gameplay guard).
+## Victory releases control later; a dash is legal again then, just as before.
+func _dash_input_context() -> bool:
+	return is_inside_tree() and is_instance_valid(health) and health.is_alive() \
+		and control_enabled and _level_state not in ["INTRO", "RITUAL_COMPLETE", "BOSS_SUMMON", "DEFEAT"] \
+		and not _manual_aim_paused()
+
+func dash_available() -> bool:
+	if _dash_cooldown > 0.0 or _dash_left > 0.0 or not _dash_input_context() or not is_instance_valid(model_root):
+		return false
+	var facing := -model_root.global_transform.basis.z
+	facing.y = 0.0
+	return facing.is_finite() and facing.length_squared() >= 0.0001
+
+func _dash_total_seconds() -> float:
+	if _dash_cooldown > 0.0:
+		return maxf(_dash_cooldown, _dash_total_ms) / 1000.0
+	return maxf(0.0, RunState.value(RunState.DASH_COOLDOWN)) / 1000.0
+
+## Query for HUDs that bind after the initial notification. Nothing consumes
+## the status to decide when gameplay actually accepts a dash.
+func dash_status() -> Dictionary:
+	return {"remaining": maxf(0.0, _dash_cooldown) / 1000.0, "total": _dash_total_seconds(),
+		"available": dash_available(), "carrying": is_carrying()}
+
+func _publish_dash(force: bool = false) -> void:
+	# The control setter may be used before this player enters the tree.
+	if not is_inside_tree() or not is_instance_valid(health):
+		return
+	var remaining := maxf(0.0, _dash_cooldown) / 1000.0
+	var total := _dash_total_seconds()
+	var available := dash_available()
+	var carrying := is_carrying()
+	if force or remaining != _dash_published_remaining or total != _dash_published_total \
+			or available != _dash_published_available or carrying != _dash_published_carrying:
+		_dash_published_remaining = remaining
+		_dash_published_total = total
+		_dash_published_available = available
+		_dash_published_carrying = carrying
+		Events.dash_changed.emit(remaining, total, available, carrying)
+
+func _on_dash_carry_changed(_carrying: bool) -> void:
+	_publish_dash()
+
+func _on_dash_pause_changed(_paused: bool) -> void:
+	_publish_dash()
 
 # --- catching and carrying --------------------------------------------------------------------
 
@@ -646,7 +718,10 @@ func _on_died() -> void:
 	_catch_windup = 0.0
 	_catch_target = null
 	_dash_left = 0.0
+	if is_instance_valid(_dash_trail):
+		_dash_trail.cancel()
 	_drop_carried()
+	_publish_dash()
 	if _view != null:
 		_view.die()
 	died.emit()

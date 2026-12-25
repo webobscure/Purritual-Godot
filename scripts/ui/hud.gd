@@ -53,6 +53,17 @@ var _cast_status: Label
 var _cast_bar: ProgressBar
 var _cast_playing := false
 var _cast_available := false
+## D15-L: dash shares the existing ability plate. Pale slate distinguishes
+## movement from the ritual's teal; SHORT describes the live carrying state.
+const DASH_COLOUR := Color(0.82, 0.83, 0.94)
+const DASH_DIM := Color(0.64, 0.65, 0.73)
+const DASH_SHORT := Color(0.77, 0.72, 0.88)
+var _dash_name: Label
+var _dash_carry: Label
+var _dash_status: Label
+var _dash_bar: ProgressBar
+var _dash_gap: Control
+var _dash_available := false
 var _energy_col: VBoxContainer
 ## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
 ## up top, two progressions in two places: four rune sockets over the energy bar, the
@@ -88,6 +99,7 @@ func _ready() -> void:
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
 	Events.ritual_cast_changed.connect(_on_cast_changed)
+	Events.dash_changed.connect(_on_dash_changed)
 	Events.boss_spawned.connect(func(_b: Node3D) -> void: boss_panel.visible = true)
 	Events.boss_hp_changed.connect(_on_boss_hp)
 	Events.boss_phase_changed.connect(func(_i: int, n: String) -> void: boss_name.text = n)
@@ -295,8 +307,8 @@ func _build_corners() -> void:
 	_wave_phase.hide()
 	clock_rows.add_child(_wave_phase)
 
-## Bottom-left: a fixed-size two-line plate, visually separate from the altar and XP.
-## It observes the same game-time cooldown as the player; never drives a timer itself.
+## Bottom-left: one ability plate, visually separate from the altar and XP.
+## It observes the two game-time cooldowns from the player, never drives timers itself.
 func _build_cast_plate() -> void:
 	_cast_plate = PanelContainer.new()
 	_cast_plate.name = "RitualCastPlate"
@@ -335,8 +347,58 @@ func _build_cast_plate() -> void:
 	_cast_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	HudStyle.label(_cast_status, CAST_DIM, 16)
 	row.add_child(_cast_status)
+	_build_dash_section(stack)
 	_on_cast_changed(0.0, 1.0, false)
+	_on_dash_changed(0.0, 1.0, false, false)
 	_cast_plate.hide()
+
+func _build_dash_section(stack: VBoxContainer) -> void:
+	_dash_gap = Control.new()
+	_dash_gap.name = "AbilityGap"
+	_dash_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(_dash_gap)
+	var heading := HBoxContainer.new()
+	heading.name = "DashHeading"
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_theme_constant_override("separation", 8)
+	stack.add_child(heading)
+	_dash_name = Label.new()
+	_dash_name.name = "DashKey"
+	_dash_name.text = "SHIFT DASH"
+	_dash_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dash_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	HudStyle.label(_dash_name, DASH_COLOUR, 17)
+	heading.add_child(_dash_name)
+	_dash_carry = Label.new()
+	_dash_carry.name = "DashCarryCue"
+	_dash_carry.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dash_carry.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	HudStyle.label(_dash_carry, DASH_SHORT, 17)
+	heading.add_child(_dash_carry)
+	var row := HBoxContainer.new()
+	row.name = "DashCooldownRow"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	stack.add_child(row)
+	_dash_bar = ProgressBar.new()
+	_dash_bar.name = "DashCharge"
+	_dash_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dash_bar.show_percentage = false
+	_dash_bar.max_value = 1.0
+	# Track the actual game-time fraction rather than Range's default 0.01 step.
+	_dash_bar.step = 0.0
+	_dash_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dash_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var styles := HudStyle.bar_styles(Color(0.39, 0.40, 0.58), DASH_COLOUR)
+	_dash_bar.add_theme_stylebox_override("background", styles[0])
+	_dash_bar.add_theme_stylebox_override("fill", styles[1])
+	row.add_child(_dash_bar)
+	_dash_status = Label.new()
+	_dash_status.name = "DashStatus"
+	_dash_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dash_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	HudStyle.label(_dash_status, DASH_DIM, 17)
+	row.add_child(_dash_status)
 
 func _fit_cast_plate(k: float) -> void:
 	_cast_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(10, 5, 10, 6) * k, 7.0 * k, false))
@@ -345,6 +407,15 @@ func _fit_cast_plate(k: float) -> void:
 	_cast_status.add_theme_font_size_override("font_size", int(17 * k))
 	_cast_status.custom_minimum_size = Vector2(70, 0) * k
 	_cast_bar.custom_minimum_size = Vector2(85, 6) * k
+	_dash_gap.custom_minimum_size = Vector2(0, 3) * k
+	_dash_name.add_theme_font_size_override("font_size", int(17 * k))
+	_dash_carry.add_theme_font_size_override("font_size", int(17 * k))
+	_dash_status.add_theme_font_size_override("font_size", int(17 * k))
+	# Reserve room even when SHORT is blank; picking up a cat must not shift
+	# the ability plate or the cooldown bar into the altar.
+	_dash_carry.custom_minimum_size = Vector2(70, 0) * k
+	_dash_status.custom_minimum_size = Vector2(70, 0) * k
+	_dash_bar.custom_minimum_size = Vector2(85, 6) * k
 	_cast_plate.custom_minimum_size = Vector2.ZERO
 	var min_size := _cast_plate.get_combined_minimum_size()
 	_cast_plate.custom_minimum_size = Vector2(maxf(218.0 * k, min_size.x), 0.0)
@@ -364,6 +435,21 @@ func _on_cast_changed(remaining: float, total: float, available: bool) -> void:
 	if _cast_available != available:
 		_cast_available = available
 		_cast_status.add_theme_color_override("font_color", CAST_COLOUR if available else CAST_DIM)
+
+func _on_dash_changed(remaining: float, total: float, available: bool, carrying: bool) -> void:
+	if _dash_status == null:
+		return
+	_dash_bar.value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
+	# The last fraction of a tenth must not look ready until gameplay says so.
+	var status := "READY" if available else ("%.1fs" % maxf(remaining, 0.1) if remaining > 0.0 else "LOCKED")
+	if _dash_status.text != status:
+		_dash_status.text = status
+	if _dash_available != available:
+		_dash_available = available
+		_dash_status.add_theme_color_override("font_color", DASH_COLOUR if available else DASH_DIM)
+	var cue := "SHORT" if carrying else ""
+	if _dash_carry.text != cue:
+		_dash_carry.text = cue
 
 ## The bottom altar: one plate, the four blessing sockets left of the ritual's energy and its
 ## thresholds, a copper rule, experience under them. The harmony row and the carry line
