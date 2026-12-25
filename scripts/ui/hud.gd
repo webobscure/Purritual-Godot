@@ -72,7 +72,20 @@ const OFFERING_CARRY_TEXT := {
 	&"adjust": "CARRYING CAT   E THROW · ADJUST AIM",
 	&"lined_up": "CARRYING CAT   E THROW · PIT IN PATH",
 }
+# D15-N: the same status line describes a real catch opportunity or result
+# when the hands are empty. Carrying always owns the line.
+const CATCH_TEXT := {
+	&"hidden": "",
+	&"ready": "E CATCH",
+	&"catching": "CATCHING...",
+	&"no_target": "NO CAT IN REACH",
+	&"escaped": "CAT SLIPPED AWAY",
+	&"out_of_range": "CAT OUT OF REACH",
+	&"lost": "CAT LOST",
+}
 var _offering_aim_state: StringName = &"hidden"
+var _catch_feedback_state: StringName = &"hidden"
+var _carrying_cat := false
 var _offering_hunt := false
 var _energy_col: VBoxContainer
 ## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
@@ -109,6 +122,7 @@ func _ready() -> void:
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
 	Events.offering_aim_changed.connect(_on_offering_aim_changed)
+	Events.catch_feedback_changed.connect(_on_catch_feedback_changed)
 	Events.ritual_cast_changed.connect(_on_cast_changed)
 	Events.dash_changed.connect(_on_dash_changed)
 	Events.boss_spawned.connect(func(_b: Node3D) -> void: boss_panel.visible = true)
@@ -162,7 +176,6 @@ func _ready() -> void:
 	Events.blessing_skipped.connect(func(_why: String) -> void: show_toast("THE PIT HAS NOTHING LEFT TO GIVE", 1.6))
 	energy_bar.resized.connect(_place_ticks)
 	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
-	Events.cat_escaped.connect(func(_cat: Node3D) -> void: show_toast("SLIPPED AWAY!", 0.9))
 	_on_energy(0, RunState.ritual_target())
 	_fit_corners()
 	get_viewport().size_changed.connect(_fit_corners)
@@ -239,8 +252,9 @@ func _fit_carry_label(k: float) -> void:
 	# resize the bottom stack as the aim alternates between its states.
 	var font := carry_label.get_theme_font("font")
 	var width := 0.0
-	for text in OFFERING_CARRY_TEXT.values():
-		width = maxf(width, font.get_string_size(String(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	for lines in [OFFERING_CARRY_TEXT, CATCH_TEXT]:
+		for text in lines.values():
+			width = maxf(width, font.get_string_size(String(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	carry_label.custom_minimum_size = Vector2(ceilf(width + 2.0 * outline), 0.0)
 
 ## The corner readouts' scale now. For tests.
@@ -277,6 +291,8 @@ func set_hints_hidden(on: bool) -> void:
 	_cast_plate.visible = _cast_playing and not on
 	if on:
 		_offering_aim_state = &"hidden"
+	# CatchFeedback owns pause/modal invalidation and re-publishes on resume.
+	# A HUD-only hide must not discard its latest deduplicated state.
 	_refresh_carry_text()
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
@@ -646,9 +662,11 @@ func next_blessing_at() -> int:
 	return _next_at if _next_mark != null and _next_mark.visible else -1
 
 func _on_carry(carrying: bool) -> void:
-	if not carrying:
+	_carrying_cat = carrying
+	if carrying:
+		_catch_feedback_state = &"hidden"
+	else:
 		_offering_aim_state = &"hidden"
-	carry_label.visible = carrying
 	_refresh_carry_text()
 
 func _on_offering_aim_changed(state: StringName) -> void:
@@ -657,12 +675,22 @@ func _on_offering_aim_changed(state: StringName) -> void:
 	_offering_aim_state = state if OFFERING_CARRY_TEXT.has(state) else &"hidden"
 	_refresh_carry_text()
 
+func _on_catch_feedback_changed(state: StringName) -> void:
+	# The observer owns the live opportunity and the short miss timeout.
+	# Latch events even if they precede the corresponding carry=false event.
+	_catch_feedback_state = state if CATCH_TEXT.has(state) else &"hidden"
+	_refresh_carry_text()
+
 func _refresh_carry_text() -> void:
-	var state: StringName = _offering_aim_state if carry_label.visible and _offering_hunt \
-		and not _hints_suppressed else &"hidden"
-	var text: String = OFFERING_CARRY_TEXT[state]
+	var playing := _offering_hunt and not _hints_suppressed
+	var text := ""
+	if _carrying_cat:
+		text = OFFERING_CARRY_TEXT[_offering_aim_state if playing else &"hidden"]
+	elif playing:
+		text = CATCH_TEXT[_catch_feedback_state]
 	if carry_label.text != text:
 		carry_label.text = text
+	carry_label.visible = not text.is_empty()
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.max_value = float(max_hp)
@@ -672,6 +700,7 @@ func _on_level_state(state_name: String) -> void:
 	_offering_hunt = state_name == "HUNT"
 	if not _offering_hunt:
 		_offering_aim_state = &"hidden"
+		_catch_feedback_state = &"hidden"
 	_refresh_carry_text()
 	_wave_phase.visible = state_name == "HUNT" and not RunState.is_slice()
 	if _wave_phase.visible:
@@ -771,7 +800,10 @@ const DEFEAT_LINE := "THE PIT REMAINS HUNGRY"
 
 func _show_defeat() -> void:
 	boss_panel.visible = false
-	carry_label.visible = false
+	_carrying_cat = false
+	_catch_feedback_state = &"hidden"
+	_offering_aim_state = &"hidden"
+	_refresh_carry_text()
 	var shade := ColorRect.new()
 	shade.name = "DefeatShade"
 	shade.color = Color(0.0, 0.0, 0.0, 0.0)

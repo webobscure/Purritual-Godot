@@ -128,6 +128,7 @@ suite "BLESSING SCREEN / MODALS (D1)" blessing_modal_test "\[PASS\]|\[FAIL\]|LOO
 suite "SPECTRAL LEASH (D2)" spectral_leash_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
 suite "SPECTRAL LEASH UPGRADES (D3)" spectral_leash_upgrade_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 200 yes
 suite "RITUAL HARMONY / SPECTRAL DECOY (D4)" ritual_harmony_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
+suite "CAPTURE FEEDBACK / HUD" capture_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "READABILITY (D5-A)" readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "RITUAL PRESENTATION (D5-B)" ritual_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes

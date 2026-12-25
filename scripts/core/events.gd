@@ -61,6 +61,8 @@ signal enemy_died(enemy: Node3D, xp: int)
 
 signal player_hp_changed(hp: int, max_hp: int)
 signal player_carry_changed(carrying: bool)
+## Read-only catch status: hidden, ready, catching, no_target, escaped, out_of_range, lost.
+signal catch_feedback_changed(state: StringName)
 ## Read-only manual offering estimate: hidden, distant, adjust, or lined_up.
 signal offering_aim_changed(state: StringName)
 signal player_died

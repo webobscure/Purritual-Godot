@@ -89,6 +89,7 @@ var _catch_windup: float = 0.0
 var _catch_target: Node3D = null
 var _dash_trail: DashTrailScript
 var _offering_aim: OfferingAimScript
+var _catch_feedback: CatchFeedback
 var _view: PlayerView
 ## Presentation only, kept outside the leaning/animated model.
 var _dagger_sweep: DaggerSweepScript
@@ -108,6 +109,7 @@ var control_enabled: bool = true:
 			ritual_cast.context_changed()
 		_publish_dash()
 		_refresh_offering_aim()
+		_refresh_catch_context()
 ## RUN attacks by itself; SLICE does not (set at each run's start).
 var auto_attack: bool = true
 ## The direction of the swing under way.
@@ -152,10 +154,10 @@ func _ready() -> void:
 	ritual_cast.gesture_release.connect(_view.release_ritual_gesture)
 	ritual_cast.gesture_cancelled.connect(_view.cancel_ritual_gesture)
 	add_child(ritual_cast)
-	var catch_view := CatchFeedback.new()
-	catch_view.name = "CatchFeedback"
-	catch_view.player = self
-	add_child(catch_view)
+	_catch_feedback = CatchFeedback.new()
+	_catch_feedback.name = "CatchFeedback"
+	_catch_feedback.player = self
+	add_child(_catch_feedback)
 	weapons = WeaponLoadout.new()
 	weapons.player = self
 	add_child(weapons)
@@ -319,6 +321,7 @@ func _on_level_state_changed(state: String) -> void:
 		ritual_cast.context_changed()
 	_publish_dash()
 	_refresh_offering_aim()
+	_refresh_catch_context()
 
 func set_camera_yaw(yaw: float) -> void:
 	_camera_yaw = yaw
@@ -407,6 +410,8 @@ func _on_run_started() -> void:
 	_publish_dash(true)
 	if is_instance_valid(_offering_aim):
 		_offering_aim.reset(self)
+	if is_instance_valid(_catch_feedback):
+		_catch_feedback.reset()
 
 ## Raising max HP heals by the same amount, as the 2D build's THICK ROBES does; lowering
 ## it only trims current HP to fit.
@@ -609,10 +614,16 @@ func _publish_dash(force: bool = false) -> void:
 func _on_dash_carry_changed(_carrying: bool) -> void:
 	_publish_dash()
 	_refresh_offering_aim()
+	_refresh_catch_context()
 
 func _on_dash_pause_changed(_paused: bool) -> void:
 	_publish_dash()
 	_refresh_offering_aim()
+	_refresh_catch_context()
+
+func _refresh_catch_context() -> void:
+	if is_instance_valid(_catch_feedback):
+		_catch_feedback.context_changed()
 
 func _refresh_offering_aim() -> void:
 	if is_instance_valid(_offering_aim):
@@ -739,6 +750,8 @@ func _on_died() -> void:
 	_attack_windup = 0.0
 	_attack_active = 0.0
 	attack_area.close()
+	if is_instance_valid(_catch_feedback):
+		_catch_feedback.clear()
 	if _catch_windup > 0.0:
 		catch_resolved.emit(_catch_target if is_instance_valid(_catch_target) else null, CATCH_INTERRUPTED)
 	_catch_windup = 0.0

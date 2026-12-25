@@ -583,9 +583,11 @@ func _lifecycle() -> void:
 	var energy: int = pit.energy
 	var receipts := offerings.size()
 	var hp: int = p.health.hp
-	check("actual enemy snatch immediately drops cat and clears arc/carry status",
-		p.knock_cat_loose(null) and not p.is_carrying() and _hidden() and not hud.carry_label.visible
-		and cat.get_parent() != p.carry_anchor and cat.state == cat.State.IDLE and p.health.hp == hp)
+	check("actual enemy snatch immediately drops cat and replaces carry advice with truthful capture readiness",
+		p.knock_cat_loose(null) and not p.is_carrying() and _hidden()
+		and cat.get_parent() != p.carry_anchor and cat.state == cat.State.IDLE and p.health.hp == hp
+		and hud.carry_label.visible and hud.carry_label.text == "E CATCH" and feedback.state == &"ready"
+		and p.catch_candidate() == cat and feedback.indicator_target() == cat)
 	await _ticks(5)
 	check("snatch is never an offering, no stale aim after former held cat becomes loose",
 		offerings.size() == receipts and pit.energy == energy and _hidden())
@@ -601,7 +603,11 @@ func _lifecycle() -> void:
 	check("old held cat cannot resurrect the reset preview; pooled resources stay retained",
 		_hidden() and p.is_carrying() and resource_ids == _resources())
 	p._drop_carried()
-	check("actual drop-after-reset remains invisible and loose", _hidden() and not p.is_carrying() and not hud.carry_label.visible)
+	check("actual drop-after-reset leaves offering arc hidden, cat loose and actual recapture ready",
+		_hidden() and not p.is_carrying() and cat.get_parent() != p.carry_anchor and cat.state == cat.State.IDLE
+		and hud.carry_label.visible and hud.carry_label.text == "E CATCH" and feedback.state == &"ready"
+		and p.catch_candidate() == cat and feedback.indicator_target() == cat
+		and pit.energy == energy and offerings.size() == receipts)
 	cat.queue_free()
 	await _frames(2)
 	await _place(0, 6.5)
