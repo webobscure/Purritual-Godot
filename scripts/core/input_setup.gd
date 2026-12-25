@@ -11,6 +11,7 @@ const ACTIONS := {
 	"move_up":    [KEY_W, KEY_UP],
 	"move_down":  [KEY_S, KEY_DOWN],
 	"attack":     [KEY_SPACE],
+	"ritual_cast": [KEY_C],
 	"dash":       [KEY_SHIFT],
 	"interact":   [KEY_E],
 	"spectral_leash": [KEY_Q],
@@ -47,6 +48,11 @@ func _enter_tree() -> void:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event("attack", click)
+	# A distinct manual magic action: right mouse aims, C uses the facing.
+	if not _has_mouse("ritual_cast", MOUSE_BUTTON_RIGHT):
+		var cast_click := InputEventMouseButton.new()
+		cast_click.button_index = MOUSE_BUTTON_RIGHT
+		InputMap.action_add_event("ritual_cast", cast_click)
 
 func _has_mouse(action_name: String, button: int) -> bool:
 	for event in InputMap.action_get_events(action_name):

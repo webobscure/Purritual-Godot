@@ -25,10 +25,10 @@ const PAGES := [
 	},
 	{
 		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
-		"body": "Your basic attack fires automatically when a hostile target is in reach. Left click or Space triggers that same attack, using the same cooldown.\n\nPress Shift while moving to dash. Watch enemy attacks, leave yourself an escape route, and do not stand still in a crowd.",
-		"key": "LMB / SPACE", "action": "Basic attack     •     SHIFT  Dash",
+		"body": "In RUN, your dagger attacks automatically in reach. Left click / Space attacks manually. Right click aims a ritual cast at your cursor; C casts forward. Magic has its own cooldown.\n\nShift dashes. Keep moving and leave yourself an escape route.",
+		"key": "LMB / SPACE  ·  RMB / C", "action": "Dagger  ·  Ritual cast  ·  SHIFT dash",
 		"note": "Enemies have different targets and behaviours. Not every creature will chase you forever.",
-		"caption": "THE BLADE STRIKES. YOUR FEET KEEP YOU ALIVE."
+		"caption": "BLADE AND RITE. KEEP MOVING."
 	},
 	{
 		"chapter": "IV  /  THE GRIMOIRE", "title": "Shape your own build.",

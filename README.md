@@ -35,9 +35,10 @@ In the editor, `scenes/world/ritual_clearing.tscn` is already the main scene —
 |---|---|
 | `W A S D` / arrows | move |
 | `E` | grab a nearby cat / throw the carried cat |
-| `Space` / left mouse | attack |
+| `Space` / left mouse | basic attack (automatic in RUN) |
+| right mouse / `C` | ritual cast toward cursor / facing (independent cooldown) |
 | `Shift` | dash |
-| `Esc` | pause (`RESUME` / `RESTART RUN`); again to resume |
+| `Esc` | pause (`RESUME` / `HOW TO PLAY` / `RESTART RUN`); again to resume |
 | `R` | restart |
 | `F10` | switch RUN <-> SLICE and start a fresh run |
 

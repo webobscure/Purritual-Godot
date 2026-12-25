@@ -42,6 +42,7 @@ const RULES := {
 	"player_hit": [Priority.MEDIUM, 2, 80],
 	"boss_hit": [Priority.MEDIUM, 2, 60],
 	"boss_swipe": [Priority.MEDIUM, 1, 0],
+	"ritual_cast": [Priority.MEDIUM, 1, 120], # one sound on the committed manual release
 	"leash_windup": [Priority.MEDIUM, 1, 0],
 	"catch_reach": [Priority.MEDIUM, 1, 60],
 	"decoy_fade": [Priority.MEDIUM, 1, 0],
@@ -263,7 +264,34 @@ func _build_bank() -> void:
 	_bank["enemy_hit_strong"] = _mix(_noise(0.09, 0.4, 900.0), _tone(170.0, 0.09, 0.25, -60.0))
 	_bank["enemy_death"]      = _tone(300.0, 0.16, 0.3, -210.0)
 	_bank["bolt_cast"]        = _tone(1180.0, 0.07, 0.12, 380.0)
+	_bank["ritual_cast"]      = _ritual_cast_sound()
 	_bank["harmony_ready"] = _mix(_tone(880.0, 0.12, 0.18, -60.0), _tone(660.0, 0.30, 0.16, -40.0))
+
+## Short dry spectral whoosh: a descending impact and a filtered breath, not a second
+## bolt chirp or a long ritual-completion sound. Built once, using a local RNG so no
+## gameplay or global random stream changes.
+func _ritual_cast_sound() -> AudioStreamWAV:
+	var count := int(SAMPLE_RATE * 0.24)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 152026
+	var phase := 0.0
+	var shimmer_phase := 0.0
+	var low := 0.0
+	for i in count:
+		var t := float(i) / float(count)
+		var onset := minf(1.0, float(i) / (SAMPLE_RATE * 0.006))
+		var tail := pow(1.0 - t, 2.7)
+		phase += TAU * lerpf(258.0, 98.0, t * t) / SAMPLE_RATE
+		shimmer_phase += TAU * lerpf(920.0, 370.0, t) / SAMPLE_RATE
+		var white := rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, white, 0.13)
+		var air := (white - low) * 0.20 * pow(1.0 - t, 1.4)
+		var thump := sin(phase) * 0.30 * tail
+		var shimmer := sin(shimmer_phase + sin(phase) * 0.9) * 0.13 * tail
+		_write_s16(data, i, (thump + shimmer + air) * onset)
+	return _wav(data)
 
 ## A decaying sine that slides from `freq` by `slide` Hz over its life.
 func _tone(freq: float, seconds: float, gain: float, slide: float) -> AudioStreamWAV:

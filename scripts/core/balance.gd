@@ -44,6 +44,13 @@ const PLAYER_ATTACK_SPEED: float = 2.2        # attackSpeed 2.2 per second
 const PLAYER_ATTACK_RANGE_PX: float = 96.0    # attackRange 96 px
 const PLAYER_ATTACK_ARC_DEG: float = 110.0    # attackArcDegrees 110
 
+# --- manual ritual magic (D15-B): independent of the basic attack and upgrades --------
+const RITUAL_CAST_DAMAGE: int = 16
+const RITUAL_CAST_REACH_M: float = 5.0
+const RITUAL_CAST_HALF_ANGLE_DEG: float = 27.0
+const RITUAL_CAST_COOLDOWN_S: float = 2.4
+const RITUAL_CAST_WINDUP_S: float = 0.18
+
 # --- ordinary cat (GameConfig.cats) ---------------------------------------------------
 const CAT_RADIUS_PX: float = 16.0             # 16 px
 const CAT_DETECTION_PX: float = 215.0         # baseDetectionRadius 215 px

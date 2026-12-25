@@ -244,6 +244,21 @@ func _layout() -> void:
 			altar.position.y > vp.size.y * 0.8 and altar.size.y < vp.size.y * 0.18 and altar.size.x < vp.size.x * 0.6,
 			"%s in %s" % [altar, vp.size])
 		check("%dx%d: the plates do not overlap" % [sz.x, sz.y], not altar.intersects(vitals) and not altar.intersects(clock) and not vitals.intersects(clock))
+		var cast_plate: Rect2 = hud._cast_plate.get_global_rect()
+		check("%dx%d: cast HUD is on screen and apart from the altar and other plates" % [sz.x, sz.y],
+			hud._cast_plate.visible and vp.encloses(cast_plate) and not cast_plate.intersects(altar)
+			and not cast_plate.intersects(vitals) and not cast_plate.intersects(clock), str(cast_plate))
+		check("%dx%d: cast key and status read at 12 px or more" % [sz.x, sz.y],
+			hud._cast_name.get_theme_font_size("font_size") * on_screen >= 12.0
+			and hud._cast_status.get_theme_font_size("font_size") * on_screen >= 12.0)
+		Events.ritual_cast_changed.emit(1.2, 2.4, false)
+		check("cast HUD observes half cooldown and seconds, no independent timer",
+			is_equal_approx(hud._cast_bar.value, 0.5) and hud._cast_status.text == "1.2s")
+		Events.ritual_cast_changed.emit(0.0, 2.4, true)
+		check("cast HUD shows a full bar and ready exactly on signal",
+			is_equal_approx(hud._cast_bar.value, 1.0) and hud._cast_status.text == "READY")
+		Events.ritual_cast_changed.emit(0.0, 2.4, false)
+		check("cast HUD marks a control lock distinctly", hud._cast_status.text == "LOCKED")
 		var energy_px: float = float(hud.energy_label.get_theme_font_size("font_size")) * on_screen
 		var xp_px: float = HudXpBar.FONT * hud._xp.k * on_screen
 		check("%dx%d: energy and experience read at 12 px or more" % [sz.x, sz.y], energy_px >= 12.0 and xp_px >= 10.0,
@@ -261,7 +276,7 @@ func _layout() -> void:
 			await _frames(3)
 			hovered.append(main.level_up.selected())
 		check("%dx%d: the pointer hovers each card, ritual pointer on, hints hidden" % [sz.x, sz.y],
-			hovered == range(cards.size()) and RitualCursor.is_active() and not hud.hints.visible, str(hovered))
+			hovered == range(cards.size()) and RitualCursor.is_active() and not hud.hints.visible and not hud._cast_plate.visible, str(hovered))
 		_pointer_at(cards[1], true)
 		await _frames(3)
 		check("%dx%d: a click takes the middle card; the system pointer back" % [sz.x, sz.y], not main.level_up.is_open() and not RitualCursor.is_active())

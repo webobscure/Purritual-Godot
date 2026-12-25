@@ -72,10 +72,16 @@ var _trail_timer: float = 0.0
 var _view: PlayerView
 ## Presentation only, kept outside the leaning/animated model.
 var _dagger_sweep: DaggerSweep
+## Independent manual ritual magic. The controller owns its clocks and damage.
+var ritual_cast: RitualCast
 var _camera_yaw: float = 0.0
 var last_move_direction := Vector3.FORWARD
 ## Set false during the summon cinematic.
-var control_enabled: bool = true
+var control_enabled: bool = true:
+	set(value):
+		control_enabled = value
+		if is_instance_valid(ritual_cast):
+			ritual_cast.context_changed()
 ## RUN attacks by itself; SLICE does not (set at each run's start).
 var auto_attack: bool = true
 ## The direction of the swing under way.
@@ -103,6 +109,14 @@ func _ready() -> void:
 	_dagger_sweep.name = "DaggerSweep"
 	_dagger_sweep.configure(RunState.value(RunState.ATTACK_RANGE), false)
 	add_child(_dagger_sweep)
+	var cast_view := RitualCastView.new()
+	cast_view.name = "RitualCastView"
+	add_child(cast_view)
+	ritual_cast = RitualCast.new()
+	ritual_cast.name = "RitualCast"
+	ritual_cast.player = self
+	ritual_cast.view = cast_view
+	add_child(ritual_cast)
 	var catch_view := CatchFeedback.new()
 	catch_view.name = "CatchFeedback"
 	catch_view.player = self
@@ -113,7 +127,7 @@ func _ready() -> void:
 	_apply_attack_stats()
 	RunState.stat_changed.connect(_on_stat_changed)
 	RunState.run_started.connect(_on_run_started)
-	Events.level_state_changed.connect(func(s: String) -> void: _level_state = s)
+	Events.level_state_changed.connect(_on_level_state_changed)
 	auto_attack = not RunState.is_slice()
 	hp_changed.emit(health.hp, health.max_hp)
 	Events.player_hp_changed.emit(health.hp, health.max_hp)
@@ -171,6 +185,15 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(_event: InputEvent) -> void:
 	if not control_enabled or not health.is_alive():
 		return
+	# Handle the actual cast press, not a held InputMap state on unrelated input.
+	# This keeps holding RMB/C from casting whenever the cooldown becomes ready.
+	if _event.is_action_pressed("ritual_cast") and not _event.is_echo():
+		var aim := ritual_cast_facing()
+		if _event is InputEventMouseButton:
+			aim = ritual_cast_direction_at(_event.position)
+		try_ritual_cast(aim)
+		get_viewport().set_input_as_handled()
+		return
 	if Input.is_action_just_pressed("dash"):
 		_try_dash()
 	if Input.is_action_just_pressed("interact"):
@@ -180,6 +203,41 @@ func _unhandled_input(_event: InputEvent) -> void:
 			_try_catch()
 	if Input.is_action_just_pressed("attack"):
 		_try_attack()
+
+## Public seam used by the manual inputs and deterministic tests. No other attack
+## timer, cat interaction, movement or animation state is changed by a cast.
+func try_ritual_cast(direction: Vector3) -> bool:
+	return ritual_cast != null and ritual_cast.try_cast(direction)
+
+func ritual_cast_facing() -> Vector3:
+	var facing: Vector3 = -model_root.global_transform.basis.z
+	facing.y = 0.0
+	if facing.length_squared() <= 0.0001:
+		facing = last_move_direction
+	facing.y = 0.0
+	return facing.normalized() if facing.length_squared() > 0.0001 else Vector3.FORWARD
+
+## Project a viewport mouse event onto the horizontal plane at the player's feet.
+## With no camera or an unusable ray, the same deterministic facing fallback as C.
+func ritual_cast_direction_at(mouse: Vector2) -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not mouse.is_finite():
+		return ritual_cast_facing()
+	var from := camera.project_ray_origin(mouse)
+	var ray := camera.project_ray_normal(mouse)
+	if absf(ray.y) <= 0.0001:
+		return ritual_cast_facing()
+	var t := (global_position.y - from.y) / ray.y
+	if t <= 0.0:
+		return ritual_cast_facing()
+	var to := from + ray * t - global_position
+	to.y = 0.0
+	return to.normalized() if to.length_squared() > 0.0001 else ritual_cast_facing()
+
+func _on_level_state_changed(state: String) -> void:
+	_level_state = state
+	if ritual_cast != null:
+		ritual_cast.context_changed()
 
 func set_camera_yaw(yaw: float) -> void:
 	_camera_yaw = yaw
@@ -221,6 +279,9 @@ func _tick_timers(delta: float) -> void:
 		if _catch_windup <= 0.0:
 			_resolve_catch()
 
+	if ritual_cast != null:
+		ritual_cast.tick(delta)
+
 # --- stats ---------------------------------------------------------------------------------
 
 func move_speed() -> float:
@@ -247,6 +308,8 @@ func _on_stat_changed(stat: StringName) -> void:
 
 ## A new run while this player exists (tests do this): every pushed value back to default.
 func _on_run_started() -> void:
+	if ritual_cast != null:
+		ritual_cast.reset()
 	if _dagger_sweep != null:
 		_dagger_sweep.cancel()
 	auto_attack = not RunState.is_slice()
@@ -480,6 +543,8 @@ func clear_carried(cat: Node3D) -> void:
 ## the player's arms falls to the ground beside them — loose, not thrown, so it scores
 ## nothing — and the hands are empty.
 func _on_died() -> void:
+	if ritual_cast != null:
+		ritual_cast.cancel()
 	if _dagger_sweep != null:
 		_dagger_sweep.cancel()
 	_attack_windup = 0.0

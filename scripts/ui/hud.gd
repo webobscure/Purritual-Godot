@@ -42,6 +42,15 @@ var _altar_top: HBoxContainer
 var _sockets: HBoxContainer
 var _divider: Control
 var _rule: Control
+## D15-B: a compact, always-readable key and cooldown beside (not on) the altar.
+const CAST_COLOUR := Color(0.65, 0.88, 0.91)
+const CAST_DIM := Color(0.64, 0.66, 0.69)
+var _cast_plate: PanelContainer
+var _cast_name: Label
+var _cast_status: Label
+var _cast_bar: ProgressBar
+var _cast_playing := false
+var _cast_available := false
 var _energy_col: VBoxContainer
 ## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
 ## up top, two progressions in two places: four rune sockets over the energy bar, the
@@ -76,6 +85,7 @@ func _ready() -> void:
 	Events.player_hp_changed.connect(_on_player_hp)
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
+	Events.ritual_cast_changed.connect(_on_cast_changed)
 	Events.boss_spawned.connect(func(_b: Node3D) -> void: boss_panel.visible = true)
 	Events.boss_hp_changed.connect(_on_boss_hp)
 	Events.boss_phase_changed.connect(func(_i: int, n: String) -> void: boss_name.text = n)
@@ -116,6 +126,7 @@ func _ready() -> void:
 		show_announcement(text, 2.6)
 		AudioManager.play("ritual_pulse"))
 	_build_corners()
+	_build_cast_plate()
 	_build_ritual_row()
 	_style_rest()
 	Events.blessing_taken.connect(func(_id: StringName, _lv: int) -> void: _refresh_ritual())
@@ -149,6 +160,7 @@ func _fit_corners() -> void:
 	_clock_plate.offset_left = -18 - _clock_plate.get_combined_minimum_size().x
 	_clock_plate.offset_top = 14
 	_fit_altar(k)
+	_fit_cast_plate(k)
 
 func _fit_altar(k: float) -> void:
 	_altar.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 10, 16, 8) * k, 9.0 * k))
@@ -198,6 +210,7 @@ func _process(delta: float) -> void:
 func set_hints_hidden(on: bool) -> void:
 	_hints_suppressed = on
 	hints.visible = not on and _hint_left > 0.0
+	_cast_plate.visible = _cast_playing and not on
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
 	hp_label.text = "HP  %d / %d" % [hp, max_hp]
@@ -241,6 +254,76 @@ func _build_corners() -> void:
 	_clock.visible = not RunState.is_slice()
 	_clock.text = "HUNT  00:00"
 	_clock_plate.add_child(_clock)
+
+## Bottom-left: a fixed-size two-line plate, visually separate from the altar and XP.
+## It observes the same game-time cooldown as the player; never drives a timer itself.
+func _build_cast_plate() -> void:
+	_cast_plate = PanelContainer.new()
+	_cast_plate.name = "RitualCastPlate"
+	_cast_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_cast_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_cast_plate)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 3)
+	_cast_plate.add_child(stack)
+	_cast_name = Label.new()
+	_cast_name.name = "CastKey"
+	_cast_name.text = "RMB / C   RITUAL CAST"
+	_cast_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.label(_cast_name, CAST_COLOUR, 18)
+	stack.add_child(_cast_name)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	stack.add_child(row)
+	_cast_bar = ProgressBar.new()
+	_cast_bar.name = "CastCharge"
+	_cast_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast_bar.show_percentage = false
+	_cast_bar.max_value = 1.0
+	_cast_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cast_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var styles := HudStyle.bar_styles(Color(0.21, 0.57, 0.63), CAST_COLOUR)
+	_cast_bar.add_theme_stylebox_override("background", styles[0])
+	_cast_bar.add_theme_stylebox_override("fill", styles[1])
+	row.add_child(_cast_bar)
+	_cast_status = Label.new()
+	_cast_status.name = "CastStatus"
+	_cast_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	HudStyle.label(_cast_status, CAST_DIM, 16)
+	row.add_child(_cast_status)
+	_on_cast_changed(0.0, 1.0, false)
+	_cast_plate.hide()
+
+func _fit_cast_plate(k: float) -> void:
+	_cast_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(10, 5, 10, 6) * k, 7.0 * k, false))
+	_cast_name.add_theme_font_size_override("font_size", int(18 * k))
+	_cast_name.add_theme_constant_override("outline_size", int(3 * k))
+	_cast_status.add_theme_font_size_override("font_size", int(17 * k))
+	_cast_status.custom_minimum_size = Vector2(70, 0) * k
+	_cast_bar.custom_minimum_size = Vector2(85, 6) * k
+	_cast_plate.custom_minimum_size = Vector2.ZERO
+	var min_size := _cast_plate.get_combined_minimum_size()
+	_cast_plate.custom_minimum_size = Vector2(maxf(218.0 * k, min_size.x), 0.0)
+	_cast_plate.offset_left = 18.0
+	_cast_plate.offset_right = 18.0 + _cast_plate.get_combined_minimum_size().x
+	_cast_plate.offset_bottom = -18.0
+	_cast_plate.offset_top = -18.0 - _cast_plate.get_combined_minimum_size().y
+
+func _on_cast_changed(remaining: float, total: float, available: bool) -> void:
+	# Player can enter the tree before the HUD; the first physics tick supplies current state.
+	if _cast_status == null:
+		return
+	_cast_bar.value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
+	var status := "READY" if available else ("%.1fs" % remaining if remaining > 0.0 else "LOCKED")
+	if _cast_status.text != status:
+		_cast_status.text = status
+	if _cast_available != available:
+		_cast_available = available
+		_cast_status.add_theme_color_override("font_color", CAST_COLOUR if available else CAST_DIM)
 
 ## The bottom altar: one plate, the four blessing sockets left of the ritual's energy and its
 ## thresholds, a copper rule, experience under them. The harmony row and the carry line
@@ -417,6 +500,8 @@ func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.value = float(hp)
 
 func _on_level_state(state_name: String) -> void:
+	_cast_playing = state_name in ["HUNT", "BOSS_FIGHT"]
+	_cast_plate.visible = _cast_playing and not _hints_suppressed
 	# The ritual's completion, DEFEAT and VICTORY close the blessings (the ModalDirector does,
 	# on this same signal, after this node): look again once it has.
 	_refresh_ritual.call_deferred()

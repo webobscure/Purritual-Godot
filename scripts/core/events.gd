@@ -62,6 +62,8 @@ signal enemy_died(enemy: Node3D, xp: int)
 signal player_hp_changed(hp: int, max_hp: int)
 signal player_carry_changed(carrying: bool)
 signal player_died
+## Ritual cast HUD: game-time seconds remaining, total cooldown, and whether a cast can start.
+signal ritual_cast_changed(remaining: float, total: float, available: bool)
 
 signal level_state_changed(state_name: String)
 signal damage_number(world_position: Vector3, amount: int, colour: Color)
