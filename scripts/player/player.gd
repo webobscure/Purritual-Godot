@@ -13,8 +13,10 @@ extends CharacterBody3D
 ## in the hunt, THE GREAT ONE in the boss fight; never a cat — the existing swing starts,
 ## turned toward it. It is the same swing in every other respect: wind-up, active window,
 ## AttackArea, damage, cooldown from attack speed, one hit per target per window. With
-## nothing in reach it does not swing at the air. SPACE still swings by hand, on the same
-## cooldown. SLICE keeps the hand-swung attack only.
+## nothing in reach it does not swing at the air. SPACE swings by hand toward the current
+## facing, and LMB aims at the cursor on the ground, both on the same cooldown. SLICE
+## keeps the hand-swung attack only. In RUN, a blocked click near an auto target can
+## claim the next ready swing within half a second, without making attacks faster.
 ##
 ## The swing's direction is locked when it starts (attack_yaw) and the body holds that
 ## facing until the swing is over, so a swing aimed at a target goes where it was aimed
@@ -51,6 +53,9 @@ const CATCH_INTERRUPTED := &"interrupted"      # the player died during the wind
 
 const ATTACK_WINDUP_MS := 70.0                 # [2D] attackWindupMs
 const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
+## RUN's auto-attack would otherwise take every newly ready tick. Give a fresh LMB
+## click one short chance to choose that next swing, never an additional swing.
+const MANUAL_AIM_BUFFER_S := 0.5
 
 @onready var model_root: Node3D = $ModelRoot
 @onready var health: Health = $Health
@@ -61,6 +66,9 @@ var _knockback := Vector3.ZERO
 var _attack_cooldown: float = 0.0
 var _attack_windup: float = 0.0
 var _attack_active: float = 0.0
+var _manual_aim_left: float = 0.0
+var _manual_aim_yaw: float = 0.0
+var _last_attack_was_auto: bool = false
 var _dash_left: float = 0.0
 var _dash_cooldown: float = 0.0
 var _dash_dir := Vector3.ZERO
@@ -80,6 +88,8 @@ var last_move_direction := Vector3.FORWARD
 var control_enabled: bool = true:
 	set(value):
 		control_enabled = value
+		if not value:
+			_clear_manual_aim()
 		if is_instance_valid(ritual_cast):
 			ritual_cast.context_changed()
 ## RUN attacks by itself; SLICE does not (set at each run's start).
@@ -177,8 +187,11 @@ func _physics_process(delta: float) -> void:
 	_apply_lean(wish, delta)
 	_update_view()
 	attack_area.rotation.y = attack_yaw if is_swinging() else model_root.rotation.y
-	if auto_attack and control_enabled and health.is_alive():
-		_auto_attack()
+	if control_enabled and health.is_alive():
+		# The buffered mouse direction claims this ready tick before auto-targeting.
+		_consume_manual_aim()
+		if auto_attack:
+			_auto_attack()
 	if _carried_cat != null and _carried_cat.has_method("carried_animate"):
 		_carried_cat.carried_animate(delta)
 
@@ -190,7 +203,7 @@ func _unhandled_input(_event: InputEvent) -> void:
 	if _event.is_action_pressed("ritual_cast") and not _event.is_echo():
 		var aim := ritual_cast_facing()
 		if _event is InputEventMouseButton:
-			aim = ritual_cast_direction_at(_event.position)
+			aim = cursor_aim_direction(_event.position)
 		try_ritual_cast(aim)
 		get_viewport().set_input_as_handled()
 		return
@@ -201,8 +214,18 @@ func _unhandled_input(_event: InputEvent) -> void:
 			_throw_cat()
 		else:
 			_try_catch()
-	if Input.is_action_just_pressed("attack"):
-		_try_attack()
+	# A fresh attack press, not another event arriving while attack is held. Keyboard
+	# (including synthetic InputEventAction) still swings in the existing facing.
+	if _event.is_action_pressed("attack") and not _event.is_echo():
+		if _event is InputEventMouseButton:
+			var aim := cursor_aim_direction(_event.position)
+			var yaw := atan2(-aim.x, -aim.z)
+			if _event.button_index == MOUSE_BUTTON_LEFT:
+				_try_cursor_attack(yaw)
+			else:
+				_try_attack(yaw)
+		else:
+			_try_attack()
 
 ## Public seam used by the manual inputs and deterministic tests. No other attack
 ## timer, cat interaction, movement or animation state is changed by a cast.
@@ -217,24 +240,32 @@ func ritual_cast_facing() -> Vector3:
 	facing.y = 0.0
 	return facing.normalized() if facing.length_squared() > 0.0001 else Vector3.FORWARD
 
-## Project a viewport mouse event onto the horizontal plane at the player's feet.
-## With no camera or an unusable ray, the same deterministic facing fallback as C.
+## Both manual attacks aim at the same projection. Keep the existing public ritual
+## helper for tests and callers.
 func ritual_cast_direction_at(mouse: Vector2) -> Vector3:
+	return cursor_aim_direction(mouse)
+
+## Project a viewport mouse event onto the horizontal plane at the player's feet.
+## With no camera or an unusable ray, fall back to the current facing.
+func cursor_aim_direction(mouse: Vector2) -> Vector3:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or not mouse.is_finite():
 		return ritual_cast_facing()
 	var from := camera.project_ray_origin(mouse)
 	var ray := camera.project_ray_normal(mouse)
-	if absf(ray.y) <= 0.0001:
+	if not from.is_finite() or not ray.is_finite() or absf(ray.y) <= 0.0001:
 		return ritual_cast_facing()
 	var t := (global_position.y - from.y) / ray.y
-	if t <= 0.0:
+	if not is_finite(t) or t <= 0.0:
 		return ritual_cast_facing()
 	var to := from + ray * t - global_position
 	to.y = 0.0
-	return to.normalized() if to.length_squared() > 0.0001 else ritual_cast_facing()
+	return to.normalized() if to.is_finite() and to.length_squared() > 0.0001 else ritual_cast_facing()
 
 func _on_level_state_changed(state: String) -> void:
+	if state != _level_state:
+		_clear_manual_aim()
+		_last_attack_was_auto = false
 	_level_state = state
 	if ritual_cast != null:
 		ritual_cast.context_changed()
@@ -248,6 +279,7 @@ func _tick_timers(delta: float) -> void:
 	var ms := delta * 1000.0
 	if _snatch_grace_ms > 0.0: _snatch_grace_ms = maxf(0.0, _snatch_grace_ms - ms)
 	if _attack_cooldown > 0.0: _attack_cooldown = maxf(0.0, _attack_cooldown - ms)
+	_tick_manual_aim(delta)
 	if _dash_cooldown > 0.0: _dash_cooldown = maxf(0.0, _dash_cooldown - ms)
 
 	if _attack_windup > 0.0:
@@ -308,6 +340,8 @@ func _on_stat_changed(stat: StringName) -> void:
 
 ## A new run while this player exists (tests do this): every pushed value back to default.
 func _on_run_started() -> void:
+	_clear_manual_aim()
+	_last_attack_was_auto = false
 	if ritual_cast != null:
 		ritual_cast.reset()
 	if _dagger_sweep != null:
@@ -379,10 +413,58 @@ func auto_target() -> Node3D:
 func _flat_distance(n: Node3D) -> float:
 	return Vector2(n.global_position.x - global_position.x, n.global_position.z - global_position.z).length()
 
-## Starts the swing, toward `yaw` (the way the player faces, when swung by hand).
+## Manual cursor priority in RUN. Immediate ready attacks still use the same path as
+## before. Only a blocked LMB near an actual auto attack may save one upcoming aim.
+func _try_cursor_attack(yaw: float) -> void:
+	if not control_enabled or not health.is_alive() or not is_finite(yaw) or _manual_aim_paused():
+		return
+	if _attack_cooldown <= 0.0:
+		_try_attack(yaw)
+		return
+	if RunState.is_slice() or not auto_attack or not _manual_aim_context():
+		return
+	# Keep the latest explicit click, including when a previously reachable enemy
+	# moved away while we were waiting for the same cooldown.
+	if _manual_aim_left > 0.0 or (_last_attack_was_auto and is_swinging()) or auto_target() != null:
+		_manual_aim_yaw = yaw
+		_manual_aim_left = MANUAL_AIM_BUFFER_S
+
+func _manual_aim_context() -> bool:
+	return control_enabled and health.is_alive() and _level_state in ["HUNT", "BOSS_FIGHT"]
+
+func _manual_aim_paused() -> bool:
+	if get_tree().paused:
+		return true
+	var modal := get_tree().get_first_node_in_group("modal_director") as ModalDirector
+	return modal != null and modal.any_open()
+
+func _clear_manual_aim() -> void:
+	_manual_aim_left = 0.0
+	_manual_aim_yaw = 0.0
+
+func _tick_manual_aim(delta: float) -> void:
+	if _manual_aim_left <= 0.0:
+		return
+	if not _manual_aim_context():
+		_clear_manual_aim()
+	elif not _manual_aim_paused():
+		_manual_aim_left = maxf(0.0, _manual_aim_left - delta)
+		if _manual_aim_left <= 0.0:
+			_clear_manual_aim()
+
+func _consume_manual_aim() -> void:
+	if _manual_aim_left <= 0.0 or not _manual_aim_context() or _manual_aim_paused():
+		return
+	if _attack_cooldown <= 0.0 and not is_swinging():
+		# _try_attack clears the pending aim only once it really accepts this swing.
+		_try_attack(_manual_aim_yaw)
+
+## Starts the swing toward the accepted `yaw`, or current facing for a keyboard press.
 func _try_attack(yaw: float = NAN, target: Node3D = null) -> void:
 	if _attack_cooldown > 0.0:
 		return
+	_clear_manual_aim()
+	_last_attack_was_auto = target != null
 	attack_yaw = model_root.rotation.y if is_nan(yaw) else yaw
 	model_root.rotation.y = attack_yaw
 	attack_area.rotation.y = attack_yaw
@@ -543,6 +625,8 @@ func clear_carried(cat: Node3D) -> void:
 ## the player's arms falls to the ground beside them — loose, not thrown, so it scores
 ## nothing — and the hands are empty.
 func _on_died() -> void:
+	_clear_manual_aim()
+	_last_attack_was_auto = false
 	if ritual_cast != null:
 		ritual_cast.cancel()
 	if _dagger_sweep != null:
