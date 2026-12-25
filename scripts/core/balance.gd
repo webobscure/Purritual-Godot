@@ -84,6 +84,25 @@ const BOSS_BODY_RADIUS_PX: float = 150.0      # bodyRadius 150 px
 const BOSS_CONTACT_DAMAGE: int = 1            # contactDamage 1
 const BOSS_SCALE_UNITS: float = 6.5           # finalBoss.scaleUnits, player = 1
 
+# --- Experimental Veiled Oracle (Sphynx): opt-in boss roster trial only ---
+const ORACLE_HP := 3600
+const ORACLE_RADIUS := 2.3
+const ORACLE_HEIGHT := 4.4
+const ORACLE_PREFERRED := 3.45
+const ORACLE_CHASE_AT := 4.15  # within baseline dagger radius + reach; no idle dead band
+const ORACLE_DAMAGE := 1
+const ORACLE_INNER_RADIUS := 4.1
+const ORACLE_OUTER_RADIUS := 6.6
+const ORACLE_ACTIVE_S := 0.16
+const ORACLE_PHASES: Array[Dictionary] = [
+	{"name": "THE VEILED ORACLE", "hp_fraction": 1.0, "speed": 2.1, "interval": 2.30,
+		"inner_windup": 1.10, "outer_windup": 0.95, "recovery": 0.65, "aura": Color(0.90, 0.67, 0.35)},
+	{"name": "THE SACRED SEALS", "hp_fraction": 0.65, "speed": 2.7, "interval": 1.95,
+		"inner_windup": 1.05, "outer_windup": 0.82, "recovery": 0.60, "aura": Color(0.91, 0.44, 0.28)},
+	{"name": "THE LAST OMEN", "hp_fraction": 0.30, "speed": 3.3, "interval": 1.60,
+		"inner_windup": 1.00, "outer_windup": 0.72, "recovery": 0.55, "aura": Color(0.78, 0.49, 1.0)},
+]
+
 # PawSwipe, from Boss.ts: reach = bodyRadius + 210, PAW_SPREAD = 0.62 rad
 const PAW_SWIPE_REACH_PX: float = 150.0 + 210.0
 const PAW_SWIPE_SPREAD_RAD: float = 0.62
@@ -143,6 +162,15 @@ func cat_detection() -> float: return Scale.px(CAT_DETECTION_PX)
 func cat_wander_speed() -> float: return Scale.px(CAT_WANDER_SPEED_PX)
 func cat_flee_speed() -> float: return Scale.px(CAT_FLEE_SPEED_PX)
 func boss_body_radius() -> float: return Scale.px(BOSS_BODY_RADIUS_PX)
+
+## The real spawned boss's body, rather than silently giving every future breed
+## Great One's reach. Existing fixtures without a body property retain 3 metres.
+func boss_radius_for(boss: Node3D) -> float:
+	if is_instance_valid(boss) and "body_radius" in boss:
+		var radius := float(boss.get("body_radius"))
+		if is_finite(radius) and radius > 0.0:
+			return radius
+	return boss_body_radius()
 func paw_reach() -> float: return Scale.px(PAW_SWIPE_REACH_PX)
 func phase_speed(index: int) -> float:
 	return Scale.px(float(PHASES[clampi(index, 0, PHASES.size() - 1)]["move_speed_px"]))

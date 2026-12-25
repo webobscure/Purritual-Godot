@@ -137,6 +137,10 @@ func _place_marker() -> void:
 		var en := _target as Enemy
 		height = float(en.definition.look.get("height", 1.0)) + 0.26
 		size = 0.46
+	elif _target.has_method("boss_marker_height"):
+		var actual_height := float(_target.call("boss_marker_height"))
+		if is_finite(actual_height) and actual_height > 0.0:
+			height = actual_height
 	_marker.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), _target.global_position + Vector3.UP * height)
 
 static func _material(colour: Color) -> StandardMaterial3D:

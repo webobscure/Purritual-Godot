@@ -11,6 +11,14 @@ enum State { INTRO, HUNT, RITUAL_COMPLETE, BOSS_SUMMON, BOSS_FIGHT, VICTORY, DEF
 
 const GREAT_ONE := preload("res://scenes/entities/great_one.tscn")
 
+const BOSS_ROSTER_PATH := "res://scripts/bosses/boss_roster.gd"
+## Only the explicit inherited trial scene turns this on. Never change normal RUN/SLICE.
+@export var boss_roster_trial := false
+@export var boss_trial_override: StringName = &""
+var _boss_route: StringName = &""
+var _boss_zone: StringName = &""
+var _committed_boss_id: StringName = &"great_one"
+
 var state: State = State.INTRO
 var boss: Node3D = null
 
@@ -125,12 +133,63 @@ func _on_ritual_complete() -> void:
 
 # --- summon sequence --------------------------------------------------------------------
 
+## Location owns route selection. It may inject a valid context until the single
+## boss commit; the roster does not inspect or mutate a location controller.
+func set_boss_route_context(route: StringName, zone: StringName) -> void:
+	if not _summon_done:
+		_boss_route = route
+		_boss_zone = zone
+
+func selected_boss_id() -> StringName:
+	return _committed_boss_id
+
+func _trial_route_context() -> void:
+	# Optional read-only adapter for the independent route trial. A real selected
+	# omen retains its id/zone even when its gate closes at ritual completion.
+	if _boss_route != &"" or _boss_zone != &"" or not is_instance_valid(_pit):
+		return
+	var clearing := _pit.get_parent()
+	var omens: Node = clearing.get_node_or_null("World/ForkedOmens") if clearing != null else null
+	if omens == null or not ("selection" in omens) or not ("options" in omens):
+		return
+	var selected := int(omens.get("selection"))
+	var choices: Array = omens.get("options")
+	if selected >= 0 and selected < choices.size() and choices[selected] is Dictionary:
+		_boss_route = StringName(choices[selected].get("id", &""))
+		_boss_zone = StringName(choices[selected].get("zone", &""))
+
+func _choose_boss_scene() -> PackedScene:
+	_committed_boss_id = &"great_one"
+	var experimental := boss_roster_trial or "--route-trial" in OS.get_cmdline_user_args()
+	if not experimental or RunState.is_slice():
+		return GREAT_ONE
+	_trial_route_context()
+	# Explicit trial-only CLI override. Invalid/missing asset falls back safely;
+	# forcing it cannot leak into normal play or another named RNG stream.
+	var override_id := boss_trial_override
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--boss="):
+			override_id = StringName(arg.get_slice("=", 1))
+	var roster = load(BOSS_ROSTER_PATH)
+	if roster == null:
+		push_warning("Boss roster trial unavailable; using Great One.")
+		return GREAT_ONE
+	_committed_boss_id = roster.select(true, _boss_route, _boss_zone, override_id)
+	var entry: Dictionary = roster.definition(_committed_boss_id)
+	var path := String(entry.get("scene", ""))
+	var packed: PackedScene = load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null
+	if packed == null:
+		push_warning("Boss roster asset unavailable; using Great One.")
+		_committed_boss_id = &"great_one"
+		return GREAT_ONE
+	return packed
+
 func _begin_summon() -> void:
 	if _summon_done:
 		return
 	_summon_done = true
 	Events.boss_summon_started.emit()
-	boss = GREAT_ONE.instantiate()
+	boss = _choose_boss_scene().instantiate()
 	# Connected before it enters the tree: its _ready reports its health and first phase,
 	# and the HUD's bar is filled from that report (Stage D7-A: it used to be missed, and
 	# the bar stayed empty until the first hit).

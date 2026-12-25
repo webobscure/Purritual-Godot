@@ -198,8 +198,12 @@ func _manager() -> void:
 	check("a one-level blessing leaves the pool once taken", m.take(echo) and not m.take(echo) and m.level_of(echo.id) == 1)
 	m.pool = func() -> Array: return []
 	check("an empty pool offers nothing (and does not throw)", m.offers(3).is_empty())
-	var cards_before := UpgradeRegistry.all().map(func(d: UpgradeDefinition) -> String: return "%s:%d:%d" % [d.id, d.max_level, d.rarity])
-	check("the XP upgrade cards include WARDING PULSE: thirteen", cards_before.size() == 13
+	var cards_before := UpgradeRegistry.all()
+	var legacy_cards := cards_before.filter(func(d: UpgradeDefinition) -> bool: return not d.run_only)
+	var run_only_ids := cards_before.filter(func(d: UpgradeDefinition) -> bool: return d.run_only).map(func(d: UpgradeDefinition) -> StringName: return d.id)
+	check("the XP upgrade pool retains thirteen SLICE cards (including WARDING PULSE) plus two RUN armaments", cards_before.size() == 15
+		and legacy_cards.size() == 13 and run_only_ids == [UpgradeRegistry.GRAVE_SEAL, UpgradeRegistry.OATHFANG]
+		and UpgradeRegistry.get_upgrade(UpgradeRegistry.WARDING_PULSE) != null
 		and UpgradeRegistry.get_upgrade(&"cat_whisperer") != null and UpgradeRegistry.get_upgrade(&"gentle_hands") != null
 		and UpgradeRegistry.get_upgrade(&"strong_arms") != null)
 	RunState.begin_run(RunState.Mode.RUN, 77)

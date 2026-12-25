@@ -469,7 +469,7 @@ func auto_target() -> Node3D:
 	if _level_state == "BOSS_FIGHT":
 		var boss := get_tree().get_first_node_in_group("boss") as Node3D
 		var bh: Health = boss.get_node_or_null("Health") if boss != null else null
-		if bh != null and bh.is_alive() and _flat_distance(boss) <= reach + Balance.boss_body_radius():
+		if bh != null and bh.is_alive() and _flat_distance(boss) <= reach + Balance.boss_radius_for(boss):
 			return boss
 		return null
 	var best: Node3D = null

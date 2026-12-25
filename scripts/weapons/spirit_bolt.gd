@@ -155,7 +155,7 @@ func _fx() -> Node:
 ## What a bolt at `p` has reached: its target, or any enemy if the target is gone.
 func _struck(p: Vector3, target: Node3D) -> Node3D:
 	if target != null:
-		var r := Balance.boss_body_radius() if not (target is Enemy) else (target as Enemy).definition.body_radius()
+		var r := Balance.boss_radius_for(target) if not (target is Enemy) else (target as Enemy).definition.body_radius()
 		if Vector2(p.x - target.global_position.x, p.z - target.global_position.z).length() <= r + HIT_SLACK:
 			return target
 		return null

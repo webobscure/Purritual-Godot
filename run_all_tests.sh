@@ -63,6 +63,7 @@ suite "SOAK TEST" soak_test "node count:|\[PASS\]|\[FAIL\]|checks:|RESULT:" 10 n
 suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is terminal" 15 no "PawSwipe cycle ran: +true"
 suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "BOSS PAW TELL" boss_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 100 yes
+suite "BOSS ROSTER TRIAL" boss_roster_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 120 yes
 suite "CAMERA FRAMING" camera_framing_test "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" 16 no
 
 NEEDS_IMPORT=""

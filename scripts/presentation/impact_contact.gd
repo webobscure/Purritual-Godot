@@ -22,7 +22,7 @@ static func snapshot(target: Node3D, from: Vector3, aim: Vector3) -> Transform3D
 	var radius := 0.40
 	var height := 0.60
 	if target.is_in_group("boss"):
-		radius = Balance.boss_body_radius()
+		radius = Balance.boss_radius_for(target)
 		# Contact on the lower flank, within the cultist's striking height,
 		# rather than the centre of the Great One's 4.6 m body volume.
 		height = 1.20

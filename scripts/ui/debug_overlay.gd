@@ -114,7 +114,8 @@ func _process(delta: float) -> void:
 		lines.append("Boss state     %s" % _boss_state)
 		if "phase_index" in _boss:
 			var idx: int = _boss.phase_index
-			lines.append("Boss phase     %d — %s" % [idx + 1, Balance.PHASES[idx]["name"]])
+			var phase_text := String(_boss.call("phase_name")) if _boss.has_method("phase_name") else String(Balance.PHASES[idx]["name"])
+			lines.append("Boss phase     %d — %s" % [idx + 1, phase_text])
 		var hb: AttackHitbox = _boss.get_node_or_null("PawAttackArea")
 		if hb != null:
 			lines.append("Paw hitbox     %s" % ("OPEN" if hb.is_open() else "closed"))

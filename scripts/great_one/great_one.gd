@@ -248,6 +248,12 @@ func _enter(next_state: String) -> void:
 func current_state_name() -> String:
 	return _current_name
 
+func boss_id() -> StringName:
+	return &"great_one"
+
+func phase_name() -> String:
+	return String(Balance.PHASES[phase_index]["name"])
+
 # --- damage and phases --------------------------------------------------------------------
 
 func _on_damaged(amount: int, remaining: int, _source: Node) -> void:

@@ -29,7 +29,7 @@ static func valid(target: Node3D, phase: String) -> bool:
 	return false
 
 static func radius(target: Node3D) -> float:
-	return (target as Enemy).definition.body_radius() if target is Enemy else Balance.boss_body_radius()
+	return (target as Enemy).definition.body_radius() if target is Enemy else Balance.boss_radius_for(target)
 
 static func health_from(node: Node) -> Health:
 	var probe := node

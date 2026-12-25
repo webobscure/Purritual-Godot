@@ -228,7 +228,7 @@ func _strike_boss(at: Vector3, aim: Vector3, cast_run: int) -> void:
 		var h := boss.get_node_or_null("Health") as Health
 		if h == null or not h.is_alive():
 			continue
-		if _overlaps(boss.global_position, Balance.boss_body_radius(), at, aim):
+		if _overlaps(boss.global_position, Balance.boss_radius_for(boss), at, aim):
 			var contact := ImpactContactScript.snapshot(boss, at, aim)
 			if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player) and RunState.run_number == cast_run:
 				last_hit_count += 1
