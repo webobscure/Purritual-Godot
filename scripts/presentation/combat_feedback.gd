@@ -3,8 +3,9 @@ extends Node3D
 ## How the fight reads (Stage D5-C). Made by the level's Effects node; only listens and
 ## draws. Every response starts from what combat already decided:
 ##
-##   AttackHitbox.hit_landed     the paw connected (Health accepted the hit): warm sparks off
-##                               the struck body, away from the player
+##   AttackHitbox.hit_contact_landed  the paw connected (Health accepted the hit):
+##                               warm sparks and a small mark at the near body rim
+##   Events.ritual_contact_landed one cold mark for a real cast hit, even in a crowd
 ##   Events.enemy_hit_number     an enemy really lost health: its hit tone, rate-limited so a
 ##                               sweep through a crowd sounds once, not once per enemy
 ##   Events.enemy_died           an enemy really died (once — Enemy guards it): a ring on the
@@ -19,6 +20,7 @@ extends Node3D
 ## where they decide a hit. The enemy's own flash and recoil are EnemyView's.
 
 const DEATH_RINGS := 6
+const ImpactMarksScript := preload("res://scripts/presentation/impact_marks.gd")
 ## Effects' priorities, by value (Effects.Priority).
 const FX_LOW := 0
 const FX_MID := 1
@@ -34,6 +36,7 @@ var _edge: ColorRect
 var _edge_left := 0.0
 var _edge_strength := 0.0
 var _player: Node3D
+var impact_marks: ImpactMarksScript
 
 ## Counts, for tests and measurements.
 var deaths_shown := 0
@@ -70,8 +73,12 @@ func _ready() -> void:
 	_edge.material = sh
 	_edge.visible = false
 	layer.add_child(_edge)
+	impact_marks = ImpactMarksScript.new()
+	impact_marks.name = "ImpactMarks"
+	add_child(impact_marks)
 	Events.enemy_hit_number.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
+	Events.ritual_contact_landed.connect(_on_ritual_contact)
 
 func _process(delta: float) -> void:
 	_bind_player()
@@ -106,20 +113,22 @@ func _bind_player() -> void:
 		h.damaged.connect(_on_player_damaged)
 	var area: AttackHitbox = _player.get_node_or_null("AttackArea")
 	if area != null:
-		area.hit_landed.connect(_on_paw_hit)
+		area.hit_contact_landed.connect(_on_paw_contact)
 
 func _effects() -> Node:
 	return get_parent()
 
-func _on_paw_hit(target: Node, amount: int) -> void:
-	var t := target as Node3D
-	if t == null or not is_instance_valid(_player):
+func _on_paw_contact(at: Vector3, away: Vector3, amount: int, run_number: int) -> void:
+	if run_number != RunState.run_number:
 		return
-	var away := (t.global_position - _player.global_position) * Vector3(1, 0, 1)
 	var strong := amount >= STRONG_AT
-	_effects().spark(t.global_position + Vector3.UP * 0.6, PAW, away, 0.8 if strong else 0.45,
-		FX_MID if strong else FX_LOW)
+	_effects().spark(at, PAW, away, 0.8 if strong else 0.45, FX_MID if strong else FX_LOW)
 	paw_sparks += 1
+	impact_marks.show_dagger(at, strong)
+
+func _on_ritual_contact(at: Vector3, _away: Vector3, run_number: int) -> void:
+	if run_number == RunState.run_number:
+		impact_marks.show_ritual(at)
 
 func _on_enemy_hit(_enemy: Node3D, amount: int) -> void:
 	AudioManager.play("enemy_hit_strong" if amount >= STRONG_AT else "enemy_hit")

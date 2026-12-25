@@ -10,6 +10,7 @@ extends Node
 
 const EPSILON := 0.00001
 const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_view.gd")
+const ImpactContactScript := preload("res://scripts/presentation/impact_contact.gd")
 const HALF_ANGLE := deg_to_rad(Balance.RITUAL_CAST_HALF_ANGLE_DEG)
 
 ## Observational events for the separate character gesture. A listener cannot decide
@@ -172,6 +173,7 @@ func _strike_enemies(at: Vector3, aim: Vector3, cast_run: int, cast_phase: Strin
 	candidates.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.serial < b.serial if a.serial != b.serial else String(a.get_path()) < String(b.get_path()))
 	var seen: Dictionary = {}
+	var first_contact := Transform3D(Basis.IDENTITY, Vector3.INF)
 	for enemy in candidates:
 		# A synchronous Health callback may end or restart the fight. Never leak
 		# the remaining old fan into that new context; regular hit-stop is fine.
@@ -184,8 +186,15 @@ func _strike_enemies(at: Vector3, aim: Vector3, cast_run: int, cast_phase: Strin
 		if seen.has(id):
 			continue
 		seen[id] = true
+		# The first accepted result in the existing stable order owns the mark.
+		# Snapshot before synchronous Health callbacks can move/remove the actor.
+		var contact := ImpactContactScript.snapshot(enemy, at, aim) if not first_contact.origin.is_finite() else first_contact
 		if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player) and RunState.run_number == cast_run:
 			last_hit_count += 1
+			if not first_contact.origin.is_finite():
+				first_contact = contact
+	if first_contact.origin.is_finite() and RunState.run_number == cast_run:
+		Events.ritual_contact_landed.emit(first_contact.origin, -first_contact.basis.z, cast_run)
 
 func _valid_enemy(enemy: Enemy) -> bool:
 	return is_instance_valid(enemy) and enemy.is_inside_tree() and not enemy.is_queued_for_deletion() \
@@ -206,9 +215,14 @@ func _strike_boss(at: Vector3, aim: Vector3, cast_run: int) -> void:
 		var h := boss.get_node_or_null("Health") as Health
 		if h == null or not h.is_alive():
 			continue
-		if _overlaps(boss.global_position, Balance.boss_body_radius(), at, aim) \
-			and h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player) and RunState.run_number == cast_run:
-			last_hit_count += 1
+		if _overlaps(boss.global_position, Balance.boss_body_radius(), at, aim):
+			var contact := ImpactContactScript.snapshot(boss, at, aim)
+			if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player) and RunState.run_number == cast_run:
+				last_hit_count += 1
+				# A lethal accepted hit may already have changed phase/control;
+				# only a different run invalidates its contact.
+				if contact.origin.is_finite():
+					Events.ritual_contact_landed.emit(contact.origin, -contact.basis.z, cast_run)
 		break # One boss in the fight, as in the other weapon target selectors.
 
 func _overlaps(center: Vector3, radius: float, at: Vector3, aim: Vector3) -> bool:

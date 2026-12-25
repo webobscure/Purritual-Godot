@@ -7,6 +7,11 @@ extends Area3D
 ## animation never calls into damage. Open it, it hurts; close it, it does not.
 
 signal hit_landed(target: Node, amount: int)
+## Value-only observation of the same accepted hit. Keeps the contact at its
+## pre-callback position even if Health damage synchronously moves or kills the body.
+signal hit_contact_landed(at: Vector3, away: Vector3, amount: int, run_number: int)
+
+const ImpactContactScript := preload("res://scripts/presentation/impact_contact.gd")
 
 @export var damage: int = 1
 ## Each target may be hit at most once per open window.
@@ -69,8 +74,21 @@ func _try_hit(node: Node) -> void:
 	if health == null:
 		return
 	_already_hit.append(id)
+	var observe_contact := hit_contact_landed.has_connections()
+	var contact := Transform3D(Basis.IDENTITY, Vector3.INF)
+	var contact_run := RunState.run_number
+	var contact_amount := damage
+	if observe_contact:
+		var target_body := health.get_parent() as Node3D
+		if target_body == null:
+			target_body = node as Node3D
+		var source_body := owner as Node3D
+		var at := source_body.global_position if is_instance_valid(source_body) else global_position
+		contact = ImpactContactScript.snapshot(target_body, at, -global_transform.basis.z)
 	if health.apply_damage(damage, owner):
 		hit_landed.emit(node, damage)
+		if observe_contact and contact.origin.is_finite() and RunState.run_number == contact_run:
+			hit_contact_landed.emit(contact.origin, -contact.basis.z, contact_amount, contact_run)
 
 func _find_health(node: Node) -> Health:
 	var probe: Node = node
