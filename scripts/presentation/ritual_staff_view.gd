@@ -63,6 +63,8 @@ func _ready() -> void:
 	_apply_charge()
 
 func _exit_tree() -> void:
+	mode = Mode.HIDDEN
+	visible = false
 	# The mutable crystal belongs only to this prop. Restore the retained
 	# template before the renderer disposes the instance, so it cannot ask
 	# for a just-freed unique material RID during scene teardown.
@@ -71,6 +73,11 @@ func _exit_tree() -> void:
 	_crystal = null
 
 func place(at: Transform3D, next_mode: Mode) -> void:
+	# A deferred rig update must not show a prop that has already exited.
+	if not is_inside_tree() or not is_instance_valid(_crystal):
+		mode = Mode.HIDDEN
+		visible = false
+		return
 	mode = next_mode
 	if next_mode == Mode.HIDDEN:
 		visible = false
@@ -83,13 +90,13 @@ func place(at: Transform3D, next_mode: Mode) -> void:
 	visible = true
 
 func grip_position() -> Vector3:
-	return global_position
+	return global_position if is_inside_tree() else Vector3.ZERO
 
 func tip_position() -> Vector3:
-	return global_transform * Vector3(0, TIP_Y, 0)
+	return global_transform * Vector3(0, TIP_Y, 0) if is_inside_tree() else Vector3.ZERO
 
 func bottom_position() -> Vector3:
-	return global_transform * Vector3(0, BOTTOM_Y, 0)
+	return global_transform * Vector3(0, BOTTOM_Y, 0) if is_inside_tree() else Vector3.ZERO
 
 func crystal_energy() -> float:
 	return _crystal.emission_energy_multiplier if is_instance_valid(_crystal) else 0.0

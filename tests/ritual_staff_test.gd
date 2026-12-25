@@ -6,8 +6,18 @@ const Staff := preload("res://scripts/presentation/ritual_staff_view.gd")
 var v: PlayerView
 var staff: Staff
 var original_mesh_id: int = 0
+# R reloads this actual test scene. Keep the results and old prop identity
+# across the reload, just as run_foundation_test does for the real restart.
+static var _restart_pending := false
+static var _restart_checks := 0
+static var _restart_failures := 0
+static var _restart_run := 0
+static var _restart_staff_id := 0
 
 func _run() -> void:
+	if _restart_pending:
+		await _after_paused_restart()
+		return
 	print("=== RITUAL STAFF / ACTUAL PLAYER ===")
 	get_window().size = Vector2i(1280,720)
 	await _start_staff()
@@ -17,6 +27,11 @@ func _run() -> void:
 		await _actual_cast()
 		await _carry_and_throw()
 		await _hit_and_cancel()
+		_detached_attachment()
+		await _restart_while_casting()
+	await _finish()
+
+func _finish() -> void:
 	await _dispose()
 	print("checks: %d    failures: %d\nRESULT: %s" % [checks, failures, "ALL PASS" if failures == 0 else "FAILURES PRESENT"])
 	TestExit.quit(get_tree(),0 if failures == 0 else 1)
@@ -252,3 +267,77 @@ func _hit_and_cancel() -> void:
 		and staff.phase==Staff.Phase.IDLE and not p.ritual_cast.pending)
 	await _ticks(20)
 	check("no late release resurrects staff during defeat", not staff.visible and staff.phase==Staff.Phase.IDLE and main.flow.state_name()=="DEFEAT")
+
+
+func _detached_attachment() -> void:
+	var other := PlayerView.new()
+	other.position = Vector3(20,0,20)
+	add_child(other)
+	var prop := other.ritual_staff
+	var rig := other.skeleton
+	# Simulate the exact late Skeleton3D callback ordering observed on R:
+	# the referenced rig still exists but its world transform no longer does.
+	rig.get_parent().remove_child(rig)
+	var before := prop.global_transform
+	rig.skeleton_updated.emit()
+	check("late detached-rig update cannot relocate the live prop", prop.global_transform.is_equal_approx(before) \
+		and other.staff_hand_position().is_equal_approx(other.global_position))
+	remove_child(other)
+	other._place_staff()
+	prop.place(Transform3D.IDENTITY, Staff.Mode.HELD)
+	check("detached view and prop use safe world-space fallbacks and remain hidden", other.staff_hand_position()==Vector3.ZERO \
+		and prop.grip_position()==Vector3.ZERO and prop.tip_position()==Vector3.ZERO and prop.bottom_position()==Vector3.ZERO \
+		and prop.mode==Staff.Mode.HIDDEN and not prop.visible)
+	other.free()
+	rig.free()
+
+func _restart_while_casting() -> void:
+	await _start_staff()
+	if not is_instance_valid(staff): return
+	await _tap_key(KEY_C)
+	Pause.request(&"staff_restart_test")
+	Events.hit_stop.emit(10000.0)
+	check("actual ritual is committed when the paused scene is about to restart", get_tree().paused \
+		and p.ritual_cast.pending and staff.phase==Staff.Phase.WINDUP and staff.visible)
+	_restart_pending = true
+	_restart_checks = checks
+	_restart_failures = failures
+	_restart_run = RunState.run_number
+	_restart_staff_id = staff.get_instance_id()
+	# The production DebugOverlay polls the actual physical R action even while
+	# the game is paused. Release it only after the new scene has entered.
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_R
+	e.keycode = KEY_R
+	e.pressed = true
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	for i in 60:
+		await get_tree().process_frame
+	_release_restart()
+	_restart_pending = false
+	check("physical R reloads the scene while paused with a cast", false, "scene did not reload")
+
+func _release_restart() -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_R
+	e.keycode = KEY_R
+	e.pressed = false
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func _after_paused_restart() -> void:
+	_restart_pending = false
+	checks = _restart_checks
+	failures = _restart_failures
+	_release_restart()
+	check("physical R reloads the scene while paused with a cast", not get_tree().paused \
+		and not Pause.is_paused() and is_equal_approx(Engine.time_scale,1.0))
+	await _start_staff()
+	if is_instance_valid(staff):
+		check("fresh run has one healthy idle staff, old prop gone and original charge", RunState.run_number>_restart_run \
+			and not is_instance_id_valid(_restart_staff_id) and staff.mode==Staff.Mode.HELD \
+			and staff.phase==Staff.Phase.IDLE and staff.aim==Vector3.ZERO and staff.is_visible_in_tree() \
+			and absf(staff.crystal_energy()-Staff.BASE_EMISSION)<0.001 and _grip_error()<0.02 \
+			and p.find_children("RitualStaff","",true,false).size()==1)
+	await _finish()

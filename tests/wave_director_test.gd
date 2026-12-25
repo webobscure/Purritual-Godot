@@ -173,9 +173,9 @@ func _live_spawns() -> void:
 		and w.max_spawned_in_a_tick <= 3, "target %d, alive %d, most in one tick %d" % [target, alive, w.max_spawned_in_a_tick])
 	check("every spawn out of the camera's sight, on free ground, 14-22 m off, clear of the pit, within 12 tries",
 		bad.is_empty() and count[0] >= 10, "%d spawns, %d bad %s" % [count[0], bad.size(), str(bad.slice(0, 2))])
-	# Against the world's edge most of the ring is outside it or in view: spawns are skipped
-	# rather than forced.
-	main.player.global_position = Vector3(0, 0, 38.5)
+	# Against the world's actual edge most of the ring is outside it or in view:
+	# preserve the old 2.5 m inset on both the legacy 41 m and expanded 54 m maps.
+	main.player.global_position = Vector3(0, 0, World.layout.world_radius - 2.5)
 	await get_tree().create_timer(1.0).timeout
 	var failed_before := w.spawn_failures
 	var spawned_before := w.spawned

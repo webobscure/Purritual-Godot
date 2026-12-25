@@ -207,12 +207,19 @@ func sync_staff_context(has_cat: bool, alive: bool) -> void:
 	_place_staff()
 
 func staff_hand_position() -> Vector3:
-	if _staff_arm < 0 or not is_instance_valid(skeleton):
+	if not is_inside_tree():
+		return Vector3.ZERO
+	if _staff_arm < 0 or not is_instance_valid(skeleton) or not skeleton.is_inside_tree():
 		return global_position
 	return skeleton.global_transform * skeleton.get_bone_global_pose(_staff_arm) * _staff_grip_local
 
 func _place_staff() -> void:
-	if not is_instance_valid(ritual_staff) or not is_instance_valid(skeleton):
+	# A final skeleton_updated can arrive during R/reload after the rig has
+	# left the tree but before these object references are freed. World-space
+	# attachment requires every participant to still be in the scene tree.
+	if not is_inside_tree() or get_parent() == null \
+			or not is_instance_valid(ritual_staff) or not ritual_staff.is_inside_tree() \
+			or not is_instance_valid(skeleton) or not skeleton.is_inside_tree():
 		return
 	var in_cradle := _staff_carrying or (is_instance_valid(_held) and get_parent().is_ancestor_of(_held))
 	if dead or not _staff_owner_alive or in_cradle or _staff_arm < 0 or _staff_spine < 0:
