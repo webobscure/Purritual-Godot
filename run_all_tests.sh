@@ -119,6 +119,7 @@ suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "RUN ARMAMENTS (D17)" armaments_test "\[PASS\]|\[FAIL\]|OFFER_SAMPLE|checks:|RESULT:" 130 yes
 suite "WEAPONS" weapons_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "LEVEL UP" level_up_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes

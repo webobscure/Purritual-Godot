@@ -71,5 +71,18 @@ func _draw() -> void:
 			draw_arc(c, k * 0.9, 0.0, TAU, 28, Color(col, 0.55), w * 0.8, true)
 			for a in [0.0, PI * 0.5, PI, PI * 1.5]:
 				draw_line(c + Vector2(cos(a), sin(a)) * k * 0.95, c + Vector2(cos(a), sin(a)) * k * 1.25, col, w * 0.8)
+		&"grave_seal":
+			# Broken stone ring and spindle: a fixed mark, not a homing bolt.
+			for a in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+				draw_arc(c, k * 0.94, a + 0.15, a + TAU / 3.0 - 0.15, 12, col, 4.0, true)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k * 0.78), c + Vector2(k * 0.27, 0),
+				c + Vector2(0, k * 0.78), c + Vector2(-k * 0.27, 0)]), col)
+		&"oathfang":
+			# A small marked diamond crossed by two ritual-fang cuts.
+			draw_polyline(PackedVector2Array([c + Vector2(0, -k * 0.92), c + Vector2(k * 0.76, 0),
+				c + Vector2(0, k * 0.92), c + Vector2(-k * 0.76, 0), c + Vector2(0, -k * 0.92)]), Color(col, 0.62), 3.0, true)
+			for s in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(s * k * 0.88, -k * 0.65), c + Vector2(s * k * 0.35, k * 0.20),
+					c + Vector2(-s * k * 0.10, k * 0.72)]), col)
 		_:
 			draw_circle(c, k * 0.5, col)

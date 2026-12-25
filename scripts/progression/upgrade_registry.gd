@@ -1,6 +1,6 @@
 class_name UpgradeRegistry
 extends RefCounted
-## The first thirteen upgrades. Each is data: which stats it moves per level (through
+## Run upgrades. Each is data: which stats it moves per level (through
 ## RunState's StatBlock, tagged "upgrade:<id>"), or which weapon it gives and levels.
 ##
 ## Values are additive per level unless marked compound (see UpgradeDefinition). Damage,
@@ -20,6 +20,8 @@ const SOUL_MAGNET := &"soul_magnet"
 const ORBITING_SIGIL := &"orbiting_sigil"
 const SPIRIT_BOLT := &"spirit_bolt"
 const WARDING_PULSE := &"warding_pulse"
+const GRAVE_SEAL := &"grave_seal"
+const OATHFANG := &"oathfang"
 
 const R := UpgradeDefinition.Rarity
 const C := UpgradeDefinition.Category
@@ -54,7 +56,8 @@ static func _stat(id: StringName, title: String, text: String, icon: StringName,
 	d.effects = typed
 	_all[id] = d
 
-static func _weapon(id: StringName, title: String, icon: StringName, notes: Array) -> void:
+static func _weapon(id: StringName, title: String, icon: StringName, notes: Array,
+		weight: float = 1.5, run_only: bool = false) -> void:
 	var d := UpgradeDefinition.new()
 	d.id = id
 	d.title = title
@@ -64,9 +67,11 @@ static func _weapon(id: StringName, title: String, icon: StringName, notes: Arra
 	d.weapon = id
 	# Uncommon and weighted up: measured, as RARE (weight 10 of 60) a weapon turned up in
 	# about one offer in eight, and in half the runs not once in the first six level-ups.
-	# Here it is in about two offers in five.
+	# Keep that weight on the three established arms. D17 adds two less-weighted
+	# uncommon RUN-only choices, without changing any old card's relative weight.
 	d.rarity = R.UNCOMMON
-	d.weight = 1.5
+	d.weight = weight
+	d.run_only = run_only
 	var typed: Array[String] = [""]
 	for n in notes:
 		typed.append(n)
@@ -120,3 +125,18 @@ static func _build() -> void:
 		"Slow deepens to 45%, lasting longer",
 		"Widest pulse yet, and quicker to recharge",
 	])
+
+	_weapon(GRAVE_SEAL, "GRAVE SEAL", &"grave_seal", [
+		"Dash plants a seal: 10 damage (boss 8); 2.2 s recharge",
+		"Seal damage 10 -> 12 (boss 8 -> 9)",
+		"Wider seals, live 4 s; up to 3",
+		"Seal recharge 2.2 s -> 1.8 s",
+		"Seal damage 12 -> 16 (boss 9 -> 12)",
+	], 0.9, true)
+	_weapon(OATHFANG, "OATHFANG", &"oathfang", [
+		"Ritual marks one foe; dagger breaks it (+10, 2 s)",
+		"Oath bonus 10 -> 13",
+		"Mark lasts 2 s -> 3 s",
+		"Oath bonus 13 -> 16",
+		"Oath bonus 16 -> 20",
+	], 0.9, true)

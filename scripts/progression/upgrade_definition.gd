@@ -27,6 +27,8 @@ enum Category { STAT, HUNT, XP, WEAPON }
 @export var exclusions: Array[StringName] = []
 ## Relative chance among the eligible upgrades of the same rarity.
 @export var weight: float = 1.0
+## New RUN-only armaments do not alter the original SLICE offer stream.
+@export var run_only: bool = false
 @export var effects: Array[Dictionary] = []
 @export var weapon: StringName = &""
 ## Per-level wording for weapons, index = level reached (1-based; 0 unused).

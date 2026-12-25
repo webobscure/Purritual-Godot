@@ -18,6 +18,9 @@ const HALF_ANGLE := deg_to_rad(Balance.RITUAL_CAST_HALF_ANGLE_DEG)
 signal gesture_windup(windup_s: float)
 signal gesture_release
 signal gesture_cancelled
+## Once per real release, the first surviving accepted target in the same
+## deterministic damage order; used by Oathfang, not an additional hit.
+signal markable_hit(target: Node3D, cast_run: int)
 
 var player: Node3D
 var view: RitualCastViewScript
@@ -174,6 +177,7 @@ func _strike_enemies(at: Vector3, aim: Vector3, cast_run: int, cast_phase: Strin
 		return a.serial < b.serial if a.serial != b.serial else String(a.get_path()) < String(b.get_path()))
 	var seen: Dictionary = {}
 	var first_contact := Transform3D(Basis.IDENTITY, Vector3.INF)
+	var markable: Array[Enemy] = []
 	for enemy in candidates:
 		# A synchronous Health callback may end or restart the fight. Never leak
 		# the remaining old fan into that new context; regular hit-stop is fine.
@@ -193,8 +197,17 @@ func _strike_enemies(at: Vector3, aim: Vector3, cast_run: int, cast_phase: Strin
 			last_hit_count += 1
 			if not first_contact.origin.is_finite():
 				first_contact = contact
+			if markable_hit.has_connections() and is_instance_valid(enemy) and _valid_enemy(enemy):
+				markable.append(enemy)
 	if first_contact.origin.is_finite() and RunState.run_number == cast_run:
 		Events.ritual_contact_landed.emit(first_contact.origin, -first_contact.basis.z, cast_run)
+	if RunState.run_number == cast_run and _can_cast(true) and player._level_state == cast_phase:
+		# A later victim's synchronous damage callback can invalidate the first
+		# survivor. Choose the first accepted body that is STILL eligible now.
+		for survivor in markable:
+			if is_instance_valid(survivor) and _valid_enemy(survivor):
+				markable_hit.emit(survivor, cast_run)
+				break
 
 func _valid_enemy(enemy: Enemy) -> bool:
 	return is_instance_valid(enemy) and enemy.is_inside_tree() and not enemy.is_queued_for_deletion() \
@@ -223,6 +236,10 @@ func _strike_boss(at: Vector3, aim: Vector3, cast_run: int) -> void:
 				# only a different run invalidates its contact.
 				if contact.origin.is_finite():
 					Events.ritual_contact_landed.emit(contact.origin, -contact.basis.z, cast_run)
+				if markable_hit.has_connections() and is_instance_valid(boss) and is_instance_valid(h) \
+						and h.is_alive() and RunState.run_number == cast_run and _can_cast(true) \
+						and player._level_state == "BOSS_FIGHT":
+					markable_hit.emit(boss, cast_run)
 		break # One boss in the fight, as in the other weapon target selectors.
 
 func _overlaps(center: Vector3, radius: float, at: Vector3, aim: Vector3) -> bool:

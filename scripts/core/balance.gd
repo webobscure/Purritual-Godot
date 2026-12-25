@@ -51,6 +51,23 @@ const RITUAL_CAST_HALF_ANGLE_DEG: float = 27.0
 const RITUAL_CAST_COOLDOWN_S: float = 2.4
 const RITUAL_CAST_WINDUP_S: float = 0.18
 
+# D17 — RUN-only magical armaments. Grave Seal rewards actual escape routes;
+# Oathfang rewards a deliberate ritual → dagger combo on the same living foe.
+const GRAVE_SEAL_MIN_DASH_M := 0.9
+const GRAVE_SEAL_ARM_S := 0.20
+const GRAVE_SEAL_LEVELS := [
+	{}, {"damage": 10, "boss_damage": 8, "radius": 0.80, "life": 3.0, "period": 2.2, "cap": 2},
+	{"damage": 12, "boss_damage": 9, "radius": 0.80, "life": 3.0, "period": 2.2, "cap": 2},
+	{"damage": 12, "boss_damage": 9, "radius": 1.05, "life": 4.0, "period": 2.2, "cap": 3},
+	{"damage": 12, "boss_damage": 9, "radius": 1.05, "life": 4.0, "period": 1.8, "cap": 3},
+	{"damage": 16, "boss_damage": 12, "radius": 1.05, "life": 4.0, "period": 1.8, "cap": 3},
+]
+const OATHFANG_LEVELS := [
+	{}, {"bonus": 10, "window": 2.0}, {"bonus": 13, "window": 2.0},
+	{"bonus": 13, "window": 3.0}, {"bonus": 16, "window": 3.0},
+	{"bonus": 20, "window": 3.0},
+]
+
 # --- ordinary cat (GameConfig.cats) ---------------------------------------------------
 const CAT_RADIUS_PX: float = 16.0             # 16 px
 const CAT_DETECTION_PX: float = 215.0         # baseDetectionRadius 215 px

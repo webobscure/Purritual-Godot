@@ -108,6 +108,8 @@ var control_enabled: bool = true:
 				_dash_trail.cancel()
 		if is_instance_valid(ritual_cast):
 			ritual_cast.context_changed()
+		if is_instance_valid(weapons):
+			weapons.context_changed()
 		_publish_dash()
 		_refresh_offering_aim()
 		_refresh_catch_context()
@@ -211,16 +213,23 @@ func _physics_process(delta: float) -> void:
 	# Timers already ran at the top of this tick. Record ONLY the movement
 	# that actually uses the existing dash velocity, never its nominal range.
 	var tracing := _dash_left > 0.0 and is_instance_valid(_dash_trail) and _dash_trail.recording
-	var dash_from := global_position if tracing else Vector3.ZERO
-	var dash_limit := Vector2(velocity.x, velocity.z).length() * delta if tracing else 0.0
+	# Grave Seal independently observes the same real movement; gameplay never
+	# reads a cosmetic trail's geometry or recording state to decide a hit.
+	var sealing := _dash_left > 0.0 and is_instance_valid(weapons) and weapons.seal_tracking()
+	var observing := tracing or sealing
+	var dash_from := global_position if observing else Vector3.ZERO
+	var dash_limit := Vector2(velocity.x, velocity.z).length() * delta if observing else 0.0
 	move_and_slide()
-	if tracing and control_enabled and health.is_alive():
+	if observing and control_enabled and health.is_alive():
 		var blocked := false
 		for i in get_slide_collision_count():
 			if absf(get_slide_collision(i).get_normal().y) < 0.7:
 				blocked = true
 				break
-		_dash_trail.record_segment(dash_from, global_position, dash_limit, blocked)
+		if tracing:
+			_dash_trail.record_segment(dash_from, global_position, dash_limit, blocked)
+		if sealing:
+			weapons.observe_seal_dash(dash_from, global_position, dash_limit, blocked)
 	elif _dash_left <= 0.0 and is_instance_valid(_dash_trail) and _dash_trail.recording:
 		_dash_trail.end_dash()
 
@@ -357,6 +366,8 @@ func _tick_timers(delta: float) -> void:
 			_dash_left = 0.0
 			if is_instance_valid(_dash_trail):
 				_dash_trail.end_dash()
+			if is_instance_valid(weapons):
+				weapons.end_seal_dash()
 
 	if _catch_windup > 0.0:
 		_catch_windup -= ms
@@ -568,6 +579,8 @@ func _try_dash() -> void:
 	health.grant_invulnerability(Balance.DASH_IFRAMES_MS)
 	if is_instance_valid(_dash_trail) and _dash_input_context():
 		_dash_trail.begin_dash()
+	if is_instance_valid(weapons):
+		weapons.begin_seal_dash(global_position)
 	_publish_dash()
 
 ## Observer of the actual input gate (not an additional gameplay guard).
@@ -761,6 +774,8 @@ func _on_died() -> void:
 		_dash_trail.cancel()
 	if is_instance_valid(_offering_aim):
 		_offering_aim.clear()
+	if is_instance_valid(weapons):
+		weapons.context_changed()
 	_drop_carried()
 	_publish_dash()
 	if _view != null:

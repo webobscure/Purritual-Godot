@@ -37,6 +37,8 @@ func owned() -> Dictionary:
 	return _levels.duplicate()
 
 func is_eligible(d: UpgradeDefinition) -> bool:
+	if d.run_only and RunState.is_slice():
+		return false
 	if level_of(d.id) >= d.max_level:
 		return false
 	if not d.prerequisites.is_empty() and not d.prerequisites.any(func(p: StringName) -> bool: return level_of(p) > 0):
