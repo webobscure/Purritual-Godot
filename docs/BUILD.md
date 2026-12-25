@@ -1,12 +1,13 @@
 # Desktop test builds
 
-Push to `feature/claude-gui-handoff` (current default) or `main`, then open
+Push to `main`, the default branch, then open
 **Actions → PURRITUAL desktop builds → the run for your commit → Artifacts**.
 A push with multiple commits builds its final SHA. Manual runs are available under
-**Run workflow**. No release or public download is created. All three downloads
-expire after **3 days**; GitHub Actions compute and storage apply to the private
-repository. One Ubuntu runner builds all three; no Apple/Windows runner or
-personal access token is required.
+**Run workflow**. No GitHub Release is created; the public Actions run contains
+all three artifacts for **3 days**. GitHub authentication may be required to
+download artifacts. Standard GitHub-hosted runners are free for public
+repositories, subject to GitHub's applicable service limits. One Ubuntu runner
+builds all three; no Apple/Windows runner or personal access token is required.
 
 | Download | How to play |
 | --- | --- |

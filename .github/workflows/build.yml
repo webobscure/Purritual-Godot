@@ -3,7 +3,6 @@ name: PURRITUAL desktop builds
 on:
   push:
     branches:
-      - feature/claude-gui-handoff
       - main
   workflow_dispatch:
 

@@ -31,7 +31,7 @@ In the editor, `scenes/world/ritual_clearing.tscn` is already the main scene —
 
 ## Automated desktop builds
 
-Every push to the main development branch starts [PURRITUAL desktop builds](https://github.com/webobscure/Purritual-Godot/actions).
+Every push to `main` starts [PURRITUAL desktop builds](https://github.com/webobscure/Purritual-Godot/actions).
 Download the macOS universal ZIP, Windows x86_64 ZIP, or Linux x86_64 TAR.GZ
 from the completed run's **Artifacts** section. Artifacts expire after three days.
 See [docs/BUILD.md](docs/BUILD.md) for export requirements and macOS launch notes.
