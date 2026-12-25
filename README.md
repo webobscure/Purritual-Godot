@@ -29,6 +29,13 @@ No third-party addons, no C#, no external dependencies.
 In the editor, `scenes/world/ritual_clearing.tscn` is already the main scene — press
 **F5** or the play button.
 
+## Automated desktop builds
+
+Every push to the main development branch starts [PURRITUAL desktop builds](https://github.com/webobscure/Purritual-Godot/actions).
+Download the macOS universal ZIP, Windows x86_64 ZIP, or Linux x86_64 TAR.GZ
+from the completed run's **Artifacts** section. Artifacts expire after three days.
+See [docs/BUILD.md](docs/BUILD.md) for export requirements and macOS launch notes.
+
 ## Controls
 
 | Key | Action |

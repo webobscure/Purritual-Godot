@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Run in a fresh runtime-only checkout; see docs/BUILD.md.
+set -euo pipefail
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/../.." && pwd -P)
+out=$(realpath -m "${1:?Usage: export-desktop.sh /absolute/path/outside/the/project}")
+case "$out/" in "$root/"*) echo 'Output must be outside the project.' >&2; exit 2;; esac
+[[ ! -d "$root/tests" && ! -d "$root/scenes/dev" ]] || {
+  echo 'Use a fresh runtime sparse checkout (docs/BUILD.md), not the full editing tree.' >&2; exit 2;
+}
+[[ ! -e "$root/.godot" ]] || { echo 'A fresh project without a .godot cache is required.' >&2; exit 2; }
+godot=$(command -v "${GODOT:-godot}")
+version=$("$godot" --version)
+[[ "$version" = 4.7.2.stable.official.* ]] || { echo "Wrong Godot version: $version" >&2; exit 2; }
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$out" "$work"/{linux,windows,packages,test-home,unpacked,empty}
+export XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
+mac=PURRITUAL-macOS-universal.zip
+win=PURRITUAL-Windows-x86_64.zip
+lin=PURRITUAL-Linux-x86_64.tar.gz
+# Godot can log resource/script errors and still return success. Don't publish partial exports.
+checked() {
+  local name=$1
+  shift
+  "$@" 2>&1 | tee "$work/$name.log"
+  if grep -Eq '(SCRIPT ERROR|SHADER ERROR|ERROR):' "$work/$name.log"; then
+    echo "$name reported engine errors" >&2
+    return 1
+  fi
+}
+# Catch missing literal resource paths, even paths only touched in a later boss/upgrade state.
+python3 - "$root" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+bad = set()
+pattern = re.compile(r'''res://([^"'\n]+?\.(?:gd|tscn|tres|res|gdshader|gdshaderinc|glb|png|ogg|wav))["']''')
+files = [root / "project.godot", *(f for d in ("scripts", "shaders", "scenes")
+         for f in (root / d).rglob("*") if f.suffix in {".gd", ".tscn", ".gdshader", ".gdshaderinc"})]
+for f in files:
+    for path in pattern.findall(f.read_text()):
+        if not (root / path).is_file():
+            bad.add(f"{f.relative_to(root)}: {path}")
+if bad: sys.exit("Missing runtime resource(s); update tools/ci/runtime.sparse:\n" + "\n".join(sorted(bad)))
+PY
+checked import "$godot" --headless --path "$root" --import
+checked linux "$godot" --headless --path "$root" --export-release Linux "$work/linux/PURRITUAL"
+checked windows "$godot" --headless --path "$root" --export-release 'Windows Desktop' "$work/windows/PURRITUAL.exe"
+checked macos "$godot" --headless --path "$root" --export-release macOS "$work/packages/$mac"
+test -s "$work/linux/PURRITUAL.pck"
+test -s "$work/windows/PURRITUAL.pck"
+test -x "$work/linux/PURRITUAL"
+file "$work/linux/PURRITUAL" | grep -Eq 'ELF 64-bit.*x86-64'
+file "$work/windows/PURRITUAL.exe" | grep -Eq 'PE32\+.*x86-64'
+(cd "$work/windows" && zip -q -r "$work/packages/$win" .)
+tar -C "$work/linux" -czf "$work/packages/$lin" .
+unzip -tq "$work/packages/$win"
+unzip -tq "$work/packages/$mac"
+python3 - "$work/packages/$mac" <<'PY'
+import pathlib, plistlib, stat, struct, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    plists = [p for p in z.namelist() if len(pathlib.PurePosixPath(p).parts) == 3 and p.endswith(".app/Contents/Info.plist")]
+    if len(plists) != 1: sys.exit("Expected exactly one top-level macOS app")
+    contents = plists[0].removesuffix("Info.plist")
+    if contents + "_CodeSignature/CodeResources" not in z.namelist(): sys.exit("Missing app signature resources")
+    info = plistlib.loads(z.read(plists[0]))
+    exe = contents + "MacOS/" + info["CFBundleExecutable"]
+    if not z.getinfo(exe).external_attr >> 16 & stat.S_IXUSR: sys.exit("App executable bit missing")
+    if not any(n.startswith(contents + "Resources/") and n.endswith(".pck") for n in z.namelist()):
+        sys.exit("Missing macOS PCK")
+    with z.open(exe) as f:
+        magic, count = struct.unpack(">II", f.read(8))
+        if magic != 0xcafebabe or count != 2: sys.exit("Not a two-slice universal Mach-O")
+        cpus = {struct.unpack(">5I", f.read(20))[0] for _ in range(count)}
+        if cpus != {0x01000007, 0x0100000c}: sys.exit("Missing x86_64 or arm64 slice")
+PY
+# Start the executable from the DISTRIBUTED archive with an empty HOME/CWD,
+# never the editor or repository. A broken or missing PCK must fail the build.
+tar -C "$work/unpacked" -xzf "$work/packages/$lin"
+(cd "$work/empty" && checked boot timeout 90s env HOME="$work/test-home" \
+  XDG_DATA_HOME="$work/test-home/data" XDG_CONFIG_HOME="$work/test-home/config" XDG_CACHE_HOME="$work/test-home/cache" \
+  "$work/unpacked/PURRITUAL" --headless --fixed-fps 60 --quit-after 600)
+for f in "$lin" "$win" "$mac"; do mv "$work/packages/$f" "$out/$f"; done
+(cd "$out" && sha256sum "$lin" "$win" "$mac")

@@ -19,7 +19,7 @@ Run commands from this directory. Examples assume `godot` is on `PATH`; the test
 - `./run_all_tests.sh` runs all regression gates and the main-scene smoke check.
 - `ONLY='enemy|main' ./run_all_tests.sh` selects suites by scene-name regex.
 
-No export presets are included; configure them before packaging a build.
+Desktop export presets are included; see `docs/BUILD.md` for the runtime-only checkout, local packaging, and GitHub Actions downloads.
 
 ## Coding Style & Naming Conventions
 Follow existing GDScript: tabs for indentation, explicit types where useful, `snake_case` files/functions/variables, `PascalCase` classes/nodes, and `UPPER_SNAKE_CASE` constants. Prefix private implementation members with `_`. No formatter or linter configuration is present.

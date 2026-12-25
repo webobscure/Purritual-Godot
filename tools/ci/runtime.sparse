@@ -1,0 +1,22 @@
+/project.godot
+/export_presets.cfg
+/tools/ci/
+/scripts/**
+!/scripts/dev/*
+# Feral uses global class EnemyConceptView for materials (no preload path).
+/scripts/dev/enemy_concept_view.gd*
+/scripts/dev/feral_combat_adapter.gd*
+/scripts/dev/feral_combat_pose.gd*
+/scripts/dev/feral_hit_impulse_view.gd*
+/scripts/dev/feral_run_recovery_view.gd*
+/scripts/dev/feral_hit_view.gd*
+/scripts/dev/feral_readability_view.gd*
+/scenes/**
+!/scenes/dev/*
+/shaders/
+/assets/models/cats/*/export/*.glb*
+/assets/models/cats/*/export/*.png*
+/assets/models/cultist/export/cultist.glb*
+/assets/models/great_one/export/great_one.glb*
+/assets/models/feral_hit/export/feral_hit_ash.glb*
+/assets/models/feral_readability/export/*.glb*
