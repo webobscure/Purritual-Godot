@@ -32,7 +32,7 @@ extends Node
 ## Upkeep, twice a second: an enemy more than 30 m away, or one that has not got any closer
 ## for 6 s, or one standing inside an obstacle, is moved to a fresh spawn point — only when
 ## the camera cannot see it, and never mid-strike. In a breather, enemies that have drifted
-## more than 22 m off while the count is over the target are taken out. None of this is a
+## more than 23 m off while the count is over the target are taken out. None of this is a
 ## kill: no Events.enemy_died, no reward.
 ##
 ## Kinds (Stage C2): each spawn's spot is found first, then its kind is drawn from every
@@ -82,7 +82,9 @@ const UPKEEP_S := 0.5
 const FAR_M := 30.0
 const STUCK_S := 6.0
 const STUCK_PROGRESS_M := 0.5
-const RETREAT_DESPAWN_M := 22.0
+## A metre beyond the outer spawn ring: newly disengaged enemies can retreat
+## without immediately becoming eligible for off-screen removal.
+const RETREAT_DESPAWN_M := 23.0
 
 var active: bool = false
 ## Seconds of HUNT in this run (paused time and other states do not count).
