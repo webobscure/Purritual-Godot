@@ -1,0 +1,1593 @@
+{
+ "c2": {
+  "planted_slide_m": {
+   "n": 21027,
+   "p99": 0.0,
+   "max": 0.3469
+  },
+  "swing_move_m": {
+   "n": 28087,
+   "p50": 0.0965,
+   "p99": 0.1535,
+   "max": 0.4859
+  },
+  "change_move_m": {
+   "n": 5350,
+   "p99": 0.1153,
+   "max": 0.5754
+  },
+  "stale_plants_over_10cm": [
+   {
+    "t": 5.204,
+    "serial": 0,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.123
+   },
+   {
+    "t": 7.204,
+    "serial": 0,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.204
+   },
+   {
+    "t": 7.371,
+    "serial": 0,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.138
+   },
+   {
+    "t": 5.204,
+    "serial": 1,
+    "paw": "FL",
+    "state": "walk",
+    "gap_m": 0.205
+   },
+   {
+    "t": 5.237,
+    "serial": 1,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.145
+   },
+   {
+    "t": 7.137,
+    "serial": 1,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.622
+   },
+   {
+    "t": 7.087,
+    "serial": 2,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.131
+   },
+   {
+    "t": 7.171,
+    "serial": 2,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.321
+   },
+   {
+    "t": 7.204,
+    "serial": 2,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.116
+   },
+   {
+    "t": 9.494,
+    "serial": 2,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.183
+   },
+   {
+    "t": 4.121,
+    "serial": 4,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.105
+   },
+   {
+    "t": 4.837,
+    "serial": 4,
+    "paw": "FR",
+    "state": "run",
+    "gap_m": 0.131
+   },
+   {
+    "t": 9.461,
+    "serial": 4,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.11
+   },
+   {
+    "t": 9.612,
+    "serial": 4,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.223
+   },
+   {
+    "t": 9.929,
+    "serial": 4,
+    "paw": "HL",
+    "state": "attack",
+    "gap_m": 0.111
+   },
+   {
+    "t": 7.237,
+    "serial": 5,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.812
+   },
+   {
+    "t": 17.402,
+    "serial": 6,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.671
+   },
+   {
+    "t": 17.42,
+    "serial": 6,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.16
+   },
+   {
+    "t": 17.42,
+    "serial": 7,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.288
+   },
+   {
+    "t": 15.069,
+    "serial": 9,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.112
+   },
+   {
+    "t": 16.652,
+    "serial": 9,
+    "paw": "HL",
+    "state": "idle",
+    "gap_m": 0.131
+   },
+   {
+    "t": 16.802,
+    "serial": 10,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.26
+   },
+   {
+    "t": 16.802,
+    "serial": 10,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.111
+   },
+   {
+    "t": 25.51,
+    "serial": 13,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.181
+   },
+   {
+    "t": 27.393,
+    "serial": 13,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.265
+   },
+   {
+    "t": 25.36,
+    "serial": 14,
+    "paw": "HR",
+    "state": "run",
+    "gap_m": 0.145
+   },
+   {
+    "t": 25.377,
+    "serial": 14,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.112
+   },
+   {
+    "t": 27.21,
+    "serial": 14,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.269
+   },
+   {
+    "t": 27.327,
+    "serial": 14,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.107
+   },
+   {
+    "t": 29.611,
+    "serial": 14,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.591
+   },
+   {
+    "t": 25.293,
+    "serial": 15,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.197
+   },
+   {
+    "t": 27.377,
+    "serial": 15,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.466
+   },
+   {
+    "t": 30.096,
+    "serial": 16,
+    "paw": "HR",
+    "state": "attack",
+    "gap_m": 0.108
+   },
+   {
+    "t": 27.677,
+    "serial": 17,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.552
+   },
+   {
+    "t": 35.132,
+    "serial": 18,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.146
+   },
+   {
+    "t": 36.972,
+    "serial": 21,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.109
+   },
+   {
+    "t": 37.09,
+    "serial": 21,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.361
+   },
+   {
+    "t": 35.9,
+    "serial": 22,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.565
+   },
+   {
+    "t": 36.05,
+    "serial": 22,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.107
+   },
+   {
+    "t": 36.067,
+    "serial": 22,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.389
+   },
+   {
+    "t": 36.133,
+    "serial": 22,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.264
+   },
+   {
+    "t": 33.364,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.417
+   },
+   {
+    "t": 33.364,
+    "serial": 23,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.486
+   },
+   {
+    "t": 33.381,
+    "serial": 23,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.324
+   },
+   {
+    "t": 33.397,
+    "serial": 23,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.189
+   },
+   {
+    "t": 33.664,
+    "serial": 23,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.435
+   },
+   {
+    "t": 33.747,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.383
+   },
+   {
+    "t": 48.563,
+    "serial": 24,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.345
+   },
+   {
+    "t": 50.684,
+    "serial": 24,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.225
+   },
+   {
+    "t": 50.901,
+    "serial": 24,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.172
+   },
+   {
+    "t": 48.563,
+    "serial": 25,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.27
+   },
+   {
+    "t": 48.68,
+    "serial": 25,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.231
+   },
+   {
+    "t": 49.101,
+    "serial": 27,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.125
+   },
+   {
+    "t": 48.547,
+    "serial": 29,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.163
+   },
+   {
+    "t": 48.613,
+    "serial": 29,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.731
+   },
+   {
+    "t": 48.697,
+    "serial": 29,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.213
+   },
+   {
+    "t": 51.119,
+    "serial": 29,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.163
+   },
+   {
+    "t": 51.352,
+    "serial": 29,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.225
+   },
+   {
+    "t": 51.419,
+    "serial": 29,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.59
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.148
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.15
+   },
+   {
+    "t": 59.675,
+    "serial": 33,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.16
+   },
+   {
+    "t": 59.309,
+    "serial": 34,
+    "paw": "FL",
+    "state": "run",
+    "gap_m": 0.117
+   },
+   {
+    "t": 58.959,
+    "serial": 35,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.189
+   }
+  ],
+  "pullback_jumps_from_support": [
+   {
+    "t": 7.154,
+    "serial": 1,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.465
+   },
+   {
+    "t": 7.187,
+    "serial": 2,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.313
+   },
+   {
+    "t": 9.629,
+    "serial": 4,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.213
+   },
+   {
+    "t": 7.254,
+    "serial": 5,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.575
+   },
+   {
+    "t": 17.403,
+    "serial": 6,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.57
+   },
+   {
+    "t": 17.437,
+    "serial": 7,
+    "paw": "HR",
+    "state": "run",
+    "move_m": 0.27
+   },
+   {
+    "t": 29.628,
+    "serial": 14,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.458
+   },
+   {
+    "t": 27.393,
+    "serial": 15,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.368
+   },
+   {
+    "t": 27.693,
+    "serial": 17,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.438
+   },
+   {
+    "t": 37.107,
+    "serial": 21,
+    "paw": "HR",
+    "state": "run",
+    "move_m": 0.373
+   },
+   {
+    "t": 35.917,
+    "serial": 22,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.428
+   },
+   {
+    "t": 36.083,
+    "serial": 22,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.384
+   },
+   {
+    "t": 33.381,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.368
+   },
+   {
+    "t": 33.381,
+    "serial": 23,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.471
+   },
+   {
+    "t": 33.397,
+    "serial": 23,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.347
+   },
+   {
+    "t": 33.681,
+    "serial": 23,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.339
+   },
+   {
+    "t": 33.764,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.321
+   },
+   {
+    "t": 48.58,
+    "serial": 24,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.322
+   },
+   {
+    "t": 50.701,
+    "serial": 24,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.218
+   },
+   {
+    "t": 48.697,
+    "serial": 25,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.246
+   },
+   {
+    "t": 48.63,
+    "serial": 29,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.573
+   },
+   {
+    "t": 48.713,
+    "serial": 29,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.222
+   },
+   {
+    "t": 51.435,
+    "serial": 29,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.439
+   }
+  ],
+  "pullback_in_hit": 21,
+  "post_attack_turns": {
+   "transitions": 32,
+   "ticks_over_45deg_in_0.4s": 66,
+   "max_yaw_step_deg": 41.1
+  },
+  "events": 128
+ },
+ "hitfix": {
+  "planted_slide_m": {
+   "n": 20749,
+   "p99": 0.0,
+   "max": 0.0
+  },
+  "swing_move_m": {
+   "n": 28467,
+   "p50": 0.0951,
+   "p99": 0.1514,
+   "max": 0.4859
+  },
+  "change_move_m": {
+   "n": 5248,
+   "p99": 0.0756,
+   "max": 0.2689
+  },
+  "stale_plants_over_10cm": [
+   {
+    "t": 5.204,
+    "serial": 0,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.123
+   },
+   {
+    "t": 5.204,
+    "serial": 1,
+    "paw": "FL",
+    "state": "walk",
+    "gap_m": 0.205
+   },
+   {
+    "t": 5.237,
+    "serial": 1,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.145
+   },
+   {
+    "t": 4.121,
+    "serial": 4,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.105
+   },
+   {
+    "t": 4.837,
+    "serial": 4,
+    "paw": "FR",
+    "state": "run",
+    "gap_m": 0.131
+   },
+   {
+    "t": 15.069,
+    "serial": 9,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.112
+   },
+   {
+    "t": 16.652,
+    "serial": 9,
+    "paw": "HL",
+    "state": "idle",
+    "gap_m": 0.131
+   },
+   {
+    "t": 16.802,
+    "serial": 10,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.26
+   },
+   {
+    "t": 16.802,
+    "serial": 10,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.111
+   },
+   {
+    "t": 25.51,
+    "serial": 13,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.181
+   },
+   {
+    "t": 25.36,
+    "serial": 14,
+    "paw": "HR",
+    "state": "run",
+    "gap_m": 0.145
+   },
+   {
+    "t": 25.377,
+    "serial": 14,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.112
+   },
+   {
+    "t": 25.293,
+    "serial": 15,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.197
+   },
+   {
+    "t": 30.096,
+    "serial": 16,
+    "paw": "HR",
+    "state": "attack",
+    "gap_m": 0.108
+   },
+   {
+    "t": 49.101,
+    "serial": 27,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.125
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.148
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.15
+   },
+   {
+    "t": 59.675,
+    "serial": 33,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.16
+   },
+   {
+    "t": 59.325,
+    "serial": 34,
+    "paw": "FL",
+    "state": "run",
+    "gap_m": 0.103
+   },
+   {
+    "t": 58.959,
+    "serial": 35,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.189
+   }
+  ],
+  "pullback_jumps_from_support": [],
+  "pullback_in_hit": 0,
+  "post_attack_turns": {
+   "transitions": 32,
+   "ticks_over_45deg_in_0.4s": 66,
+   "max_yaw_step_deg": 41.1
+  },
+  "events": 128
+ },
+ "turnfix": {
+  "planted_slide_m": {
+   "n": 20994,
+   "p99": 0.0,
+   "max": 0.3469
+  },
+  "swing_move_m": {
+   "n": 28116,
+   "p50": 0.0966,
+   "p99": 0.1561,
+   "max": 0.6114
+  },
+  "change_move_m": {
+   "n": 5354,
+   "p99": 0.115,
+   "max": 0.5754
+  },
+  "stale_plants_over_10cm": [
+   {
+    "t": 5.204,
+    "serial": 0,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.195
+   },
+   {
+    "t": 7.204,
+    "serial": 0,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.204
+   },
+   {
+    "t": 7.371,
+    "serial": 0,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.138
+   },
+   {
+    "t": 5.204,
+    "serial": 1,
+    "paw": "FL",
+    "state": "walk",
+    "gap_m": 0.229
+   },
+   {
+    "t": 5.237,
+    "serial": 1,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.122
+   },
+   {
+    "t": 7.137,
+    "serial": 1,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.622
+   },
+   {
+    "t": 7.087,
+    "serial": 2,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.131
+   },
+   {
+    "t": 7.171,
+    "serial": 2,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.321
+   },
+   {
+    "t": 7.204,
+    "serial": 2,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.116
+   },
+   {
+    "t": 9.494,
+    "serial": 2,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.183
+   },
+   {
+    "t": 4.121,
+    "serial": 4,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.105
+   },
+   {
+    "t": 4.837,
+    "serial": 4,
+    "paw": "FR",
+    "state": "run",
+    "gap_m": 0.131
+   },
+   {
+    "t": 9.461,
+    "serial": 4,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.11
+   },
+   {
+    "t": 9.612,
+    "serial": 4,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.223
+   },
+   {
+    "t": 9.929,
+    "serial": 4,
+    "paw": "HL",
+    "state": "attack",
+    "gap_m": 0.111
+   },
+   {
+    "t": 7.237,
+    "serial": 5,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.812
+   },
+   {
+    "t": 17.402,
+    "serial": 6,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.671
+   },
+   {
+    "t": 17.42,
+    "serial": 6,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.16
+   },
+   {
+    "t": 17.42,
+    "serial": 7,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.288
+   },
+   {
+    "t": 16.652,
+    "serial": 9,
+    "paw": "HL",
+    "state": "idle",
+    "gap_m": 0.131
+   },
+   {
+    "t": 16.802,
+    "serial": 10,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.259
+   },
+   {
+    "t": 25.36,
+    "serial": 12,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.106
+   },
+   {
+    "t": 25.51,
+    "serial": 13,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.219
+   },
+   {
+    "t": 27.393,
+    "serial": 13,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.265
+   },
+   {
+    "t": 25.36,
+    "serial": 14,
+    "paw": "HR",
+    "state": "run",
+    "gap_m": 0.178
+   },
+   {
+    "t": 25.377,
+    "serial": 14,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.124
+   },
+   {
+    "t": 27.21,
+    "serial": 14,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.269
+   },
+   {
+    "t": 27.327,
+    "serial": 14,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.107
+   },
+   {
+    "t": 29.611,
+    "serial": 14,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.591
+   },
+   {
+    "t": 25.293,
+    "serial": 15,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.217
+   },
+   {
+    "t": 27.377,
+    "serial": 15,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.466
+   },
+   {
+    "t": 30.096,
+    "serial": 16,
+    "paw": "HR",
+    "state": "attack",
+    "gap_m": 0.108
+   },
+   {
+    "t": 27.677,
+    "serial": 17,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.552
+   },
+   {
+    "t": 35.132,
+    "serial": 18,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.146
+   },
+   {
+    "t": 36.972,
+    "serial": 21,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.109
+   },
+   {
+    "t": 37.09,
+    "serial": 21,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.361
+   },
+   {
+    "t": 35.9,
+    "serial": 22,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.565
+   },
+   {
+    "t": 36.05,
+    "serial": 22,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.107
+   },
+   {
+    "t": 36.067,
+    "serial": 22,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.389
+   },
+   {
+    "t": 36.133,
+    "serial": 22,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.264
+   },
+   {
+    "t": 33.364,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.417
+   },
+   {
+    "t": 33.364,
+    "serial": 23,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.486
+   },
+   {
+    "t": 33.381,
+    "serial": 23,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.324
+   },
+   {
+    "t": 33.397,
+    "serial": 23,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.189
+   },
+   {
+    "t": 33.664,
+    "serial": 23,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.435
+   },
+   {
+    "t": 33.747,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.383
+   },
+   {
+    "t": 48.563,
+    "serial": 24,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.345
+   },
+   {
+    "t": 50.684,
+    "serial": 24,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.225
+   },
+   {
+    "t": 50.901,
+    "serial": 24,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.172
+   },
+   {
+    "t": 48.563,
+    "serial": 25,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.27
+   },
+   {
+    "t": 48.68,
+    "serial": 25,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.231
+   },
+   {
+    "t": 49.101,
+    "serial": 27,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.128
+   },
+   {
+    "t": 48.547,
+    "serial": 29,
+    "paw": "FL",
+    "state": "hit",
+    "gap_m": 0.163
+   },
+   {
+    "t": 48.613,
+    "serial": 29,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.731
+   },
+   {
+    "t": 48.697,
+    "serial": 29,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.213
+   },
+   {
+    "t": 51.119,
+    "serial": 29,
+    "paw": "FR",
+    "state": "hit",
+    "gap_m": 0.163
+   },
+   {
+    "t": 51.352,
+    "serial": 29,
+    "paw": "HL",
+    "state": "hit",
+    "gap_m": 0.225
+   },
+   {
+    "t": 51.419,
+    "serial": 29,
+    "paw": "HR",
+    "state": "hit",
+    "gap_m": 0.59
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.149
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.15
+   },
+   {
+    "t": 59.675,
+    "serial": 33,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.211
+   },
+   {
+    "t": 59.309,
+    "serial": 34,
+    "paw": "FL",
+    "state": "run",
+    "gap_m": 0.109
+   },
+   {
+    "t": 58.959,
+    "serial": 35,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.188
+   }
+  ],
+  "pullback_jumps_from_support": [
+   {
+    "t": 7.154,
+    "serial": 1,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.465
+   },
+   {
+    "t": 7.187,
+    "serial": 2,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.313
+   },
+   {
+    "t": 9.629,
+    "serial": 4,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.213
+   },
+   {
+    "t": 7.254,
+    "serial": 5,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.575
+   },
+   {
+    "t": 17.403,
+    "serial": 6,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.57
+   },
+   {
+    "t": 17.437,
+    "serial": 7,
+    "paw": "HR",
+    "state": "run",
+    "move_m": 0.27
+   },
+   {
+    "t": 29.628,
+    "serial": 14,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.458
+   },
+   {
+    "t": 27.393,
+    "serial": 15,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.368
+   },
+   {
+    "t": 27.693,
+    "serial": 17,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.438
+   },
+   {
+    "t": 37.107,
+    "serial": 21,
+    "paw": "HR",
+    "state": "run",
+    "move_m": 0.373
+   },
+   {
+    "t": 35.917,
+    "serial": 22,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.428
+   },
+   {
+    "t": 36.083,
+    "serial": 22,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.384
+   },
+   {
+    "t": 33.381,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.368
+   },
+   {
+    "t": 33.381,
+    "serial": 23,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.471
+   },
+   {
+    "t": 33.397,
+    "serial": 23,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.347
+   },
+   {
+    "t": 33.681,
+    "serial": 23,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.339
+   },
+   {
+    "t": 33.764,
+    "serial": 23,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.321
+   },
+   {
+    "t": 48.58,
+    "serial": 24,
+    "paw": "FL",
+    "state": "hit",
+    "move_m": 0.322
+   },
+   {
+    "t": 50.701,
+    "serial": 24,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.218
+   },
+   {
+    "t": 48.697,
+    "serial": 25,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.246
+   },
+   {
+    "t": 48.63,
+    "serial": 29,
+    "paw": "FR",
+    "state": "hit",
+    "move_m": 0.573
+   },
+   {
+    "t": 48.713,
+    "serial": 29,
+    "paw": "HL",
+    "state": "hit",
+    "move_m": 0.222
+   },
+   {
+    "t": 51.435,
+    "serial": 29,
+    "paw": "HR",
+    "state": "hit",
+    "move_m": 0.439
+   }
+  ],
+  "pullback_in_hit": 21,
+  "post_attack_turns": {
+   "transitions": 32,
+   "ticks_over_45deg_in_0.4s": 58,
+   "max_yaw_step_deg": 61.9
+  },
+  "events": 128
+ },
+ "both": {
+  "planted_slide_m": {
+   "n": 20717,
+   "p99": 0.0,
+   "max": 0.0
+  },
+  "swing_move_m": {
+   "n": 28500,
+   "p50": 0.0953,
+   "p99": 0.1529,
+   "max": 0.6114
+  },
+  "change_move_m": {
+   "n": 5247,
+   "p99": 0.0773,
+   "max": 0.2675
+  },
+  "stale_plants_over_10cm": [
+   {
+    "t": 5.204,
+    "serial": 0,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.195
+   },
+   {
+    "t": 5.204,
+    "serial": 1,
+    "paw": "FL",
+    "state": "walk",
+    "gap_m": 0.229
+   },
+   {
+    "t": 5.237,
+    "serial": 1,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.122
+   },
+   {
+    "t": 4.121,
+    "serial": 4,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.105
+   },
+   {
+    "t": 4.837,
+    "serial": 4,
+    "paw": "FR",
+    "state": "run",
+    "gap_m": 0.131
+   },
+   {
+    "t": 16.652,
+    "serial": 9,
+    "paw": "HL",
+    "state": "idle",
+    "gap_m": 0.131
+   },
+   {
+    "t": 16.802,
+    "serial": 10,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.259
+   },
+   {
+    "t": 25.36,
+    "serial": 12,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.106
+   },
+   {
+    "t": 25.51,
+    "serial": 13,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.219
+   },
+   {
+    "t": 25.36,
+    "serial": 14,
+    "paw": "HR",
+    "state": "run",
+    "gap_m": 0.178
+   },
+   {
+    "t": 25.377,
+    "serial": 14,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.124
+   },
+   {
+    "t": 25.293,
+    "serial": 15,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.217
+   },
+   {
+    "t": 30.096,
+    "serial": 16,
+    "paw": "HR",
+    "state": "attack",
+    "gap_m": 0.108
+   },
+   {
+    "t": 49.101,
+    "serial": 27,
+    "paw": "FR",
+    "state": "walk",
+    "gap_m": 0.128
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HL",
+    "state": "walk",
+    "gap_m": 0.149
+   },
+   {
+    "t": 59.892,
+    "serial": 31,
+    "paw": "HR",
+    "state": "walk",
+    "gap_m": 0.15
+   },
+   {
+    "t": 59.675,
+    "serial": 33,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.211
+   },
+   {
+    "t": 58.959,
+    "serial": 35,
+    "paw": "HL",
+    "state": "run",
+    "gap_m": 0.188
+   }
+  ],
+  "pullback_jumps_from_support": [],
+  "pullback_in_hit": 0,
+  "post_attack_turns": {
+   "transitions": 32,
+   "ticks_over_45deg_in_0.4s": 58,
+   "max_yaw_step_deg": 61.9
+  },
+  "events": 128
+ }
+}

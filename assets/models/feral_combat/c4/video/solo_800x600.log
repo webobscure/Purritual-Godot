@@ -1,0 +1,12 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Movie Maker mode enabled, recording movie in 800×600 @ 60 FPS...
+C4_CAPTURE_DONE scenario=solo frame0=84 alive={  }
+--------------------------------------------------------------------------------
+Done recording movie at path: /private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/solo_800x600.avi
+569 frames at 60 FPS (movie length: 00:00:09:29), recorded in 00:00:10 (90% of real-time speed).
+CPU render time: 0.38 seconds (average: 0.67 ms/frame)
+GPU render time: 0.00 seconds (average: 0.00 ms/frame)
+Encoding time: 1.56 seconds (average: 2.75 ms/frame)
+--------------------------------------------------------------------------------

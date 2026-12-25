@@ -55,7 +55,9 @@ func _hits() -> void:
 	check("a real paw hit: health drops by exactly the swing's damage", hp0 - e.health.hp == p.attack_area.damage,
 		"%d -> %d, damage %d" % [hp0, e.health.hp, p.attack_area.damage])
 	check("…and shows: paw sparks, the hit tone", _cf().paw_sparks == sparks0 + 1 and AudioManager.instances("enemy_hit") >= 1)
-	check("…and the enemy flinches (its view, not its body)", e._view._flinch > 0.0)
+	# D13-C5: the Shadow Creature is drawn as the Feral; its view reacts with the approved Hit
+	# where the old blob flinched.
+	check("…and the enemy reacts in its view, not its body (the Feral's Hit)", e._view.pose.state == &"hit")
 	# The fixture holds the enemy's own physics still, so its view is stepped here.
 	for i in 12: e._view.update(e, 1.0 / 60.0)
 	check("the flinch passes", is_zero_approx(e._view._flinch))
@@ -137,10 +139,15 @@ func _deaths() -> void:
 	Events.enemy_died.disconnect(on_died)
 	check("gameplay removal is not held for the effect: they are gone from the hunt at once",
 		foes.all(func(e: Enemy) -> bool: return e.is_dead() and not e.is_in_group("enemies")))
-	await _ticks(150)
-	check("rings gone, enemies freed, no nodes left behind (damage numbers faded too)",
+	# D13-C5: each Feral corpse plays its 2.2 s death and goes 0.3 s later (150 ticks); wait
+	# for that, no longer than a second past it.
+	var waited := 0
+	while waited < 210 and get_tree().get_node_count() != nodes:
+		await _ticks(1)
+		waited += 1
+	check("rings gone, enemies freed, no nodes left behind (damage numbers faded, corpses played out)",
 		cf.rings_showing() == 0 and foes.all(func(e) -> bool: return not is_instance_valid(e))
-		and get_tree().get_node_count() == nodes, "nodes %+d" % (get_tree().get_node_count() - nodes))
+		and get_tree().get_node_count() == nodes, "nodes %+d after %d ticks" % [get_tree().get_node_count() - nodes, waited])
 
 func _player() -> void:
 	await _start()

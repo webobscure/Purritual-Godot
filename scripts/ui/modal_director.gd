@@ -31,6 +31,15 @@ func bind(level_up_screen: LevelUpScreen, blessing_screen: BlessingScreen) -> vo
 func any_open() -> bool:
 	return (level_up != null and level_up.is_open()) or (blessing != null and blessing.is_open())
 
+## Stage D14-A: the ritual pointer while a choice is up, the system's when none is. Checked
+## every frame (it runs paused), so it follows whichever way a window opened or closed.
+func _process(_delta: float) -> void:
+	RitualCursor.set_active(any_open())
+
+## A restart or quit with a choice up must not leave the ritual pointer behind.
+func _exit_tree() -> void:
+	RitualCursor.set_active(false)
+
 func _physics_process(_delta: float) -> void:
 	if any_open() or get_tree().paused:
 		return                                     # someone else's pause: wait it out

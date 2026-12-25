@@ -5,7 +5,7 @@
       "events": [
         {
           "event": "state",
-          "frame": 3454,
+          "frame": 3453,
           "game": "SPAWNING",
           "speed": 0.0,
           "tick": 1453,
@@ -13,7 +13,7 @@
         },
         {
           "event": "state",
-          "frame": 3496,
+          "frame": 3494,
           "game": "IDLE",
           "speed": 0.0,
           "tick": 1475,
@@ -21,7 +21,7 @@
         },
         {
           "event": "state",
-          "frame": 3499,
+          "frame": 3497,
           "game": "NOTICE",
           "speed": 0.0,
           "tick": 1476,
@@ -29,7 +29,7 @@
         },
         {
           "event": "state",
-          "frame": 3547,
+          "frame": 3546,
           "game": "CHASE",
           "speed": 0.0,
           "tick": 1496,
@@ -37,7 +37,7 @@
         },
         {
           "event": "state",
-          "frame": 3550,
+          "frame": 3548,
           "game": "WINDUP",
           "speed": 0.0,
           "tick": 1497,
@@ -45,14 +45,14 @@
         },
         {
           "event": "strike",
-          "frame": 3598,
+          "frame": 3597,
           "outcome": "hit",
           "tick": 1517,
           "visual_sample": 0.5
         },
         {
           "event": "state",
-          "frame": 3598,
+          "frame": 3597,
           "game": "RECOVER",
           "speed": 0.0,
           "tick": 1517,
@@ -60,7 +60,7 @@
         },
         {
           "event": "state",
-          "frame": 3636,
+          "frame": 3635,
           "game": "CHASE",
           "speed": 0.0,
           "tick": 1533,
@@ -76,23 +76,15 @@
         },
         {
           "event": "state",
-          "frame": 3641,
+          "frame": 3647,
           "game": "CHASE",
-          "speed": 1.00001335144043,
-          "tick": 1535,
+          "speed": 2.49999046325684,
+          "tick": 1538,
           "visual": "run"
         },
         {
           "event": "state",
-          "frame": 3696,
-          "game": "CHASE",
-          "speed": 0.499992370605469,
-          "tick": 1558,
-          "visual": "walk"
-        },
-        {
-          "event": "state",
-          "frame": 3699,
+          "frame": 3698,
           "game": "CHASE",
           "speed": 0.0,
           "tick": 1559,
@@ -126,9 +118,9 @@
     {
       "anchor_error_m": 0.0,
       "case": "six_physical_contacts",
-      "contacts": 5009,
-      "max_lock_error_m": 0.000117359428259078,
-      "min_skinned_sole_clearance_m": 0.00240939855575562,
+      "contacts": 4183,
+      "max_lock_error_m": 0.0000241321758949198,
+      "min_skinned_sole_clearance_m": 0.00241818651556969,
       "slide_collision_observations": 0,
       "stale": 0
     },

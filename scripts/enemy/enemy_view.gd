@@ -153,15 +153,7 @@ func _build() -> void:
 		_pivot.add_child(eye)
 		_eyes.append(eye)
 
-	# The telegraph: an opaque glowing ring on the ground that opens to the strike's reach.
-	_ring = MeshInstance3D.new()
-	_ring.name = "Telegraph"
-	_ring.mesh = Resources.torus(0.9, 1.0)
-	_ring.material_override = _unshaded(eyes_col.lerp(Color(1, 0.2, 0.2), 0.4))
-	_ring.position.y = 0.03
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ring.visible = false
-	add_child(_ring)
+	_make_ring(eyes_col)
 	# The lunge's path: an opaque glowing strip along the dash, filling as the wind-up runs.
 	_line = MeshInstance3D.new()
 	_line.name = "LungeLine"
@@ -179,6 +171,23 @@ func _build() -> void:
 	_tether.visible = false
 	add_child(_tether)
 	_eye_material = _eyes[0].material_override
+
+## The telegraph: an opaque glowing ring on the ground that opens to the strike's reach.
+func _make_ring(eyes_col: Color) -> void:
+	_ring = MeshInstance3D.new()
+	_ring.name = "Telegraph"
+	_ring.mesh = Resources.torus(0.9, 1.0)
+	_ring.material_override = _unshaded(eyes_col.lerp(Color(1, 0.2, 0.2), 0.4))
+	_ring.position.y = 0.03
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.visible = false
+	add_child(_ring)
+
+## The ring through wind-up `w` (0..1): from a small circle out to the strike's reach.
+func _open_ring(enemy: Enemy, w: float) -> void:
+	var reach := enemy.definition.attack_range() * enemy.definition.strike_reach_share
+	var r := lerpf(0.25, reach, w)
+	_ring.scale = Vector3(r, 0.02, r)
 
 func _body_material(body_col: Color, accent: Color) -> StandardMaterial3D:
 	var key := "body|%s|%s" % [body_col.to_html(), accent.to_html()]
@@ -285,9 +294,7 @@ func update(enemy: Enemy, delta: float) -> void:
 		eye_scale = 1.0 + 0.9 * w
 		_ring.visible = kind in [&"melee", &"snatch"]
 		if _ring.visible:
-			var reach := enemy.definition.attack_range() * enemy.definition.strike_reach_share
-			var r := lerpf(0.25, reach, w)
-			_ring.scale = Vector3(r, 0.02, r)
+			_open_ring(enemy, w)
 		if kind == &"lunge":
 			var length := enemy.definition.lunge_speed_m * enemy.definition.lunge_ms / 1000.0
 			_line.visible = true

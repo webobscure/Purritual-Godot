@@ -1,0 +1,57 @@
+{
+ "runs": [
+  {
+   "name": "after_800x600",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/Users/atfamily/Game Development/Purritual",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--scene",
+    "res://tests/hud_d14_capture.tscn",
+    "--",
+    "--seconds=60",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/hud_d14/after/after_800x600.json",
+    "--frames=/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/hud_d14/frames_after_800x600"
+   ],
+   "start_utc": "2026-10-23T10:33:54.617951+00:00",
+   "exit": 0
+  },
+  {
+   "name": "after_1280x720",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/Users/atfamily/Game Development/Purritual",
+    "--resolution",
+    "1280x720",
+    "--fixed-fps",
+    "60",
+    "--scene",
+    "res://tests/hud_d14_capture.tscn",
+    "--",
+    "--seconds=60",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/hud_d14/after/after_1280x720.json",
+    "--frames=/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/hud_d14/frames_after_1280x720"
+   ],
+   "start_utc": "2026-10-23T10:34:38.656597+00:00",
+   "exit": 0
+  }
+ ],
+ "sha256": {
+  "scripts/ui/hud.gd": "564c9773245a7ddb13739f017501ccfae6c6fd999353ee2255b7944ef8c490d2",
+  "scripts/ui/modal_director.gd": "fe969bc815522cd6fbf026eb29425e9ea87198453fbea0d331c070b6deca1c74",
+  "scripts/ui/blessing_rune.gd": "c0654932319742f6ce09a304451c7c69965701a53cdf155b504c558c001d8f4c",
+  "scripts/ui/level_up_screen.gd": "b086caaa0f3bbe5e91374c72457891e4ab2462af316e6a1620e7e2350c02e2ab",
+  "scripts/ui/ritual_card.gd": "f83348d3ebfbd42d1d4d946565819a4ae23401d30995dc7c3d4972195def6854",
+  "tests/hud_d14_capture.gd": "b132fe011db9769f0220c92f910ee1c0d2afc9ec2fcc77143bd618127edb6b58",
+  "project.godot": "ccea6234a0e0a9ab1176d4077f4531b9e8ea11b43d56e70d1a7cdf7c6327e7fb",
+  "scripts/ui/hud_xp_bar.gd": "55d2a20d59eaccac9c4f68d8f6515b26df197fa39c260fa48b90f77a76e313d7",
+  "scripts/ui/hud_style.gd": "d45723cb463e4f585e169e747384d415f7696a2e20faac6177ac159e25e6f7f1",
+  "scripts/ui/ritual_cursor.gd": "124be8a9575d3bb7ddac903cc6d4e5e7bf51a6faf35892178578fb06607a869e"
+ },
+ "note": "repository project as is; frames = root viewport texture after each draw (window size), --fixed-fps 60, assembled at 60 fps"
+}

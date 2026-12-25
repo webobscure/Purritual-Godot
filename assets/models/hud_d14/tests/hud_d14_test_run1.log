@@ -1,0 +1,38 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== HUD AND CHOICE POINTER (D14-A) ===
+  [PASS] the pointer is 32 x 32
+  [PASS] the click is the tip: nothing solid above or left of the hotspot by more than a pixel   first solid (1, 1), hotspot (2, 2) alpha 0.96
+  [FAIL] a light blade inside a dark rim (contrast on dark world and on light parchment)   light 41 dark 110
+  [PASS] bone against the card's parchment, rim against the bone: both differences large
+  [PASS] in the fight: the system pointer
+  [PASS] a level-up opens: the ritual pointer, visible
+  [PASS] the pointer hovers each card in turn   [0, 1, 2]
+  [PASS] a click takes the card under it   [&"swift_feet"]
+  [PASS] closed: the system pointer again, play goes on
+  [PASS] …and the 3 key takes the third card
+  [PASS] …the system pointer again
+  [PASS] the Ritual Blessing opens: the ritual pointer
+  [PASS] the pointer hovers each tablet in turn   [0, 1, 2]
+  [PASS] a click takes the tablet under it
+  [PASS] closed: the system pointer again
+  [PASS] the pause menu is not a choice: the system pointer
+  [PASS] the scene goes with a choice up: the ritual pointer does not stay
+  [PASS] 800x600: the altar, the vitals and the clock wholly on screen   [P: (393.5, 1052.0), S: (812.4, 134.0)] [P: (18.0, 14.0), S: (257.0, 46.0)] [P: (1375.0, 14.0), S: (207.0, 45.0)] in [P: (0.0, 0.0), S: (1600.0, 1200.0)]
+  [PASS] 800x600: the altar keeps to the bottom (under 18 % of the height, under half the width)   [P: (393.5, 1052.0), S: (812.4, 134.0)] in (1600.0, 1200.0)
+  [PASS] 800x600: the plates do not overlap
+  [PASS] 800x600: energy and experience read at 12 px or more   energy 13.5 px, XP 9.4 px
+  [PASS] 800x600: experience is in the altar, under the energy
+  [PASS] 1280x720: the altar, the vitals and the clock wholly on screen   [P: (502.5, 786.0), S: (595.0, 100.0)] [P: (18.0, 14.0), S: (257.0, 46.0)] [P: (1375.0, 14.0), S: (207.0, 37.0)] in [P: (0.0, 0.0), S: (1600.0, 900.0)]
+  [PASS] 1280x720: the altar keeps to the bottom (under 18 % of the height, under half the width)   [P: (502.5, 786.0), S: (595.0, 100.0)] in (1600.0, 900.0)
+  [PASS] 1280x720: the plates do not overlap
+  [PASS] 1280x720: energy and experience read at 12 px or more   energy 16.0 px, XP 11.1 px
+  [PASS] 1280x720: experience is in the altar, under the energy
+  [PASS] the bar shows the fraction to the next level   2 / 5
+  [PASS] a level gained: the strip flares, LV shows the new level   LV 2
+  [PASS] …and settles back to the bar
+
+=================================
+checks: 30    failures: 1
+RESULT: FAILURES PRESENT
+=================================

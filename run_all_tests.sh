@@ -126,13 +126,16 @@ suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAI
 suite "RITUAL PRESENTATION (D5-B)" ritual_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "COMBAT FEEDBACK (D5-C)" combat_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "PLAYABILITY (D7-A)" playability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "FIRST RUN GRIMOIRE" first_run_guide_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "HUD AND CHOICE POINTER (D14-A)" hud_d14_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "FERAL ANIMATION PROTOTYPE (D13-B)" feral_animation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "FERAL READABILITY POLISH (D13-B2)" feral_readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
 suite "FERAL FOCUSED HIT (D13-B2)" feral_hit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
 suite "FERAL RUN RECOVERY (D13-B2)" feral_run_recovery_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 110 yes
 suite "FERAL UPPER HIT IMPULSE (D13-B2)" feral_hit_impulse_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 170 yes
 suite "FERAL COMBAT DEV (D13-C)" feral_combat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 70 yes
+suite "SHADOW CREATURE AS FERAL (D13-C5)" feral_enemy_test "\[PASS\]|\[FAIL\]|STALE_SUPPORT|checks:|RESULT:" 40 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then

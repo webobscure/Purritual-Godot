@@ -1,0 +1,11 @@
+2026-10-23T18:29:22Z
+21:29  up 6 days,  3:14, 1 user, load averages: 2.86 3.20 3.26
+ 41.4 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 25.0 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+ 19.0 /Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)
+run2 2026-10-23T19:02:25Z
+22:02  up 6 days,  3:47, 1 user, load averages: 4.56 4.55 3.98
+ 42.5 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 31.8 /Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)
+ 22.8 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+run2 exit 1 2026-10-23T19:59:35Z

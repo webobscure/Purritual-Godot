@@ -1,0 +1,416 @@
+
+=== SHADOW CREATURE ===
+  [PASS] its numbers are the 2D Shadow Creature's (EnemyTypes.ts), in metres   30 HP, 3.5 m/s, reach 1.04 m, wind-up 320 ms, cooldown 1100 ms, sight 7.6 m, xp 1
+  [PASS] and it wants the player and nothing else
+  [PASS] it rises, notices, chases at 3.5 m/s and closes to striking range   peak 3.50 m/s, winding up after 2.23 s
+  [PASS] a tree between them: it goes round and still arrives   closest 1.04 m to the trunk's centre (trunk + body = 1.04), arrived after 3.0 s
+  [PASS] a readable wind-up: 320 ms from the first frame of it to the blow, the ground ring opening to its reach   318 ms, ring 1.39 m
+  [PASS] one blow per strike: every strike in reach hurt exactly once   4 strikes, 4 hits in 6 s ["hit", "hit", "hit", "hit"]
+  [PASS] and it waits out its cooldown between strikes (2D attackCooldownMs)
+  [PASS] stepping aside during the wind-up dodges the blow
+  [PASS] four at once still hurt no faster than the player's 750 ms of i-frames   3 hits in 5 s
+  [PASS] the player's existing swing hurts it: 12 of its 30   18 / 30
+  [PASS] and shoves it back (2D knockback, resisted 20 %)   now 2.00 m away
+  [PASS] three swings and it is dead
+  [PASS] the death is announced once, worth 1 xp, whatever lands after it   1 announcements
+  [PASS] and it leaves the world after its fade
+  [PASS] killed in its wind-up, it never strikes
+  [PASS] its body is on the enemy layer (7) and meets the world only   layer 64 mask 1
+  [PASS] the player's swing reaches the boss and enemies; the boss's paw still only the player
+  [PASS] eleven converging on the player: it is not shoved an inch
+  [PASS] they never touch each other or the player as bodies, and steer apart   closest pair 0.65 m apart
+  [PASS] the cat among them is untouched: no Health to hurt, still a loose cat
+  [PASS] PawSwipe hits the player standing in it and never the enemy beside it   enemy 30 / 30, player 9 / 10
+  [PASS] and the player's swing still lands on the boss for its 12   4000 -> 3988
+  [PASS] RUN: enemies come only from the WaveDirector   3 alive, 3 from the waves
+  [PASS] SLICE: no enemy comes at all
+  [PASS] the ritual completing takes every enemy out before the summon   6 spawned
+  [PASS] DEFEAT holds every enemy where it stands, and none strikes the body
+checks: 26    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== WAVE DIRECTOR ===
+  [PASS] cycles of 60-75 s: BUILDUP ~40 s, PEAK 10-15 s, BREATHER 10-15 s, and round again   first cycles [67.0281, 68.5491, 62.9126, 69.9413] s
+  [PASS] one seed one schedule, whatever the cats draw; another seed another
+  [PASS] the curve: a gentle start, 20-50 in the middle, 50-100 late, 120 at most   start 3, first peak 9, 7 min 29 (peak 45), 14 min 96 (peak 120), breather 45
+  [PASS] bringing cats in fast does not make the first minutes much harder   2 min, ritual full: 15 against 12
+  [PASS] a breather asks for well under half a peak
+  [PASS] it runs in RUN's hunt
+  [PASS] a peak fills towards its target, at most three spawns a tick   target 39, alive 39, most in one tick 1
+  [PASS] every spawn out of the camera's sight, on free ground, 14-22 m off, clear of the pit, within 12 tries   39 spawns, 0 bad []
+  [PASS] hard against the edge it gives up on spots it cannot use rather than putting one in view   1 failed, 4 made
+  [PASS] late and the pit nearly full: it climbs to the hard cap of 120 and no further   most alive 118, target 120
+  [PASS] one seed, one game: the same spawns at the same ticks and spots, with or without cats about   18 spawns; first difference at -1:  vs 
+  [PASS] a breather is a real window: of forty round the player, all but the four nearest back off   4 engaged, 6 within 5 m
+  [PASS] and they are not removed for it   31 still about
+  [PASS] new ones come slowly then   0 spawned in 7 s
+  [PASS] and the next buildup brings them back
+  [PASS] (the set-up: one in sight, three out of it)
+  [PASS] a straggler 34 m off and out of sight is brought back into the 14-22 m ring   now 15.7 m away
+  [PASS] one in sight is never moved, however stuck; nor one mid-strike, however far
+  [PASS] one out of sight that has got no closer for 6 s is moved   2 moves in all
+  [PASS] none of it is a kill: no reward
+  [PASS] the ritual complete: waves stop and every enemy is taken into the pull at once   16 enemies
+  [PASS] they stop striking and are drawn towards the pit   total distance to the pit 215 -> 169 m
+  [PASS] all gone before the summon, which starts on its old beat (1.6 s hold)   summon after 1607 ms
+  [PASS] no reward for any of it, and the boss fight has no enemies and no waves
+  [PASS] DEFEAT: no new enemies, and those about strike no more
+  [PASS] a new run: the clock and the waves start again from the top, on the same seed's schedule, nothing left over   t 1.0 s, 1 enemies
+  [PASS] and the HUD's run clock shows it, labelled as hunt time   HUNT  00:01
+  [PASS] SLICE: no waves, no enemies, no run clock
+checks: 28    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== SURVIVORS LOOP (bot) ===
+=== SURVIVORS LOOP (bot) ===
+  LOOP 75 s of play from minute 4: 13 offerings [[&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"fat_cat", 6], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3], [&"normal_cat", 3]], energy 42, 42 kills, carrying 31 s, up to 12 enemies within 6 m while carrying, 5 hits taken while carrying, 25 dashes while carrying, longest carry 3.7 s, enemies now 26, waves PEAK
+  [PASS] cats caught and offered in the middle of the waves   13 offerings, 42 energy
+  [PASS] carried home through the horde: enemies close round the carrier   12 close, 5 hits taken while carrying
+  [PASS] the dash works with a cat in hand
+  [PASS] the automatic attack fought the whole time   42 kills
+  [PASS] nothing hung: no carry lasted forever, the run is still hunting   longest carry 3.7 s
+  [PASS] killed by the horde with a cat in hand: the run is lost and the cat is on the ground, loose, uncounted   died after 1.4 s of being caught
+checks: 6    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== ENEMY VARIETY ===
+  [PASS] four kinds registered
+  [PASS] Fast Shadow: 18 HP, chases at 4.4 m/s (under the player's 6), lunges 3.5 m after 450 ms, xp 2
+  [PASS] Skeleton Cultist: the 2D skeleton's body (52 HP, 2.7 m/s, xp 2), the 2D mushroom's shot (6.8 m, 620 ms, 2100 ms, 5.2 m/s)
+  [PASS] Tiny Demon: the 2D demon (22 HP, 2 damage, 5 m/s, xp 3) and a thief
+  [PASS] it chases at 4.4 m/s, then from 4 m winds up 450 ms with its path shown on the ground, then dashes into the player   peak 4.40 m/s, wind-up 447 ms
+  [PASS] its next lunge waits out the cooldown (2.2 s after the last), and stepping aside dodges it   2317 ms apart
+  [PASS] a tree between them stops the dash at the trunk   got to x 2.94
+  [PASS] killed mid-dash, it hurts no one
+  [PASS] it closes to its distance (6.8 m) and stops there   7.2 m
+  [PASS] winds up 620 ms (the staff's orb swells) and fires a slow shot that reaches the player   shot to hit 1346 ms
+  [PASS] a step aside while the shot flies avoids it
+  [PASS] a tree in the line: it moves for a clear line rather than shoot into the bark   moved 1.9 m
+  [PASS] a shot that meets a tree is gone
+  [PASS] through an enemy and a cat to the player: neither touched, and the dead shooter's shot still lands
+  [PASS] shooters freed mid-wind-up hand their slots back; the next one still shoots   shot 1.4 s after
+  [PASS] six shooters round the player: at most three wind up at once; and at most 24 shots fly   3 at once
+  [PASS] paused, shots hang where they are
+  [PASS] DEFEAT clears every shot
+  [PASS] a killing shot: the player falls, every shot is cleared, nothing read past the end
+  [PASS] the basic swing hurts every kind for its 12
+  [PASS] the Orbiting Sigil cuts every kind
+  [PASS] the Spirit Bolt hits every kind
+  [PASS] each dies once and is worth its XP (1 / 2 / 2 / 3)   { &"shadow_creature": [1], &"fast_shadow": [2], &"skeleton_cultist": [2], &"tiny_demon": [3] }
+  [PASS] ten quick hits on one enemy: one number, showing the 30 they add up to, drawn big; every point dealt
+  [PASS] sixty enemies hit at once: no more than 36 numbers, and all sixty took the damage   36 numbers
+  [PASS] the first minute is Shadow Creatures only
+  [PASS] Fast Shadows from 1:00, Demons from 1:30, Cultists from 2:30
+  [PASS] the ritual raises the Demon's share; the graveyard the Cultist's; a breather thins every special
+  [PASS] seven minutes in, the waves mix the kinds   { &"shadow_creature": 24, &"fast_shadow": 7, &"tiny_demon": 3, &"skeleton_cultist": 6 }
+  [PASS] one seed, one mix: the same kinds at the same ticks and spots
+  [PASS] no kind over its own cap (Fast 20, Cultist 6, Demon 3)   { &"shadow_creature": 23, &"fast_shadow": 7, &"tiny_demon": 3, &"skeleton_cultist": 6 }
+checks: 31    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL HARMONY / SPECTRAL DECOY (D4) ===
+  [PASS] SLICE has no Harmony unlock 
+  [PASS] outside HUNT no unlock or accumulation 
+  [PASS] three manual without a blessing: no history 
+  [PASS] both conditions unlock with zero charge/no backfill 
+  [PASS] blessing with one manual remains locked 
+  [PASS] two manual remains locked 
+  [PASS] third unlock receipt is not backfilled 
+  [PASS] three species with 0 manual 
+  [PASS] three species with 1 manual 
+  [PASS] three species with 2 manual 
+  [PASS] Normal Normal is one species, two slots 
+  [PASS] Normal Black is two species 
+  [PASS] four-slot window allows repeats 
+  [PASS] fifth slot with three species/two manual readies 
+  [PASS] ready freezes memory and has no hidden charge 
+  [PASS] HUD snapshot cannot mutate state 
+  [PASS] spend once clears memory 
+  [PASS] second spend refused 
+  [PASS] new cycle starts at one 
+  [PASS] oldest evicted at five; repeat never clears whole history 
+  [PASS] Golden/Ghost each weight one; three slots suffice 
+  [PASS] duplicate Ledger receipt has zero contribution 
+  [PASS] final accepted receipt closes before any ready charge 
+  [PASS] cancel clears memory and ready 
+  [PASS] Restart creates empty locked state 
+  [PASS] SLICE creates no Harmony controller 
+  [PASS] mouse ground projection 
+  [PASS] valid free placement 
+  [PASS] pit and outside placement rejected 
+  [PASS] keyboard direction makes valid ground 
+  [PASS] bounded fallback finds nearest sampled ring 
+  [PASS] blocked placement free refusal 
+  [PASS] player outside 4m refused without cost 
+  [PASS] F creates decoy without enemies and spends once 
+  [PASS] no hidden history after creation 
+  [PASS] second active decoy refused; new ready charge retained 
+  [PASS] enemy can react after creation 
+  [PASS] expiry hides and releases references 
+  [PASS] mouse placement creates at projected point 
+  [PASS] three candidates pick two nearest with serial tie 
+  [PASS] other enemy kinds untouched 
+  [PASS] movement pursues decoy 
+  [PASS] breather preserves committed decoy attack and its slot 
+  [PASS] first real melee hit destroys decoy, no player damage 
+  [PASS] all assigned refs cleared on first hit 
+  [PASS] new decoy excludes existing player windup 
+  [PASS] existing attack still hits player 
+  [PASS] disappeared committed decoy never redirects hit to player 
+  [PASS] projectile isolation decoy created 
+  [PASS] shot passes through decoy without destroying it 
+  [PASS] shot still reaches/damages player normally 
+  [PASS] public duplicate events cannot accumulate Harmony 
+  [PASS] duplicate serial rejected before energy/Harmony 
+  [PASS] echo gives no extra Harmony or energy 
+  [PASS] failed pit gives no contribution 
+  [PASS] ethereal Ghost cannot be captured/bound or counted 
+  [PASS] cancel test launches a real flight 
+  [PASS] cancelled Leash adds no Harmony 
+  [PASS] real Leash launches 
+  [PASS] flight not counted before acceptance 
+  [PASS] accepted Leash is third species but not manual 
+  [PASS] same-tick ordering freezes on first ready receipt 
+  [PASS] 155 closes charge and window after complete offering 
+  [PASS] post-completion activation refused 
+  [PASS] lifecycle decoy created 
+  [PASS] pause freezes decoy: test_pause 
+  [PASS] pause freezes decoy: level_up 
+  [PASS] pause freezes decoy: ritual_blessing 
+  [PASS] F held during modal never fires after close 
+  [PASS] fresh F fires after release 
+  [PASS] scaled game time does not expire decoy immediately 
+  [PASS] death/DEFEAT clears state, effect and refs 
+  [PASS] new scene/Restart resets inventory and input 
+  [PASS] actual Level Up opens 
+  [PASS] actual Level Up freezes time and refuses activation 
+  [PASS] actual Blessing modal opens (including direct handoff) 
+  [PASS] actual Blessing freezes decoy 
+  [PASS] RITUAL_COMPLETE clears active decoy 
+  [PASS] BOSS_SUMMON remains closed 
+  [PASS] boss is outside decoy target population 
+  [PASS] scene deletion clears surviving enemy target 
+  [PASS] scene deletion also closes derived state 
+  [PASS] same seed/actions replay placement/targets #0 
+  [PASS] two actors retained at most #0 
+  [PASS] same seed/actions replay placement/targets #1 
+  [PASS] two actors retained at most #1 
+  [PASS] same seed/actions replay placement/targets #2 
+  [PASS] two actors retained at most #2 
+  [PASS] same seed/actions replay placement/targets #3 
+  [PASS] two actors retained at most #3 
+  [PASS] same seed/actions replay placement/targets #4 
+  [PASS] two actors retained at most #4 
+  [PASS] five Restarts have stable live node counts 
+  [PASS] 100 activations retain no targets/nodes/materials 
+  [PASS] VFX and placement consume no gameplay RNG 
+checks: 95    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== READABILITY (D5-A) ===
+errors: 2
+   1 SCRIPT ERROR: Parse Error: Expected closing ")" after call arguments.
+   1 ERROR: Failed to load script "res://tests/readability_test.gd" with error "Parse error".
+SUITE FAILED: never finished ('checks:' missing); SCRIPT ERROR; 2 errors;
+
+=== COMBAT FEEDBACK (D5-C) ===
+  [PASS] the level's Effects carries one CombatFeedback 
+  [PASS] a real paw hit: health drops by exactly the swing's damage 30 -> 18, damage 12
+  [PASS] …and shows: paw sparks, the hit tone 
+  [PASS] …and the enemy reacts in its view, not its body (the Feral's Hit) 
+  [PASS] the flinch passes 
+  [PASS] a refused hit: no damage, no sparks, no flinch 
+  [PASS] fifty sparks in one frame: at most the frame budget start started 10, dropped 40
+  [PASS] …but the player being hurt still shows over the budget 
+  [PASS] six hundred sparks later: no emitter, node or particle system was added 
+  [PASS] never more emitters busy than the pool 
+  [PASS] thirty enemies struck at once: at most two hit tones play playing 1, dropped 29
+  [PASS] …and every one of them took its damage 
+  [PASS] combat sounds never cut CRITICAL audio 
+  [PASS] ten deaths in one frame: each shown once 
+  [PASS] …at most the ring pool on screen 
+  [PASS] a second death signal for the same enemy shows nothing 
+  [PASS] gameplay removal is not held for the effect: they are gone from the hunt at once 
+  [PASS] rings gone, enemies freed, no nodes left behind (damage numbers faded, corpses played out) nodes +0 after 151 ticks
+  [PASS] a real hit on the player 
+  [PASS] …its own i-frames, unchanged 
+  [PASS] …shows: the red edge, the sparks 
+  [PASS] a hit during the i-frames is refused and shows nothing 
+  [PASS] the edge fades on its own, nothing lingers 
+  [PASS] a dash's invulnerability refuses the hit: no feedback 
+  [PASS] the Spirit Bolt is armed 
+  [PASS] a bolt lands: its damage is the weapon's own 
+  [PASS] …a cast flash per volley that left, a strike per bolt that landed casts +1, sparks +1, hits 1
+  [PASS] every bolt mesh carries its tail 
+  [PASS] the Sigil cuts: its own damage per cut cuts 1, damage 8
+  [PASS] …a spark per cut 
+  [PASS] …and it still forgets enemies that are gone 
+checks: 31    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== PLAYABILITY (D7-A) ===
+  [PASS] normal play: F2 adds no energy
+  [PASS] normal play: F3 summons nothing
+  [PASS] normal play: F1 opens no debug readout
+  [PASS] normal play: N / J spawn no enemies, even with the readout forced open
+  [PASS] normal play: K clears no enemies
+  [PASS] normal play: F5-F9 change no view
+  [PASS] developer mode: F1 shows the readout
+  [PASS] developer mode: F2 adds its 10 energy   0 -> 10
+  [PASS] leaving developer mode hides the readout
+  [PASS] the clock was running and the i-frames counting before it
+  [PASS] ESC in play opens the pause
+  [PASS] paused: the player does not move, even with a move key held
+  [PASS] paused: enemies, cats and shots hold still
+  [PASS] paused: the hunt's clock and the i-frames stop
+  [PASS] paused: E catches nothing
+  [PASS] paused: a sound already playing is held, not counted as finished   boss_summon voices 1
+  [PASS] ESC again resumes
+  [PASS] …and the held sound goes on, once
+  [PASS] RESUME closes it the same way
+  [PASS] play goes on after resuming: the clock runs, the i-frames run out, the player moves
+  [PASS] …and a held move key moves the player again
+  [PASS] a level-up opens
+  [PASS] ESC over the level-up: the choice stays, no pause panel
+  [PASS] the level-up is answered and play resumes
+  [PASS] a Blessing opens
+  [PASS] ESC over the Blessing: the choice stays, no pause panel
+  [PASS] the Blessing is taken and play resumes
+  [PASS] a level-up due during the pause waits behind it
+  [PASS] …and opens once play resumes
+  [PASS] RESTART RUN: a fresh run, unpaused, energy 0, one pause panel
+  [PASS] R while paused: the same fresh run
+  [PASS] the boss's bar is full from its first frame   4000 / 4000
+  [PASS] ESC pauses the boss fight too
+  [PASS] normal play: F4 does not hurt the boss
+  [PASS] the bar follows its health
+  [PASS] …to zero
+  [PASS] no pause over the victory
+  [PASS] RUN's victory ends on its own line, with the restart   RITUAL COMPLETE  R — restart
+  [PASS] …not the slice's
+  [PASS] SLICE's last line is the slice's
+  [PASS] after a restart the next boss's bar is full again
+  [PASS] no pause over the defeat
+  [PASS] R after the defeat: unpaused, playing
+  [PASS] 800x600: HP and level read at 13 px or more on screen   HP 15.5 px, LV 13.0 px
+  [PASS] 800x600: HP and level do not overlap   [P: (32.0, 19.0), S: (156.0, 35.0)] / [P: (211.0, 21.0), S: (52.0, 30.0)]
+  [PASS] 800x600: the hunt clock is on screen, top right, readable   [P: (1391.0, 19.0), S: (175.0, 34.0)] in (1600.0, 1200.0), 15.0 px
+  [PASS] 1024x768: HP and level read at 13 px or more on screen   HP 18.6 px, LV 14.7 px
+  [PASS] 1024x768: HP and level do not overlap   [P: (32.0, 20.0), S: (145.0, 33.0)] / [P: (198.0, 23.0), S: (46.0, 26.0)]
+  [PASS] 1024x768: the hunt clock is on screen, top right, readable   [P: (1391.0, 19.0), S: (175.0, 31.0)] in (1600.0, 1200.0), 17.3 px
+  [PASS] 1280x720: HP and level read at 13 px or more on screen   HP 18.4 px, LV 15.2 px
+  [PASS] 1280x720: HP and level do not overlap   [P: (32.0, 23.0), S: (117.0, 26.0)] / [P: (165.0, 25.0), S: (38.0, 22.0)]
+  [PASS] 1280x720: the hunt clock is on screen, top right, readable   [P: (1409.0, 19.0), S: (157.0, 26.0)] in (1600.0, 900.0), 17.6 px
+  [PASS] 800x600: every Blessing tablet, risen, is wholly on screen
+  [PASS] 800x600: a tablet can still be chosen
+  [PASS] ten pause / resume / restart cycles: one panel, no reasons left, nodes steady   [1776, 1776, 1776, 1776, 1776, 1776, 1776, 1776, 1776, 1776]
+  [PASS] …and no movement key left pressed
+checks: 56    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== FERAL COMBAT DEV (D13-C) ===
+  [PASS] 720 ticks / six enemies: body positions, HP, states, timers and strikes match original view 
+  [PASS] real pursuit enters WINDUP / Attack 
+  [PASS] real strike damages player and matches visual release sample 
+  [PASS] strike visual faces the committed gameplay direction 
+  [PASS] original attack cooldown/recovery remain authoritative 
+  [PASS] leaving a committed attack gives a real miss out_of_reach
+  [PASS] run: nonlethal damage presents Hit without changing gameplay state 
+  [PASS] run: requested death context is actually present 
+  [PASS] run: lethal event gives terminal Death immediately 
+  [PASS] run: original body removed after .42s, collapse continues 
+  [PASS] run: corpse presentation removed after complete clip 
+  [PASS] attack: nonlethal damage presents Hit without changing gameplay state 
+  [PASS] attack: requested death context is actually present 
+  [PASS] attack: lethal event gives terminal Death immediately 
+  [PASS] attack: original body removed after .42s, collapse continues 
+  [PASS] attack: corpse presentation removed after complete clip 
+  [PASS] hit: nonlethal damage presents Hit without changing gameplay state 
+  [PASS] repeated hits interval 2 ticks: damage is independent of animation 
+  [PASS] repeated hits interval 6 ticks: damage is independent of animation 
+  [PASS] repeated hits interval 12 ticks: damage is independent of animation 
+  [PASS] repeated hits interval 42 ticks: damage is independent of animation 
+  [PASS] hit: requested death context is actually present 
+  [PASS] hit: lethal event gives terminal Death immediately 
+  [PASS] hit: original body removed after .42s, collapse continues 
+  [PASS] hit: corpse presentation removed after complete clip 
+  [PASS] CPU-skinned soles stay above visible floor within 6mm tolerance 0.00241818651557
+  [PASS] six-body movement never translates visual anchor independently 
+  [PASS] world-planted paws stay at reachable supports contacts 4183 max error 0.000024m
+  [PASS] no stale locomotion support after swing release 0
+  [PASS] pursuit steers around an existing world obstacle gap 0.0008m obstacle (-22.75103, 6.084784, 0.264174)
+  [PASS] Walk is driven by genuine slow physical travel 
+  [PASS] player death freezes gameplay and presentation returns to Idle 
+  [PASS] ordinary production Enemy creates the production view, not the dev adapter 
+checks: 33    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== SHADOW CREATURE AS FERAL (D13-C5) ===
+  [PASS] four kinds, as before; no Feral id   ["fast_shadow", "shadow_creature", "skeleton_cultist", "tiny_demon"]
+  [PASS] the Shadow Creature's id, numbers, attack and decoy rule as before   []
+  [PASS] …its wave weight and cap as before (weight 1 from the start, no cap of its own)   { "from_s": 0.0, "full_s": 0.0, "weight": 1.0, "ritual_weight": 0.0, "breather_mult": 1.0, "cap": 0, "zone_mult": {  } }
+  [PASS] …only its look's shape is the Feral; the palette stays (ring, death puff)
+  [PASS] the other kinds keep their own looks   { &"fast_shadow": &"slim", &"skeleton_cultist": &"skeleton", &"tiny_demon": &"imp" }
+  [PASS] the WaveDirector picks among the four; the Shadow Creature still the most   { &"shadow_creature": 342, &"fast_shadow": 62, &"tiny_demon": 23, &"skeleton_cultist": 23 }
+  [PASS] a running wave brings Shadow Creatures   4 alive, 4 shadows; by kind { &"shadow_creature": 4 }
+  [PASS] …each drawn as the Feral, with one view — no blob beside it
+  [PASS] …the other kinds keep their own view
+  [PASS] F1's spawn key: a Shadow Creature, drawn as the Feral   1 alive
+  [PASS] its view is the Feral view
+  [PASS] the approved Ash model is loaded
+  [PASS] all six clips present
+  [PASS] Ash materials on every surface
+  [PASS] the hit clip of the approved B is loaded
+  [PASS] paws stand on the arena's ground patches   patches 95
+  [PASS] the model never moves the root
+  [PASS] it chases and winds up a melee strike   ["SPAWNING", "IDLE", "NOTICE", "CHASE", "WINDUP", "RECOVER"]
+  [PASS] the strike lands by the game's clock
+  [PASS] the model runs and attacks   ["idle", "walk", "run", "attack"]
+  [PASS] the wind-up ring opens to the strike's reach   1.392
+  [PASS] the view and the model stay at the body's origin (Enemy moves the root)
+  [PASS] a hit costs 1 HP and starts the Hit reaction
+  [PASS] after Hit it returns to its locomotion   walk
+  [PASS] world-planted paws stay at reachable supports   contacts 1452 max error 0.000004m
+  [PASS] no stale locomotion support after swing release   0
+  [PASS] a lethal hit: dead at once, Death, collisions off
+  [PASS] the ring is gone with the death
+  [PASS] the body is removed after .42 s, the collapse goes on where it fell
+  [PASS] the corpse presentation is removed after its clip
+  [PASS] the Shadow Creature still falls for the decoy
+  [PASS] lured: the decoy thread shows, the turn reaction runs
+  [PASS] released: the thread is gone
+  [PASS] spawn_group places them on free ground, each the Feral
+  [PASS] DEFEAT's freeze holds them, the model idles
+  [PASS] the ritual's pull takes them all, nothing left behind
+checks: 36    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== ENEMY LOAD (headless) ===
+=== ENEMY LOAD ===
+  LOAD   0 enemies: physics 3.77 ms/tick (p95 4.71), alive 0
+  LOAD   1 enemies: physics 3.66 ms/tick (p95 4.38), alive 1
+  LOAD  20 enemies: physics 6.99 ms/tick (p95 7.84), alive 20
+  LOAD  50 enemies: physics 6.20 ms/tick (p95 6.36), alive 50
+  LOAD 100 enemies: physics 9.04 ms/tick (p95 8.61), alive 100
+  LOAD 200 enemies apart: physics 25.10 ms/tick (p95 54.86)
+  LOAD 200 enemies colliding with each other: physics 17.97 ms/tick (p95 20.30)
+  [FAIL] 100 Shadow Creatures stay within the headless physics gate (8 ms; ~2.7 ms in a window)   9.04 ms against 3.77 with none
+  [PASS] every enemy measured was alive and in the world
+checks: 2    failures: 1
+RESULT: FAILURES PRESENT
+SUITE FAILED: exit 1; FAIL lines;
+
+=================================
+REGRESSION: 11 suites, 344 checks, 2 failed
+  failed: READABILITY (D5-A)
+  failed: ENEMY LOAD (headless)
+RESULT: FAILURES PRESENT

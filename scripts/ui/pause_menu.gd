@@ -23,6 +23,7 @@ const STONE := Color(0.1, 0.06, 0.13, 0.97)
 var _state: String = ""
 var _root: Control
 var _resume: Button
+var _guide: Button
 var _restart: Button
 var _title: Label
 var _hint: Label
@@ -91,7 +92,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", int(46 * k))
-	for b in [_resume, _restart]:
+	for b in [_resume, _guide, _restart]:
 		b.custom_minimum_size = Vector2(300, 58) * k
 		b.add_theme_font_size_override("font_size", int(22 * k))
 	_hint.add_theme_font_size_override("font_size", int(16 * k))
@@ -125,6 +126,9 @@ func _build() -> void:
 	_resume = _button("RESUME")
 	_resume.pressed.connect(resume)
 	col.add_child(_resume)
+	_guide = _button("HOW TO PLAY")
+	_guide.pressed.connect(_open_guide)
+	col.add_child(_guide)
 	_restart = _button("RESTART RUN")
 	_restart.pressed.connect(restart_run)
 	col.add_child(_restart)
@@ -134,8 +138,15 @@ func _build() -> void:
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0, 0.7))
 	col.add_child(_hint)
-	_resume.focus_neighbor_bottom = _restart.get_path()
-	_restart.focus_neighbor_top = _resume.get_path()
+	_resume.focus_neighbor_bottom = _guide.get_path()
+	_guide.focus_neighbor_top = _resume.get_path()
+	_guide.focus_neighbor_bottom = _restart.get_path()
+	_restart.focus_neighbor_top = _guide.get_path()
+
+func _open_guide() -> void:
+	var guide := get_tree().get_first_node_in_group("first_run_guide")
+	if guide != null:
+		guide.open_guide(true)
 
 func _button(text: String) -> Button:
 	var b := Button.new()

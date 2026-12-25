@@ -131,7 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.physical_keycode == KEY_1: count = 1; spawn_pack(count)
 		if event.physical_keycode == KEY_6: count = 6; spawn_pack(count)
 		if event.physical_keycode == KEY_M: player.auto_attack = not player.auto_attack
-		if event.physical_keycode == KEY_R: RunState.restart()
+		# D13-C2: the standard restart (RunState.restart() does not exist: R raised a script error).
+		if event.physical_keycode == KEY_R: RunState.restart_run()
 
 func _physics_process(delta: float) -> void:
 	if not ready_for_combat or _finish: return

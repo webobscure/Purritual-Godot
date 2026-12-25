@@ -28,11 +28,21 @@ var _announce_tween: Tween
 ## the ritual completes, so the clock holds through the boss fight and the victory. Labelled
 ## HUNT so it reads as that (Stage D7-A).
 var _clock: Label
-## Level and experience, under the HP (RUN only).
+## The level beside the HP (RUN only); experience is at the bottom, under the ritual's
+## energy (Stage D14-A).
 var _level_label: Label
-var _xp_bar: ColorRect
-var _xp_fill: ColorRect
-const XP_BAR_WIDTH := 210.0
+var _xp: HudXpBar
+## Stage D14-A plates: health and level top left, the clock top right, and at the bottom one
+## altar plate — the blessing sockets and the energy side by side, experience under them.
+var _vitals: PanelContainer
+var _vitals_row: HBoxContainer
+var _clock_plate: PanelContainer
+var _altar: PanelContainer
+var _altar_top: HBoxContainer
+var _sockets: HBoxContainer
+var _divider: Control
+var _rule: Control
+var _energy_col: VBoxContainer
 ## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
 ## up top, two progressions in two places: four rune sockets over the energy bar, the
 ## thresholds marked on the bar, and how far the next one is. RUN only (DR-3).
@@ -45,7 +55,8 @@ var _ticks: Array[ColorRect] = []
 var _next_mark: Control
 var _next_at: int = -1
 var _next_waits: bool = false
-const RUNE_SIZE := 40.0
+const RUNE_SIZE := 36.0
+const ENERGY_W := 330.0
 var _harmony_hud: RitualHarmonyHud
 
 func add_harmony(controller: RitualHarmonyController) -> void:
@@ -104,40 +115,9 @@ func _ready() -> void:
 	Events.cat_announced.connect(func(_cat: Node3D, text: String) -> void:
 		show_announcement(text, 2.6)
 		AudioManager.play("ritual_pulse"))
-	_clock = Label.new()
-	_clock.name = "RunClock"
-	_clock.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_clock.position = Vector2(-148, 22)
-	_clock.size = Vector2(124, 32)
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock.add_theme_color_override("font_color", Palette.UI_TEXT)
-	_clock.add_theme_font_size_override("font_size", 22)
-	_clock.visible = not RunState.is_slice()
-	add_child(_clock)
-	_level_label = Label.new()
-	_level_label.name = "Level"
-	_level_label.position = Vector2(24, 54)
-	_level_label.add_theme_color_override("font_color", Color(0.42, 1.0, 0.72))
-	_level_label.add_theme_font_size_override("font_size", 18)
-	_level_label.visible = not RunState.is_slice()
-	add_child(_level_label)
-	# A thin bar: a dark track and a mint fill (the orbs' colour), not a ProgressBar, which
-	# sizes itself to its font.
-	_xp_bar = ColorRect.new()
-	_xp_bar.name = "XpBar"
-	_xp_bar.position = Vector2(24, 82)
-	_xp_bar.size = Vector2(XP_BAR_WIDTH, 7)
-	_xp_bar.color = Color(0.1, 0.06, 0.16, 0.9)
-	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_xp_bar.visible = not RunState.is_slice()
-	add_child(_xp_bar)
-	_xp_fill = ColorRect.new()
-	_xp_fill.name = "Fill"
-	_xp_fill.size = Vector2(0, 7)
-	_xp_fill.color = Color(0.42, 1.0, 0.72)
-	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_xp_bar.add_child(_xp_fill)
+	_build_corners()
 	_build_ritual_row()
+	_style_rest()
 	Events.blessing_taken.connect(func(_id: StringName, _lv: int) -> void: _refresh_ritual())
 	# The energy signal comes from inside the pit's add_energy, before the RitualLedger has the
 	# offering; offering_made comes after it, so the thresholds shown are never one behind.
@@ -150,9 +130,9 @@ func _ready() -> void:
 	_fit_corners()
 	get_viewport().size_changed.connect(_fit_corners)
 
-## The corner readouts (HP, level, XP, the clock) a little larger when the window shows the
-## stretched 1600 x 900 canvas small — an 800 x 600 window draws it at half size, and 22 px
-## type became 11 — up to x1.45, the same rule as the choice screens. Nothing else moves.
+## The readouts (HP, level, the clock, the bottom altar) a little larger when the window shows
+## the stretched 1600 x 900 canvas small — an 800 x 600 window draws it at half size, and 22 px
+## type became 11 — up to x1.45, the same rule as the choice screens.
 var _corner_k: float = 1.0
 
 func _fit_corners() -> void:
@@ -161,30 +141,45 @@ func _fit_corners() -> void:
 	var k := _corner_k
 	hp_label.add_theme_font_size_override("font_size", int(22 * k))
 	_level_label.add_theme_font_size_override("font_size", int(18 * k))
-	_level_label.position = Vector2(24, 20 + 34 * k)
-	_xp_bar.position = Vector2(24, 20 + 62 * k)
-	_xp_bar.size = Vector2(XP_BAR_WIDTH * k, 7 * k)
-	_xp_fill.size.y = 7 * k
-	_clock.add_theme_font_size_override("font_size", int(22 * k))
+	_vitals_row.add_theme_constant_override("separation", int(16 * k))
+	_vitals.position = Vector2(18, 14)
+	_clock.add_theme_font_size_override("font_size", int(21 * k))
 	# Offsets from the top-right anchor: a position set in the tree is in the parent's frame.
-	_clock.offset_left = -24 - 190 * k
-	_clock.offset_right = -24
-	_clock.offset_top = 22
-	_clock.offset_bottom = 22 + 32 * k
+	_clock_plate.offset_right = -18
+	_clock_plate.offset_left = -18 - _clock_plate.get_combined_minimum_size().x
+	_clock_plate.offset_top = 14
+	_fit_altar(k)
+
+func _fit_altar(k: float) -> void:
+	_altar.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 10, 16, 8) * k, 9.0 * k))
+	_sockets.add_theme_constant_override("separation", int(8 * k))
+	for r in _runes:
+		r.custom_minimum_size = Vector2(RUNE_SIZE, RUNE_SIZE) * k
+	_altar_top.add_theme_constant_override("separation", int(14 * k))
+	_divider.custom_minimum_size = Vector2(2, RUNE_SIZE * k)
+	_energy_col.custom_minimum_size = Vector2(ENERGY_W * k, 0)
+	_energy_col.add_theme_constant_override("separation", int(8 * k))
+	energy_label.add_theme_font_size_override("font_size", int(19 * k))
+	energy_label.add_theme_constant_override("outline_size", int(4 * k))
+	energy_bar.custom_minimum_size = Vector2(0, 10 * k)
+	_rule.custom_minimum_size = Vector2(0, 9 * k)
+	_xp.k = k
+	_next_mark.size = Vector2(14, 10) * k
+	_place_ticks()
 
 ## The corner readouts' scale now. For tests.
 func corner_scale() -> float:
 	return _corner_k
 
 func _process(delta: float) -> void:
-	if _harmony_hud != null:
-		# Measure the stack; the old fixed hint offset would overlap the additional row.
-		$BottomCentre.offset_top = -24.0 - maxf(86.0, $BottomCentre/Rows.get_combined_minimum_size().y)
-		hints.position.y = $BottomCentre.position.y - hints.size.y - 12.0
-	if _xp_bar.visible and RunState.experience != null:
-		var ex := RunState.experience
-		_level_label.text = "LV %d" % ex.level
-		_xp_fill.size.x = XP_BAR_WIDTH * _corner_k * clampf(float(ex.xp) / float(maxi(1, ex.to_next())), 0.0, 1.0)
+	# The bottom stack grows upward from its margin by what it holds (the harmony row comes and
+	# goes); the control hints sit just above it.
+	var bottom := $BottomCentre
+	bottom.offset_bottom = -14.0
+	bottom.offset_top = -14.0 - $BottomCentre/Rows.get_combined_minimum_size().y
+	hints.position.y = bottom.position.y - hints.size.y - 10.0
+	if _level_label.visible and RunState.experience != null:
+		_level_label.text = "LV %d" % RunState.experience.level
 	if _clock.visible:
 		var director := get_tree().get_first_node_in_group("wave_director")
 		var t: float = director.run_time if director != null else 0.0
@@ -213,46 +208,104 @@ func _on_energy(energy: int, target: int) -> void:
 	energy_bar.value = float(energy)
 	_refresh_ritual()
 
+## Top left, health and level on one plate; top right, the hunt's clock on another.
+func _build_corners() -> void:
+	_vitals = PanelContainer.new()
+	_vitals.name = "Vitals"
+	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(14, 5, 16, 6), 7.0, false))
+	_vitals_row = HBoxContainer.new()
+	_vitals_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.add_child(_vitals_row)
+	add_child(_vitals)
+	hp_label.reparent(_vitals_row)
+	HudStyle.label(hp_label, HudStyle.BLOOD, 22)
+	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_level_label = Label.new()
+	_level_label.name = "Level"
+	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	HudStyle.label(_level_label, HudStyle.SOUL, 18)
+	_level_label.visible = not RunState.is_slice()
+	_vitals_row.add_child(_level_label)
+	_clock_plate = PanelContainer.new()
+	_clock_plate.name = "ClockPlate"
+	_clock_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock_plate.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_clock_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 5, 16, 6), 7.0, false))
+	_clock_plate.visible = not RunState.is_slice()
+	add_child(_clock_plate)
+	_clock = Label.new()
+	_clock.name = "RunClock"
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	HudStyle.label(_clock, HudStyle.BONE, 21)
+	_clock.visible = not RunState.is_slice()
+	_clock.text = "HUNT  00:00"
+	_clock_plate.add_child(_clock)
+
+## The bottom altar: one plate, the four blessing sockets left of the ritual's energy and its
+## thresholds, a copper rule, experience under them. The harmony row and the carry line
+## stay below it in the same stack.
 func _build_ritual_row() -> void:
 	var rows := energy_label.get_parent()
-	# The blessings: four sockets in a small dark panel of their own, a gap above the energy.
+	var bottom: Control = $BottomCentre
+	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_altar = PanelContainer.new()
+	_altar.name = "Altar"
+	_altar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_altar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rows.add_child(_altar)
+	rows.move_child(_altar, 0)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 2)
+	_altar.add_child(stack)
+	_altar_top = HBoxContainer.new()
+	_altar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_altar_top.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_child(_altar_top)
+	# The blessings: four sockets, no backing of their own now — the altar is it.
 	_ritual_row = PanelContainer.new()
 	_ritual_row.name = "RitualBlessings"
-	_ritual_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_ritual_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_ritual_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ritual_row.add_theme_stylebox_override("panel", _backing(Color(0.06, 0.02, 0.09, 0.5), 12, Vector4(10, 5, 10, 5)))
-	var sockets := HBoxContainer.new()
-	sockets.add_theme_constant_override("separation", 10)
-	sockets.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ritual_row.add_child(sockets)
+	_ritual_row.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_sockets = HBoxContainer.new()
+	_sockets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ritual_row.add_child(_sockets)
 	for i in RitualLedger.RUN_THRESHOLDS.size():
 		var r := BlessingRune.new()
 		r.custom_minimum_size = Vector2(RUNE_SIZE, RUNE_SIZE)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sockets.add_child(r)
+		_sockets.add_child(r)
 		_runes.append(r)
-	rows.add_child(_ritual_row)
-	rows.move_child(_ritual_row, 0)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 6)
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(gap)
-	rows.move_child(gap, 1)
-	# The energy: its label and bar on a soft backing, so the pit's bright arcs behind them
-	# do not cut through the numbers.
-	var energy_box := PanelContainer.new()
-	energy_box.name = "EnergyBacking"
-	energy_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	energy_box.add_theme_stylebox_override("panel", _backing(Color(0.04, 0.01, 0.06, 0.45), 10, Vector4(14, 4, 14, 8)))
-	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 8)        # room for the next-threshold mark
-	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	energy_box.add_child(inner)
-	var at := energy_label.get_index()
-	rows.add_child(energy_box)
-	rows.move_child(energy_box, at)
-	energy_label.reparent(inner)
-	energy_bar.reparent(inner)
+	_altar_top.add_child(_ritual_row)
+	_divider = Control.new()
+	_divider.name = "Divider"
+	_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_divider.draw.connect(func() -> void: _draw_divider(_divider, true))
+	_altar_top.add_child(_divider)
+	# The energy: its line and bar; the bar's thresholds are marked on it.
+	_energy_col = VBoxContainer.new()
+	_energy_col.name = "Energy"
+	_energy_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_energy_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_altar_top.add_child(_energy_col)
+	energy_label.reparent(_energy_col)
+	energy_bar.reparent(_energy_col)
+	HudStyle.label(energy_label, HudStyle.EMBER, 19)
+	var bar_styles := HudStyle.bar_styles(Color(0.86, 0.42, 0.14), HudStyle.EMBER_HOT)
+	energy_bar.add_theme_stylebox_override("background", bar_styles[0])
+	energy_bar.add_theme_stylebox_override("fill", bar_styles[1])
+	_rule = Control.new()
+	_rule.name = "Rule"
+	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rule.draw.connect(func() -> void: _draw_divider(_rule, false))
+	stack.add_child(_rule)
+	_xp = HudXpBar.new()
+	_xp.name = "Experience"
+	stack.add_child(_xp)
 	for i in RitualLedger.RUN_THRESHOLDS.size():
 		var t := ColorRect.new()
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -266,26 +319,41 @@ func _build_ritual_row() -> void:
 	energy_bar.add_child(_next_mark)
 	var slice := RunState.is_slice()
 	_ritual_row.visible = not slice
+	_divider.visible = not slice
+	_rule.visible = not slice
+	_xp.visible = not slice
 	for t in _ticks:
 		t.visible = not slice
 	_next_mark.visible = not slice
 	_place_ticks()
 	_refresh_ritual()
 
-static func _backing(colour: Color, radius: int, pad: Vector4) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = colour
-	b.set_corner_radius_all(radius)
-	b.content_margin_left = pad.x
-	b.content_margin_top = pad.y
-	b.content_margin_right = pad.z
-	b.content_margin_bottom = pad.w
-	return b
+## A copper divider with a small diamond at its middle: upright between the sockets and the
+## energy, level over the experience.
+func _draw_divider(c: Control, upright: bool) -> void:
+	var m := c.size * 0.5
+	var col := Color(HudStyle.COPPER_DIM, 0.95)
+	var s := 3.0 * _corner_k
+	if upright:
+		c.draw_line(Vector2(m.x, 2), Vector2(m.x, c.size.y - 2), col, 1.0)
+	else:
+		c.draw_line(Vector2(8 * _corner_k, m.y), Vector2(c.size.x - 8 * _corner_k, m.y), col, 1.0)
+	c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -s), m + Vector2(s, 0), m + Vector2(0, s), m + Vector2(-s, 0)]), HudStyle.COPPER)
+
+## The rest in the same type: the carry line, the boss's plate and bar.
+func _style_rest() -> void:
+	HudStyle.label(carry_label, HudStyle.BONE, 16)
+	HudStyle.label(boss_name, HudStyle.EMBER, 18)
+	boss_panel.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 8, 16, 10), 9.0))
+	var bar_styles := HudStyle.bar_styles(Color(0.78, 0.22, 0.16), HudStyle.EMBER)
+	boss_bar.add_theme_stylebox_override("background", bar_styles[0])
+	boss_bar.add_theme_stylebox_override("fill", bar_styles[1])
 
 func _draw_next_mark() -> void:
 	var c := Vector2(_next_mark.size.x * 0.5, _next_mark.size.y * 0.5)
-	var pts := PackedVector2Array([c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 5), c + Vector2(-5, 0), c + Vector2(0, -5)])
-	var col := Color(0.86, 0.72, 1.0)
+	var r := 5.0 * _corner_k
+	var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)])
+	var col := HudStyle.VIOLET.lightened(0.25)
 	if _next_waits:
 		_next_mark.draw_polyline(pts, col, 1.5)
 	else:
@@ -301,8 +369,9 @@ func _place_ticks() -> void:
 			continue
 		var x := energy_bar.size.x * float(L.thresholds[i]) / float(maxi(1, L.target))
 		var tall := L.thresholds[i] == _next_at
-		_ticks[i].position = Vector2(x - 1.0, -3.0 if tall else -1.0)
-		_ticks[i].size = Vector2(2, energy_bar.size.y + (6.0 if tall else 2.0))
+		var w := maxf(2.0, 2.0 * _corner_k)
+		_ticks[i].position = Vector2(x - w * 0.5, (-3.0 if tall else -1.0) * _corner_k)
+		_ticks[i].size = Vector2(w, energy_bar.size.y + (6.0 if tall else 2.0) * _corner_k)
 	if _next_mark != null:
 		_next_mark.visible = _next_at > 0 and not RunState.is_slice()
 		if _next_at > 0:

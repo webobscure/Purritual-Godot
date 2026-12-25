@@ -42,7 +42,9 @@ static func _build() -> void:
 		"body": Color("1a1230"), "accent": Color("6b3dff"), "eyes": Color("ff5c7a"),
 		"height": 1.15, "width": 0.62,
 	}
-	shadow.look["shape"] = &"blob"
+	# D13-C5: the Shadow Creature is drawn as the approved Ash Feral (scripts/enemy/feral_view.gd);
+	# its palette still colours the wind-up ring and the death puff.
+	shadow.look["shape"] = &"feral"
 	_all[shadow.id] = shadow
 
 	# [3D] Not in the 2D build. A narrower, quicker shadow that closes distance in short

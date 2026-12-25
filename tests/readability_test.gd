@@ -217,8 +217,9 @@ func _decoy() -> void:
 		and unlured.all(func(e: Enemy) -> bool: return is_zero_approx(e._view._attention)))
 	for i in 40:
 		for e in shadows: e._view.update(e, 1.0 / 60.0)
-	check("the reaction passes and the eyes come back",
-		lured.all(func(e: Enemy) -> bool: return is_zero_approx(e._view._attention) and e._view._eyes[0].material_override == e._view._eye_material))
+	# D13-C5: the Shadow Creature is drawn as the Feral, which has no separate eye meshes to
+	# flare; where a view has them, they must come back.
+	check("the reaction passes and the eyes (where the view has them) come back", lured.all(_reaction_passed))
 	check("the thread stays while lured", lured.all(func(e: Enemy) -> bool: return e._view.is_lured_shown()))
 	var left_before := h.decoy.left
 	h.decoy.tick(0.1)
@@ -246,3 +247,8 @@ func _decoy() -> void:
 	await _ticks(3)
 	check("restart during the fade: clean new clearing, no stray decoy",
 		nodes_mid and not main.harmony.decoy.is_active() and not main.harmony.decoy.visible)
+
+## The decoy's turn reaction is over: no attention left, and eyes — the Feral view has none of
+## its own (D13-C5) — back to their own material.
+func _reaction_passed(e: Enemy) -> bool:
+	return is_zero_approx(e._view._attention) and (e._view._eyes.is_empty() or e._view._eyes[0].material_override == e._view._eye_material)

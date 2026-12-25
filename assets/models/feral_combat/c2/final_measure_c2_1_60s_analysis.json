@@ -1,0 +1,914 @@
+{
+ "file": "assets/models/feral_combat/c2/final_measure_c2_1_60s.json",
+ "seconds": 60.0033333333312,
+ "lives": 1,
+ "packs": 6,
+ "run": {
+  "samples": 1891,
+  "rate_median": 2.5083309412002546,
+  "rate_p95": 2.508347280323506,
+  "rate_max": 2.6040328703820674,
+  "facing_lag_deg_median": 0.4184868027660909,
+  "facing_lag_deg_p95": 4.427941283384349,
+  "facing_lag_deg_max": 55.46806205250463,
+  "lag_over_45_share": 0.0021152829190904283,
+  "lag_streaks_over_45_ge_0.1s": [
+   {
+    "id": 592202175333,
+    "serial": 2,
+    "from": 22.04,
+    "max": 55.5,
+    "to": 22.157,
+    "visual": [
+     "run"
+    ],
+    "knock_max": 0
+   }
+  ]
+ },
+ "flaps_under_0.15s": [
+  {
+   "t": 39.047,
+   "serial": 4,
+   "seq": "idle>run>idle",
+   "held_s": 0.15,
+   "speed": 0.0
+  },
+  {
+   "t": 39.097,
+   "serial": 4,
+   "seq": "run>idle>run",
+   "held_s": 0.05,
+   "speed": 0.71
+  },
+  {
+   "t": 56.087,
+   "serial": 6,
+   "seq": "idle>run>idle",
+   "held_s": 0.117,
+   "speed": 0.0
+  },
+  {
+   "t": 56.137,
+   "serial": 6,
+   "seq": "run>idle>run",
+   "held_s": 0.05,
+   "speed": 0.71
+  }
+ ],
+ "planted_paw_slide_m": {
+  "samples": 4837,
+  "median": 5.331201519560319e-07,
+  "p99": 0.01756438407654456,
+  "max": 0.06716217078337129
+ },
+ "forced_support_releases": [
+  {
+   "t": 0.5,
+   "serial": 0,
+   "paw": "FR",
+   "state": "idle",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.667,
+   "serial": 0,
+   "paw": "HL",
+   "state": "idle",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 0.717,
+   "serial": 0,
+   "paw": "HR",
+   "state": "idle",
+   "jump_m": 0.0012
+  },
+  {
+   "t": 0.733,
+   "serial": 0,
+   "paw": "FL",
+   "state": "idle",
+   "jump_m": 0.0
+  },
+  {
+   "t": 3.267,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0005
+  },
+  {
+   "t": 4.621,
+   "serial": 0,
+   "paw": "HR",
+   "state": "run",
+   "jump_m": 0.013
+  },
+  {
+   "t": 4.654,
+   "serial": 0,
+   "paw": "HL",
+   "state": "run",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 4.854,
+   "serial": 0,
+   "paw": "FR",
+   "state": "run",
+   "jump_m": 0.036
+  },
+  {
+   "t": 4.887,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0198
+  },
+  {
+   "t": 13.205,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0075
+  },
+  {
+   "t": 14.322,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0098
+  },
+  {
+   "t": 18.223,
+   "serial": 2,
+   "paw": "FR",
+   "state": "idle",
+   "jump_m": 0.0006
+  },
+  {
+   "t": 18.49,
+   "serial": 2,
+   "paw": "HR",
+   "state": "run",
+   "jump_m": 0.0114
+  },
+  {
+   "t": 20.923,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0066
+  },
+  {
+   "t": 22.173,
+   "serial": 2,
+   "paw": "HL",
+   "state": "run",
+   "jump_m": 0.007
+  },
+  {
+   "t": 22.19,
+   "serial": 2,
+   "paw": "HR",
+   "state": "run",
+   "jump_m": 0.0022
+  },
+  {
+   "t": 22.957,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0099
+  },
+  {
+   "t": 34.993,
+   "serial": 4,
+   "paw": "FR",
+   "state": "idle",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 35.043,
+   "serial": 4,
+   "paw": "HL",
+   "state": "idle",
+   "jump_m": 0.0008
+  },
+  {
+   "t": 35.059,
+   "serial": 4,
+   "paw": "FL",
+   "state": "idle",
+   "jump_m": 0.0
+  },
+  {
+   "t": 35.059,
+   "serial": 4,
+   "paw": "HR",
+   "state": "idle",
+   "jump_m": 0.0024
+  },
+  {
+   "t": 35.393,
+   "serial": 4,
+   "paw": "HL",
+   "state": "run",
+   "jump_m": 0.0083
+  },
+  {
+   "t": 37.243,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0024
+  },
+  {
+   "t": 39.063,
+   "serial": 4,
+   "paw": "HL",
+   "state": "idle",
+   "jump_m": 0.0067
+  },
+  {
+   "t": 39.063,
+   "serial": 4,
+   "paw": "HR",
+   "state": "idle",
+   "jump_m": 0.0067
+  },
+  {
+   "t": 39.997,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.011
+  },
+  {
+   "t": 47.631,
+   "serial": 5,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0049
+  },
+  {
+   "t": 48.748,
+   "serial": 5,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.005
+  },
+  {
+   "t": 52.066,
+   "serial": 6,
+   "paw": "FR",
+   "state": "idle",
+   "jump_m": 0.0024
+  },
+  {
+   "t": 52.133,
+   "serial": 6,
+   "paw": "HL",
+   "state": "idle",
+   "jump_m": 0.003
+  },
+  {
+   "t": 52.149,
+   "serial": 6,
+   "paw": "FL",
+   "state": "idle",
+   "jump_m": 0.0
+  },
+  {
+   "t": 52.149,
+   "serial": 6,
+   "paw": "HR",
+   "state": "idle",
+   "jump_m": 0.0032
+  },
+  {
+   "t": 52.466,
+   "serial": 6,
+   "paw": "HL",
+   "state": "run",
+   "jump_m": 0.0105
+  },
+  {
+   "t": 54.316,
+   "serial": 6,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0069
+  },
+  {
+   "t": 56.17,
+   "serial": 6,
+   "paw": "HL",
+   "state": "run",
+   "jump_m": 0.0021
+  },
+  {
+   "t": 56.203,
+   "serial": 6,
+   "paw": "HR",
+   "state": "run",
+   "jump_m": 0.0269
+  },
+  {
+   "t": 57.037,
+   "serial": 6,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0109
+  }
+ ],
+ "paw_pops_over_10cm_tick": [
+  {
+   "t": 4.604,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run>run",
+   "jump_m": 0.16,
+   "neighbours_m": [
+    0.046,
+    0.056
+   ],
+   "body_speed": 1.89,
+   "knock": 0.0,
+   "yaw_step_deg": 0.5,
+   "relocked": false
+  },
+  {
+   "t": 12.839,
+   "serial": 1,
+   "paw": "FL",
+   "state": "hit>hit",
+   "jump_m": 0.316,
+   "neighbours_m": [
+    0.064,
+    0.077
+   ],
+   "body_speed": 3.48,
+   "knock": 0.05,
+   "yaw_step_deg": 2.0,
+   "relocked": false
+  },
+  {
+   "t": 12.855,
+   "serial": 1,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.299,
+   "neighbours_m": [
+    0.056,
+    0.072
+   ],
+   "body_speed": 3.49,
+   "knock": 0.04,
+   "yaw_step_deg": 2.0,
+   "relocked": false
+  },
+  {
+   "t": 22.023,
+   "serial": 2,
+   "paw": "HL",
+   "state": "attack>idle",
+   "jump_m": 0.151,
+   "neighbours_m": [
+    0.0,
+    0.056
+   ],
+   "body_speed": 0.0,
+   "knock": 0.0,
+   "yaw_step_deg": 20.8,
+   "relocked": false
+  },
+  {
+   "t": 22.023,
+   "serial": 2,
+   "paw": "HR",
+   "state": "attack>idle",
+   "jump_m": 0.124,
+   "neighbours_m": [
+    0.0,
+    0.047
+   ],
+   "body_speed": 0.0,
+   "knock": 0.0,
+   "yaw_step_deg": 20.8,
+   "relocked": false
+  },
+  {
+   "t": 23.957,
+   "serial": 2,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.093,
+   "neighbours_m": [
+    0.0,
+    0.003
+   ],
+   "body_speed": 3.51,
+   "knock": 0.0,
+   "yaw_step_deg": 3.3,
+   "relocked": false
+  },
+  {
+   "t": 24.323,
+   "serial": 2,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.555,
+   "neighbours_m": [
+    0.096,
+    0.067
+   ],
+   "body_speed": 3.29,
+   "knock": 0.24,
+   "yaw_step_deg": 1.6,
+   "relocked": false
+  },
+  {
+   "t": 24.473,
+   "serial": 2,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.577,
+   "neighbours_m": [
+    0.084,
+    0.066
+   ],
+   "body_speed": 3.45,
+   "knock": 0.06,
+   "yaw_step_deg": 1.2,
+   "relocked": false
+  },
+  {
+   "t": 29.908,
+   "serial": 3,
+   "paw": "FL",
+   "state": "hit>hit",
+   "jump_m": 0.23,
+   "neighbours_m": [
+    0.058,
+    0.079
+   ],
+   "body_speed": 2.92,
+   "knock": 0.6,
+   "yaw_step_deg": 2.3,
+   "relocked": false
+  },
+  {
+   "t": 29.941,
+   "serial": 3,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.252,
+   "neighbours_m": [
+    0.048,
+    0.073
+   ],
+   "body_speed": 3.12,
+   "knock": 0.44,
+   "yaw_step_deg": 2.4,
+   "relocked": false
+  },
+  {
+   "t": 30.241,
+   "serial": 3,
+   "paw": "HL",
+   "state": "hit>run",
+   "jump_m": 0.101,
+   "neighbours_m": [
+    0.018,
+    0.002
+   ],
+   "body_speed": 1.24,
+   "knock": 2.01,
+   "yaw_step_deg": 1.7,
+   "relocked": false
+  },
+  {
+   "t": 30.241,
+   "serial": 3,
+   "paw": "HR",
+   "state": "hit>run",
+   "jump_m": 0.139,
+   "neighbours_m": [
+    0.01,
+    0.002
+   ],
+   "body_speed": 1.24,
+   "knock": 2.01,
+   "yaw_step_deg": 1.7,
+   "relocked": false
+  },
+  {
+   "t": 38.913,
+   "serial": 4,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.129,
+   "neighbours_m": [
+    0.039,
+    0.0
+   ],
+   "body_speed": 1.41,
+   "knock": 0.0,
+   "yaw_step_deg": 0.6,
+   "relocked": false
+  },
+  {
+   "t": 40.997,
+   "serial": 4,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.093,
+   "neighbours_m": [
+    0.0,
+    0.003
+   ],
+   "body_speed": 3.5,
+   "knock": 0.0,
+   "yaw_step_deg": 2.2,
+   "relocked": false
+  },
+  {
+   "t": 41.363,
+   "serial": 4,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.552,
+   "neighbours_m": [
+    0.097,
+    0.067
+   ],
+   "body_speed": 3.28,
+   "knock": 0.24,
+   "yaw_step_deg": 1.5,
+   "relocked": false
+  },
+  {
+   "t": 41.413,
+   "serial": 4,
+   "paw": "FL",
+   "state": "hit>hit",
+   "jump_m": 0.567,
+   "neighbours_m": [
+    0.076,
+    0.064
+   ],
+   "body_speed": 3.37,
+   "knock": 0.15,
+   "yaw_step_deg": 1.4,
+   "relocked": false
+  },
+  {
+   "t": 41.513,
+   "serial": 4,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.574,
+   "neighbours_m": [
+    0.086,
+    0.066
+   ],
+   "body_speed": 3.45,
+   "knock": 0.06,
+   "yaw_step_deg": 1.1,
+   "relocked": false
+  },
+  {
+   "t": 43.597,
+   "serial": 4,
+   "paw": "FL",
+   "state": "hit>hit",
+   "jump_m": 0.518,
+   "neighbours_m": [
+    0.107,
+    0.009
+   ],
+   "body_speed": 3.39,
+   "knock": 0.1,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 47.131,
+   "serial": 5,
+   "paw": "FL",
+   "state": "hit>hit",
+   "jump_m": 0.317,
+   "neighbours_m": [
+    0.047,
+    0.006
+   ],
+   "body_speed": 2.28,
+   "knock": 4.97,
+   "yaw_step_deg": 2.3,
+   "relocked": false
+  },
+  {
+   "t": 55.987,
+   "serial": 6,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.111,
+   "neighbours_m": [
+    0.036,
+    0.0
+   ],
+   "body_speed": 1.12,
+   "knock": 0.0,
+   "yaw_step_deg": 2.9,
+   "relocked": false
+  },
+  {
+   "t": 58.37,
+   "serial": 6,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.447,
+   "neighbours_m": [
+    0.114,
+    0.085
+   ],
+   "body_speed": 3.24,
+   "knock": 0.28,
+   "yaw_step_deg": 1.6,
+   "relocked": false
+  },
+  {
+   "t": 58.42,
+   "serial": 6,
+   "paw": "FL",
+   "state": "hit>hit",
+   "jump_m": 0.51,
+   "neighbours_m": [
+    0.105,
+    0.084
+   ],
+   "body_speed": 3.34,
+   "knock": 0.18,
+   "yaw_step_deg": 1.4,
+   "relocked": false
+  },
+  {
+   "t": 58.537,
+   "serial": 6,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.554,
+   "neighbours_m": [
+    0.103,
+    0.07
+   ],
+   "body_speed": 3.45,
+   "knock": 0.06,
+   "yaw_step_deg": 1.1,
+   "relocked": false
+  },
+  {
+   "t": 58.587,
+   "serial": 6,
+   "paw": "HL",
+   "state": "hit>hit",
+   "jump_m": 0.562,
+   "neighbours_m": [
+    0.08,
+    0.064
+   ],
+   "body_speed": 3.47,
+   "knock": 0.04,
+   "yaw_step_deg": 1.0,
+   "relocked": false
+  }
+ ],
+ "attacks": [
+  {
+   "t": 4.283,
+   "serial": 0,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 21.757,
+   "serial": 2,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 38.609,
+   "serial": 4,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 55.683,
+   "serial": 6,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  }
+ ],
+ "hits": [
+  {
+   "t": 6.771,
+   "serial": 0,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 8.887,
+   "serial": 0,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.117,
+   "knock": 5.78
+  },
+  {
+   "t": 12.305,
+   "serial": 1,
+   "game": "NOTICE",
+   "visual_before": "idle",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 14.689,
+   "serial": 1,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.383,
+   "knock": 5.78
+  },
+  {
+   "t": 23.973,
+   "serial": 2,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 26.073,
+   "serial": 2,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.1,
+   "knock": 5.78
+  },
+  {
+   "t": 29.658,
+   "serial": 3,
+   "game": "NOTICE",
+   "visual_before": "idle",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 30.125,
+   "serial": 3,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 41.013,
+   "serial": 4,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 43.147,
+   "serial": 4,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.133,
+   "knock": 5.78
+  },
+  {
+   "t": 46.648,
+   "serial": 5,
+   "game": "NOTICE",
+   "visual_before": "idle",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 47.115,
+   "serial": 5,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 58.037,
+   "serial": 6,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  }
+ ],
+ "deaths": [
+  {
+   "t": 9.354,
+   "serial": 0,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0069,
+   "paw_y_jump_m": 0.0096
+  },
+  {
+   "t": 15.155,
+   "serial": 1,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.012,
+   "paw_y_jump_m": 0.0185
+  },
+  {
+   "t": 26.54,
+   "serial": 2,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0046,
+   "paw_y_jump_m": 0.0054
+  },
+  {
+   "t": 32.025,
+   "serial": 3,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0008,
+   "paw_y_jump_m": 0.001
+  },
+  {
+   "t": 43.613,
+   "serial": 4,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0093,
+   "paw_y_jump_m": 0.0255
+  },
+  {
+   "t": 49.098,
+   "serial": 5,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0009,
+   "paw_y_jump_m": 0.0002
+  }
+ ]
+}

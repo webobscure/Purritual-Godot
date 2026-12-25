@@ -11,16 +11,8 @@ func _ready() -> void:
 	position = Vector2(24, 106)
 	custom_minimum_size = Vector2(220, 0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055, 0.025, 0.07, 0.85)
-	style.border_color = SpectralLeashView.COLOUR * 0.6
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 6
-	style.content_margin_bottom = 6
-	add_theme_stylebox_override("panel", style)
+	# Stage D14-A: on the HUD's ritual plate; the leash's own spectral colour stays in its words.
+	add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(10, 6, 10, 6), 7.0, false))
 	var rows := VBoxContainer.new()
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(rows)

@@ -41,6 +41,9 @@ func bind(flow: Node, pit: Node) -> void:
 	_pit = pit
 
 func _process(delta: float) -> void:
+	# Input polling bypasses GUI event consumption. The grimoire owns all run keys.
+	if Pause.holds(&"first_run_guide"):
+		return
 	if not DevMode.enabled():
 		visible = false
 	elif Input.is_action_just_pressed("toggle_debug"):

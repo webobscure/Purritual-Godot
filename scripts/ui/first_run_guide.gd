@@ -1,0 +1,404 @@
+class_name FirstRunGuide
+extends CanvasLayer
+## A short, first-run grimoire. Presentation only: one named pause reason, no run data.
+## Saved only after Skip / Finish; replay never consumes another modal's pause.
+## Tests and capture scenes do not auto-open it. Tests may call open_guide explicitly.
+
+signal closed
+const REASON := &"first_run_guide"
+const CONFIG_PATH := "user://first_run_guide.cfg"
+const MAIN_SCENE := "res://scenes/world/ritual_clearing.tscn"
+const PAGES := [
+	{
+		"chapter": "I  /  THE CLEARING", "title": "A ritual, not a rescue.",
+		"body": "You have entered a clearing devoted to a sleeping cat god. Its altar is hungry.\n\nCatch the wandering cats and offer them to the central pit. Each offering feeds the ritual. Fill it, awaken the Great One, then survive the encounter.",
+		"key": "W A S D", "action": "Move through the clearing",
+		"note": "The ritual meter is your goal. Fighting alone will not fill it.",
+		"caption": "THE OFFERING CALLS THE GREAT ONE"
+	},
+	{
+		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
+		"body": "Get close to a cat and press E to catch it. Carry it back to the ritual pit.\n\nNear the pit, face its centre and press E again to throw your offering in. The throw follows the direction you are facing, so line it up first.",
+		"key": "E", "action": "Catch nearby  /  throw at the pit",
+		"note": "Carrying slows you down and draws danger. Some enemies are interested in the cat, not just you.",
+		"caption": "A SMALL PASSENGER. A LARGE RESPONSIBILITY."
+	},
+	{
+		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
+		"body": "Your basic attack fires automatically when a hostile target is in reach. Left click or Space triggers that same attack, using the same cooldown.\n\nPress Shift while moving to dash. Watch enemy attacks, leave yourself an escape route, and do not stand still in a crowd.",
+		"key": "LMB / SPACE", "action": "Basic attack     •     SHIFT  Dash",
+		"note": "Enemies have different targets and behaviours. Not every creature will chase you forever.",
+		"caption": "THE BLADE STRIKES. YOUR FEET KEEP YOU ALIVE."
+	},
+	{
+		"chapter": "IV  /  THE GRIMOIRE", "title": "Shape your own build.",
+		"body": "Collect the green XP left by enemies. Level up and choose from a random offer of upgrade cards: lean into damage, speed, or a mixture.\n\nHealth does not regenerate on its own. Some cat offerings and max-health upgrades can restore it. Protect what you have; recovery is not guaranteed.",
+		"key": "GREEN XP", "action": "Collect  →  level up  →  choose a card",
+		"note": "A fast ritual and a powerful fighter are different builds. Your choices change how the run feels.",
+		"caption": "NO TWO PILGRIMAGES NEED BE ALIKE"
+	},
+	{
+		"chapter": "V  /  THE AWAKENING", "title": "Answer the Great One.",
+		"body": "When the ritual is full, the Great One awakens. Read its attacks, keep moving, and find your openings.\n\nYour upgrades matter: one build may tear through the fight; another may need patience. The aim is to complete the ritual and defeat what it summons.",
+		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
+		"note": "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting.",
+		"caption": "LET THE PURRITUAL BEGIN"
+	}
+]
+
+## Instance-local path makes test/capture preferences independent of the player's file.
+var config_path: String = CONFIG_PATH
+var page_index: int = 0
+var last_save_error: Error = OK
+var _root: Control
+var _book: Panel
+var _chapter: Label
+var _title: Label
+var _body: Label
+var _key: Label
+var _action: Label
+var _note: Label
+var _caption: Label
+var _counter: Label
+var _help: Label
+var _previous: Button
+var _next: Button
+var _skip: Button
+var _art: Engraving
+var _rule: ColorRect
+var _return_focus: Control
+var _replay := false
+
+func _ready() -> void:
+	layer = 30
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("first_run_guide")
+	_build()
+	_root.hide()
+	get_viewport().size_changed.connect(_layout)
+	_auto_open.call_deferred()
+
+func _exit_tree() -> void:
+	Pause.release(REASON)
+
+func is_open() -> bool:
+	return is_instance_valid(_root) and _root.visible
+
+func has_seen_guide() -> bool:
+	var config := ConfigFile.new()
+	return config.load(config_path) == OK and bool(config.get_value("guide", "seen", false))
+
+func should_auto_open() -> bool:
+	return DisplayServer.get_name() != "headless" and not DevMode.enabled() \
+		and not RunState.is_slice() and get_tree().current_scene == get_parent() \
+		and get_parent().scene_file_path == MAIN_SCENE and not has_seen_guide()
+
+func _auto_open() -> void:
+	if should_auto_open():
+		open_guide()
+
+func open_guide(replay: bool = false) -> void:
+	if is_open():
+		return
+	_return_focus = get_viewport().gui_get_focus_owner()
+	_replay = replay
+	page_index = 0
+	Pause.request(REASON)
+	_root.show()
+	_show_page()
+	_next.grab_focus()
+
+func previous_page() -> void:
+	if not is_open():
+		return
+	page_index = maxi(0, page_index - 1)
+	_show_page()
+
+func next_page() -> void:
+	if not is_open():
+		return
+	if page_index == PAGES.size() - 1:
+		finish()
+	else:
+		page_index += 1
+		_show_page()
+
+## Both explicit exit routes remember the choice, unlike closing the application early.
+func finish() -> void:
+	if not is_open():
+		return
+	var config := ConfigFile.new()
+	config.set_value("guide", "seen", true)
+	last_save_error = config.save(config_path)
+	if last_save_error != OK:
+		push_warning("First-run guide could not save its preference (%s). It may appear next launch." % error_string(last_save_error))
+	_root.hide()
+	Pause.release(REASON)
+	if is_instance_valid(_return_focus) and _return_focus.is_visible_in_tree():
+		_return_focus.grab_focus()
+	closed.emit()
+
+func _input(event: InputEvent) -> void:
+	if not is_open():
+		return
+	# GUI handles mouse clicks and Tab/Enter focus. All other game keys are swallowed.
+	# Space must not turn pages: it is the attack key the player may still be holding.
+	if event is InputEventKey:
+		if event.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER]:
+			return
+		if event.pressed and not event.echo:
+			match event.keycode:
+				KEY_ESCAPE: finish()
+				KEY_LEFT: previous_page()
+				KEY_RIGHT: next_page()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventAction:
+		if event.is_action_pressed("pause"):
+			finish()
+		get_viewport().set_input_as_handled()
+
+func _show_page() -> void:
+	var p: Dictionary = PAGES[page_index]
+	_chapter.text = p.chapter
+	_title.text = p.title
+	_body.text = p.body
+	_key.text = p.key
+	_action.text = p.action
+	_note.text = p.note
+	_caption.text = p.caption
+	_counter.text = "%02d  /  %02d" % [page_index + 1, PAGES.size()]
+	_previous.disabled = page_index == 0
+	_next.text = ("RETURN TO PAUSE" if _replay else "BEGIN THE RITUAL") if page_index == PAGES.size() - 1 else "NEXT  →"
+	_skip.text = "CLOSE" if page_index == PAGES.size() - 1 else "SKIP GUIDE"
+	_art.page = page_index
+	_art.queue_redraw()
+	_layout()
+	if _previous.disabled and _previous.has_focus():
+		_next.grab_focus()
+
+func _label(parent: Node, serif: bool = false) -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color", RitualCard.INK)
+	if serif:
+		label.add_theme_font_override("font", RitualCard.serif())
+	parent.add_child(label)
+	return label
+
+func _button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("352719") if state in ["hover", "pressed"] else Color("1e1711")
+		box.border_color = RitualCard.GOLD_BRIGHT if state in ["focus", "hover"] else Color(RitualCard.GOLD_DIM, 0.6)
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(2)
+		button.add_theme_stylebox_override(state, box)
+	button.add_theme_color_override("font_color", RitualCard.INK)
+	button.add_theme_color_override("font_hover_color", RitualCard.GOLD_BRIGHT)
+	button.add_theme_color_override("font_focus_color", RitualCard.GOLD_BRIGHT)
+	button.add_theme_color_override("font_disabled_color", Color(RitualCard.INK_SOFT, 0.3))
+	_book.add_child(button)
+	return button
+
+func _build() -> void:
+	_root = Control.new()
+	_root.name = "Grimoire"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
+	var dusk := ColorRect.new()
+	dusk.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dusk.color = Color("100d16")
+	dusk.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(dusk)
+	_book = Panel.new()
+	_book.name = "Book"
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color("211a13")
+	paper.border_color = RitualCard.GOLD_DIM
+	paper.set_border_width_all(1)
+	paper.shadow_color = Color(0, 0, 0, 0.65)
+	paper.shadow_size = 24
+	_book.add_theme_stylebox_override("panel", paper)
+	_root.add_child(_book)
+	_chapter = _label(_book, true)
+	_chapter.add_theme_color_override("font_color", RitualCard.GOLD)
+	_title = _label(_book, true)
+	_body = _label(_book)
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_theme_constant_override("line_spacing", 4)
+	_key = _label(_book, true)
+	_key.add_theme_color_override("font_color", RitualCard.GOLD_BRIGHT)
+	_action = _label(_book)
+	_action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note = _label(_book)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.add_theme_color_override("font_color", RitualCard.INK_SOFT)
+	_caption = _label(_book, true)
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.add_theme_color_override("font_color", RitualCard.GOLD)
+	_counter = _label(_book, true)
+	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_counter.add_theme_color_override("font_color", RitualCard.GOLD)
+	_help = _label(_book)
+	_help.text = "GAME PAUSED   ·   ← →  pages   ·   Esc  close   ·   Tab / Enter  select"
+	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_help.add_theme_color_override("font_color", RitualCard.INK_SOFT)
+	_art = Engraving.new()
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_book.add_child(_art)
+	_rule = ColorRect.new()
+	_rule.color = Color(RitualCard.GOLD_DIM, 0.6)
+	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_book.add_child(_rule)
+	_previous = _button("←  BACK")
+	_previous.pressed.connect(previous_page)
+	_next = _button("NEXT  →")
+	_next.pressed.connect(next_page)
+	_skip = _button("SKIP GUIDE")
+	_skip.pressed.connect(finish)
+	_previous.focus_next = _next.get_path()
+	_next.focus_next = _skip.get_path()
+	_skip.focus_next = _previous.get_path()
+	_previous.focus_previous = _skip.get_path()
+	_next.focus_previous = _previous.get_path()
+	_skip.focus_previous = _next.get_path()
+
+func _place(control: Control, rect: Rect2, k: float) -> void:
+	control.position = rect.position * k
+	control.size = rect.size * k
+
+## Work in window pixels, then convert to the project's stretched canvas. The text stays
+## readable at 800x600 rather than being halved by the 1600px design viewport.
+func _layout() -> void:
+	if not is_instance_valid(_book):
+		return
+	var scale_x := maxf(get_viewport().get_final_transform().get_scale().x, 0.01)
+	var k := 1.0 / scale_x
+	var screen := get_viewport().get_visible_rect().size / k
+	var w := minf(1060.0, screen.x - 40.0)
+	var h := minf(640.0, screen.y - 36.0)
+	_book.position = (screen - Vector2(w, h)) * 0.5 * k
+	_book.size = Vector2(w, h) * k
+	var small := w < 850.0
+	var pad := 28.0 if small else 44.0
+	var left_w := w * 0.31
+	var text_x := pad + left_w + 30.0
+	var text_w := w - text_x - pad
+	_place(_chapter, Rect2(pad, 24, w - 190, 24), k)
+	_place(_skip, Rect2(w - pad - 120, 19, 120, 32), k)
+	_place(_title, Rect2(pad, 62, w - pad * 2, 48), k)
+	_place(_art, Rect2(pad, 133, left_w, h - 300), k)
+	_place(_caption, Rect2(pad, h - 157, left_w, 48), k)
+	_place(_body, Rect2(text_x, 133, text_w, h - 365), k)
+	_place(_key, Rect2(text_x, h - 224, text_w, 28), k)
+	_place(_action, Rect2(text_x, h - 192, text_w, 38), k)
+	_place(_note, Rect2(text_x, h - 149, text_w, 54), k)
+	_place(_rule, Rect2(pad, h - 88, w - 2 * pad, 1), k)
+	_place(_previous, Rect2(pad, h - 72, 136, 42), k)
+	_place(_next, Rect2(w - pad - 205, h - 72, 205, 42), k)
+	_place(_counter, Rect2(w * 0.5 - 55, h - 66, 110, 30), k)
+	_place(_help, Rect2(pad, h - 24, w - pad * 2, 19), k)
+	for label in [_body, _action]:
+		label.add_theme_font_size_override("font_size", int((17 if small else 19) * k))
+	_title.add_theme_font_size_override("font_size", int((32 if small else 39) * k))
+	_chapter.add_theme_font_size_override("font_size", int(14 * k))
+	_key.add_theme_font_size_override("font_size", int(18 * k))
+	_note.add_theme_font_size_override("font_size", int((14 if small else 16) * k))
+	_caption.add_theme_font_size_override("font_size", int(12 * k))
+	_counter.add_theme_font_size_override("font_size", int(17 * k))
+	_help.add_theme_font_size_override("font_size", int(11 * k))
+	for button in [_previous, _next]:
+		button.add_theme_font_size_override("font_size", int(15 * k))
+	_skip.add_theme_font_size_override("font_size", int(11 * k))
+	_art.queue_redraw()
+
+## Original line engravings, drawn in a 240px square. No external images or assets.
+class Engraving extends Control:
+	var page := 0
+	var ink := RitualCard.GOLD
+	var faint := Color(RitualCard.GOLD_DIM, 0.55)
+	func _draw() -> void:
+		var s := minf(size.x, size.y) / 240.0
+		draw_set_transform((size - Vector2.ONE * 240 * s) * 0.5, 0, Vector2.ONE * s)
+		draw_arc(Vector2(120, 120), 110, 0, TAU, 120, faint, 1.0, true)
+		draw_arc(Vector2(120, 120), 102, 0, TAU, 120, faint, 1.0, true)
+		for i in 16:
+			var angle := TAU * i / 16.0
+			var v := Vector2.from_angle(angle)
+			draw_line(Vector2(120, 120) + v * 104, Vector2(120, 120) + v * 109, ink, 1, true)
+		match page:
+			0:
+				_cat(Vector2(120, 78), 0.65)
+				_pit(Vector2(120, 157))
+				for x in [99, 120, 141]:
+					draw_line(Vector2(x, 112), Vector2(x, 134), faint, 1, true)
+			1:
+				_cat(Vector2(82, 100), 0.65)
+				_pit(Vector2(142, 164))
+				_line([Vector2(128, 77), Vector2(164, 96), Vector2(177, 123)], ink)
+				_line([Vector2(168, 115), Vector2(177, 123), Vector2(180, 111)], ink)
+			2:
+				_blade()
+				draw_arc(Vector2(116, 117), 69, -1.0, 1.7, 40, ink, 2, true)
+				draw_arc(Vector2(116, 117), 78, -0.85, 1.45, 40, faint, 1, true)
+				for i in 4:
+					draw_line(Vector2(56 + i * 7, 156), Vector2(82 + i * 7, 156), faint, 1, true)
+			3:
+				for x in [60, 99, 138]:
+					draw_rect(Rect2(x, 62, 44, 71), Color("241d15"))
+					draw_rect(Rect2(x, 62, 44, 71), ink, false, 1.5)
+					_line([Vector2(x + 9, 118), Vector2(x + 35, 118)], faint)
+				_line([Vector2(75, 86), Vector2(81, 77), Vector2(89, 86), Vector2(81, 103), Vector2(75, 86)], ink)
+				_line([Vector2(109, 101), Vector2(128, 80)], ink)
+				_heart(Vector2(159, 89), 0.7)
+				for i in 5:
+					var pos := Vector2(82 + i * 20, 169 + sin(i) * 8)
+					draw_circle(pos, 3, Color("a9c986"))
+			4:
+				_cat(Vector2(120, 109), 1.17)
+				for i in 7:
+					var angle := PI + PI * i / 6.0
+					var v := Vector2.from_angle(angle)
+					draw_line(Vector2(120, 94) + v * 66, Vector2(120, 94) + v * 79, ink, 1, true)
+				_pit(Vector2(120, 186))
+		# Tiny registration diamonds and an engraved baseline unify all five plates.
+		for x in [15, 225]:
+			_line([Vector2(x, 116), Vector2(x + 4, 120), Vector2(x, 124), Vector2(x - 4, 120), Vector2(x, 116)], ink)
+	func _line(points: Array, color: Color) -> void:
+		draw_polyline(PackedVector2Array(points), color, 1.5, true)
+	func _cat(c: Vector2, s: float) -> void:
+		var outline := [Vector2(-45, -7), Vector2(-45, -47), Vector2(-20, -29), Vector2(20, -29), Vector2(45, -47), Vector2(45, -7), Vector2(38, 21), Vector2(19, 36), Vector2(0, 41), Vector2(-19, 36), Vector2(-38, 21), Vector2(-45, -7)]
+		var pts: Array = []
+		for point in outline: pts.append(c + point * s)
+		_line(pts, ink)
+		for side in [-1, 1]:
+			_line([c + Vector2(10 * side, 1) * s, c + Vector2(29 * side, -5) * s], RitualCard.GOLD_BRIGHT)
+			for i in 3:
+				draw_line(c + Vector2(26 * side, 15 + i * 3) * s, c + Vector2(55 * side, 8 + i * 10) * s, faint, 1, true)
+		_line([c + Vector2(-5, 13) * s, c + Vector2(0, 18) * s, c + Vector2(5, 13) * s, c + Vector2(-5, 13) * s], ink)
+		_line([c + Vector2(-12, 26) * s, c + Vector2(0, 30) * s, c + Vector2(12, 26) * s], faint)
+	func _pit(c: Vector2) -> void:
+		var pts := PackedVector2Array()
+		for i in 49:
+			var a := TAU * i / 48.0
+			pts.append(c + Vector2(cos(a) * 59, sin(a) * 17))
+		draw_polyline(pts, ink, 2, true)
+		for i in 9:
+			var x := -52.0 + i * 13
+			draw_line(c + Vector2(x, 10), c + Vector2(x, 23), faint, 1, true)
+		draw_arc(c + Vector2(0, -22), 6, 0, TAU, 24, ink, 1, true)
+	func _blade() -> void:
+		_line([Vector2(91, 145), Vector2(147, 63), Vector2(157, 48), Vector2(157, 71), Vector2(105, 156), Vector2(91, 145)], ink)
+		draw_line(Vector2(101, 146), Vector2(153, 60), faint, 1, true)
+		_line([Vector2(78, 140), Vector2(113, 163)], ink)
+		_line([Vector2(90, 151), Vector2(75, 172), Vector2(83, 179), Vector2(99, 157)], ink)
+	func _heart(c: Vector2, s: float) -> void:
+		var pts: Array = []
+		for p in [Vector2(0, -8), Vector2(-9, -15), Vector2(-18, -10), Vector2(-19, 0), Vector2(0, 20), Vector2(19, 0), Vector2(18, -10), Vector2(9, -15), Vector2(0, -8)]:
+			pts.append(c + p * s)
+		_line(pts, ink)

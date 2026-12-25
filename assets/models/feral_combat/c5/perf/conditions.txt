@@ -1,0 +1,6 @@
+2026-10-23T18:25:58Z
+21:25  up 6 days,  3:10, 1 user, load averages: 3.71 3.16 3.25
+ 42.3 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 25.9 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+ 19.8 /Applications/Comet.app/Contents/Frameworks/Comet Framework.framework/Versions/155.0.8059.148/Helpers/Comet Helper (Renderer).app/Contents/MacOS/Comet Helper (Renderer)
+exit 0

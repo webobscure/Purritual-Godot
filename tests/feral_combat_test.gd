@@ -131,6 +131,8 @@ func _motion_contacts() -> void:
 	var contacts := 0
 	var slides := 0
 	var old_locks: Dictionary = {}
+	var prev_state: Dictionary = {}
+	var lock_age: Dictionary = {}
 	var helper := preload("res://tests/feral_hit_test.gd").new()
 	var skins: Dictionary = {}
 	var min_sole := 10.0
@@ -160,8 +162,16 @@ func _motion_contacts() -> void:
 					if old_locks.has(key) and (old_locks[key] as Vector3).distance_to(target) < .00001:
 						max_drift = maxf(max_drift,pose.foot_world(foot).distance_to(target))
 					old_locks[key] = target
-					if pose.state in [&"run",&"walk"] and not pose._phase_stance(pose.state,pose.player.current_animation_position/pose.player.current_animation_length,foot): stale += 1
+					if pose.state in [&"run",&"walk"] and not pose._phase_stance(pose.state,pose.player.current_animation_position/pose.player.current_animation_length,foot):
+						stale += 1
+						# D13-C3.1 diagnostics only: what left this support (the check is unchanged).
+						print("STALE_SUPPORT ", {"tick":tick,"serial":enemy.serial,"foot":foot,"state":String(pose.state),"prev_state":prev_state.get(enemy.serial,""),
+							"phase":pose.player.current_animation_position/pose.player.current_animation_length,"age":pose.age,"lock":str(target),
+							"foot_world":str(pose.foot_world(foot)),"lock_age_ticks":lock_age.get(key,0),"launch":pose._launch,"in_recovery":pose._in_recovery,
+							"step":str(pose._steps.get(foot,{})),"speed":pose.measured_speed,"game":enemy.state_name(),"time_scale":Engine.time_scale})
 				else: old_locks.erase(key)
+				lock_age[key] = int(lock_age.get(key,0)) + 1 if pose._locks.has(foot) else 0
+			prev_state[enemy.serial] = String(pose.state)
 	print("LOWEST_SOLE ", lowest_case)
 	check("CPU-skinned soles stay above visible floor within 6mm tolerance", min_sole >= -.006, str(min_sole))
 	check("six-body movement never translates visual anchor independently", anchor_error < .000001)
@@ -243,7 +253,10 @@ func _run() -> void:
 	Events.hit_stop_minor.connect(HitStop.request_minor)
 	var fresh := EnemySpawner.ENEMY.instantiate() as Enemy
 	add_child(fresh)
-	check("ordinary production Enemy still creates original EnemyView", fresh._view.get_script() == preload("res://scripts/enemy/enemy_view.gd"))
+	# D13-C5: an ordinary Enemy (its default definition is the Shadow Creature) now creates the
+	# production Feral view — not this harness's dev adapter.
+	check("ordinary production Enemy creates the production view, not the dev adapter",
+		fresh._view.get_script() == load("res://scripts/enemy/feral_view.gd") and fresh._view.get_script() != preload("res://scripts/dev/feral_combat_adapter.gd"))
 	fresh.queue_free()
 	var file := FileAccess.open("res://assets/models/feral_combat/review/contact_events.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify({"checks":checks,"failures":failures,"cases":evidence},"  "))

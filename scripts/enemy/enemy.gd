@@ -45,6 +45,9 @@ const MAX_RANGED_AIMING := 3
 const MAX_LUNGING := 4
 const DECIDE_S := 1.4
 const GRAB_REACH_M := 0.95
+## The Feral view (D13-C4; the Shadow Creature's since D13-C5), loaded when first needed: it
+## extends the approved candidate, which itself refers to Enemy.
+const FERAL_VIEW_PATH := "res://scripts/enemy/feral_view.gd"
 const FAR_FROM_PLAYER_M := 30.0
 
 ## Set before the enemy enters the tree; null means a Shadow Creature.
@@ -134,7 +137,12 @@ func _ready() -> void:
 	health.invulnerable_ms = 0.0
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
-	_view = EnemyView.new()
+	if definition.look.get("shape") == &"feral":
+		var feral = load(FERAL_VIEW_PATH).new()
+		feral.actor = self
+		_view = feral
+	else:
+		_view = EnemyView.new()
 	_view.name = "View"
 	_view.look = definition.look
 	model_root.add_child(_view)
@@ -242,8 +250,12 @@ func decoy_target() -> Node3D:
 		return _decoy
 	return null
 
+## The kind the Spectral Decoy draws: the Shadow Creature.
+func falls_for_decoy() -> bool:
+	return definition.id == EnemyRegistry.SHADOW_CREATURE
+
 func may_target_decoy() -> bool:
-	return definition.id == EnemyRegistry.SHADOW_CREATURE and active and engaged and not _died \
+	return falls_for_decoy() and active and engaged and not _died \
 		and state in [State.IDLE, State.NOTICE, State.CHASE, State.RECOVER]
 
 func target_decoy(d: Node3D) -> bool:
@@ -586,7 +598,7 @@ func _hit_a_wall() -> bool:
 	return false
 
 func _begin(kind: StringName, toward: Vector3) -> void:
-	_strike_decoy = decoy_target() if _decoy != null and definition.id == EnemyRegistry.SHADOW_CREATURE and kind == &"melee" else null
+	_strike_decoy = decoy_target() if _decoy != null and falls_for_decoy() and kind == &"melee" else null
 	_strike_at_decoy = _strike_decoy != null
 	_windup_kind = kind
 	state = State.WINDUP

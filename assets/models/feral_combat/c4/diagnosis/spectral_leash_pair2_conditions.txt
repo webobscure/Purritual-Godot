@@ -1,0 +1,8 @@
+mine 2026-10-23T09:28:23Z
+12:28  up 5 days, 18:13, 1 user, load averages: 4.15 6.06 6.04
+122.3 /usr/libexec/spotlightknowledged.updater
+mine exit 0
+base 2026-10-23T09:29:44Z
+12:29  up 5 days, 18:14, 1 user, load averages: 5.78 6.30 6.15
+ 99.7 /Users/atfamily/Library/Application Support/Steam/Steam.AppBundle/Steam/Contents/MacOS/steam_osx
+base exit 0

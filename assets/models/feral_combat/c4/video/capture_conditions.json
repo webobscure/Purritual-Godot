@@ -1,0 +1,103 @@
+{
+ "runs": [
+  {
+   "name": "solo_800x600",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/proj_800x600",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/solo_800x600.avi",
+    "--scene",
+    "res://tests/feral_c4_capture.tscn",
+    "--",
+    "--scenario=solo",
+    "--seconds=8",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c4/video/solo_800x600.json"
+   ],
+   "start_utc": "2026-10-23T10:01:58.553242+00:00",
+   "exit": 0
+  },
+  {
+   "name": "mixed_800x600",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/proj_800x600",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/mixed_800x600.avi",
+    "--scene",
+    "res://tests/feral_c4_capture.tscn",
+    "--",
+    "--scenario=mixed",
+    "--seconds=14",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c4/video/mixed_800x600.json"
+   ],
+   "start_utc": "2026-10-23T10:02:09.775488+00:00",
+   "exit": 0
+  },
+  {
+   "name": "solo_1280x720",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/proj_1280x720",
+    "--resolution",
+    "1280x720",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/solo_1280x720.avi",
+    "--scene",
+    "res://tests/feral_c4_capture.tscn",
+    "--",
+    "--scenario=solo",
+    "--seconds=8",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c4/video/solo_1280x720.json"
+   ],
+   "start_utc": "2026-10-23T10:02:26.828643+00:00",
+   "exit": 0
+  },
+  {
+   "name": "mixed_1280x720",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/proj_1280x720",
+    "--resolution",
+    "1280x720",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/mixed_1280x720.avi",
+    "--scene",
+    "res://tests/feral_c4_capture.tscn",
+    "--",
+    "--scenario=mixed",
+    "--seconds=14",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c4/video/mixed_1280x720.json"
+   ],
+   "start_utc": "2026-10-23T10:02:37.605622+00:00",
+   "exit": 0
+  }
+ ],
+ "sha256": {
+  "scripts/enemy/enemy.gd": "518f9a8991c081c7b03c5d9a56983abb72e431e98fd5f28b400ff58c9f96f4a9",
+  "scripts/enemy/enemy_view.gd": "690c15f2960ffbbfb0657df9a696a088f2244cedaf09a4bce4785e06cb58e538",
+  "scripts/enemy/enemy_registry.gd": "22ac30f21eec025d40f172ec5f8d1637db34f0cf97b693463ae3c6514e64c4a5",
+  "scripts/enemy/feral_view.gd": "3005e4b1ac3774f5fcedce840ea1247bcb23c0e6574f44d1fda1a3a527049f4b",
+  "scripts/dev/feral_combat_adapter.gd": "fd4a9234b0dddf7215d48e75ace15520300b8afca1a59309597e3ca892a69b58",
+  "scripts/dev/feral_combat_pose.gd": "cb2a968f50763998b858bb8c41689da1bbcca1eb735dcab85abf5e65b9a683fa",
+  "tests/feral_c4_capture.gd": "5224d2a336d3a45c632db9530e033ef7ffd0bb5048161c99f6a403a2976e2f20",
+  "project.godot": "ccea6234a0e0a9ab1176d4077f4531b9e8ea11b43d56e70d1a7cdf7c6327e7fb"
+ },
+ "note": "temp project per resolution: symlinks to the repo + project.godot copy with viewport_width/height set; repo unchanged"
+}

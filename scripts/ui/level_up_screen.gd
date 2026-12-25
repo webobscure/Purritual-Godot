@@ -114,6 +114,9 @@ func _show(level: int) -> void:
 	if first:
 		_open = true
 		Pause.request(&"level_up")
+		# Stage D14-A1: the fight's control hints stay out from behind the cards, as on the
+		# Ritual Blessing; they come back when the choice goes.
+		get_tree().call_group("hud", "set_hints_hidden", true)
 	_opened_usec = Time.get_ticks_usec()
 	_reveal(first)
 	_root.visible = true
@@ -131,6 +134,9 @@ func _close() -> void:
 	_open = false
 	offers = []
 	_root.visible = false
+	# Before the handoff: a Ritual Blessing opening next hides them again itself.
+	if was_open:
+		get_tree().call_group("hud", "set_hints_hidden", false)
 	# The next window, if one is waiting, opens before this one lets go of the pause: no
 	# tick of play between two choices.
 	if was_open and director != null:

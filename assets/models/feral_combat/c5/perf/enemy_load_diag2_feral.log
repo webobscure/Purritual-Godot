@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+DIAG2 n=  0 callbacks window per tick: mean 0.484 p50 0.357 p95 1.563 p99 2.098 max 3.788 ms; ticks>8ms 0; monitor(mean of 1/s values) 3.57
+DIAG2 n= 20 callbacks window per tick: mean 3.819 p50 3.730 p95 4.767 p99 5.811 max 7.110 ms; ticks>8ms 0; monitor(mean of 1/s values) 6.89
+DIAG2 n= 50 callbacks window per tick: mean 5.600 p50 5.575 p95 5.944 p99 6.329 max 11.154 ms; ticks>8ms 1; monitor(mean of 1/s values) 7.63
+DIAG2 n=100 callbacks window per tick: mean 9.273 p50 8.539 p95 14.468 p99 19.335 max 21.251 ms; ticks>8ms 171; monitor(mean of 1/s values) 15.41
+DIAG2 n=200 callbacks window per tick: mean 13.452 p50 13.546 p95 14.106 p99 14.746 max 17.956 ms; ticks>8ms 300; monitor(mean of 1/s values) 16.24
+DIAG2 part World.steer                4.2 us per call (2000 calls, 8.46 ms total)
+DIAG2 part _separation (+grid)        3.1 us per call (2000 calls, 6.30 ms total)
+DIAG2 part EnemyView.update           56.5 us per call (2000 calls, 113.01 ms total)
+DIAG2 part move_and_slide (still)     0.8 us per call (2000 calls, 1.58 ms total)
+DIAG2 part whole _physics_process     64.7 us per call (2000 calls, 129.37 ms total)
+DIAG2 part steer calls per enemy tick 0.25
+DIAG2 part separation recomputes per enemy tick 0.5
+DIAG2_DONE

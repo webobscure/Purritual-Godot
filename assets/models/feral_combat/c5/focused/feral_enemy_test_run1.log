@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== SHADOW CREATURE AS THE FERAL (D13-C5) ===
+  [FAIL] four kinds, as before; no Feral id   [&"tiny_demon", &"skeleton_cultist", &"fast_shadow", &"shadow_creature"]
+  [PASS] the Shadow Creature's id, numbers, attack and decoy rule as before   []
+  [PASS] …its wave weight and cap as before (weight 1 from the start, no cap of its own)   { "from_s": 0.0, "full_s": 0.0, "weight": 1.0, "ritual_weight": 0.0, "breather_mult": 1.0, "cap": 0, "zone_mult": {  } }
+  [PASS] …only its look's shape is the Feral; the palette stays (ring, death puff)
+  [PASS] the other kinds keep their own looks   { &"fast_shadow": &"slim", &"skeleton_cultist": &"skeleton", &"tiny_demon": &"imp" }
+  [PASS] the WaveDirector picks among the four; the Shadow Creature still the most   { &"shadow_creature": 342, &"fast_shadow": 62, &"tiny_demon": 23, &"skeleton_cultist": 23 }
+  [PASS] a running wave brings Shadow Creatures   4 alive, 4 shadows; by kind { &"shadow_creature": 4 }
+  [PASS] …each drawn as the Feral, with one view — no blob beside it
+  [PASS] …the other kinds keep their own view
+  [PASS] F1's spawn key: a Shadow Creature, drawn as the Feral   1 alive
+  [PASS] its view is the Feral view
+  [PASS] the approved Ash model is loaded
+  [PASS] all six clips present
+  [PASS] Ash materials on every surface
+  [PASS] the hit clip of the approved B is loaded
+  [PASS] paws stand on the arena's ground patches   patches 95
+  [PASS] the model never moves the root
+  [PASS] it chases and winds up a melee strike   ["SPAWNING", "IDLE", "NOTICE", "CHASE", "WINDUP", "RECOVER"]
+  [PASS] the strike lands by the game's clock
+  [PASS] the model runs and attacks   ["idle", "walk", "run", "attack"]
+  [PASS] the wind-up ring opens to the strike's reach   1.392
+  [PASS] the view and the model stay at the body's origin (Enemy moves the root)
+  [PASS] a hit costs 1 HP and starts the Hit reaction
+  [PASS] after Hit it returns to its locomotion   walk
+  [PASS] world-planted paws stay at reachable supports   contacts 1452 max error 0.000004m
+  [PASS] no stale locomotion support after swing release   0
+  [PASS] a lethal hit: dead at once, Death, collisions off
+  [PASS] the ring is gone with the death
+  [PASS] the body is removed after .42 s, the collapse goes on where it fell
+  [PASS] the corpse presentation is removed after its clip
+  [PASS] the Shadow Creature still falls for the decoy
+  [PASS] lured: the decoy thread shows, the turn reaction runs
+  [PASS] released: the thread is gone
+  [PASS] spawn_group places them on free ground, each the Feral
+  [PASS] DEFEAT's freeze holds them, the model idles
+  [PASS] the ritual's pull takes them all, nothing left behind
+
+=================================
+checks: 36    failures: 1
+RESULT: FAILURES PRESENT
+=================================

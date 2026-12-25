@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== READABILITY (D5-A) ===
+  [PASS] the player carries one CatchFeedback 
+  [PASS] ring under the cat the catch would take: the nearest in reach 
+  [PASS] a cat leaving reach loses the ring to the next 
+  [PASS] no cat in reach: no ring 
+  [PASS] an ethereal Ghost in reach (cannot be caught) gets no ring 
+  [PASS] solid again: the ring returns 
+  [PASS] no control (a cinematic): no ring 
+  [PASS] 240 frames of running cats: the ring always matches the rule disagreed 0, ring shown on 80 frames
+  [PASS] TIRED shows the tired pool 
+  [PASS] …over the tired clip 
+  [PASS] leaving TIRED hides it 
+  [PASS] no movement number changed by the cue 
+  [PASS] tired again: shown again, one pool node 
+  [PASS] wind-up starts on the target with the catch's own time 
+  [PASS] no candidate ring during the wind-up 
+  [PASS] success: caught, shown, carried 
+  [PASS] the success flash ends by itself 
+  [PASS] out of range during the wind-up: reported as such 
+  [PASS] a Ghost phasing during the wind-up: escaped 
+  [PASS] the target vanishing: lost, no error 
+  [PASS] pressing with nothing in reach: no_target each press 
+  [PASS] …but the miss tone plays at most once 
+  [PASS] twenty attempts add no nodes 
+  [PASS] dying mid wind-up: interrupted 
+  [PASS] the decoy rises 
+  [PASS] two enemies retarget (the rule's cap) 
+  [PASS] exactly the retargeted enemies show the thread 
+  [PASS] …and the turn reaction 
+  [PASS] the reaction passes and the eyes (where the view has them) come back 
+  [PASS] the thread stays while lured 
+  [PASS] the decoy's clock is untouched by its look 
+  [PASS] expiry: no longer active, references released 
+  [PASS] expiry: every thread gone at once 
+  [PASS] expiry: it fades rather than vanishing 
+  [PASS] …and is gone after the fade 
+  [PASS] raised again 
+  [PASS] a hit ends it early, threads released 
+  [PASS] …no thread survives the hit 
+  [PASS] restart during the fade: clean new clearing, no stray decoy 
+checks: 39    failures: 0
+RESULT: ALL PASS

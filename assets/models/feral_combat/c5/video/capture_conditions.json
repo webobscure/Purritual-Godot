@@ -1,0 +1,55 @@
+{
+ "runs": [
+  {
+   "name": "c5_wave_800x600",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/Users/atfamily/Game Development/Purritual",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--scene",
+    "res://tests/feral_c5_capture.tscn",
+    "--",
+    "--seconds=20",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c5/video/c5_wave_800x600.json",
+    "--frames=/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c5_video/frames_c5_wave_800x600"
+   ],
+   "start_utc": "2026-10-23T20:05:01.100750+00:00",
+   "exit": 0
+  },
+  {
+   "name": "c5_wave_1280x720",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/Users/atfamily/Game Development/Purritual",
+    "--resolution",
+    "1280x720",
+    "--fixed-fps",
+    "60",
+    "--scene",
+    "res://tests/feral_c5_capture.tscn",
+    "--",
+    "--seconds=20",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c5/video/c5_wave_1280x720.json",
+    "--frames=/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c5_video/frames_c5_wave_1280x720"
+   ],
+   "start_utc": "2026-10-23T20:05:27.462941+00:00",
+   "exit": 0
+  }
+ ],
+ "sha256": {
+  "scripts/enemy/enemy.gd": "308b5d4bdd83d7cd22ef2966a440c916b7a1a64e610188d238d7c414ddab7e91",
+  "scripts/enemy/enemy_registry.gd": "dcb7276d57265d5cc9e80173fa7a78c6dc7930e5e31bdc762edaec0d351de852",
+  "scripts/enemy/feral_view.gd": "cb6bea43c3fd1d8638658cca709129e53c1e2af7a7b0632555ccf9eddd743f3e",
+  "scripts/enemy/enemy_view.gd": "690c15f2960ffbbfb0657df9a696a088f2244cedaf09a4bce4785e06cb58e538",
+  "scripts/dev/feral_combat_adapter.gd": "fd4a9234b0dddf7215d48e75ace15520300b8afca1a59309597e3ca892a69b58",
+  "scripts/dev/feral_combat_pose.gd": "cb2a968f50763998b858bb8c41689da1bbcca1eb735dcab85abf5e65b9a683fa",
+  "tests/feral_c5_capture.gd": "3398f4f63f7605786129658afb2443c7343f91afda88abd3c5de1f5ab401d3de",
+  "project.godot": "ccea6234a0e0a9ab1176d4077f4531b9e8ea11b43d56e70d1a7cdf7c6327e7fb"
+ },
+ "note": "repository project as is; frames = root viewport after each draw at window size; --fixed-fps 60, assembled at 60 fps"
+}

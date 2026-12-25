@@ -1,0 +1,4 @@
+2026-10-23T09:26:07Z
+12:26  up 5 days, 18:10, 1 user, load averages: 8.18 7.41 6.45
+322.5 /Users/atfamily/Library/Application Support/Steam/steamapps/common/dota 2 beta/game/bin/osx64/dota2.app/Contents/MacOS/dota2
+exit 0

@@ -1,0 +1,115 @@
+WorkerThreadPool: 10 threads, 3 max low-priority.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+SDL: Init OK!
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2004498165
+EDITOR API HASH: 1696660745
+SceneTreeFTI: traversal method DEFAULT
+Loading resource: res://scripts/core/scale.gd remapped: res://scripts/core/scale.gd
+Completed load for: 'res://scripts/core/scale.gd' remapped 'res://scripts/core/scale.gd' at thread -1
+Loading resource: res://scripts/core/balance.gd remapped: res://scripts/core/balance.gd
+Completed load for: 'res://scripts/core/balance.gd' remapped 'res://scripts/core/balance.gd' at thread -1
+Loading resource: res://scripts/core/resources.gd remapped: res://scripts/core/resources.gd
+Completed load for: 'res://scripts/core/resources.gd' remapped 'res://scripts/core/resources.gd' at thread -1
+Loading resource: res://scripts/core/input_setup.gd remapped: res://scripts/core/input_setup.gd
+Completed load for: 'res://scripts/core/input_setup.gd' remapped 'res://scripts/core/input_setup.gd' at thread -1
+Loading resource: res://scripts/core/events.gd remapped: res://scripts/core/events.gd
+Completed load for: 'res://scripts/core/events.gd' remapped 'res://scripts/core/events.gd' at thread -1
+Loading resource: res://scripts/core/audio_manager.gd remapped: res://scripts/core/audio_manager.gd
+Completed load for: 'res://scripts/core/audio_manager.gd' remapped 'res://scripts/core/audio_manager.gd' at thread -1
+Loading resource: res://scripts/core/hit_stop.gd remapped: res://scripts/core/hit_stop.gd
+Completed load for: 'res://scripts/core/hit_stop.gd' remapped 'res://scripts/core/hit_stop.gd' at thread -1
+Loading resource: res://scripts/core/view_modes.gd remapped: res://scripts/core/view_modes.gd
+Completed load for: 'res://scripts/core/view_modes.gd' remapped 'res://scripts/core/view_modes.gd' at thread -1
+Loading resource: res://scripts/core/run_state.gd remapped: res://scripts/core/run_state.gd
+Completed load for: 'res://scripts/core/run_state.gd' remapped 'res://scripts/core/run_state.gd' at thread -1
+Loaded system CA certificates
+Loading resource: res://scenes/world/ritual_clearing.tscn remapped: res://scenes/world/ritual_clearing.tscn
+Loading resource: res://scripts/world/ritual_clearing.gd remapped: res://scripts/world/ritual_clearing.gd
+Loading resource: res://scenes/entities/player.tscn remapped: res://scenes/entities/player.tscn
+Loading resource: res://scripts/player/player.gd remapped: res://scripts/player/player.gd
+Completed load for: 'res://scripts/player/player.gd' remapped 'res://scripts/player/player.gd' at thread -1
+Completed load for: 'res://scenes/entities/player.tscn' remapped 'res://scenes/entities/player.tscn' at thread -1
+Loading resource: res://scenes/entities/cat.tscn remapped: res://scenes/entities/cat.tscn
+Loading resource: res://scripts/cat/cat.gd remapped: res://scripts/cat/cat.gd
+Completed load for: 'res://scripts/cat/cat.gd' remapped 'res://scripts/cat/cat.gd' at thread -1
+Completed load for: 'res://scenes/entities/cat.tscn' remapped 'res://scenes/entities/cat.tscn' at thread -1
+Loading resource: res://scenes/entities/enemy.tscn remapped: res://scenes/entities/enemy.tscn
+Completed load for: 'res://scenes/entities/enemy.tscn' remapped 'res://scenes/entities/enemy.tscn' at thread -1
+Completed load for: 'res://scripts/world/ritual_clearing.gd' remapped 'res://scripts/world/ritual_clearing.gd' at thread -1
+Loading resource: res://scripts/world/arena.gd remapped: res://scripts/world/arena.gd
+Loading resource: res://shaders/world_decor.gdshader remapped: res://shaders/world_decor.gdshader
+Completed load for: 'res://shaders/world_decor.gdshader' remapped 'res://shaders/world_decor.gdshader' at thread -1
+Completed load for: 'res://scripts/world/arena.gd' remapped 'res://scripts/world/arena.gd' at thread -1
+Loading resource: res://scripts/camera/camera_rig.gd remapped: res://scripts/camera/camera_rig.gd
+Completed load for: 'res://scripts/camera/camera_rig.gd' remapped 'res://scripts/camera/camera_rig.gd' at thread -1
+Loading resource: res://scripts/world/effects.gd remapped: res://scripts/world/effects.gd
+Completed load for: 'res://scripts/world/effects.gd' remapped 'res://scripts/world/effects.gd' at thread -1
+Loading resource: res://scripts/ui/debug_overlay.gd remapped: res://scripts/ui/debug_overlay.gd
+Completed load for: 'res://scripts/ui/debug_overlay.gd' remapped 'res://scripts/ui/debug_overlay.gd' at thread -1
+Loading resource: res://scripts/world/ritual_pit.gd remapped: res://scripts/world/ritual_pit.gd
+Completed load for: 'res://scripts/world/ritual_pit.gd' remapped 'res://scripts/world/ritual_pit.gd' at thread -1
+Loading resource: res://scripts/level/cat_spawner.gd remapped: res://scripts/level/cat_spawner.gd
+Completed load for: 'res://scripts/level/cat_spawner.gd' remapped 'res://scripts/level/cat_spawner.gd' at thread -1
+Loading resource: res://scripts/level/level_flow.gd remapped: res://scripts/level/level_flow.gd
+Loading resource: res://scenes/entities/great_one.tscn remapped: res://scenes/entities/great_one.tscn
+Loading resource: res://scripts/great_one/great_one.gd remapped: res://scripts/great_one/great_one.gd
+Completed load for: 'res://scripts/great_one/great_one.gd' remapped 'res://scripts/great_one/great_one.gd' at thread -1
+Loading resource: res://scripts/great_one/states/idle_state.gd remapped: res://scripts/great_one/states/idle_state.gd
+Completed load for: 'res://scripts/great_one/states/idle_state.gd' remapped 'res://scripts/great_one/states/idle_state.gd' at thread -1
+Loading resource: res://scripts/great_one/states/paw_swipe_state.gd remapped: res://scripts/great_one/states/paw_swipe_state.gd
+Completed load for: 'res://scripts/great_one/states/paw_swipe_state.gd' remapped 'res://scripts/great_one/states/paw_swipe_state.gd' at thread -1
+Loading resource: res://scripts/great_one/states/hit_state.gd remapped: res://scripts/great_one/states/hit_state.gd
+Completed load for: 'res://scripts/great_one/states/hit_state.gd' remapped 'res://scripts/great_one/states/hit_state.gd' at thread -1
+Loading resource: res://scripts/great_one/states/defeat_state.gd remapped: res://scripts/great_one/states/defeat_state.gd
+Completed load for: 'res://scripts/great_one/states/defeat_state.gd' remapped 'res://scripts/great_one/states/defeat_state.gd' at thread -1
+Loading resource: res://scripts/great_one/states/chase_state.gd remapped: res://scripts/great_one/states/chase_state.gd
+Completed load for: 'res://scripts/great_one/states/chase_state.gd' remapped 'res://scripts/great_one/states/chase_state.gd' at thread -1
+Completed load for: 'res://scenes/entities/great_one.tscn' remapped 'res://scenes/entities/great_one.tscn' at thread -1
+Completed load for: 'res://scripts/level/level_flow.gd' remapped 'res://scripts/level/level_flow.gd' at thread -1
+Loading resource: res://scripts/ui/hud.gd remapped: res://scripts/ui/hud.gd
+Completed load for: 'res://scripts/ui/hud.gd' remapped 'res://scripts/ui/hud.gd' at thread -1
+Loading resource: res://scripts/ui/damage_numbers.gd remapped: res://scripts/ui/damage_numbers.gd
+Completed load for: 'res://scripts/ui/damage_numbers.gd' remapped 'res://scripts/ui/damage_numbers.gd' at thread -1
+Completed load for: 'res://scenes/world/ritual_clearing.tscn' remapped 'res://scenes/world/ritual_clearing.tscn' at thread -1
+Loading resource: res://assets/models/cultist/export/cultist.glb remapped: res://assets/models/cultist/export/cultist.glb
+Loading resource: res://.godot/imported/cultist.glb-b3dafdc4372ee7e43a98554ff3dedb89.scn remapped: res://.godot/imported/cultist.glb-b3dafdc4372ee7e43a98554ff3dedb89.scn
+Completed load for: 'res://assets/models/cultist/export/cultist.glb' remapped 'res://assets/models/cultist/export/cultist.glb' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_cat.glb remapped: res://assets/models/cats/c2_cat/export/c2_cat.glb
+Loading resource: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn remapped: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_cat.glb' remapped 'res://assets/models/cats/c2_cat/export/c2_cat.glb' at thread -1
+Loading resource: res://shaders/cat/cat_coat.gdshader remapped: res://shaders/cat/cat_coat.gdshader
+Loading resource: res://shaders/cat/cat_coat.gdshaderinc remapped: res://shaders/cat/cat_coat.gdshaderinc
+Completed load for: 'res://shaders/cat/cat_coat.gdshaderinc' remapped 'res://shaders/cat/cat_coat.gdshaderinc' at thread -1
+Completed load for: 'res://shaders/cat/cat_coat.gdshader' remapped 'res://shaders/cat/cat_coat.gdshader' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_coat_mask.png remapped: res://assets/models/cats/c2_cat/export/c2_coat_mask.png
+Loading resource: res://.godot/imported/c2_coat_mask.png-b251fb1073444e7e6496c5f392ae7b8d.ctex remapped: res://.godot/imported/c2_coat_mask.png-b251fb1073444e7e6496c5f392ae7b8d.ctex
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_coat_mask.png' remapped 'res://assets/models/cats/c2_cat/export/c2_coat_mask.png' at thread -1
+Loading resource: res://shaders/cat/cat_eye.gdshader remapped: res://shaders/cat/cat_eye.gdshader
+Completed load for: 'res://shaders/cat/cat_eye.gdshader' remapped 'res://shaders/cat/cat_eye.gdshader' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_cat.glb remapped: res://assets/models/cats/c2_cat/export/c2_cat.glb
+Loading resource: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn remapped: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_cat.glb' remapped 'res://assets/models/cats/c2_cat/export/c2_cat.glb' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_cat.glb remapped: res://assets/models/cats/c2_cat/export/c2_cat.glb
+Loading resource: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn remapped: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_cat.glb' remapped 'res://assets/models/cats/c2_cat/export/c2_cat.glb' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_cat.glb remapped: res://assets/models/cats/c2_cat/export/c2_cat.glb
+Loading resource: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn remapped: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_cat.glb' remapped 'res://assets/models/cats/c2_cat/export/c2_cat.glb' at thread -1
+Loading resource: res://scripts/cat/abilities/blink_ability.gd remapped: res://scripts/cat/abilities/blink_ability.gd
+Completed load for: 'res://scripts/cat/abilities/blink_ability.gd' remapped 'res://scripts/cat/abilities/blink_ability.gd' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_cat.glb remapped: res://assets/models/cats/c2_cat/export/c2_cat.glb
+Loading resource: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn remapped: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_cat.glb' remapped 'res://assets/models/cats/c2_cat/export/c2_cat.glb' at thread -1
+Loading resource: res://assets/models/cats/c2_cat/export/c2_cat.glb remapped: res://assets/models/cats/c2_cat/export/c2_cat.glb
+Loading resource: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn remapped: res://.godot/imported/c2_cat.glb-4f684fb64a95781f6b1ff81f157e8877.scn
+Completed load for: 'res://assets/models/cats/c2_cat/export/c2_cat.glb' remapped 'res://assets/models/cats/c2_cat/export/c2_cat.glb' at thread -1
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Orphan StringName: BAYER (static: 0, total: 1)
+StringName: 1 unclaimed string names at exit.

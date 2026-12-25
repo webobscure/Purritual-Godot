@@ -1,0 +1,35 @@
+godot: 4.7.2.stable.official.ed1daf0bf
+HEAD c37f02b40eed534110edcc58e298955fcf948075
+ M scripts/dev/feral_combat_adapter.gd
+ M scripts/dev/feral_combat_pose.gd
+ M scripts/dev/feral_combat_preview.gd
+ M tests/feral_combat_test.gd
+sha256 1aede0ab3a6c089151cf2076d4e5e558b8c4b0aeb8579797ca8d015f0797f841  tests/enemy_load_test.gd
+sha256 76f3bdfd76f6ee65636765a5fe52bf483a60dd1db098684d6e309a643c146f8a  scripts/enemy/enemy.gd
+sha256 ee1fa1d813993a484218578fb1b3c9ecf58a576af26bceaf491e7631cbd02c63  scripts/enemy/enemy_view.gd
+sha256 1b8223cb7719886495fc4718b232e10a4e5ca9b04caf7869df3f1e4a45da236f  scripts/level/enemy_spawner.gd
+sha256 f04925db574b5c138b9ed30a878b658067fc76946f3035e0abeb2b811527218d  scenes/entities/enemy.tscn
+sha256 497e2e069d180610034a36513530c3bca535e988773355541038d31a2cb65c1d  scenes/world/ritual_clearing.tscn
+sha256 ccea6234a0e0a9ab1176d4077f4531b9e8ea11b43d56e70d1a7cdf7c6327e7fb  project.godot
+sha256 7613c49a1dbdc551700c7fbccf11005597ee7774bc83d8b04656fa69bf760c51  run_tests.sh
+sha256 7e1a4930dcd4b3957f6ffc899747b1b3edb6f3cd2681f6cabc0230b3a712202c  tests/enemy_load_diag.gd
+start 2026-10-23T06:45:02Z
+ 9:45  up 5 days, 15:29, 1 user, load averages: 4.77 3.86 3.22
+ 30.2 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 22.0 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+ 10.4 /Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)
+  7.8 /Applications/Comet.app/Contents/Frameworks/Comet Framework.framework/Versions/155.0.8059.148/Helpers/Comet Helper (Renderer).app/Contents/MacOS/Comet Helper (Renderer)
+  6.1 /Users/atfamily/Library/Application Support/Claude/claude-code/2.1.308/a93ded4b1b47/claude.app/Contents/MacOS/claude
+baseline exit 1
+ 9:45  up 5 days, 15:30, 1 user, load averages: 4.48 3.91 3.27
+diag exit 0
+end 2026-10-23T06:47:10Z
+ 9:47  up 5 days, 15:31, 1 user, load averages: 6.34 4.70 3.63
+diag2 start 2026-10-23T06:48:25Z
+sha256 d6a28264a8a1fc31449ad709c960b73691cb5ccb87e7374a12cf92d71e85efde  tests/enemy_load_diag2.gd
+ 9:48  up 5 days, 15:33, 1 user, load averages: 5.15 4.68 3.70
+132.6 /Users/atfamily/Library/Application Support/Steam/steamapps/common/dota 2 beta/game/bin/osx64/dota2.app/Contents/MacOS/dota2
+ 30.3 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 26.1 /Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)
+diag2 exit 0 end 2026-10-23T06:49:05Z
+ 9:49  up 5 days, 15:33, 1 user, load averages: 5.53 4.84 3.81

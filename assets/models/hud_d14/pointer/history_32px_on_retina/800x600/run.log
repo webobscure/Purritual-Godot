@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+POINTER window px pos (120, 124) size (800, 600), screen scale 2.00, region (points) 60,62,400,300
+POINTER pointer on card 0 at (148.0, 333.75): selected 0, ritual pointer active true -> card0_hover.png (screencapture exit 0)
+POINTER pointer on card 1 at (400.0, 333.75): selected 1, ritual pointer active true -> card1_hover.png (screencapture exit 0)
+POINTER pointer on card 2 at (652.0, 333.75): selected 2, ritual pointer active true -> card2_hover.png (screencapture exit 0)
+POINTER clicked card 1 at (400.0, 333.75); open after: false
+POINTER system pointer back: ritual pointer active = false, paused = false -> world_after_choice.png (screencapture exit 0)

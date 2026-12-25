@@ -12,9 +12,18 @@ var probe: Callable
 var stats := {"pose_us":0, "calls":0}
 var _last_state := ""
 var _last_visual := ""
+## D13-C2: walk <-> run must be wanted for this long before the gait changes (single-tick
+## speed dips from steering/collision flapped the gait and reset paw supports).
+const GAIT_HOLD_S := .06
+var _gait: StringName = &"idle"
+var _gait_pending := 0.0
 
 func _ready() -> void:
 	pose = POSE.new()
+	# D13-C3 A/B: the review session may pick a variant; the dev scene alone keeps defaults.
+	if Engine.has_meta(&"feral_c3_variant"):
+		var v: String = Engine.get_meta(&"feral_c3_variant")
+		pose.stale_goal_fix = v in ["hitfix", "both"]
 	pose.name = "ApprovedB_ExternalMotion"
 	pose.position.y = .006
 	pose.floor_probe = probe
@@ -32,8 +41,7 @@ func calm() -> void:
 func die() -> void:
 	if corpse: return
 	corpse = true
-	pose._clear_impulse()
-	pose.request_state(&"death", .10)
+	pose.begin_death()
 	traces.append({"event":"death", "tick":Engine.get_physics_frames(), "frame":Engine.get_process_frames()})
 	# Keep only the presentation alive for the 2.2s clip. Original body removal at .42s,
 	# collision disable, damage, rewards and terminal gameplay state stay untouched.
@@ -52,6 +60,13 @@ func update(enemy: Enemy, delta: float) -> void:
 	var displacement := enemy.get_position_delta() if enemy.active else Vector3.ZERO
 	var planar := Vector2(displacement.x, displacement.z).length() / maxf(delta, .000001)
 	var wanted: StringName = &"idle" if planar < .025 else (&"walk" if planar < .6 else &"run")
+	if wanted in [&"walk", &"run"] and _gait in [&"walk", &"run"] and wanted != _gait:
+		_gait_pending += delta
+		if _gait_pending < GAIT_HOLD_S: wanted = _gait
+		else: _gait_pending = 0.0
+	else:
+		_gait_pending = 0.0
+	_gait = wanted
 	var attack_sample := -1.0
 	if enemy.state == Enemy.State.WINDUP:
 		var progress := enemy.windup_progress()
@@ -67,7 +82,14 @@ func update(enemy: Enemy, delta: float) -> void:
 		traces.append({"event":"strike", "tick":Engine.get_physics_frames(), "frame":Engine.get_process_frames(), "outcome":enemy.last_strike, "visual_sample":attack_sample})
 	# Body/model_root facing remains gameplay-owned. Only the mesh's local yaw follows
 	# measured locomotion; an attack illustrates the direction committed by _begin().
-	var direction := enemy.aim_dir() if attack_sample >= 0 else displacement
+	# D13-C2: facing follows where the creature goes, not where a hit shoves it: the
+	# knockback that moved the body this tick is taken out (read-only).
+	var intent := displacement
+	if enemy.active:
+		intent -= enemy._knockback / pow(Enemy.KNOCKBACK_DECAY, delta * 60.0) * delta
+	var direction := enemy.aim_dir() if attack_sample >= 0 else intent
+	# D13-C3 tried a faster catch-up after RECOVER (16/s for 0.35 s): it cut the >45 deg
+	# ticks 66 -> 58 but raised the largest mesh step 41 -> 62 deg per tick; not kept.
 	if direction.length_squared() > .000001 and pose.state != &"hit":
 		var yaw := atan2(-direction.x, -direction.z)
 		pose.rotation.y = lerp_angle(pose.rotation.y, wrapf(yaw - global_rotation.y, -PI, PI), minf(1,delta*10))

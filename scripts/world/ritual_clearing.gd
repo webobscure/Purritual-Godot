@@ -111,6 +111,10 @@ func _ready() -> void:
 	var tween := create_tween()
 	tween.tween_property(fade, "color:a", 0.0, Balance.INTRO_MS / 1000.0)
 
+	var guide := FirstRunGuide.new()
+	guide.name = "FirstRunGuide"
+	add_child(guide)
+
 ## Dims everything except the pit, so the summon can make the pit the only light source.
 func _apply_world_dim(factor: float) -> void:
 	if not ViewModes.lighting:

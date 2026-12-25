@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+FERAL_COMBAT_READY count=6 resolution=(800.0, 600.0) input=manual
+C2_LIFE 1 start_t 0.00
+FERAL_COMBAT_READY count=6 resolution=(800.0, 600.0) input=manual
+C2_LIFE 2 start_t 3.02
+C2_DONE t=6.0 lives=2 packs=0 ticks=363

@@ -31,7 +31,14 @@ func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.5
 	draw_circle(c, r * 0.95, Color(0.06, 0.03, 0.09, 0.85))
 	if blessing == &"":
-		draw_arc(c, r * 0.8, 0.0, TAU, 32, Color(0.5, 0.4, 0.6, 0.45), maxf(1.0, r * 0.06))
+		# Stage D14-A: an unlit socket of the ritual circle — a dull copper ring, four marks
+		# round it, a faint violet point waiting at its heart.
+		var rim := maxf(1.0, r * 0.07)
+		draw_arc(c, r * 0.8, 0.0, TAU, 32, Color(HudStyle.COPPER_DIM, 0.9), rim)
+		for i in 4:
+			var d := Vector2.from_angle(TAU * i / 4.0 - PI * 0.5)
+			draw_line(c + d * r * 0.58, c + d * r * 0.7, Color(HudStyle.COPPER_DIM, 0.8), rim)
+		draw_circle(c, r * 0.08, Color(HudStyle.VIOLET_DIM, 0.6))
 		return
 	var col := colour_of(blessing)
 	draw_arc(c, r * 0.86, 0.0, TAU, 40, Color(col, 0.9), maxf(1.5, r * 0.08))

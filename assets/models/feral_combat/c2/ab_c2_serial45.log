@@ -1,0 +1,43 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+FERAL_COMBAT_READY count=6 resolution=(800.0, 600.0) input=manual
+C2_LIFE 1 start_t 0.00
+C2_CLOSEUP_NOTE t=56.605 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.622 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.639 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.655 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.672 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.689 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.705 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.722 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.739 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.755 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.772 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.789 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.805 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.822 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.839 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.840 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.857 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.873 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.890 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.907 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.923 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.940 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.957 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.973 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=56.990 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.007 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.023 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.040 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.057 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.073 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.090 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.107 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.123 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.140 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.157 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.173 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=57.190 save=0 frames_waited=0
+C2_DONE t=57.3 lives=1 packs=7 ticks=3486

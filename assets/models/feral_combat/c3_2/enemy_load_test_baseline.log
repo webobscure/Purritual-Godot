@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== ENEMY LOAD ===
+  LOAD   0 enemies: physics 0.67 ms/tick (p95 1.14), alive 0
+  LOAD   1 enemies: physics 1.27 ms/tick (p95 2.66), alive 1
+  LOAD  20 enemies: physics 3.27 ms/tick (p95 4.10), alive 20
+  LOAD  50 enemies: physics 4.17 ms/tick (p95 4.43), alive 50
+  LOAD 100 enemies: physics 9.25 ms/tick (p95 13.80), alive 100
+  LOAD 200 enemies apart: physics 21.02 ms/tick (p95 41.20)
+  LOAD 200 enemies colliding with each other: physics 23.27 ms/tick (p95 28.04)
+  [FAIL] 100 Shadow Creatures stay within the headless physics gate (8 ms; ~2.7 ms in a window)   9.25 ms against 0.67 with none
+  [PASS] every enemy measured was alive and in the world
+
+=================================
+checks: 2    failures: 1
+RESULT: FAILURES PRESENT
+=================================

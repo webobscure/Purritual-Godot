@@ -1,0 +1,562 @@
+{
+ "final_measure_control_1_60s.json": {
+  "count": 1,
+  "seconds": 60.0,
+  "lives": 1,
+  "packs": 6,
+  "gpu_timing_available": false,
+  "chase/idle": {
+   "pose_cpu_ms_per_tick": {
+    "n": 2079,
+    "mean": 0.179,
+    "p95": 0.25,
+    "max": 0.552
+   },
+   "frame_ms": {
+    "n": 2084,
+    "mean": 16.668,
+    "p95": 17.439,
+    "max": 27.02
+   },
+   "physics_ms": {
+    "n": 2084,
+    "mean": 2.55,
+    "p95": 11.094,
+    "max": 11.589
+   },
+   "render_cpu_ms": {
+    "n": 2084,
+    "mean": 1.346,
+    "p95": 1.91,
+    "max": 2.321
+   }
+  },
+  "attack": {
+   "pose_cpu_ms_per_tick": {
+    "n": 153,
+    "mean": 0.147,
+    "p95": 0.214,
+    "max": 0.276
+   },
+   "frame_ms": {
+    "n": 153,
+    "mean": 16.662,
+    "p95": 17.444,
+    "max": 18.211
+   },
+   "physics_ms": {
+    "n": 153,
+    "mean": 1.024,
+    "p95": 1.225,
+    "max": 1.225
+   },
+   "render_cpu_ms": {
+    "n": 153,
+    "mean": 1.357,
+    "p95": 1.894,
+    "max": 2.256
+   }
+  },
+  "hit": {
+   "pose_cpu_ms_per_tick": {
+    "n": 357,
+    "mean": 0.2,
+    "p95": 0.293,
+    "max": 0.419
+   },
+   "frame_ms": {
+    "n": 357,
+    "mean": 16.663,
+    "p95": 17.475,
+    "max": 20.581
+   },
+   "physics_ms": {
+    "n": 357,
+    "mean": 3.258,
+    "p95": 11.332,
+    "max": 11.589
+   },
+   "render_cpu_ms": {
+    "n": 357,
+    "mean": 1.255,
+    "p95": 1.794,
+    "max": 2.312
+   }
+  },
+  "death": {
+   "pose_cpu_ms_per_tick": {
+    "n": 906,
+    "mean": 0.059,
+    "p95": 0.157,
+    "max": 0.272
+   },
+   "frame_ms": {
+    "n": 900,
+    "mean": 16.663,
+    "p95": 17.326,
+    "max": 18.4
+   },
+   "physics_ms": {
+    "n": 900,
+    "mean": 1.075,
+    "p95": 1.876,
+    "max": 1.876
+   },
+   "render_cpu_ms": {
+    "n": 900,
+    "mean": 1.405,
+    "p95": 1.936,
+    "max": 2.517
+   }
+  },
+  "deaths>=2": {
+   "pose_cpu_ms_per_tick": null
+  },
+  "deaths>=3": {
+   "pose_cpu_ms_per_tick": null
+  }
+ },
+ "final_measure_c2_1_60s.json": {
+  "count": 1,
+  "seconds": 60.0,
+  "lives": 1,
+  "packs": 6,
+  "gpu_timing_available": false,
+  "chase/idle": {
+   "pose_cpu_ms_per_tick": {
+    "n": 2079,
+    "mean": 0.247,
+    "p95": 0.37,
+    "max": 0.65
+   },
+   "frame_ms": {
+    "n": 2083,
+    "mean": 16.667,
+    "p95": 17.511,
+    "max": 40.476
+   },
+   "physics_ms": {
+    "n": 2083,
+    "mean": 2.406,
+    "p95": 11.473,
+    "max": 12.557
+   },
+   "render_cpu_ms": {
+    "n": 2083,
+    "mean": 1.339,
+    "p95": 1.929,
+    "max": 2.415
+   }
+  },
+  "attack": {
+   "pose_cpu_ms_per_tick": {
+    "n": 153,
+    "mean": 0.188,
+    "p95": 0.288,
+    "max": 0.361
+   },
+   "frame_ms": {
+    "n": 153,
+    "mean": 16.672,
+    "p95": 17.27,
+    "max": 17.568
+   },
+   "physics_ms": {
+    "n": 153,
+    "mean": 1.084,
+    "p95": 1.181,
+    "max": 1.181
+   },
+   "render_cpu_ms": {
+    "n": 153,
+    "mean": 1.243,
+    "p95": 1.884,
+    "max": 2.466
+   }
+  },
+  "hit": {
+   "pose_cpu_ms_per_tick": {
+    "n": 357,
+    "mean": 0.241,
+    "p95": 0.352,
+    "max": 0.451
+   },
+   "frame_ms": {
+    "n": 357,
+    "mean": 16.668,
+    "p95": 17.585,
+    "max": 21.047
+   },
+   "physics_ms": {
+    "n": 357,
+    "mean": 3.44,
+    "p95": 12.557,
+    "max": 12.557
+   },
+   "render_cpu_ms": {
+    "n": 357,
+    "mean": 1.21,
+    "p95": 1.82,
+    "max": 2.114
+   }
+  },
+  "death": {
+   "pose_cpu_ms_per_tick": {
+    "n": 906,
+    "mean": 0.062,
+    "p95": 0.163,
+    "max": 0.31
+   },
+   "frame_ms": {
+    "n": 900,
+    "mean": 16.661,
+    "p95": 17.589,
+    "max": 21.409
+   },
+   "physics_ms": {
+    "n": 900,
+    "mean": 1.29,
+    "p95": 2.224,
+    "max": 2.224
+   },
+   "render_cpu_ms": {
+    "n": 900,
+    "mean": 1.29,
+    "p95": 1.95,
+    "max": 2.466
+   }
+  },
+  "deaths>=2": {
+   "pose_cpu_ms_per_tick": null
+  },
+  "deaths>=3": {
+   "pose_cpu_ms_per_tick": null
+  }
+ },
+ "final_measure_control_6_60s.json": {
+  "count": 6,
+  "seconds": 60.0,
+  "lives": 1,
+  "packs": 5,
+  "gpu_timing_available": false,
+  "chase/idle": {
+   "pose_cpu_ms_per_tick": {
+    "n": 1298,
+    "mean": 0.514,
+    "p95": 0.692,
+    "max": 1.041
+   },
+   "frame_ms": {
+    "n": 1314,
+    "mean": 16.671,
+    "p95": 17.401,
+    "max": 48.041
+   },
+   "physics_ms": {
+    "n": 1314,
+    "mean": 5.094,
+    "p95": 28.613,
+    "max": 32.364
+   },
+   "render_cpu_ms": {
+    "n": 1314,
+    "mean": 1.092,
+    "p95": 1.619,
+    "max": 2.171
+   }
+  },
+  "attack": {
+   "pose_cpu_ms_per_tick": {
+    "n": 388,
+    "mean": 0.545,
+    "p95": 0.687,
+    "max": 0.83
+   },
+   "frame_ms": {
+    "n": 479,
+    "mean": 16.664,
+    "p95": 17.228,
+    "max": 18.473
+   },
+   "physics_ms": {
+    "n": 479,
+    "mean": 5.794,
+    "p95": 28.613,
+    "max": 32.364
+   },
+   "render_cpu_ms": {
+    "n": 479,
+    "mean": 1.083,
+    "p95": 1.567,
+    "max": 2.226
+   }
+  },
+  "hit": {
+   "pose_cpu_ms_per_tick": {
+    "n": 384,
+    "mean": 0.624,
+    "p95": 0.758,
+    "max": 1.533
+   },
+   "frame_ms": {
+    "n": 281,
+    "mean": 16.664,
+    "p95": 17.332,
+    "max": 18.449
+   },
+   "physics_ms": {
+    "n": 281,
+    "mean": 6.172,
+    "p95": 27.34,
+    "max": 27.34
+   },
+   "render_cpu_ms": {
+    "n": 281,
+    "mean": 1.025,
+    "p95": 1.402,
+    "max": 1.748
+   }
+  },
+  "death": {
+   "pose_cpu_ms_per_tick": {
+    "n": 301,
+    "mean": 0.186,
+    "p95": 0.575,
+    "max": 1.241
+   },
+   "frame_ms": {
+    "n": 300,
+    "mean": 16.662,
+    "p95": 17.291,
+    "max": 17.713
+   },
+   "physics_ms": {
+    "n": 300,
+    "mean": 1.229,
+    "p95": 1.915,
+    "max": 1.988
+   },
+   "render_cpu_ms": {
+    "n": 300,
+    "mean": 1.402,
+    "p95": 2.107,
+    "max": 2.509
+   }
+  },
+  "deaths>=2": {
+   "pose_cpu_ms_per_tick": {
+    "n": 305,
+    "mean": 0.325,
+    "p95": 0.572,
+    "max": 0.735
+   },
+   "frame_ms": {
+    "n": 305,
+    "mean": 16.661,
+    "p95": 17.507,
+    "max": 18.502
+   },
+   "physics_ms": {
+    "n": 305,
+    "mean": 1.529,
+    "p95": 2.246,
+    "max": 2.246
+   },
+   "render_cpu_ms": {
+    "n": 305,
+    "mean": 1.195,
+    "p95": 1.73,
+    "max": 2.533
+   }
+  },
+  "deaths>=3": {
+   "pose_cpu_ms_per_tick": {
+    "n": 846,
+    "mean": 0.216,
+    "p95": 0.431,
+    "max": 1.066
+   },
+   "frame_ms": {
+    "n": 841,
+    "mean": 16.666,
+    "p95": 17.424,
+    "max": 18.982
+   },
+   "physics_ms": {
+    "n": 841,
+    "mean": 1.947,
+    "p95": 3.263,
+    "max": 3.263
+   },
+   "render_cpu_ms": {
+    "n": 841,
+    "mean": 1.21,
+    "p95": 1.727,
+    "max": 2.501
+   }
+  }
+ },
+ "final_measure_c2_6_60s.json": {
+  "count": 6,
+  "seconds": 60.0,
+  "lives": 1,
+  "packs": 5,
+  "gpu_timing_available": false,
+  "chase/idle": {
+   "pose_cpu_ms_per_tick": {
+    "n": 1298,
+    "mean": 0.703,
+    "p95": 1.058,
+    "max": 1.573
+   },
+   "frame_ms": {
+    "n": 1315,
+    "mean": 16.671,
+    "p95": 17.513,
+    "max": 44.779
+   },
+   "physics_ms": {
+    "n": 1315,
+    "mean": 5.279,
+    "p95": 27.582,
+    "max": 28.78
+   },
+   "render_cpu_ms": {
+    "n": 1315,
+    "mean": 1.075,
+    "p95": 1.646,
+    "max": 2.185
+   }
+  },
+  "attack": {
+   "pose_cpu_ms_per_tick": {
+    "n": 388,
+    "mean": 0.724,
+    "p95": 1.055,
+    "max": 1.454
+   },
+   "frame_ms": {
+    "n": 479,
+    "mean": 16.663,
+    "p95": 17.541,
+    "max": 18.987
+   },
+   "physics_ms": {
+    "n": 479,
+    "mean": 5.553,
+    "p95": 27.399,
+    "max": 28.78
+   },
+   "render_cpu_ms": {
+    "n": 479,
+    "mean": 1.011,
+    "p95": 1.523,
+    "max": 2.187
+   }
+  },
+  "hit": {
+   "pose_cpu_ms_per_tick": {
+    "n": 384,
+    "mean": 0.88,
+    "p95": 1.16,
+    "max": 1.873
+   },
+   "frame_ms": {
+    "n": 281,
+    "mean": 16.663,
+    "p95": 17.611,
+    "max": 18.179
+   },
+   "physics_ms": {
+    "n": 281,
+    "mean": 7.006,
+    "p95": 27.582,
+    "max": 27.582
+   },
+   "render_cpu_ms": {
+    "n": 281,
+    "mean": 1.067,
+    "p95": 1.563,
+    "max": 1.903
+   }
+  },
+  "death": {
+   "pose_cpu_ms_per_tick": {
+    "n": 301,
+    "mean": 0.234,
+    "p95": 0.748,
+    "max": 1.373
+   },
+   "frame_ms": {
+    "n": 300,
+    "mean": 16.665,
+    "p95": 17.554,
+    "max": 17.94
+   },
+   "physics_ms": {
+    "n": 300,
+    "mean": 1.507,
+    "p95": 2.626,
+    "max": 2.626
+   },
+   "render_cpu_ms": {
+    "n": 300,
+    "mean": 1.377,
+    "p95": 1.958,
+    "max": 2.425
+   }
+  },
+  "deaths>=2": {
+   "pose_cpu_ms_per_tick": {
+    "n": 305,
+    "mean": 0.412,
+    "p95": 0.772,
+    "max": 0.963
+   },
+   "frame_ms": {
+    "n": 305,
+    "mean": 16.663,
+    "p95": 17.424,
+    "max": 18.184
+   },
+   "physics_ms": {
+    "n": 305,
+    "mean": 1.826,
+    "p95": 2.478,
+    "max": 2.626
+   },
+   "render_cpu_ms": {
+    "n": 305,
+    "mean": 1.252,
+    "p95": 1.773,
+    "max": 2.25
+   }
+  },
+  "deaths>=3": {
+   "pose_cpu_ms_per_tick": {
+    "n": 846,
+    "mean": 0.26,
+    "p95": 0.594,
+    "max": 1.267
+   },
+   "frame_ms": {
+    "n": 841,
+    "mean": 16.662,
+    "p95": 17.307,
+    "max": 18.876
+   },
+   "physics_ms": {
+    "n": 841,
+    "mean": 2.294,
+    "p95": 3.142,
+    "max": 3.142
+   },
+   "render_cpu_ms": {
+    "n": 841,
+    "mean": 1.274,
+    "p95": 1.833,
+    "max": 2.302
+   }
+  }
+ }
+}

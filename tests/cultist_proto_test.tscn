@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/cultist_proto_test.gd" id="1_cpt"]
+
+[node name="CultistProtoTest" type="Node"]
+script = ExtResource("1_cpt")

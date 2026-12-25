@@ -1,0 +1,15 @@
+godot: 4.7.2.stable.official.ed1daf0bf
+HEAD c37f02b40eed534110edcc58e298955fcf948075
+start 2026-10-23T08:01:42Z
+b578dd0844760661d1dbdcf2cb4bad5fb716579e67a33d132cf0ce03e50634d5  tests/feral_c2_session.gd
+cb2a968f50763998b858bb8c41689da1bbcca1eb735dcab85abf5e65b9a683fa  scripts/dev/feral_combat_pose.gd
+fd4a9234b0dddf7215d48e75ace15520300b8afca1a59309597e3ca892a69b58  scripts/dev/feral_combat_adapter.gd
+911d41b9adf908eb39e4e596b0eaa204a9f1c9b408a5722780dffcf90df96782  scripts/dev/feral_combat_preview.gd
+ccea6234a0e0a9ab1176d4077f4531b9e8ea11b43d56e70d1a7cdf7c6327e7fb  project.godot
+session script before C3.5: 615d4517e62908455394e45a44503a2130ad99f109019bde0fc9af10a9230a45
+temp project: symlinks to repo + project.godot copy with viewport_width=800 viewport_height=600 (repo project.godot unchanged)
+c2: ['/Applications/Godot.app/Contents/MacOS/Godot', '--path', '/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/proj', '--resolution', '800x600', '--fixed-fps', '60', '--scene', 'res://tests/feral_c2_session.tscn', '--', '--count=1', '--session-seconds=9.0', '--variant=c2', '--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c3_5/session_c2.json', '--closeup=0:5.95:8.42', '--closeup-out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c3_5/frames_c2', '--closeup-rig=2.4:1.8:-1.6:32', '--closeup-size=800x600']
+c2 exit 0
+hitfix: ['/Applications/Godot.app/Contents/MacOS/Godot', '--path', '/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/proj', '--resolution', '800x600', '--fixed-fps', '60', '--scene', 'res://tests/feral_c2_session.tscn', '--', '--count=1', '--session-seconds=9.0', '--variant=hitfix', '--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c3_5/session_hitfix.json', '--closeup=0:5.95:8.42', '--closeup-out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c3_5/frames_hitfix', '--closeup-rig=2.4:1.8:-1.6:32', '--closeup-size=800x600']
+hitfix exit 0
+end 2026-10-23T08:02:17.044519+00:00

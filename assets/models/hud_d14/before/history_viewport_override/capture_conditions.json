@@ -1,0 +1,54 @@
+{
+ "runs": [
+  {
+   "name": "before_800x600",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/proj_800x600",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/hud_d14/before_800x600.avi",
+    "--scene",
+    "res://tests/hud_d14_capture.tscn",
+    "--",
+    "--seconds=60",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/hud_d14/before/before_800x600.json"
+   ],
+   "start_utc": "2026-10-23T10:11:03.022800+00:00",
+   "exit": 0
+  },
+  {
+   "name": "before_1280x720",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c4_video/proj_1280x720",
+    "--resolution",
+    "1280x720",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/hud_d14/before_1280x720.avi",
+    "--scene",
+    "res://tests/hud_d14_capture.tscn",
+    "--",
+    "--seconds=60",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/hud_d14/before/before_1280x720.json"
+   ],
+   "start_utc": "2026-10-23T10:11:41.626109+00:00",
+   "exit": 0
+  }
+ ],
+ "sha256": {
+  "scripts/ui/hud.gd": "3042a7b0a23d3db98c4a4ed56c373f3f841fc0bad3c149bc36f73b6940e11707",
+  "scripts/ui/modal_director.gd": "d63c366792e7608013421bf196e4f775273958c52a825d05c9fbb5f40e2767d3",
+  "scripts/ui/blessing_rune.gd": "9d545e613b1e2add853e4839c25f1893f7958a0b513566c64338d5a2762ef64d",
+  "scripts/ui/level_up_screen.gd": "b086caaa0f3bbe5e91374c72457891e4ab2462af316e6a1620e7e2350c02e2ab",
+  "scripts/ui/ritual_card.gd": "f83348d3ebfbd42d1d4d946565819a4ae23401d30995dc7c3d4972195def6854",
+  "tests/hud_d14_capture.gd": "9814023418dcd32c2ffc1970f1fdfc1387d364dc170f1f3061d69d9fca851dc6"
+ }
+}

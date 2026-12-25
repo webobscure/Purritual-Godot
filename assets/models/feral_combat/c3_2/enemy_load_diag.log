@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+DIAG n=  0 mutual=false mode=             mean 0.85 p50 0.78 p95 1.36 max 1.36  ticks>8ms 0  frames/tick 0.52
+DIAG n=  1 mutual=false mode=             mean 1.02 p50 0.87 p95 1.47 max 1.47  ticks>8ms 0  frames/tick 0.54
+DIAG n= 20 mutual=false mode=             mean 3.19 p50 2.90 p95 4.96 max 4.96  ticks>8ms 0  frames/tick 0.66
+DIAG n= 50 mutual=false mode=             mean 7.57 p50 4.21 p95 42.33 max 42.33  ticks>8ms 75  frames/tick 1.04
+DIAG n=100 mutual=false mode=             mean 8.61 p50 8.13 p95 11.92 max 11.92  ticks>8ms 162  frames/tick 0.80
+DIAG n=200 mutual=false mode=             mean 15.91 p50 13.84 p95 23.46 max 23.46  ticks>8ms 300  frames/tick 0.57
+DIAG n=200 mutual=true mode=             mean 55.42 p50 28.80 p95 147.45 max 147.45  ticks>8ms 300  frames/tick 1.85
+DIAG n=100 mutual=false mode=scripts_off  mean 2.73 p50 1.54 p95 6.21 max 6.21  ticks>8ms 0  frames/tick 2.42
+DIAG n=100 mutual=false mode=views_hidden mean 8.05 p50 6.77 p95 13.53 max 13.53  ticks>8ms 120  frames/tick 2.41
+DIAG n=100 mutual=false mode=both         mean 2.77 p50 1.51 p95 7.62 max 7.62  ticks>8ms 0  frames/tick 2.41
+DIAG_DONE

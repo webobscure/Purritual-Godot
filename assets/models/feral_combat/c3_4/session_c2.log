@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Movie Maker mode enabled, recording movie in 800×600 @ 60 FPS...
+FERAL_COMBAT_READY count=1 resolution=(800.0, 600.0) input=manual
+C2_LIFE 1 start_t 0.00
+C2_DONE t=9.5 lives=1 packs=0 ticks=574
+--------------------------------------------------------------------------------
+Done recording movie at path: /private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/c2.avi
+580 frames at 60 FPS (movie length: 00:00:09:40), recorded in 00:00:11 (81% of real-time speed).
+CPU render time: 0.33 seconds (average: 0.57 ms/frame)
+GPU render time: 0.00 seconds (average: 0.00 ms/frame)
+Encoding time: 1.55 seconds (average: 2.67 ms/frame)
+--------------------------------------------------------------------------------

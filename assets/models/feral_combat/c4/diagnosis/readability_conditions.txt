@@ -1,0 +1,4 @@
+2026-10-23T09:31:13Z
+12:31  up 5 days, 18:15, 1 user, load averages: 5.20 6.25 6.17
+137.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+exit 0

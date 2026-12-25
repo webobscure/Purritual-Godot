@@ -1,0 +1,395 @@
+
+=== EXPERIENCE ===
+  [PASS] the curve: 5 + 3(L-1) + floor((L-1)^1.25)   [5, 9, 13, 17, 22, 27, 32, 37]
+  [PASS] one XP a kill: 50 / 100 / 150 / 250 / 400 kills -> level 5 / 7 / 8 / 10 / 13   { 50: 5, 100: 7, 150: 8, 250: 10, 400: 13 }
+  [PASS] 100 XP at once: six levels, all queued, the rest kept   level 7, queued 6, xp 7
+  [PASS] and each queued level-up is taken once
+  [PASS] a new run starts at level 1 with nothing banked or queued
+  [PASS] a kill drops its XP where the enemy fell, out of the magnet's reach it waits
+  [PASS] (6 m off it stays where it is)
+  [PASS] 2.6 m off, inside the 3 m magnet: pulled in and banked   banked 1, 1 orbs left
+  [PASS] SOUL MAGNET reaches 4.05 m: an orb at 3.8 m comes too   magnet 4.05 m
+  [PASS] ten drops on one spot are one orb worth 10
+  [PASS] resting orbs in one cell fold together on the next pass   4 -> 3 orbs
+  [PASS] despawn, reposition, a debug clear, a second death and the ritual's pull drop nothing: one kill, one XP   1 dropped
+  [PASS] and the pit's energy is not experience
+  [PASS] 50 kills in one patch: every XP dropped, held in a handful of orbs   10 orbs hold 50
+  [PASS] 100 kills in one patch: every XP dropped, held in a handful of orbs   11 orbs hold 100
+  [PASS] 300 kills in one patch: every XP dropped, held in a handful of orbs   12 orbs hold 300
+  [PASS] and the field costs well under a millisecond a tick with them   0.57 ms
+  [PASS] 1000 drops: no more than 300 orbs, every XP kept   260 orbs hold 993; the 1000 drops took 72.1 ms; worst physics tick after 72.85 ms
+  [PASS] the ritual complete: every orb on the ground flies to the player and is banked   120 of 120 banked
+  [PASS] and the level-ups it makes wait (no choice opens before the boss fight)
+  [PASS] a new run: no orbs, level 1
+checks: 21    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== LEVEL UP ===
+  [PASS] a level-up pauses the game (through Pause) and shows three cards   [&"frenzy", &"soul_magnet", &"ritual_strength"]
+  [PASS] paused: the player does not move
+  [PASS] ESC does not skip the choice
+  [PASS] 2 takes the second card, and only it; the game goes on
+  [PASS] a click on the first card takes it   [&"thick_skin", &"soul_magnet", &"quick_recovery"]
+  [PASS] three level-ups at once: three choices in a row, paused between them, three upgrades taken   [&"cat_whisperer", &"ritual_strength", &"swift_feet"]
+  [PASS] a level-up as the ritual completes waits out the set-pieces, and opens a moment into the boss fight
+  [PASS] and the fight goes on after the choice
+  [PASS] the run lost with choices queued: they are dropped, nothing opens, nothing stays paused
+  [PASS] a new run with a choice open: no pause left over, nothing queued
+  [PASS] everything at max: a level-up passes with no screen and no pause
+  [PASS] the cards fit the screen at 1600x900 and 1920x1080   1600x900: in, 1920x1080: in
+checks: 12    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== GAME TIME (D0) ===
+  [PASS] the intro lasts its 1.4 s in ticks, whatever the frame rate   84 / 84 ticks (1.4 s = 84)
+  [PASS] INTRO -> HUNT once per run
+  [PASS] a pause in the intro stops its clock: as long in game time, longer by the pause, HUNT once   84 game ticks, 134 in all
+  [PASS] i-frames last their 750 ms in ticks, whatever the frame rate; a second hit inside them is refused   46 / 46 ticks (750 ms = 45)
+  [PASS] after them, a hit lands again
+  [PASS] a pause does not spend i-frames   46 game ticks with a 60-tick pause in the middle
+  [PASS] a hit-stop of 100 ms holds for the same ticks at any frame rate, and lets go   6 / 6 ticks
+  [PASS] a hit-stop runs out during a pause, as before: the pause never inherits the slow-down
+  [PASS] a level-up in a fight pauses the game on the same tick at any frame rate   0 / 0 ticks after the XP
+  [PASS] the player's i-frames, with the hit-stop of the hit itself, last 750 ms of game time at any frame rate   751.3 / 760.7 ms in 46 / 53 ticks
+  [PASS] DEFEAT in the middle of an attack: once, and the run stops
+  [PASS] the ritual's beats keep their game time: 1.6 s hold, 4.2 s summon, then the fight once   hold 1600 / 1600 ms (96 / 96 ticks), summon 4217 / 4217 ms (253 / 253 ticks)
+  [PASS] three restarts in a row, each from a paused, slowed run: each starts unpaused at full speed, HUNT once, a 1.4 s intro   [1400.0, 1400.0, 1400.0] / [1400.0, 1400.0, 1400.0] ms
+checks: 13    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== RITUAL BLESSINGS (D1) ===
+  [PASS] RUN: four thresholds, 19 / 52 / 86 / 121 of 155   [19, 52, 86, 121]
+  [PASS] 19 crossed on the 2nd offering, owed; the blessing comes with the 3rd manual delivery   energy 23, granted after two 0, after three 1
+  [PASS] an offering's context: its id, species, effect, energy, before / after, manual
+  [PASS] one offering counts once: a repeated record is refused, a cat is swallowed once
+  [PASS] 52 reached: the second blessing   energy 53
+  [PASS] one Golden over two owed thresholds: one blessing now, the other waits   after 75, owed 1
+  [PASS] ...and comes with the next offering, once
+  [PASS] then nothing until the next threshold
+  [PASS] the offering that completes the ritual grants no blessing; nothing stays owed   [["crossed", 86], ["crossed", 121], ["cancelled", "complete", 0, 2]]
+  [PASS] all four thresholds, four blessings, by the 41st Common offering   50 offerings, granted 4
+  [PASS] no double energy: the pit holds exactly the offerings' sum   150 vs 150
+  [PASS] original eight blessings remain a stable pool   [&"consecrated_ground", &"ghost_whisperer", &"heavy_devotion", &"purring_snare", &"salt_circle", &"scent_of_the_offered", &"the_pit_remembers", &"warding_bell"]
+  [PASS] one seed, one offer: three different tablets, the same every time   [&"ghost_whisperer", &"purring_snare", &"scent_of_the_offered"]
+  [PASS] the blessings draw from their own stream: the XP cards are what they would have been   [&"swift_feet", &"wide_swing", &"gentle_hands"]
+  [PASS] taken twice to its max of 2; a third take changes nothing
+  [PASS] a one-level blessing leaves the pool once taken
+  [PASS] an empty pool offers nothing (and does not throw)
+  [PASS] the XP upgrade cards include WARDING PULSE: thirteen
+  [PASS] a new run: no blessings, an empty ledger
+  [PASS] SLICE: no thresholds, no blessing for its offerings (DR-3)   energy 20
+  [PASS] without the blessing an offering marks nothing
+  [PASS] SCENT I: the 2 nearest loose cats within 30 m are marked; not the one in the arms, not one 34 m out
+  [PASS] the mark is drawn through everything, in its own spectral colour (not the Golden Cat's gold)
+  [PASS] caught, its mark is gone
+  [PASS] the rest run out after 6 s of game time
+  [PASS] SCENT II: 3 cats, 9 s   3 marked at 8.5 s
+  [PASS] a marked cat removed from the world takes its mark with it, and the table lets go
+  [PASS] PURRING SNARE I: a tired cat is taken at once, no wind-up (without it: a wind-up)
+  [PASS] a cat that is not tired still needs the wind-up
+  [PASS] the tired spell is 1.9 s at level I, 2.8 s at II
+  [PASS] ...and a cat that runs out of breath is tired for 2.8 s   2783 ms
+  [PASS] an ethereal Ghost, tired or not, still cannot be held
+  [PASS] without it, a Ghost about to phase slips out of the grab
+  [PASS] GHOST WHISPERER: begun while solid, it stays solid until the grab ends — and is caught
+  [PASS] its ring shows the time to its next phase
+  [PASS] the grab lost: the hold ends, and it phases as it would have
+  [PASS] the player down mid-grab: no catch, DEFEAT, the hold let go   { "caught": false, "solid_through": true, "rings": 1, "ethereal_after": true, "held_after": false, "state": "DEFEAT" }
+  [PASS] a ghost removed from the world takes its ring with it
+  [PASS] HEAVY DEVOTION: a Fat Cat in the arms cannot be knocked loose (it could without)
+  [PASS] ...and the carrier still takes every hit   hp 98 after 76 ticks
+  [PASS] another species in the arms is no anchor
+  [PASS] a Fat offering: enemies within 6 m stunned, the one 9 m out not; nobody hurt
+  [PASS] the Fat Cat's own effect still happens once (+1 max HP), not twice   10 -> 11
+  [PASS] ...and thrown back out of the 6 m   5.8 m from the pit
+  [PASS] the stun lasts 0.6 s of game time
+  [PASS] HEAVY DEVOTION II: 8 m, 1.0 s
+  [PASS] it never blocks DEFEAT: the player falls, the Fat Cat drops
+  [PASS] without THE PIT REMEMBERS, no echo
+  [PASS] the 5th offering repeats the 4th's effect (Black: luck again) — once   luck 0.20, ["HEARTY OFFERING  +1 MAX HP", "FORTUNE FAVOURS  +LUCK", "THE PIT REMEMBERS: FORTUNE FAVOURS  +LUCK"]
+  [PASS] ...and nothing else: no energy, no extra offering, no extra delivery, no healing
+  [PASS] after a Fat Cat the echo is skipped (its own effect still happens, once)
+  [PASS] after a Ghost (wild magic: energy, healing, a roll) the echo is skipped
+  [PASS] after an ordinary cat (no effect) there is nothing to repeat
+  [PASS] the allowlist: fixed, energy-free, healing-free effects only
+  [PASS] without CONSECRATED GROUND an offering slows no one
+  [PASS] CONSECRATED I: enemies within 6 m slowed 40 %, the one 9 m out not, nobody hurt
+  [PASS] ...and pushed out of the 6 m   6.0 m
+  [PASS] its own stats never change
+  [PASS] the slow ends after 4 s of game time
+  [PASS] CONSECRATED II: 6 s
+  [PASS] a pause does not spend the slow
+  [PASS] killed while slowed: gone, no error
+  [PASS] without it a demon takes a cat 6 m from the player
+  [PASS] SALT CIRCLE I: within 8 m it cannot — no theft, no claim left on it
+  [PASS] outside the circle (10 m) the demon still steals
+  [PASS] SALT CIRCLE II: 10 m covers a cat 9.5 m out; one 11 m out is still taken
+  [PASS] a grab already wound up when the circle comes: refused at the grab itself, the claim let go
+  [PASS] WARDING BELL I: the stolen cat and its thief are marked, drawn through everything (not without it)
+  [PASS] ...the thief runs 30 % slower with the cat   1.93 vs 2.75 m/s
+  [PASS] let go, the marks are gone and its pace is its own again
+  [PASS] WARDING BELL II: it drops the cat after 6 s, not 12 (level I holds the full 12)   6.0 s vs 12.0 s
+  [PASS] the thief killed with the cat: the cat is free, every mark gone
+  [PASS] all eight at once: a Fat offering stuns and slows (strongest slow wins), the scent marks, the echo fires once
+  [PASS] ...and the energy is still exactly the cats'
+  [PASS] paused for 2 s: the scent marks, the stun, the slow and a cat's tiredness all stand still   [[8.98066666666667], 0.98066666666667, 5.98066666666667, 2000.0]
+  [PASS] ...and nothing in them moves the ritual's energy
+  [PASS] a restart with all eight at their max: every level 0, no marks, no salt circle, no rings   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+checks: 77    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== BLESSING SCREEN / MODALS (D1) ===
+  [PASS] ESC does not skip the choice
+  [PASS] key 2 takes the second tablet, once; another pick while it falls is ignored   [&"heavy_devotion"]
+  [PASS] the tablet falls, the screen closes, the game goes on, no pause left; the hints back if not run out
+  [PASS] the HUD's first rune is the blessing taken; four sockets; the next threshold marked on the bar   52
+  [PASS] a pick with the screen shut does nothing
+  [PASS] a blessing and a level-up owed on one tick: the blessing opens first, alone
+  [PASS] then the level-up takes over with no tick of play in between (no unpaused tick, handed over)   unpaused ticks 0
+  [PASS] no XP lost: the level-up is the one owed
+  [PASS] answered, the game goes on with no pause left
+  [PASS] a level-up alone opens as in C1
+  [PASS] level-up first, a blessing granted meanwhile: it opens straight after, no tick of play between   ["level_up", "blessing"], 0 unpaused ticks
+  [PASS] a blessing and two level-ups owed together: blessing, level-up, level-up — no gap, nothing lost   ["blessing", "level_up", "level_up"], 0 unpaused ticks
+  [PASS] DEFEAT while choosing: the screen shuts, nothing owed, no level-up opens, no pause left
+  [PASS] the ritual completed while choosing: the screen shuts, owed blessings cancelled, no pause left
+  [PASS] ...and the summon starts on its beat
+  [PASS] a restart while choosing: a fresh run, unpaused, no screen, nothing owed or taken
+  [PASS] restarted twice more mid-choice: still clean
+  [PASS] every blessing at its max: the grant opens nothing, pauses nothing, and is closed and announced   ["every blessing at its max"]
+  [PASS] another pause holds: the blessing waits, then opens
+  [PASS] SLICE: no blessing screen, no runes on the HUD
+  [PASS] one seed, one offer of tablets, at any frame rate; it opens on the same tick (uncapped / 60 / 30)   [[&"warding_bell", &"salt_circle", &"consecrated_ground"], 1] [[&"warding_bell", &"salt_circle", &"consecrated_ground"], 1] [[&"warding_bell", &"salt_circle", &"consecrated_ground"], 1]
+  [PASS] HUD, 0 blessings: four empty sockets, the first threshold (19) marked, hollow (3 deliveries first)
+  [PASS] HUD, 33 / 155 after three deliveries: 19 lit, 52 marked (solid)   energy 33
+  [PASS] HUD, 1 blessing: its rune in the first socket
+  [PASS] HUD, 4 blessings at 123 / 155: four runes, the last threshold (121) lit, nothing more to mark
+  [PASS] HUD, the ritual complete: no next mark (with nothing granted in between to refresh it)   marked 19 before
+  [PASS] HUD, SLICE: no sockets, no ticks, no mark
+  [PASS] four blessings taken: no pause left, nodes and signal connections where they were   nodes 1742 -> 1742
+checks: 31    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== READABILITY (D5-A) ===
+  [PASS] the player carries one CatchFeedback 
+  [FAIL] ring under the cat the catch would take: the nearest in reach 
+  [PASS] a cat leaving reach loses the ring to the next 
+  [PASS] no cat in reach: no ring 
+  [PASS] an ethereal Ghost in reach (cannot be caught) gets no ring 
+  [PASS] solid again: the ring returns 
+  [PASS] no control (a cinematic): no ring 
+  [PASS] 240 frames of running cats: the ring always matches the rule disagreed 0, ring shown on 7 frames
+  [PASS] TIRED shows the tired pool 
+  [PASS] …over the tired clip 
+  [PASS] leaving TIRED hides it 
+  [PASS] no movement number changed by the cue 
+  [PASS] tired again: shown again, one pool node 
+  [PASS] wind-up starts on the target with the catch's own time 
+  [PASS] no candidate ring during the wind-up 
+  [PASS] success: caught, shown, carried 
+  [PASS] the success flash ends by itself 
+  [PASS] out of range during the wind-up: reported as such 
+  [PASS] a Ghost phasing during the wind-up: escaped 
+  [PASS] the target vanishing: lost, no error 
+  [PASS] pressing with nothing in reach: no_target each press 
+  [PASS] …but the miss tone plays at most once 
+  [PASS] twenty attempts add no nodes 
+  [PASS] dying mid wind-up: interrupted 
+  [PASS] the decoy rises 
+  [PASS] two enemies retarget (the rule's cap) 
+  [PASS] exactly the retargeted enemies show the thread 
+  [PASS] …and the turn reaction 
+  [PASS] the reaction passes and the eyes come back 
+  [PASS] the thread stays while lured 
+  [PASS] the decoy's clock is untouched by its look 
+  [PASS] expiry: no longer active, references released 
+  [PASS] expiry: every thread gone at once 
+  [PASS] expiry: it fades rather than vanishing 
+  [PASS] …and is gone after the fade 
+  [PASS] raised again 
+  [PASS] a hit ends it early, threads released 
+  [PASS] …no thread survives the hit 
+  [PASS] restart during the fade: clean new clearing, no stray decoy 
+checks: 39    failures: 1
+RESULT: FAILURES PRESENT
+errors: 0
+SUITE FAILED: exit 1; FAIL lines;
+
+=== PLAYABILITY (D7-A) ===
+  [PASS] normal play: F2 adds no energy
+  [PASS] normal play: F3 summons nothing
+  [PASS] normal play: F1 opens no debug readout
+  [PASS] normal play: N / J spawn no enemies, even with the readout forced open
+  [PASS] normal play: K clears no enemies
+  [PASS] normal play: F5-F9 change no view
+  [PASS] developer mode: F1 shows the readout
+  [PASS] developer mode: F2 adds its 10 energy   0 -> 10
+  [FAIL] leaving developer mode hides the readout
+  [PASS] the clock was running and the i-frames counting before it
+  [PASS] ESC in play opens the pause
+  [PASS] paused: the player does not move, even with a move key held
+  [PASS] paused: enemies, cats and shots hold still
+  [PASS] paused: the hunt's clock and the i-frames stop
+  [PASS] paused: E catches nothing
+  [PASS] paused: a sound already playing is held, not counted as finished   boss_summon voices 1
+  [PASS] ESC again resumes
+  [PASS] …and the held sound goes on, once
+  [PASS] RESUME closes it the same way
+  [PASS] play goes on after resuming: the clock runs, the i-frames run out, the player moves
+  [PASS] …and a held move key moves the player again
+  [PASS] a level-up opens
+  [PASS] ESC over the level-up: the choice stays, no pause panel
+  [PASS] the level-up is answered and play resumes
+  [PASS] a Blessing opens
+  [PASS] ESC over the Blessing: the choice stays, no pause panel
+  [PASS] the Blessing is taken and play resumes
+  [PASS] a level-up due during the pause waits behind it
+  [PASS] …and opens once play resumes
+  [PASS] RESTART RUN: a fresh run, unpaused, energy 0, one pause panel
+  [PASS] R while paused: the same fresh run
+  [PASS] the boss's bar is full from its first frame   4000 / 4000
+  [PASS] ESC pauses the boss fight too
+  [PASS] normal play: F4 does not hurt the boss
+  [PASS] the bar follows its health
+  [PASS] …to zero
+  [PASS] no pause over the victory
+  [PASS] RUN's victory ends on its own line, with the restart   RITUAL COMPLETE  R — restart
+  [PASS] …not the slice's
+  [PASS] SLICE's last line is the slice's
+  [PASS] after a restart the next boss's bar is full again
+  [PASS] no pause over the defeat
+  [PASS] R after the defeat: unpaused, playing
+  [PASS] 800x600: HP and level read at 13 px or more on screen   HP 15.5 px, LV 13.0 px
+  [PASS] 800x600: HP and level do not overlap   [P: (32.0, 19.0), S: (156.0, 35.0)] / [P: (211.0, 21.0), S: (52.0, 30.0)]
+  [PASS] 800x600: the hunt clock is on screen, top right, readable   [P: (1391.0, 19.0), S: (175.0, 34.0)] in (1600.0, 1200.0), 15.0 px
+  [PASS] 1024x768: HP and level read at 13 px or more on screen   HP 18.6 px, LV 14.7 px
+  [PASS] 1024x768: HP and level do not overlap   [P: (32.0, 20.0), S: (145.0, 33.0)] / [P: (198.0, 23.0), S: (46.0, 26.0)]
+  [PASS] 1024x768: the hunt clock is on screen, top right, readable   [P: (1391.0, 19.0), S: (175.0, 31.0)] in (1600.0, 1200.0), 17.3 px
+  [PASS] 1280x720: HP and level read at 13 px or more on screen   HP 18.4 px, LV 15.2 px
+  [PASS] 1280x720: HP and level do not overlap   [P: (32.0, 23.0), S: (117.0, 26.0)] / [P: (165.0, 25.0), S: (38.0, 22.0)]
+  [PASS] 1280x720: the hunt clock is on screen, top right, readable   [P: (1409.0, 19.0), S: (157.0, 26.0)] in (1600.0, 900.0), 17.6 px
+  [PASS] 800x600: every Blessing tablet, risen, is wholly on screen
+  [PASS] 800x600: a tablet can still be chosen
+  [FAIL] ten pause / resume / restart cycles: one panel, no reasons left, nodes steady   [1793, 1793, 1776, 1776, 1793, 1793, 1776, 1793, 1793, 1776]
+  [PASS] …and no movement key left pressed
+checks: 56    failures: 2
+RESULT: FAILURES PRESENT
+errors: 0
+SUITE FAILED: exit 1; FAIL lines;
+
+=== RITUAL CARDS (D11-UI) ===
+  [PASS] level-up: CHOOSE YOUR POWER, the ritual grows stronger, the level
+  [PASS] three grimoire cards: each its offer's title, effect and key
+  [PASS] they come up one after another (the first well ahead of the last)   0.57 / 0.00
+  [PASS] …and settle in place, fully shown, in under 0.7 s
+  [PASS] under the mouse a card is selected, lifts and brightens
+  [PASS] the mouse leaves: nothing selected, the card settles
+  [PASS] while choosing the game stands: paused, the player does not move or swing
+  [PASS] a click takes the card: applied, the screen gone, the game unpaused
+  [PASS] …while the chosen card's afterglow is still on screen
+  [PASS] the afterglow is gone within 0.6 s
+  [PASS] RIGHT with nothing selected: the first card
+  [PASS] RIGHT moves on and wraps round
+  [PASS] LEFT wraps back to the last
+  [PASS] ENTER takes the selected card
+  [PASS] SPACE (the attack) mashed as the screen opens takes nothing, selects nothing
+  [PASS] …not even with a card under the mouse
+  [PASS] ENTER as the screen opens only selects the middle card
+  [PASS] …and a second ENTER inside the first 0.25 s does not take it
+  [PASS] after that, ENTER takes it
+  [PASS] ENTER held from before the screen opened takes nothing
+  [PASS] ESC does not skip the choice, nor open the pause panel
+  [PASS] 3 takes the third card
+  [PASS] blessing: THE RITUAL ANSWERS, a blessing from beyond, and the pit's aside
+  [PASS] three arched tablets, each its blessing's name and text, unchanged
+  [PASS] they rise from the pit
+  [PASS] …and stand in their fan, the middle one higher
+  [PASS] under the mouse a tablet is selected and stands upright
+  [PASS] arrows select tablets too
+  [PASS] ENTER takes it: the tablet flares and falls, the game still held
+  [PASS] any key during the fall finishes it at once
+  [PASS] …and the game goes on
+  [PASS] a click during the fall: the fall ends, the next blessing opens, and that click takes nothing from it   taken 1 -> 2, open true
+  [PASS] a click that ends the last fall does not swing the player as the game resumes
+  [PASS] 1920x1080: the level-up opened
+  [PASS] 1920x1080 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1920x1080 level-up: card text 24.0 px, card titles 30.0 px on screen (at least 12 and 14)   k 1.000, window x1.200, view (1600.0, 900.0)
+  [PASS] 1920x1080: the blessing opened
+  [PASS] 1920x1080 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1920x1080 blessing: card text 20.4 px, card titles 28.8 px on screen (at least 12 and 14)   k 1.000, window x1.200, view (1600.0, 900.0)
+  [PASS] 1280x720: the level-up opened
+  [PASS] 1280x720 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1280x720 level-up: card text 17.6 px, card titles 22.4 px on screen (at least 12 and 14)   k 1.125, window x0.800, view (1600.0, 900.0)
+  [PASS] 1280x720: the blessing opened
+  [PASS] 1280x720 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1280x720 blessing: card text 15.2 px, card titles 20.8 px on screen (at least 12 and 14)   k 1.125, window x0.800, view (1600.0, 900.0)
+  [PASS] 1024x768: the level-up opened
+  [PASS] 1024x768 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1024x768 level-up: card text 17.9 px, card titles 22.4 px on screen (at least 12 and 14)   k 1.406, window x0.640, view (1600.0, 1200.0)
+  [PASS] 1024x768: the blessing opened
+  [PASS] 1024x768 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 1024x768 blessing: card text 14.7 px, card titles 21.1 px on screen (at least 12 and 14)   k 1.406, window x0.640, view (1600.0, 1200.0)
+  [PASS] 800x600: the level-up opened
+  [PASS] 800x600 level-up: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 800x600 level-up: card text 15.0 px, card titles 18.5 px on screen (at least 12 and 14)   k 1.500, window x0.500, view (1600.0, 1200.0)
+  [PASS] 800x600: the blessing opened
+  [PASS] 800x600 blessing: all cards wholly on screen (tilted, lifted, scaled), apart from each other and the titles; the hint on screen
+  [PASS] 800x600 blessing: card text 12.5 px, card titles 18.0 px on screen (at least 12 and 14)   k 1.500, window x0.500, view (1600.0, 1200.0)
+  [PASS] R with the cards open: a fresh run, unpaused, no card or afterglow left
+checks: 59    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=== HUD AND CHOICE POINTER (D14-A) ===
+  [PASS] Retina: the pointer is 50 x 50, 78 % of the first version
+  [PASS] Retina: the click is the tip — hotspot (3, 3) on the blade, nothing solid above or left of it by more than a pixel   first solid (2, 2), hotspot alpha 0.96
+  [PASS] Retina: a light blade inside a dark rim   light 182 dark 262
+  [PASS] bone against the card's parchment, rim against the bone: both differences large
+  [PASS] in the fight: the system pointer
+  [PASS] a level-up opens: the ritual pointer, visible
+  [PASS] …and the fight's control hints go from behind the cards
+  [PASS] the pointer hovers each card in turn   [0, 1, 2]
+  [PASS] a click takes the card under it   [&"swift_feet"]
+  [PASS] closed: the system pointer again, play goes on
+  [PASS] …and the hints back, their time not spent behind the choice   5.77 s left
+  [PASS] …and the 3 key takes the third card
+  [PASS] …the system pointer again
+  [PASS] the Ritual Blessing opens: the ritual pointer
+  [PASS] …and no fight hints behind its tablets
+  [PASS] the pointer hovers each tablet in turn   [0, 1, 2]
+  [PASS] a click takes the tablet under it
+  [PASS] closed: the system pointer again
+  [PASS] …and the hints back
+  [PASS] the pause menu is not a choice: the system pointer
+  [PASS] the scene goes with a choice up: the ritual pointer does not stay
+  [PASS] 800x600: the altar, the vitals and the clock wholly on screen   [P: (393.5, 1049.0), S: (812.4, 137.0)] [P: (18.0, 14.0), S: (261.0, 46.0)] [P: (1375.0, 14.0), S: (207.0, 45.0)] in [P: (0.0, 0.0), S: (1600.0, 1200.0)]
+  [PASS] 800x600: the altar keeps to the bottom (under 18 % of the height, under half the width)   [P: (393.5, 1049.0), S: (812.4, 137.0)] in (1600.0, 1200.0)
+  [PASS] 800x600: the plates do not overlap
+  [PASS] 800x600: energy and experience read at 12 px or more   energy 13.5 px, XP 10.9 px
+  [PASS] 800x600: experience is in the altar, under the energy
+  [PASS] 800x600: the pointer hovers each card, ritual pointer on, hints hidden   [0, 1, 2]
+  [PASS] 800x600: a click takes the middle card; the system pointer back
+  [PASS] 1280x720: the altar, the vitals and the clock wholly on screen   [P: (502.5, 784.0), S: (595.0, 102.0)] [P: (18.0, 14.0), S: (261.0, 46.0)] [P: (1375.0, 14.0), S: (207.0, 37.0)] in [P: (0.0, 0.0), S: (1600.0, 900.0)]
+  [PASS] 1280x720: the altar keeps to the bottom (under 18 % of the height, under half the width)   [P: (502.5, 784.0), S: (595.0, 102.0)] in (1600.0, 900.0)
+  [PASS] 1280x720: the plates do not overlap
+  [PASS] 1280x720: energy and experience read at 12 px or more   energy 16.0 px, XP 12.8 px
+  [PASS] 1280x720: experience is in the altar, under the energy
+  [PASS] 1280x720: the pointer hovers each card, ritual pointer on, hints hidden   [0, 1, 2]
+  [PASS] 1280x720: a click takes the middle card; the system pointer back
+  [PASS] the bar shows the fraction to the next level   6 / 13
+  [PASS] a level gained: after the choice the strip flares, LV shows the new level   LV 4
+  [PASS] …and settles back to the bar
+checks: 41    failures: 0
+RESULT: ALL PASS
+errors: 0
+
+=================================
+REGRESSION: 9 suites, 349 checks, 2 failed
+  failed: READABILITY (D5-A)
+  failed: PLAYABILITY (D7-A)
+RESULT: FAILURES PRESENT

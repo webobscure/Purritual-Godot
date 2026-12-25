@@ -1,0 +1,121 @@
+// ---- godot 4.7.2-stable main/main.cpp lines 4912-4916 ----
+
+// For performance metrics.
+static uint64_t physics_process_max = 0;
+static uint64_t process_max = 0;
+static uint64_t navigation_process_max = 0;
+// ---- godot 4.7.2-stable main/main.cpp lines 4940-4950 ----
+	double scaled_step = process_step * time_scale;
+
+	Engine::get_singleton()->_process_step = process_step;
+	Engine::get_singleton()->_physics_interpolation_fraction = advance.interpolation_fraction;
+
+	uint64_t physics_process_ticks = 0;
+	uint64_t process_ticks = 0;
+#if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
+	uint64_t navigation_process_ticks = 0;
+#endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
+
+// ---- godot 4.7.2-stable main/main.cpp lines 5000-5052 ----
+		GodotProfileZoneGrouped(_physics_zone, "physics_process");
+		if (OS::get_singleton()->get_main_loop()->physics_process(physics_step * time_scale)) {
+#ifndef PHYSICS_3D_DISABLED
+			PhysicsServer3D::get_singleton()->end_sync();
+#endif // PHYSICS_3D_DISABLED
+#ifndef PHYSICS_2D_DISABLED
+			PhysicsServer2D::get_singleton()->end_sync();
+#endif // PHYSICS_2D_DISABLED
+
+			Engine::get_singleton()->_in_physics = false;
+			exit = true;
+			break;
+		}
+
+#if !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
+		uint64_t navigation_begin = OS::get_singleton()->get_ticks_usec();
+
+#ifndef NAVIGATION_2D_DISABLED
+		GodotProfileZoneGrouped(_profile_zone, "NavigationServer2D::physics_process");
+		NavigationServer2D::get_singleton()->physics_process(physics_step * time_scale);
+#endif // NAVIGATION_2D_DISABLED
+#ifndef NAVIGATION_3D_DISABLED
+		GodotProfileZoneGrouped(_profile_zone, "NavigationServer3D::physics_process");
+		NavigationServer3D::get_singleton()->physics_process(physics_step * time_scale);
+#endif // NAVIGATION_3D_DISABLED
+
+		navigation_process_ticks = MAX(navigation_process_ticks, OS::get_singleton()->get_ticks_usec() - navigation_begin); // keep the largest one for reference
+		navigation_process_max = MAX(OS::get_singleton()->get_ticks_usec() - navigation_begin, navigation_process_max);
+
+		message_queue->flush();
+#endif // !defined(NAVIGATION_2D_DISABLED) || !defined(NAVIGATION_3D_DISABLED)
+
+#ifndef PHYSICS_3D_DISABLED
+		GodotProfileZoneGrouped(_profile_zone, "3D physics");
+		PhysicsServer3D::get_singleton()->end_sync();
+		PhysicsServer3D::get_singleton()->step(physics_step * time_scale);
+#endif // PHYSICS_3D_DISABLED
+
+#ifndef PHYSICS_2D_DISABLED
+		GodotProfileZoneGrouped(_profile_zone, "2D physics");
+		PhysicsServer2D::get_singleton()->end_sync();
+		PhysicsServer2D::get_singleton()->step(physics_step * time_scale);
+#endif // PHYSICS_2D_DISABLED
+
+		message_queue->flush();
+
+		GodotProfileZoneGrouped(_profile_zone, "main loop iteration end");
+		OS::get_singleton()->get_main_loop()->iteration_end();
+
+		physics_process_ticks = MAX(physics_process_ticks, OS::get_singleton()->get_ticks_usec() - physics_begin); // keep the largest one for reference
+		physics_process_max = MAX(OS::get_singleton()->get_ticks_usec() - physics_begin, physics_process_max);
+
+		Engine::get_singleton()->_in_physics = false;
+// ---- godot 4.7.2-stable main/main.cpp lines 5095-5142 ----
+			force_redraw_requested = false;
+		}
+	}
+
+	process_ticks = OS::get_singleton()->get_ticks_usec() - process_begin;
+	process_max = MAX(process_ticks, process_max);
+	uint64_t frame_time = OS::get_singleton()->get_ticks_usec() - ticks;
+
+	GodotProfileZoneGrouped(_profile_zone, "GDExtensionManager::frame");
+	GDExtensionManager::get_singleton()->frame();
+
+	GodotProfileZoneGrouped(_profile_zone, "ScriptServer::frame");
+	for (int i = 0; i < ScriptServer::get_language_count(); i++) {
+		ScriptServer::get_language(i)->frame();
+	}
+
+	GodotProfileZoneGrouped(_profile_zone, "AudioServer::update");
+	AudioServer::get_singleton()->update();
+
+	if (EngineDebugger::is_active()) {
+		EngineDebugger::get_singleton()->iteration(frame_time, process_ticks, physics_process_ticks, physics_step);
+	}
+
+	frames++;
+	Engine::get_singleton()->_process_frames++;
+
+	if (frame > 1000000) {
+		// Wait a few seconds before printing FPS, as FPS reporting just after the engine has started is inaccurate.
+		if (hide_print_fps_attempts == 0) {
+			if (editor || project_manager) {
+				if (print_fps) {
+					print_line(vformat("Editor FPS: %d (%s mspf)", frames, rtos(1000.0 / frames).pad_decimals(2)));
+				}
+			} else if (print_fps || GLOBAL_GET("debug/settings/stdout/print_fps")) {
+				print_line(vformat("Project FPS: %d (%s mspf)", frames, rtos(1000.0 / frames).pad_decimals(2)));
+			}
+		} else {
+			hide_print_fps_attempts--;
+		}
+
+		Engine::get_singleton()->_fps = frames;
+		performance->set_process_time(USEC_TO_SEC(process_max));
+		performance->set_physics_process_time(USEC_TO_SEC(physics_process_max));
+		performance->set_navigation_process_time(USEC_TO_SEC(navigation_process_max));
+		process_max = 0;
+		physics_process_max = 0;
+		navigation_process_max = 0;
+

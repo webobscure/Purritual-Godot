@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "case": "hit_and_miss",
+      "events": [
+        {
+          "event": "state",
+          "frame": 3449,
+          "game": "SPAWNING",
+          "speed": 0.0,
+          "tick": 1453,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 3491,
+          "game": "IDLE",
+          "speed": 0.0,
+          "tick": 1475,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 3494,
+          "game": "NOTICE",
+          "speed": 0.0,
+          "tick": 1476,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 3542,
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 1496,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 3544,
+          "game": "WINDUP",
+          "speed": 0.0,
+          "tick": 1497,
+          "visual": "attack"
+        },
+        {
+          "event": "strike",
+          "frame": 3592,
+          "outcome": "hit",
+          "tick": 1517,
+          "visual_sample": 0.5
+        },
+        {
+          "event": "state",
+          "frame": 3592,
+          "game": "RECOVER",
+          "speed": 0.0,
+          "tick": 1517,
+          "visual": "attack"
+        },
+        {
+          "event": "state",
+          "frame": 3630,
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 1533,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 3633,
+          "game": "CHASE",
+          "speed": 0.499992370605469,
+          "tick": 1534,
+          "visual": "walk"
+        },
+        {
+          "event": "state",
+          "frame": 3642,
+          "game": "CHASE",
+          "speed": 2.49999046325684,
+          "tick": 1538,
+          "visual": "run"
+        },
+        {
+          "event": "state",
+          "frame": 3693,
+          "game": "CHASE",
+          "speed": 0.0,
+          "tick": 1559,
+          "visual": "idle"
+        },
+        {
+          "event": "state",
+          "frame": 3754,
+          "game": "WINDUP",
+          "speed": 0.0,
+          "tick": 1584,
+          "visual": "attack"
+        },
+        {
+          "event": "strike",
+          "frame": 3802,
+          "outcome": "out_of_reach",
+          "tick": 1604,
+          "visual_sample": 0.5
+        },
+        {
+          "event": "state",
+          "frame": 3802,
+          "game": "RECOVER",
+          "speed": 0.0,
+          "tick": 1604,
+          "visual": "attack"
+        }
+      ]
+    },
+    {
+      "anchor_error_m": 0.0,
+      "case": "six_physical_contacts",
+      "contacts": 4183,
+      "max_lock_error_m": 0.0000241321758949198,
+      "min_skinned_sole_clearance_m": 0.00241818651556969,
+      "slide_collision_observations": 0,
+      "stale": 0
+    },
+    {
+      "case": "existing_obstacle",
+      "min_body_clearance_m": 0.000822064876556394,
+      "obstacle": "(-22.75103, 6.084784, 0.264174)",
+      "travel_m": 3.07317876815796
+    }
+  ],
+  "checks": 33,
+  "failures": 0
+}

@@ -1,0 +1,80 @@
+godot: 4.7.2.stable.official.ed1daf0bf
+HEAD c37f02b40eed534110edcc58e298955fcf948075
+ M assets/models/feral_combat/review/contact_events.json
+ M run_all_tests.sh
+ M scripts/dev/feral_combat_adapter.gd
+ M scripts/dev/feral_combat_pose.gd
+ M scripts/dev/feral_combat_preview.gd
+ M scripts/enemy/enemy.gd
+ M scripts/enemy/enemy_registry.gd
+ M scripts/enemy/enemy_view.gd
+ M tests/enemy_variety_test.gd
+ M tests/feral_combat_test.gd
+?? assets/models/cultist_proto/
+?? assets/models/feral_combat/c2/
+?? assets/models/feral_combat/c3/
+?? assets/models/feral_combat/c3_1/
+?? assets/models/feral_combat/c3_2/
+?? assets/models/feral_combat/c3_4/
+?? assets/models/feral_combat/c3_5/
+?? assets/models/feral_combat/c4/
+?? docs/reports/D13-C2-FERAL-COMBAT-PACE.md
+?? docs/reports/D13-C3-FERAL-HIT-STEPS-AND-TURN.md
+?? docs/reports/D13-C3.1-FERAL-STALE-SUPPORT-DIAGNOSIS.md
+?? docs/reports/D13-C3.2-ENEMY-LOAD-DIAGNOSIS.md
+?? scenes/dev/cultist_prototype_preview.tscn
+?? scripts/dev/cultist_proto_view.gd
+?? scripts/dev/cultist_proto_view.gd.uid
+?? scripts/dev/cultist_prototype_preview.gd
+?? scripts/dev/cultist_prototype_preview.gd.uid
+?? scripts/enemy/feral_view.gd
+?? tests/cultist_proto_test.gd
+?? tests/cultist_proto_test.gd.uid
+?? tests/cultist_proto_test.tscn
+?? tests/enemy_load_diag.gd
+?? tests/enemy_load_diag.tscn
+?? tests/enemy_load_diag2.gd
+?? tests/enemy_load_diag2.tscn
+?? tests/feral_c2_session.gd
+?? tests/feral_c2_session.gd.uid
+?? tests/feral_c2_session.tscn
+?? tests/feral_enemy_test.gd
+?? tests/feral_enemy_test.tscn
+?? tools/analyze_feral_c2.py
+?? tools/assemble_feral_c2_ab.py
+?? tools/compare_feral_c3.py
+?? tools/measure_feral_c2.py
+?? tools/review_feral_c2.py
+?? tools/scan_feral_stale.py
+start 2026-10-23T08:45:44Z
+11:45  up 5 days, 17:30, 1 user, load averages: 4.29 3.77 3.44
+ %CPU COMM
+ 42.9 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 42.7 /Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)
+ 30.7 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+ 17.5 /Users/atfamily/Library/Application Support/Claude/claude-code/2.1.308/a93ded4b1b47/claude.app/Contents/MacOS/claude
+ 15.8 /Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper
+ 15.0 /Applications/Comet.app/Contents/Frameworks/Comet Framework.framework/Versions/155.0.8059.148/Helpers/Comet Helper (Renderer).app/Contents/MacOS/Comet Helper (Renderer)
+ 13.2 /Applications/Comet.app/Contents/Frameworks/Comet Framework.framework/Versions/155.0.8059.148/Helpers/Comet Helper.app/Contents/MacOS/Comet Helper
+518f9a8991c081c7b03c5d9a56983abb72e431e98fd5f28b400ff58c9f96f4a9  scripts/enemy/enemy.gd
+690c15f2960ffbbfb0657df9a696a088f2244cedaf09a4bce4785e06cb58e538  scripts/enemy/enemy_view.gd
+22ac30f21eec025d40f172ec5f8d1637db34f0cf97b693463ae3c6514e64c4a5  scripts/enemy/enemy_registry.gd
+3005e4b1ac3774f5fcedce840ea1247bcb23c0e6574f44d1fda1a3a527049f4b  scripts/enemy/feral_view.gd
+8e17eec88c273d42dcb0040256a4af34f874b758e3a87ca0542e786c33514274  tests/feral_enemy_test.gd
+2ed94a1d9fe4e2093a46ee6789205c10d7b7c446900b9c41494c061be1903dc6  tests/enemy_variety_test.gd
+3f41fb327fd20ec83ee2c3e88528add52db059ae0c8dbb7164139e78471fb1a3  run_all_tests.sh
+fd4a9234b0dddf7215d48e75ace15520300b8afca1a59309597e3ca892a69b58  scripts/dev/feral_combat_adapter.gd
+cb2a968f50763998b858bb8c41689da1bbcca1eb735dcab85abf5e65b9a683fa  scripts/dev/feral_combat_pose.gd
+7acaa1ae05f9e5db1c520d4d6a9e9d02606456b1c317a5057094fe3925aa2659  tests/feral_combat_test.gd
+b578dd0844760661d1dbdcf2cb4bad5fb716579e67a33d132cf0ce03e50634d5  tests/feral_c2_session.gd
+exit 1
+end 2026-10-23T09:20:50Z
+12:20  up 5 days, 18:05, 1 user, load averages: 7.58 7.15 6.01
+ %CPU COMM
+384.9 /Users/atfamily/Library/Application Support/Steam/steamapps/common/dota 2 beta/game/bin/osx64/dota2.app/Contents/MacOS/dota2
+ 32.4 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+ 22.2 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  6.3 /Applications/Claude.app/Contents/MacOS/Claude
+  5.1 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper (Renderer).app/Contents/MacOS/Curekey Helper (Renderer)
+  3.4 /usr/sbin/coreaudiod
+  3.0 /System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow

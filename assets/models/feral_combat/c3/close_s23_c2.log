@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+FERAL_COMBAT_READY count=6 resolution=(800.0, 600.0) input=manual
+C2_LIFE 1 start_t 0.00
+C2_CLOSEUP_NOTE t=33.214 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.231 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.247 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.264 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.281 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.297 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.314 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.331 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.347 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.364 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.381 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.397 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.414 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.431 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.447 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.464 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.481 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.497 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.514 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.531 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.547 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.564 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.581 save=0 frames_waited=0
+C2_CLOSEUP_NOTE t=33.597 save=0 frames_waited=0
+C2_DONE t=33.7 lives=1 packs=3 ticks=2041

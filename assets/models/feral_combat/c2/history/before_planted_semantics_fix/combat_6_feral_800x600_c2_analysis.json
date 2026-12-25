@@ -1,0 +1,5463 @@
+{
+ "file": "assets/models/feral_combat/c2/combat_6_feral_800x600_c2.json",
+ "seconds": 60.0086666666646,
+ "lives": 1,
+ "packs": 5,
+ "run": {
+  "samples": 9407,
+  "rate_median": 2.508329980075363,
+  "rate_p95": 2.6355938091874114,
+  "rate_max": 3.2809161320328717,
+  "facing_lag_deg_median": 0.7633950979198315,
+  "facing_lag_deg_p95": 10.834202264194976,
+  "facing_lag_deg_max": 133.36279995844137,
+  "lag_over_45_share": 0.0062719251621133195,
+  "lag_streaks_over_45_ge_0.1s": [
+   {
+    "id": 202282898329,
+    "serial": 4,
+    "from": 4.704,
+    "max": 63.3,
+    "to": 4.837,
+    "visual": [
+     "run"
+    ],
+    "knock_max": 0
+   },
+   {
+    "id": 750713312140,
+    "serial": 16,
+    "from": 24.727,
+    "max": 59.3,
+    "to": 24.86,
+    "visual": [
+     "run"
+    ],
+    "knock_max": 0
+   },
+   {
+    "id": 1059263091550,
+    "serial": 21,
+    "from": 42.279,
+    "max": 70.7,
+    "to": 42.379,
+    "visual": [
+     "run"
+    ],
+    "knock_max": 6.92911912353e-21
+   },
+   {
+    "id": 1649988866896,
+    "serial": 34,
+    "from": 59.125,
+    "max": 115.5,
+    "to": 59.409,
+    "visual": [
+     "run"
+    ],
+    "knock_max": 0
+   }
+  ]
+ },
+ "flaps_under_0.15s": [
+  {
+   "t": 15.135,
+   "serial": 9,
+   "seq": "walk>idle>run",
+   "held_s": 0.017,
+   "speed": 0.72
+  },
+  {
+   "t": 16.735,
+   "serial": 9,
+   "seq": "idle>walk>run",
+   "held_s": 0.067,
+   "speed": 1.29
+  },
+  {
+   "t": 33.514,
+   "serial": 20,
+   "seq": "idle>walk>run",
+   "held_s": 0.067,
+   "speed": 2.5
+  },
+  {
+   "t": 42.279,
+   "serial": 21,
+   "seq": "run>idle>run",
+   "held_s": 0.117,
+   "speed": 0.71
+  },
+  {
+   "t": 42.329,
+   "serial": 21,
+   "seq": "idle>run>idle",
+   "held_s": 0.05,
+   "speed": 0.0
+  },
+  {
+   "t": 42.345,
+   "serial": 21,
+   "seq": "run>idle>run",
+   "held_s": 0.017,
+   "speed": 0.71
+  },
+  {
+   "t": 55.988,
+   "serial": 32,
+   "seq": "idle>walk>run",
+   "held_s": 0.067,
+   "speed": 2.5
+  },
+  {
+   "t": 56.071,
+   "serial": 33,
+   "seq": "idle>run>attack",
+   "held_s": 0.15,
+   "speed": 2.82
+  },
+  {
+   "t": 55.988,
+   "serial": 35,
+   "seq": "idle>walk>run",
+   "held_s": 0.067,
+   "speed": 2.53
+  }
+ ],
+ "planted_paw_slide_m": {
+  "samples": 27871,
+  "median": 6.743495786864524e-07,
+  "p99": 0.017728664362745537,
+  "max": 0.4903780971908417
+ },
+ "forced_support_releases": [
+  {
+   "t": 0.45,
+   "serial": 0,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0015
+  },
+  {
+   "t": 0.533,
+   "serial": 0,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.583,
+   "serial": 0,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.617,
+   "serial": 0,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.617,
+   "serial": 0,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 0.85,
+   "serial": 0,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0017
+  },
+  {
+   "t": 0.85,
+   "serial": 0,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0071
+  },
+  {
+   "t": 3.267,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0009
+  },
+  {
+   "t": 3.55,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0116
+  },
+  {
+   "t": 3.833,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0064
+  },
+  {
+   "t": 3.835,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0024
+  },
+  {
+   "t": 3.836,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0036
+  },
+  {
+   "t": 4.321,
+   "serial": 0,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0004
+  },
+  {
+   "t": 4.587,
+   "serial": 0,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 4.637,
+   "serial": 0,
+   "paw": "HL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 5.187,
+   "serial": 0,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 5.187,
+   "serial": 0,
+   "paw": "HL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0008
+  },
+  {
+   "t": 5.187,
+   "serial": 0,
+   "paw": "HR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0026
+  },
+  {
+   "t": 5.254,
+   "serial": 0,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 5.354,
+   "serial": 0,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0314
+  },
+  {
+   "t": 0.833,
+   "serial": 1,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.002
+  },
+  {
+   "t": 0.883,
+   "serial": 1,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0058
+  },
+  {
+   "t": 2.983,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0018
+  },
+  {
+   "t": 3.267,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0072
+  },
+  {
+   "t": 3.887,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 5.187,
+   "serial": 1,
+   "paw": "HR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 5.204,
+   "serial": 1,
+   "paw": "HL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0634
+  },
+  {
+   "t": 5.204,
+   "serial": 1,
+   "paw": "HR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0944
+  },
+  {
+   "t": 5.421,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0024
+  },
+  {
+   "t": 6.271,
+   "serial": 1,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 1.45,
+   "serial": 2,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0074
+  },
+  {
+   "t": 2.767,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0004
+  },
+  {
+   "t": 3.05,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.003
+  },
+  {
+   "t": 3.333,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0041
+  },
+  {
+   "t": 3.954,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0003
+  },
+  {
+   "t": 5.154,
+   "serial": 2,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0087
+  },
+  {
+   "t": 5.371,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0043
+  },
+  {
+   "t": 5.921,
+   "serial": 2,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0078
+  },
+  {
+   "t": 0.417,
+   "serial": 3,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0163
+  },
+  {
+   "t": 0.417,
+   "serial": 3,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0004
+  },
+  {
+   "t": 0.433,
+   "serial": 3,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0341
+  },
+  {
+   "t": 0.433,
+   "serial": 3,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0427
+  },
+  {
+   "t": 0.45,
+   "serial": 3,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0231
+  },
+  {
+   "t": 0.467,
+   "serial": 3,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0183
+  },
+  {
+   "t": 0.5,
+   "serial": 3,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0134
+  },
+  {
+   "t": 0.5,
+   "serial": 3,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0258
+  },
+  {
+   "t": 0.517,
+   "serial": 3,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0225
+  },
+  {
+   "t": 0.567,
+   "serial": 3,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.583,
+   "serial": 3,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.667,
+   "serial": 3,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0038
+  },
+  {
+   "t": 0.733,
+   "serial": 3,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.733,
+   "serial": 3,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 0.833,
+   "serial": 3,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 2.7,
+   "serial": 3,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0056
+  },
+  {
+   "t": 3.871,
+   "serial": 3,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0035
+  },
+  {
+   "t": 3.954,
+   "serial": 3,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0014
+  },
+  {
+   "t": 4.537,
+   "serial": 3,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 4.687,
+   "serial": 3,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0018
+  },
+  {
+   "t": 10.513,
+   "serial": 3,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 10.58,
+   "serial": 3,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0199
+  },
+  {
+   "t": 0.417,
+   "serial": 4,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 0.433,
+   "serial": 4,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0079
+  },
+  {
+   "t": 0.45,
+   "serial": 4,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0166
+  },
+  {
+   "t": 0.45,
+   "serial": 4,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0281
+  },
+  {
+   "t": 0.45,
+   "serial": 4,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.02
+  },
+  {
+   "t": 0.517,
+   "serial": 4,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.007
+  },
+  {
+   "t": 0.533,
+   "serial": 4,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0005
+  },
+  {
+   "t": 0.8,
+   "serial": 4,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0041
+  },
+  {
+   "t": 0.883,
+   "serial": 4,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.002
+  },
+  {
+   "t": 1.867,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 2.15,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0057
+  },
+  {
+   "t": 2.7,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0004
+  },
+  {
+   "t": 2.967,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0014
+  },
+  {
+   "t": 3.267,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0066
+  },
+  {
+   "t": 3.65,
+   "serial": 4,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 4.371,
+   "serial": 4,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0027
+  },
+  {
+   "t": 4.421,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0017
+  },
+  {
+   "t": 4.504,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 4.721,
+   "serial": 4,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0166
+  },
+  {
+   "t": 4.771,
+   "serial": 4,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0147
+  },
+  {
+   "t": 4.954,
+   "serial": 4,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0027
+  },
+  {
+   "t": 5.171,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0025
+  },
+  {
+   "t": 6.437,
+   "serial": 4,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 6.721,
+   "serial": 4,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0015
+  },
+  {
+   "t": 7.021,
+   "serial": 4,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0026
+  },
+  {
+   "t": 0.45,
+   "serial": 5,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 0.45,
+   "serial": 5,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0063
+  },
+  {
+   "t": 0.467,
+   "serial": 5,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0088
+  },
+  {
+   "t": 0.467,
+   "serial": 5,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0032
+  },
+  {
+   "t": 0.533,
+   "serial": 5,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 0.833,
+   "serial": 5,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0025
+  },
+  {
+   "t": 0.883,
+   "serial": 5,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0071
+  },
+  {
+   "t": 3.0,
+   "serial": 5,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0078
+  },
+  {
+   "t": 3.267,
+   "serial": 5,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0034
+  },
+  {
+   "t": 3.583,
+   "serial": 5,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0059
+  },
+  {
+   "t": 3.6,
+   "serial": 5,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0063
+  },
+  {
+   "t": 3.633,
+   "serial": 5,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0025
+  },
+  {
+   "t": 3.987,
+   "serial": 5,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0005
+  },
+  {
+   "t": 4.021,
+   "serial": 5,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0058
+  },
+  {
+   "t": 4.087,
+   "serial": 5,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 4.121,
+   "serial": 5,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 4.204,
+   "serial": 5,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0151
+  },
+  {
+   "t": 4.221,
+   "serial": 5,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.008
+  },
+  {
+   "t": 4.737,
+   "serial": 5,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0113
+  },
+  {
+   "t": 4.754,
+   "serial": 5,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 4.837,
+   "serial": 5,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 5.537,
+   "serial": 5,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0089
+  },
+  {
+   "t": 13.935,
+   "serial": 6,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 14.285,
+   "serial": 6,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0067
+  },
+  {
+   "t": 14.335,
+   "serial": 6,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0021
+  },
+  {
+   "t": 14.485,
+   "serial": 6,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0083
+  },
+  {
+   "t": 16.802,
+   "serial": 6,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0116
+  },
+  {
+   "t": 16.802,
+   "serial": 6,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.319,
+   "serial": 7,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.006
+  },
+  {
+   "t": 16.452,
+   "serial": 7,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0081
+  },
+  {
+   "t": 18.271,
+   "serial": 7,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 13.935,
+   "serial": 8,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0009
+  },
+  {
+   "t": 14.002,
+   "serial": 8,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0061
+  },
+  {
+   "t": 14.019,
+   "serial": 8,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0037
+  },
+  {
+   "t": 14.052,
+   "serial": 8,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.319,
+   "serial": 8,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0074
+  },
+  {
+   "t": 15.885,
+   "serial": 8,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0081
+  },
+  {
+   "t": 16.169,
+   "serial": 8,
+   "paw": "HL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 16.685,
+   "serial": 8,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0104
+  },
+  {
+   "t": 16.702,
+   "serial": 8,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 17.67,
+   "serial": 8,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.018
+  },
+  {
+   "t": 13.885,
+   "serial": 9,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0107
+  },
+  {
+   "t": 13.902,
+   "serial": 9,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0035
+  },
+  {
+   "t": 13.902,
+   "serial": 9,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0186
+  },
+  {
+   "t": 13.902,
+   "serial": 9,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0273
+  },
+  {
+   "t": 13.985,
+   "serial": 9,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0067
+  },
+  {
+   "t": 14.135,
+   "serial": 9,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.202,
+   "serial": 9,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.319,
+   "serial": 9,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0125
+  },
+  {
+   "t": 14.552,
+   "serial": 9,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0074
+  },
+  {
+   "t": 14.569,
+   "serial": 9,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0145
+  },
+  {
+   "t": 14.602,
+   "serial": 9,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 15.119,
+   "serial": 9,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0159
+  },
+  {
+   "t": 15.135,
+   "serial": 9,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0477
+  },
+  {
+   "t": 16.085,
+   "serial": 9,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 16.652,
+   "serial": 9,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 16.669,
+   "serial": 9,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0171
+  },
+  {
+   "t": 16.685,
+   "serial": 9,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0126
+  },
+  {
+   "t": 16.702,
+   "serial": 9,
+   "paw": "HR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0012
+  },
+  {
+   "t": 16.769,
+   "serial": 9,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0008
+  },
+  {
+   "t": 16.769,
+   "serial": 9,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 13.869,
+   "serial": 10,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0049
+  },
+  {
+   "t": 13.885,
+   "serial": 10,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0036
+  },
+  {
+   "t": 13.885,
+   "serial": 10,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0178
+  },
+  {
+   "t": 13.885,
+   "serial": 10,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 13.919,
+   "serial": 10,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0193
+  },
+  {
+   "t": 13.985,
+   "serial": 10,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.007
+  },
+  {
+   "t": 14.002,
+   "serial": 10,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.002,
+   "serial": 10,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0055
+  },
+  {
+   "t": 14.035,
+   "serial": 10,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.319,
+   "serial": 10,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.006
+  },
+  {
+   "t": 15.852,
+   "serial": 10,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0006
+  },
+  {
+   "t": 16.802,
+   "serial": 10,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0274
+  },
+  {
+   "t": 16.852,
+   "serial": 10,
+   "paw": "HR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 16.869,
+   "serial": 10,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0455
+  },
+  {
+   "t": 17.687,
+   "serial": 10,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 13.902,
+   "serial": 11,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0092
+  },
+  {
+   "t": 13.935,
+   "serial": 11,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0036
+  },
+  {
+   "t": 13.935,
+   "serial": 11,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0183
+  },
+  {
+   "t": 13.935,
+   "serial": 11,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0113
+  },
+  {
+   "t": 14.119,
+   "serial": 11,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 14.319,
+   "serial": 11,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0206
+  },
+  {
+   "t": 14.335,
+   "serial": 11,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 16.485,
+   "serial": 11,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0027
+  },
+  {
+   "t": 16.502,
+   "serial": 11,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0028
+  },
+  {
+   "t": 16.885,
+   "serial": 11,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0158
+  },
+  {
+   "t": 21.439,
+   "serial": 12,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0006
+  },
+  {
+   "t": 21.673,
+   "serial": 12,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0082
+  },
+  {
+   "t": 24.106,
+   "serial": 12,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0095
+  },
+  {
+   "t": 24.377,
+   "serial": 12,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 24.76,
+   "serial": 12,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0049
+  },
+  {
+   "t": 25.443,
+   "serial": 12,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.028
+  },
+  {
+   "t": 25.993,
+   "serial": 12,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0091
+  },
+  {
+   "t": 21.689,
+   "serial": 13,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0167
+  },
+  {
+   "t": 21.706,
+   "serial": 13,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0064
+  },
+  {
+   "t": 24.393,
+   "serial": 13,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0059
+  },
+  {
+   "t": 25.01,
+   "serial": 13,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0006
+  },
+  {
+   "t": 25.043,
+   "serial": 13,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0021
+  },
+  {
+   "t": 25.493,
+   "serial": 13,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0384
+  },
+  {
+   "t": 25.51,
+   "serial": 13,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.1293
+  },
+  {
+   "t": 25.51,
+   "serial": 13,
+   "paw": "HL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0275
+  },
+  {
+   "t": 25.56,
+   "serial": 13,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0082
+  },
+  {
+   "t": 26.01,
+   "serial": 13,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.002
+  },
+  {
+   "t": 21.689,
+   "serial": 14,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0017
+  },
+  {
+   "t": 21.706,
+   "serial": 14,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 23.839,
+   "serial": 14,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.005
+  },
+  {
+   "t": 25.593,
+   "serial": 14,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0016
+  },
+  {
+   "t": 21.273,
+   "serial": 15,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0243
+  },
+  {
+   "t": 21.273,
+   "serial": 15,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0101
+  },
+  {
+   "t": 21.273,
+   "serial": 15,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0188
+  },
+  {
+   "t": 21.289,
+   "serial": 15,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0204
+  },
+  {
+   "t": 21.339,
+   "serial": 15,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0143
+  },
+  {
+   "t": 21.356,
+   "serial": 15,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0255
+  },
+  {
+   "t": 21.373,
+   "serial": 15,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0238
+  },
+  {
+   "t": 21.423,
+   "serial": 15,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0061
+  },
+  {
+   "t": 21.456,
+   "serial": 15,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 21.539,
+   "serial": 15,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0079
+  },
+  {
+   "t": 21.573,
+   "serial": 15,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 21.623,
+   "serial": 15,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0015
+  },
+  {
+   "t": 21.673,
+   "serial": 15,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 22.239,
+   "serial": 15,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0179
+  },
+  {
+   "t": 22.239,
+   "serial": 15,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0093
+  },
+  {
+   "t": 23.056,
+   "serial": 15,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0022
+  },
+  {
+   "t": 23.339,
+   "serial": 15,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0048
+  },
+  {
+   "t": 25.36,
+   "serial": 15,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.019
+  },
+  {
+   "t": 21.256,
+   "serial": 16,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0079
+  },
+  {
+   "t": 21.273,
+   "serial": 16,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 21.289,
+   "serial": 16,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0116
+  },
+  {
+   "t": 21.289,
+   "serial": 16,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0048
+  },
+  {
+   "t": 21.306,
+   "serial": 16,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0124
+  },
+  {
+   "t": 21.389,
+   "serial": 16,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 21.389,
+   "serial": 16,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 21.689,
+   "serial": 16,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0095
+  },
+  {
+   "t": 21.873,
+   "serial": 16,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0004
+  },
+  {
+   "t": 22.156,
+   "serial": 16,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 22.439,
+   "serial": 16,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.005
+  },
+  {
+   "t": 22.989,
+   "serial": 16,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0116
+  },
+  {
+   "t": 23.556,
+   "serial": 16,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0094
+  },
+  {
+   "t": 23.856,
+   "serial": 16,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0072
+  },
+  {
+   "t": 23.873,
+   "serial": 16,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0049
+  },
+  {
+   "t": 23.889,
+   "serial": 16,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0063
+  },
+  {
+   "t": 24.277,
+   "serial": 16,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 24.893,
+   "serial": 16,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0027
+  },
+  {
+   "t": 25.093,
+   "serial": 16,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 27.06,
+   "serial": 16,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0135
+  },
+  {
+   "t": 27.077,
+   "serial": 16,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.004
+  },
+  {
+   "t": 30.146,
+   "serial": 16,
+   "paw": "HL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0062
+  },
+  {
+   "t": 21.289,
+   "serial": 17,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0004
+  },
+  {
+   "t": 21.339,
+   "serial": 17,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0017
+  },
+  {
+   "t": 21.356,
+   "serial": 17,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0015
+  },
+  {
+   "t": 21.356,
+   "serial": 17,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0057
+  },
+  {
+   "t": 21.723,
+   "serial": 17,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.026
+  },
+  {
+   "t": 23.273,
+   "serial": 17,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0009
+  },
+  {
+   "t": 23.839,
+   "serial": 17,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0064
+  },
+  {
+   "t": 24.577,
+   "serial": 17,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 24.593,
+   "serial": 17,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0194
+  },
+  {
+   "t": 24.893,
+   "serial": 17,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0295
+  },
+  {
+   "t": 24.893,
+   "serial": 17,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.016
+  },
+  {
+   "t": 24.943,
+   "serial": 17,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0436
+  },
+  {
+   "t": 25.143,
+   "serial": 17,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0056
+  },
+  {
+   "t": 25.46,
+   "serial": 17,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0133
+  },
+  {
+   "t": 25.777,
+   "serial": 17,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0052
+  },
+  {
+   "t": 27.027,
+   "serial": 17,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 29.595,
+   "serial": 17,
+   "paw": "HL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.008
+  },
+  {
+   "t": 29.595,
+   "serial": 17,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 33.514,
+   "serial": 18,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0028
+  },
+  {
+   "t": 33.731,
+   "serial": 18,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0089
+  },
+  {
+   "t": 35.315,
+   "serial": 18,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.023
+  },
+  {
+   "t": 33.314,
+   "serial": 19,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.514,
+   "serial": 19,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.003
+  },
+  {
+   "t": 35.967,
+   "serial": 19,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0053
+  },
+  {
+   "t": 33.131,
+   "serial": 20,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0031
+  },
+  {
+   "t": 33.164,
+   "serial": 20,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 33.181,
+   "serial": 20,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0025
+  },
+  {
+   "t": 33.181,
+   "serial": 20,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0096
+  },
+  {
+   "t": 33.214,
+   "serial": 20,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.497,
+   "serial": 20,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.547,
+   "serial": 20,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0075
+  },
+  {
+   "t": 33.697,
+   "serial": 20,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0096
+  },
+  {
+   "t": 33.114,
+   "serial": 21,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0043
+  },
+  {
+   "t": 33.131,
+   "serial": 21,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0013
+  },
+  {
+   "t": 33.147,
+   "serial": 21,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0174
+  },
+  {
+   "t": 33.147,
+   "serial": 21,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0257
+  },
+  {
+   "t": 33.164,
+   "serial": 21,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0118
+  },
+  {
+   "t": 33.247,
+   "serial": 21,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.264,
+   "serial": 21,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.431,
+   "serial": 21,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.447,
+   "serial": 21,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.547,
+   "serial": 21,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.547,
+   "serial": 21,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 35.967,
+   "serial": 21,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0071
+  },
+  {
+   "t": 39.175,
+   "serial": 21,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0051
+  },
+  {
+   "t": 40.291,
+   "serial": 21,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0083
+  },
+  {
+   "t": 41.995,
+   "serial": 21,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 42.195,
+   "serial": 21,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0025
+  },
+  {
+   "t": 42.212,
+   "serial": 21,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 42.229,
+   "serial": 21,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0218
+  },
+  {
+   "t": 42.245,
+   "serial": 21,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0495
+  },
+  {
+   "t": 42.329,
+   "serial": 21,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0068
+  },
+  {
+   "t": 42.345,
+   "serial": 21,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0043
+  },
+  {
+   "t": 42.445,
+   "serial": 21,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 43.195,
+   "serial": 21,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0128
+  },
+  {
+   "t": 33.114,
+   "serial": 22,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 33.131,
+   "serial": 22,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0017
+  },
+  {
+   "t": 33.131,
+   "serial": 22,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0144
+  },
+  {
+   "t": 33.131,
+   "serial": 22,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0232
+  },
+  {
+   "t": 33.181,
+   "serial": 22,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0154
+  },
+  {
+   "t": 33.247,
+   "serial": 22,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.247,
+   "serial": 22,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0045
+  },
+  {
+   "t": 33.264,
+   "serial": 22,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 33.547,
+   "serial": 22,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.001
+  },
+  {
+   "t": 36.467,
+   "serial": 22,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 33.131,
+   "serial": 23,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0133
+  },
+  {
+   "t": 33.131,
+   "serial": 23,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0035
+  },
+  {
+   "t": 33.147,
+   "serial": 23,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0057
+  },
+  {
+   "t": 33.147,
+   "serial": 23,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.032
+  },
+  {
+   "t": 47.23,
+   "serial": 24,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 47.58,
+   "serial": 24,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.006
+  },
+  {
+   "t": 47.613,
+   "serial": 24,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0042
+  },
+  {
+   "t": 47.613,
+   "serial": 25,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0215
+  },
+  {
+   "t": 48.851,
+   "serial": 25,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.038
+  },
+  {
+   "t": 50.451,
+   "serial": 25,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0069
+  },
+  {
+   "t": 50.867,
+   "serial": 25,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0027
+  },
+  {
+   "t": 47.23,
+   "serial": 26,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0009
+  },
+  {
+   "t": 47.297,
+   "serial": 26,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0061
+  },
+  {
+   "t": 47.313,
+   "serial": 26,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0037
+  },
+  {
+   "t": 47.347,
+   "serial": 26,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.613,
+   "serial": 26,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0084
+  },
+  {
+   "t": 49.067,
+   "serial": 26,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0037
+  },
+  {
+   "t": 49.084,
+   "serial": 26,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0044
+  },
+  {
+   "t": 50.451,
+   "serial": 26,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.009
+  },
+  {
+   "t": 50.784,
+   "serial": 26,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0005
+  },
+  {
+   "t": 50.817,
+   "serial": 26,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0217
+  },
+  {
+   "t": 51.152,
+   "serial": 26,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 51.435,
+   "serial": 26,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0134
+  },
+  {
+   "t": 52.52,
+   "serial": 26,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.021
+  },
+  {
+   "t": 52.603,
+   "serial": 26,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0074
+  },
+  {
+   "t": 52.637,
+   "serial": 26,
+   "paw": "HL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0023
+  },
+  {
+   "t": 47.163,
+   "serial": 27,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0072
+  },
+  {
+   "t": 47.197,
+   "serial": 27,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0035
+  },
+  {
+   "t": 47.197,
+   "serial": 27,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0186
+  },
+  {
+   "t": 47.197,
+   "serial": 27,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0273
+  },
+  {
+   "t": 47.213,
+   "serial": 27,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0142
+  },
+  {
+   "t": 47.397,
+   "serial": 27,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.43,
+   "serial": 27,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.513,
+   "serial": 27,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.597,
+   "serial": 27,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.613,
+   "serial": 27,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 49.067,
+   "serial": 27,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0005
+  },
+  {
+   "t": 49.067,
+   "serial": 27,
+   "paw": "HR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0838
+  },
+  {
+   "t": 49.084,
+   "serial": 27,
+   "paw": "HL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.028
+  },
+  {
+   "t": 49.101,
+   "serial": 27,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0616
+  },
+  {
+   "t": 47.163,
+   "serial": 28,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0049
+  },
+  {
+   "t": 47.18,
+   "serial": 28,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0036
+  },
+  {
+   "t": 47.18,
+   "serial": 28,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0178
+  },
+  {
+   "t": 47.18,
+   "serial": 28,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 47.213,
+   "serial": 28,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0193
+  },
+  {
+   "t": 47.28,
+   "serial": 28,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.007
+  },
+  {
+   "t": 47.297,
+   "serial": 28,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.297,
+   "serial": 28,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0055
+  },
+  {
+   "t": 47.33,
+   "serial": 28,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.63,
+   "serial": 28,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.011
+  },
+  {
+   "t": 49.101,
+   "serial": 28,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0093
+  },
+  {
+   "t": 50.384,
+   "serial": 28,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0054
+  },
+  {
+   "t": 50.734,
+   "serial": 28,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0383
+  },
+  {
+   "t": 50.734,
+   "serial": 28,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0246
+  },
+  {
+   "t": 50.784,
+   "serial": 28,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.013
+  },
+  {
+   "t": 50.851,
+   "serial": 28,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 50.851,
+   "serial": 28,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0129
+  },
+  {
+   "t": 51.402,
+   "serial": 28,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0068
+  },
+  {
+   "t": 51.519,
+   "serial": 28,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0203
+  },
+  {
+   "t": 51.569,
+   "serial": 28,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.004
+  },
+  {
+   "t": 47.163,
+   "serial": 29,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.002
+  },
+  {
+   "t": 47.197,
+   "serial": 29,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0032
+  },
+  {
+   "t": 47.213,
+   "serial": 29,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0089
+  },
+  {
+   "t": 47.23,
+   "serial": 29,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0183
+  },
+  {
+   "t": 47.23,
+   "serial": 29,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0113
+  },
+  {
+   "t": 47.313,
+   "serial": 29,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 47.597,
+   "serial": 29,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0087
+  },
+  {
+   "t": 48.851,
+   "serial": 29,
+   "paw": "FL",
+   "state": "run",
+   "jump_m": 0.0321
+  },
+  {
+   "t": 50.784,
+   "serial": 29,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0066
+  },
+  {
+   "t": 55.738,
+   "serial": 30,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0011
+  },
+  {
+   "t": 56.005,
+   "serial": 30,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0126
+  },
+  {
+   "t": 58.438,
+   "serial": 30,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0053
+  },
+  {
+   "t": 59.142,
+   "serial": 30,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 59.875,
+   "serial": 30,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0062
+  },
+  {
+   "t": 56.005,
+   "serial": 31,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0054
+  },
+  {
+   "t": 56.038,
+   "serial": 31,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0062
+  },
+  {
+   "t": 56.488,
+   "serial": 31,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.016
+  },
+  {
+   "t": 59.425,
+   "serial": 31,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 59.875,
+   "serial": 31,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0252
+  },
+  {
+   "t": 59.992,
+   "serial": 31,
+   "paw": "FL",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0307
+  },
+  {
+   "t": 60.009,
+   "serial": 31,
+   "paw": "FR",
+   "state": "walk",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 56.171,
+   "serial": 32,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0151
+  },
+  {
+   "t": 58.405,
+   "serial": 32,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0096
+  },
+  {
+   "t": 58.759,
+   "serial": 32,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0016
+  },
+  {
+   "t": 59.159,
+   "serial": 32,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0169
+  },
+  {
+   "t": 59.175,
+   "serial": 32,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0105
+  },
+  {
+   "t": 59.192,
+   "serial": 32,
+   "paw": "FL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0016
+  },
+  {
+   "t": 59.809,
+   "serial": 32,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0008
+  },
+  {
+   "t": 59.875,
+   "serial": 32,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 55.588,
+   "serial": 33,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 55.605,
+   "serial": 33,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0007
+  },
+  {
+   "t": 55.605,
+   "serial": 33,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0146
+  },
+  {
+   "t": 55.605,
+   "serial": 33,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0234
+  },
+  {
+   "t": 55.638,
+   "serial": 33,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0216
+  },
+  {
+   "t": 55.688,
+   "serial": 33,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.025
+  },
+  {
+   "t": 55.705,
+   "serial": 33,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 55.705,
+   "serial": 33,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0228
+  },
+  {
+   "t": 55.738,
+   "serial": 33,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 55.888,
+   "serial": 33,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 55.921,
+   "serial": 33,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0012
+  },
+  {
+   "t": 56.021,
+   "serial": 33,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 56.088,
+   "serial": 33,
+   "paw": "HL",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.038
+  },
+  {
+   "t": 56.705,
+   "serial": 33,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0424
+  },
+  {
+   "t": 56.721,
+   "serial": 33,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0275
+  },
+  {
+   "t": 56.788,
+   "serial": 33,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0335
+  },
+  {
+   "t": 57.538,
+   "serial": 33,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0028
+  },
+  {
+   "t": 58.775,
+   "serial": 33,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0039
+  },
+  {
+   "t": 59.109,
+   "serial": 33,
+   "paw": "FR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 59.692,
+   "serial": 33,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0229
+  },
+  {
+   "t": 59.775,
+   "serial": 33,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0031
+  },
+  {
+   "t": 55.588,
+   "serial": 34,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0091
+  },
+  {
+   "t": 55.605,
+   "serial": 34,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0054
+  },
+  {
+   "t": 55.621,
+   "serial": 34,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0154
+  },
+  {
+   "t": 55.621,
+   "serial": 34,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0178
+  },
+  {
+   "t": 55.621,
+   "serial": 34,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0108
+  },
+  {
+   "t": 55.688,
+   "serial": 34,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0066
+  },
+  {
+   "t": 55.721,
+   "serial": 34,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 56.021,
+   "serial": 34,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0173
+  },
+  {
+   "t": 56.488,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0078
+  },
+  {
+   "t": 57.321,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0105
+  },
+  {
+   "t": 57.605,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0074
+  },
+  {
+   "t": 58.305,
+   "serial": 34,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0049
+  },
+  {
+   "t": 58.775,
+   "serial": 34,
+   "paw": "HR",
+   "state": "attack",
+   "kind": "relocked same tick",
+   "jump_m": 0.0076
+  },
+  {
+   "t": 58.909,
+   "serial": 34,
+   "paw": "HR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.008
+  },
+  {
+   "t": 58.925,
+   "serial": 34,
+   "paw": "HL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0192
+  },
+  {
+   "t": 59.175,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 59.209,
+   "serial": 34,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.013
+  },
+  {
+   "t": 59.259,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0592
+  },
+  {
+   "t": 59.275,
+   "serial": 34,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0526
+  },
+  {
+   "t": 59.309,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.055
+  },
+  {
+   "t": 59.325,
+   "serial": 34,
+   "paw": "FR",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0352
+  },
+  {
+   "t": 59.359,
+   "serial": 34,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0519
+  },
+  {
+   "t": 55.621,
+   "serial": 35,
+   "paw": "FR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0026
+  },
+  {
+   "t": 55.671,
+   "serial": 35,
+   "paw": "FL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0
+  },
+  {
+   "t": 55.671,
+   "serial": 35,
+   "paw": "HL",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0102
+  },
+  {
+   "t": 55.671,
+   "serial": 35,
+   "paw": "HR",
+   "state": "idle",
+   "kind": "relocked same tick",
+   "jump_m": 0.0032
+  },
+  {
+   "t": 57.838,
+   "serial": 35,
+   "paw": "FL",
+   "state": "run",
+   "kind": "relocked same tick",
+   "jump_m": 0.0028
+  }
+ ],
+ "paw_pops_over_10cm_tick": [
+  {
+   "t": 5.121,
+   "serial": 0,
+   "paw": "FR",
+   "state": "walk>walk",
+   "jump_m": 0.287,
+   "neighbours_m": [
+    0.081,
+    0.097
+   ],
+   "body_speed": 0.64,
+   "knock": 0.0,
+   "yaw_step_deg": 1.2,
+   "relocked": false
+  },
+  {
+   "t": 5.221,
+   "serial": 0,
+   "paw": "HR",
+   "state": "walk>walk",
+   "jump_m": 0.172,
+   "neighbours_m": [
+    0.035,
+    0.0
+   ],
+   "body_speed": 1.75,
+   "knock": 0.0,
+   "yaw_step_deg": 12.3,
+   "relocked": false
+  },
+  {
+   "t": 6.821,
+   "serial": 0,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.098,
+   "neighbours_m": [
+    0.0,
+    0.002
+   ],
+   "body_speed": 3.66,
+   "knock": 0.0,
+   "yaw_step_deg": 2.8,
+   "relocked": false
+  },
+  {
+   "t": 9.695,
+   "serial": 2,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.275,
+   "neighbours_m": [
+    0.082,
+    0.013
+   ],
+   "body_speed": 3.42,
+   "knock": 0.02,
+   "yaw_step_deg": 0.2,
+   "relocked": false
+  },
+  {
+   "t": 4.121,
+   "serial": 4,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.151,
+   "neighbours_m": [
+    0.054,
+    0.0
+   ],
+   "body_speed": 2.41,
+   "knock": 0.0,
+   "yaw_step_deg": 2.2,
+   "relocked": false
+  },
+  {
+   "t": 9.373,
+   "serial": 4,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.15,
+   "neighbours_m": [
+    0.026,
+    0.012
+   ],
+   "body_speed": 3.12,
+   "knock": 0.44,
+   "yaw_step_deg": 0.8,
+   "relocked": false
+  },
+  {
+   "t": 9.629,
+   "serial": 4,
+   "paw": "HL",
+   "state": "hit>hit",
+   "jump_m": 0.213,
+   "neighbours_m": [
+    0.016,
+    0.0
+   ],
+   "body_speed": 1.55,
+   "knock": 2.69,
+   "yaw_step_deg": 0.3,
+   "relocked": false
+  },
+  {
+   "t": 3.55,
+   "serial": 5,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.08,
+   "neighbours_m": [
+    0.0,
+    0.0
+   ],
+   "body_speed": 3.12,
+   "knock": 0.0,
+   "yaw_step_deg": 1.0,
+   "relocked": false
+  },
+  {
+   "t": 17.402,
+   "serial": 6,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.083,
+   "neighbours_m": [
+    0.03,
+    0.007
+   ],
+   "body_speed": 3.51,
+   "knock": 0.04,
+   "yaw_step_deg": 0.1,
+   "relocked": false
+  },
+  {
+   "t": 17.42,
+   "serial": 7,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.099,
+   "neighbours_m": [
+    0.009,
+    0.0
+   ],
+   "body_speed": 2.86,
+   "knock": 0.03,
+   "yaw_step_deg": 0.2,
+   "relocked": false
+  },
+  {
+   "t": 16.652,
+   "serial": 9,
+   "paw": "HL",
+   "state": "attack>idle",
+   "jump_m": 0.142,
+   "neighbours_m": [
+    0.0,
+    0.0
+   ],
+   "body_speed": 0.01,
+   "knock": 0.01,
+   "yaw_step_deg": 28.5,
+   "relocked": false
+  },
+  {
+   "t": 17.402,
+   "serial": 9,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.115,
+   "neighbours_m": [
+    0.0,
+    0.009
+   ],
+   "body_speed": 3.72,
+   "knock": 0.0,
+   "yaw_step_deg": 0.3,
+   "relocked": false
+  },
+  {
+   "t": 25.36,
+   "serial": 12,
+   "paw": "HL",
+   "state": "attack>walk",
+   "jump_m": 0.087,
+   "neighbours_m": [
+    0.007,
+    0.025
+   ],
+   "body_speed": 0.38,
+   "knock": 0.0,
+   "yaw_step_deg": 10.6,
+   "relocked": false
+  },
+  {
+   "t": 27.343,
+   "serial": 12,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.093,
+   "neighbours_m": [
+    0.013,
+    0.0
+   ],
+   "body_speed": 3.04,
+   "knock": 5.78,
+   "yaw_step_deg": 2.9,
+   "relocked": false
+  },
+  {
+   "t": 27.56,
+   "serial": 12,
+   "paw": "FL",
+   "state": "run>run",
+   "jump_m": 0.496,
+   "neighbours_m": [
+    0.047,
+    0.0
+   ],
+   "body_speed": 3.33,
+   "knock": 0.81,
+   "yaw_step_deg": 1.7,
+   "relocked": false
+  },
+  {
+   "t": 27.56,
+   "serial": 12,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.378,
+   "neighbours_m": [
+    0.026,
+    0.034
+   ],
+   "body_speed": 3.33,
+   "knock": 0.81,
+   "yaw_step_deg": 1.7,
+   "relocked": false
+  },
+  {
+   "t": 25.51,
+   "serial": 13,
+   "paw": "FR",
+   "state": "walk>walk",
+   "jump_m": 0.168,
+   "neighbours_m": [
+    0.0,
+    0.041
+   ],
+   "body_speed": 1.54,
+   "knock": 0.0,
+   "yaw_step_deg": 27.2,
+   "relocked": false
+  },
+  {
+   "t": 26.86,
+   "serial": 13,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.085,
+   "neighbours_m": [
+    0.006,
+    0.003
+   ],
+   "body_speed": 3.22,
+   "knock": 0.0,
+   "yaw_step_deg": 2.7,
+   "relocked": false
+  },
+  {
+   "t": 25.243,
+   "serial": 15,
+   "paw": "HL",
+   "state": "attack>run",
+   "jump_m": 0.486,
+   "neighbours_m": [
+    0.01,
+    0.017
+   ],
+   "body_speed": 0.4,
+   "knock": 0.0,
+   "yaw_step_deg": 56.4,
+   "relocked": false
+  },
+  {
+   "t": 25.243,
+   "serial": 15,
+   "paw": "HR",
+   "state": "attack>run",
+   "jump_m": 0.369,
+   "neighbours_m": [
+    0.01,
+    0.008
+   ],
+   "body_speed": 0.4,
+   "knock": 0.0,
+   "yaw_step_deg": 56.4,
+   "relocked": false
+  },
+  {
+   "t": 27.943,
+   "serial": 17,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.434,
+   "neighbours_m": [
+    0.036,
+    0.038
+   ],
+   "body_speed": 3.56,
+   "knock": 0.03,
+   "yaw_step_deg": 0.2,
+   "relocked": false
+  },
+  {
+   "t": 35.149,
+   "serial": 18,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.183,
+   "neighbours_m": [
+    0.036,
+    0.0
+   ],
+   "body_speed": 1.41,
+   "knock": 4.22,
+   "yaw_step_deg": 0.3,
+   "relocked": false
+  },
+  {
+   "t": 36.517,
+   "serial": 19,
+   "paw": "FL",
+   "state": "attack>attack",
+   "jump_m": 0.106,
+   "neighbours_m": [
+    0.011,
+    0.007
+   ],
+   "body_speed": 6.72,
+   "knock": 5.78,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 36.517,
+   "serial": 19,
+   "paw": "FR",
+   "state": "attack>attack",
+   "jump_m": 0.111,
+   "neighbours_m": [
+    0.011,
+    0.008
+   ],
+   "body_speed": 6.72,
+   "knock": 5.78,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 36.517,
+   "serial": 19,
+   "paw": "HL",
+   "state": "attack>attack",
+   "jump_m": 0.112,
+   "neighbours_m": [
+    0.007,
+    0.008
+   ],
+   "body_speed": 6.72,
+   "knock": 5.78,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 36.517,
+   "serial": 19,
+   "paw": "HR",
+   "state": "attack>attack",
+   "jump_m": 0.112,
+   "neighbours_m": [
+    0.007,
+    0.008
+   ],
+   "body_speed": 6.72,
+   "knock": 5.78,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 36.955,
+   "serial": 19,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.097,
+   "neighbours_m": [
+    0.026,
+    0.002
+   ],
+   "body_speed": 2.11,
+   "knock": 0.11,
+   "yaw_step_deg": 3.8,
+   "relocked": false
+  },
+  {
+   "t": 36.5,
+   "serial": 20,
+   "paw": "FR",
+   "state": "run>run",
+   "jump_m": 0.085,
+   "neighbours_m": [
+    0.001,
+    0.005
+   ],
+   "body_speed": 3.12,
+   "knock": 0.0,
+   "yaw_step_deg": 0.1,
+   "relocked": false
+  },
+  {
+   "t": 36.972,
+   "serial": 20,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.145,
+   "neighbours_m": [
+    0.023,
+    0.009
+   ],
+   "body_speed": 4.21,
+   "knock": 5.78,
+   "yaw_step_deg": 2.2,
+   "relocked": false
+  },
+  {
+   "t": 36.972,
+   "serial": 21,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.094,
+   "neighbours_m": [
+    0.03,
+    0.005
+   ],
+   "body_speed": 3.37,
+   "knock": 5.78,
+   "yaw_step_deg": 2.8,
+   "relocked": false
+  },
+  {
+   "t": 37.107,
+   "serial": 21,
+   "paw": "HR",
+   "state": "hit>run",
+   "jump_m": 0.373,
+   "neighbours_m": [
+    0.012,
+    0.002
+   ],
+   "body_speed": 1.81,
+   "knock": 1.71,
+   "yaw_step_deg": 2.4,
+   "relocked": false
+  },
+  {
+   "t": 41.291,
+   "serial": 21,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.1,
+   "neighbours_m": [
+    0.0,
+    0.0
+   ],
+   "body_speed": 3.5,
+   "knock": 0.0,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 41.929,
+   "serial": 21,
+   "paw": "HL",
+   "state": "idle>run",
+   "jump_m": 0.083,
+   "neighbours_m": [
+    0.017,
+    0.0
+   ],
+   "body_speed": 0.71,
+   "knock": 0.0,
+   "yaw_step_deg": 3.9,
+   "relocked": false
+  },
+  {
+   "t": 35.132,
+   "serial": 22,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.086,
+   "neighbours_m": [
+    0.007,
+    0.032
+   ],
+   "body_speed": 3.5,
+   "knock": 0.0,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 35.565,
+   "serial": 22,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.098,
+   "neighbours_m": [
+    0.0,
+    0.003
+   ],
+   "body_speed": 3.5,
+   "knock": 0.0,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 36.15,
+   "serial": 22,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.265,
+   "neighbours_m": [
+    0.001,
+    0.0
+   ],
+   "body_speed": 0.78,
+   "knock": 2.34,
+   "yaw_step_deg": 0.0,
+   "relocked": false
+  },
+  {
+   "t": 33.197,
+   "serial": 23,
+   "paw": "HR",
+   "state": "idle>hit",
+   "jump_m": 0.364,
+   "neighbours_m": [
+    0.05,
+    0.0
+   ],
+   "body_speed": 6.72,
+   "knock": 5.78,
+   "yaw_step_deg": 9.1,
+   "relocked": false
+  },
+  {
+   "t": 33.431,
+   "serial": 23,
+   "paw": "FR",
+   "state": "hit>hit",
+   "jump_m": 0.161,
+   "neighbours_m": [
+    0.008,
+    0.0
+   ],
+   "body_speed": 0.81,
+   "knock": 0.7,
+   "yaw_step_deg": 2.6,
+   "relocked": false
+  },
+  {
+   "t": 33.464,
+   "serial": 23,
+   "paw": "HR",
+   "state": "hit>hit",
+   "jump_m": 0.173,
+   "neighbours_m": [
+    0.012,
+    0.0
+   ],
+   "body_speed": 0.61,
+   "knock": 0.52,
+   "yaw_step_deg": 2.4,
+   "relocked": false
+  },
+  {
+   "t": 33.797,
+   "serial": 23,
+   "paw": "FL",
+   "state": "run>run",
+   "jump_m": 0.162,
+   "neighbours_m": [
+    0.004,
+    0.0
+   ],
+   "body_speed": 3.49,
+   "knock": 0.03,
+   "yaw_step_deg": 2.8,
+   "relocked": false
+  },
+  {
+   "t": 48.697,
+   "serial": 25,
+   "paw": "HL",
+   "state": "hit>hit",
+   "jump_m": 0.246,
+   "neighbours_m": [
+    0.017,
+    0.0
+   ],
+   "body_speed": 0.57,
+   "knock": 3.16,
+   "yaw_step_deg": 2.2,
+   "relocked": false
+  },
+  {
+   "t": 50.917,
+   "serial": 28,
+   "paw": "HL",
+   "state": "attack>attack",
+   "jump_m": 0.092,
+   "neighbours_m": [
+    0.027,
+    0.006
+   ],
+   "body_speed": 5.6,
+   "knock": 5.78,
+   "yaw_step_deg": 0.3,
+   "relocked": false
+  },
+  {
+   "t": 51.419,
+   "serial": 28,
+   "paw": "HR",
+   "state": "walk>walk",
+   "jump_m": 0.138,
+   "neighbours_m": [
+    0.0,
+    0.0
+   ],
+   "body_speed": 2.06,
+   "knock": 0.06,
+   "yaw_step_deg": 7.4,
+   "relocked": false
+  },
+  {
+   "t": 51.735,
+   "serial": 28,
+   "paw": "HL",
+   "state": "run>run",
+   "jump_m": 0.09,
+   "neighbours_m": [
+    0.0,
+    0.007
+   ],
+   "body_speed": 3.5,
+   "knock": 0.0,
+   "yaw_step_deg": 0.1,
+   "relocked": false
+  },
+  {
+   "t": 59.892,
+   "serial": 31,
+   "paw": "FL",
+   "state": "walk>walk",
+   "jump_m": 0.102,
+   "neighbours_m": [
+    0.025,
+    0.013
+   ],
+   "body_speed": 0.05,
+   "knock": 0.0,
+   "yaw_step_deg": 15.5,
+   "relocked": false
+  },
+  {
+   "t": 59.892,
+   "serial": 31,
+   "paw": "FR",
+   "state": "walk>walk",
+   "jump_m": 0.107,
+   "neighbours_m": [
+    0.0,
+    0.037
+   ],
+   "body_speed": 0.05,
+   "knock": 0.0,
+   "yaw_step_deg": 15.5,
+   "relocked": false
+  },
+  {
+   "t": 56.055,
+   "serial": 33,
+   "paw": "HR",
+   "state": "run>run",
+   "jump_m": 0.097,
+   "neighbours_m": [
+    0.0,
+    0.0
+   ],
+   "body_speed": 3.5,
+   "knock": 0.0,
+   "yaw_step_deg": 3.8,
+   "relocked": false
+  }
+ ],
+ "attacks": [
+  {
+   "t": 4.837,
+   "serial": 0,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 4.921,
+   "serial": 1,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.5,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 1.083,
+   "serial": 2,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 1.5,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 4.804,
+   "serial": 2,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 4.871,
+   "serial": 3,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 10.747,
+   "serial": 3,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 3.833,
+   "serial": 4,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 3.887,
+   "serial": 5,
+   "outcome": "blocked",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 9.373,
+   "serial": 5,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 16.352,
+   "serial": 8,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 18
+  },
+  {
+   "t": 14.785,
+   "serial": 9,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.3,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 18
+  },
+  {
+   "t": 16.385,
+   "serial": 9,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.9,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 16.519,
+   "serial": 10,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.7,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 16.769,
+   "serial": 11,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.9,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 18
+  },
+  {
+   "t": 25.093,
+   "serial": 12,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 1.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 25.227,
+   "serial": 13,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 1.6,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 25.077,
+   "serial": 14,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.2,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 21.923,
+   "serial": 15,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 1.4,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 24.977,
+   "serial": 15,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.2,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 24.156,
+   "serial": 16,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 24.26,
+   "serial": 17,
+   "outcome": "blocked",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 36.635,
+   "serial": 19,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 41.641,
+   "serial": 21,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 48.751,
+   "serial": 26,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 18
+  },
+  {
+   "t": 48.747,
+   "serial": 27,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 18
+  },
+  {
+   "t": 48.751,
+   "serial": 28,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 51.035,
+   "serial": 28,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 1.5,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 6
+  },
+  {
+   "t": 59.525,
+   "serial": 30,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.9,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 59.609,
+   "serial": 31,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 1.2,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 59.475,
+   "serial": 32,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 56.405,
+   "serial": 33,
+   "outcome": "out_of_reach",
+   "mesh_vs_aim_deg": 1.6,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 59.342,
+   "serial": 33,
+   "outcome": "out_of_arc",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 58.588,
+   "serial": 34,
+   "outcome": "hit",
+   "mesh_vs_aim_deg": 0.0,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  },
+  {
+   "t": 58.659,
+   "serial": 35,
+   "outcome": "blocked",
+   "mesh_vs_aim_deg": 0.1,
+   "visual": "attack",
+   "clip_pos": 0.5,
+   "hp": 30
+  }
+ ],
+ "hits": [
+  {
+   "t": 6.837,
+   "serial": 0,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 7.271,
+   "serial": 0,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.433,
+   "knock": 5.78
+  },
+  {
+   "t": 6.804,
+   "serial": 1,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 7.271,
+   "serial": 1,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 6.804,
+   "serial": 2,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 9.089,
+   "serial": 2,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.285,
+   "knock": 5.78
+  },
+  {
+   "t": 10.012,
+   "serial": 3,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 10.48,
+   "serial": 3,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": false,
+   "since_prev_s": 0.468,
+   "knock": 5.78
+  },
+  {
+   "t": 9.089,
+   "serial": 4,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 9.544,
+   "serial": 4,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.455,
+   "knock": 5.78
+  },
+  {
+   "t": 6.887,
+   "serial": 5,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 9.089,
+   "serial": 5,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": true,
+   "since_prev_s": 2.201,
+   "knock": 5.78
+  },
+  {
+   "t": 16.852,
+   "serial": 6,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 17.42,
+   "serial": 6,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.568,
+   "knock": 5.78
+  },
+  {
+   "t": 16.852,
+   "serial": 7,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 17.87,
+   "serial": 7,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 1.018,
+   "knock": 5.78
+  },
+  {
+   "t": 15.919,
+   "serial": 8,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 17.87,
+   "serial": 8,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 1.951,
+   "knock": 5.78
+  },
+  {
+   "t": 14.469,
+   "serial": 9,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 15.919,
+   "serial": 9,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 1.45,
+   "knock": 5.78
+  },
+  {
+   "t": 15.919,
+   "serial": 10,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 16.385,
+   "serial": 10,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 16.385,
+   "serial": 11,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 16.852,
+   "serial": 11,
+   "game": "RECOVER",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 26.96,
+   "serial": 12,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 27.343,
+   "serial": 12,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.383,
+   "knock": 5.78
+  },
+  {
+   "t": 26.877,
+   "serial": 13,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 27.343,
+   "serial": 13,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 26.877,
+   "serial": 14,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 29.261,
+   "serial": 14,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.385,
+   "knock": 5.78
+  },
+  {
+   "t": 26.96,
+   "serial": 15,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 29.728,
+   "serial": 15,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.768,
+   "knock": 5.78
+  },
+  {
+   "t": 29.261,
+   "serial": 16,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 29.728,
+   "serial": 16,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 27.343,
+   "serial": 17,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 29.261,
+   "serial": 17,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 1.918,
+   "knock": 5.78
+  },
+  {
+   "t": 34.647,
+   "serial": 18,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 35.114,
+   "serial": 18,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 36.05,
+   "serial": 19,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 36.517,
+   "serial": 19,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 36.517,
+   "serial": 20,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 36.972,
+   "serial": 20,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.455,
+   "knock": 5.78
+  },
+  {
+   "t": 36.517,
+   "serial": 21,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 36.972,
+   "serial": 21,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.455,
+   "knock": 5.78
+  },
+  {
+   "t": 35.582,
+   "serial": 22,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 36.05,
+   "serial": 22,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.468,
+   "knock": 5.78
+  },
+  {
+   "t": 33.197,
+   "serial": 23,
+   "game": "NOTICE",
+   "visual_before": "idle",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 34.647,
+   "serial": 23,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 1.45,
+   "knock": 5.78
+  },
+  {
+   "t": 48.163,
+   "serial": 24,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 50.501,
+   "serial": 24,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.337,
+   "knock": 5.78
+  },
+  {
+   "t": 48.163,
+   "serial": 25,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 48.63,
+   "serial": 25,
+   "game": "CHASE",
+   "visual_before": "hit",
+   "visual_after": "hit",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 48.63,
+   "serial": 26,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 52.203,
+   "serial": 26,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 3.573,
+   "knock": 5.78
+  },
+  {
+   "t": 48.63,
+   "serial": 27,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 50.451,
+   "serial": 27,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 1.821,
+   "knock": 5.78
+  },
+  {
+   "t": 50.451,
+   "serial": 28,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 50.917,
+   "serial": 28,
+   "game": "WINDUP",
+   "visual_before": "attack",
+   "visual_after": "attack",
+   "new_reaction": false,
+   "since_prev_s": 0.467,
+   "knock": 5.78
+  },
+  {
+   "t": 48.163,
+   "serial": 29,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": null,
+   "knock": 5.78
+  },
+  {
+   "t": 50.917,
+   "serial": 29,
+   "game": "CHASE",
+   "visual_before": "run",
+   "visual_after": "hit",
+   "new_reaction": true,
+   "since_prev_s": 2.754,
+   "knock": 5.78
+  }
+ ],
+ "deaths": [
+  {
+   "t": 8.621,
+   "serial": 0,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0021,
+   "paw_y_jump_m": 0.0014
+  },
+  {
+   "t": 9.089,
+   "serial": 1,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0012,
+   "paw_y_jump_m": 0.0014
+  },
+  {
+   "t": 10.012,
+   "serial": 2,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0017,
+   "paw_y_jump_m": 0.0014
+  },
+  {
+   "t": 10.951,
+   "serial": 3,
+   "from_visual": "attack",
+   "from_game": "RECOVER",
+   "paw_xz_jump_m": 0.0017,
+   "paw_y_jump_m": 0.0016
+  },
+  {
+   "t": 10.012,
+   "serial": 4,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0036,
+   "paw_y_jump_m": 0.0021
+  },
+  {
+   "t": 9.544,
+   "serial": 5,
+   "from_visual": "attack",
+   "from_game": "RECOVER",
+   "paw_xz_jump_m": 0.0044,
+   "paw_y_jump_m": 0.0027
+  },
+  {
+   "t": 17.87,
+   "serial": 6,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0009,
+   "paw_y_jump_m": 0.0014
+  },
+  {
+   "t": 18.338,
+   "serial": 7,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0164,
+   "paw_y_jump_m": 0.0124
+  },
+  {
+   "t": 18.338,
+   "serial": 8,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0099,
+   "paw_y_jump_m": 0.0138
+  },
+  {
+   "t": 17.487,
+   "serial": 9,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.001,
+   "paw_y_jump_m": 0.0012
+  },
+  {
+   "t": 17.87,
+   "serial": 10,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0021,
+   "paw_y_jump_m": 0.0007
+  },
+  {
+   "t": 17.402,
+   "serial": 11,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0015,
+   "paw_y_jump_m": 0.0012
+  },
+  {
+   "t": 28.793,
+   "serial": 12,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0018,
+   "paw_y_jump_m": 0.0014
+  },
+  {
+   "t": 28.811,
+   "serial": 13,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0022,
+   "paw_y_jump_m": 0.0015
+  },
+  {
+   "t": 29.728,
+   "serial": 14,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0092,
+   "paw_y_jump_m": 0.009
+  },
+  {
+   "t": 30.196,
+   "serial": 15,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0109,
+   "paw_y_jump_m": 0.0165
+  },
+  {
+   "t": 30.196,
+   "serial": 16,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0047,
+   "paw_y_jump_m": 0.0031
+  },
+  {
+   "t": 29.728,
+   "serial": 17,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0051,
+   "paw_y_jump_m": 0.0028
+  },
+  {
+   "t": 35.582,
+   "serial": 18,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0023,
+   "paw_y_jump_m": 0.0004
+  },
+  {
+   "t": 36.972,
+   "serial": 19,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0038,
+   "paw_y_jump_m": 0.0018
+  },
+  {
+   "t": 37.44,
+   "serial": 20,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0028,
+   "paw_y_jump_m": 0.0004
+  },
+  {
+   "t": 44.245,
+   "serial": 21,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0025,
+   "paw_y_jump_m": 0.0019
+  },
+  {
+   "t": 36.517,
+   "serial": 22,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0032,
+   "paw_y_jump_m": 0.0012
+  },
+  {
+   "t": 35.114,
+   "serial": 23,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0143,
+   "paw_y_jump_m": 0.0102
+  },
+  {
+   "t": 50.917,
+   "serial": 24,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0119,
+   "paw_y_jump_m": 0.0178
+  },
+  {
+   "t": 50.917,
+   "serial": 25,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0029,
+   "paw_y_jump_m": 0.0015
+  },
+  {
+   "t": 52.67,
+   "serial": 26,
+   "from_visual": "attack",
+   "from_game": "WINDUP",
+   "paw_xz_jump_m": 0.0042,
+   "paw_y_jump_m": 0.0038
+  },
+  {
+   "t": 50.917,
+   "serial": 27,
+   "from_visual": "hit",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0086,
+   "paw_y_jump_m": 0.0043
+  },
+  {
+   "t": 52.67,
+   "serial": 28,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.0014,
+   "paw_y_jump_m": 0.0005
+  },
+  {
+   "t": 51.735,
+   "serial": 29,
+   "from_visual": "run",
+   "from_game": "CHASE",
+   "paw_xz_jump_m": 0.001,
+   "paw_y_jump_m": 0.0003
+  }
+ ]
+}

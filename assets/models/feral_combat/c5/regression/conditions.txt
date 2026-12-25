@@ -1,0 +1,35 @@
+godot: 4.7.2.stable.official.ed1daf0bf
+HEAD c37f02b40eed534110edcc58e298955fcf948075
+ M assets/models/feral_combat/review/contact_events.json
+ M run_all_tests.sh
+ M scripts/dev/feral_combat_adapter.gd
+ M scripts/dev/feral_combat_pose.gd
+ M scripts/dev/feral_combat_preview.gd
+ M scripts/enemy/enemy.gd
+ M scripts/enemy/enemy_registry.gd
+ M scripts/enemy/enemy_view.gd
+ M scripts/ui/blessing_rune.gd
+ M scripts/ui/hud.gd
+ M scripts/ui/level_up_screen.gd
+ M scripts/ui/modal_director.gd
+ M scripts/ui/spectral_leash_hud.gd
+ M tests/combat_feedback_test.gd
+ M tests/feral_combat_test.gd
+ M tests/readability_test.gd
+start 2026-10-23T20:06:16Z
+23:06  up 6 days,  4:50, 1 user, load averages: 3.86 3.43 3.14
+ %CPU COMM
+ 44.2 /Applications/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)
+ 40.9 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 23.5 /Users/atfamily/Work/Node projects/cure-voicer/release/mac-arm64/Curekey.app/Contents/Frameworks/Curekey Helper.app/Contents/MacOS/Curekey Helper
+ 15.2 /Users/atfamily/Library/Application Support/Claude/claude-code/2.1.308/a93ded4b1b47/claude.app/Contents/MacOS/claude
+ 14.7 /Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper
+308b5d4bdd83d7cd22ef2966a440c916b7a1a64e610188d238d7c414ddab7e91  scripts/enemy/enemy.gd
+dcb7276d57265d5cc9e80173fa7a78c6dc7930e5e31bdc762edaec0d351de852  scripts/enemy/enemy_registry.gd
+cb6bea43c3fd1d8638658cca709129e53c1e2af7a7b0632555ccf9eddd743f3e  scripts/enemy/feral_view.gd
+690c15f2960ffbbfb0657df9a696a088f2244cedaf09a4bce4785e06cb58e538  scripts/enemy/enemy_view.gd
+654c57c7bc79273a66daf958665fb5272ea2ac25b8dd97b166a62315e6cace48  tests/feral_enemy_test.gd
+9ebf4fb87fa57f204fee69153d2130981f81b9860fb5ac95c9434a553d0b1c76  tests/combat_feedback_test.gd
+95156ab993170b15ae20b9db565514bf4344ce9392f14a58bc4383b5d6017851  tests/readability_test.gd
+5df0f60b55e9dc0e2eb5155c196f29d0ae9928cf8b5b60d9f228293e94d38e42  tests/feral_combat_test.gd
+fa9d2ebacc1aa63d75b479bdd162212c83e065612491d3d1ebaf8d3902143c1f  run_all_tests.sh

@@ -1,0 +1,58 @@
+{
+ "runs": [
+  {
+   "variant": "c2",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/proj",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/c2.avi",
+    "--scene",
+    "res://tests/feral_c2_session.tscn",
+    "--",
+    "--count=1",
+    "--session-seconds=9.5",
+    "--variant=c2",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c3_4/session_c2.json"
+   ],
+   "start_utc": "2026-10-23T07:45:54.028844+00:00",
+   "exit": 0
+  },
+  {
+   "variant": "hitfix",
+   "command": [
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "--path",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/proj",
+    "--resolution",
+    "800x600",
+    "--fixed-fps",
+    "60",
+    "--write-movie",
+    "/private/tmp/claude-501/-Users-atfamily-Game-Development-Purritual/c3cb24d0-3129-4032-b21d-328a0e94e10b/scratchpad/c3_4/hitfix.avi",
+    "--scene",
+    "res://tests/feral_c2_session.tscn",
+    "--",
+    "--count=1",
+    "--session-seconds=9.5",
+    "--variant=hitfix",
+    "--out=/Users/atfamily/Game Development/Purritual/assets/models/feral_combat/c3_4/session_hitfix.json"
+   ],
+   "start_utc": "2026-10-23T07:46:05.570136+00:00",
+   "exit": 0
+  }
+ ],
+ "sha256": {
+  "scripts/dev/feral_combat_pose.gd": "cb2a968f50763998b858bb8c41689da1bbcca1eb735dcab85abf5e65b9a683fa",
+  "scripts/dev/feral_combat_adapter.gd": "fd4a9234b0dddf7215d48e75ace15520300b8afca1a59309597e3ca892a69b58",
+  "scripts/dev/feral_combat_preview.gd": "911d41b9adf908eb39e4e596b0eaa204a9f1c9b408a5722780dffcf90df96782",
+  "tests/feral_c2_session.gd": "615d4517e62908455394e45a44503a2130ad99f109019bde0fc9af10a9230a45",
+  "project.godot": "ccea6234a0e0a9ab1176d4077f4531b9e8ea11b43d56e70d1a7cdf7c6327e7fb"
+ },
+ "note": "temp project: symlinks to repo + project.godot copy with viewport 800x600; repo unchanged"
+}

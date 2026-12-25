@@ -1,0 +1,167 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+=== SPECTRAL LEASH ===
+  [PASS] SLICE: no controller, no unlock, target 30 
+  [PASS] 0 manual offerings: still locked 
+  [PASS] 1 manual offerings: still locked 
+  [PASS] 2 manual offerings: still locked 
+  [PASS] three Normal below 19: locked 
+  [PASS] threshold reached but tablet not chosen: locked 
+  [PASS] chosen first blessing opens with one charge 
+  [PASS] second blessing never resets inventory 
+  [PASS] first post-unlock manual: half recharge 
+  [PASS] second manual restores, capped at two 
+  [PASS] duplicate completed event ignored 
+  [PASS] overflow never banks progress 
+  [PASS] spectral offering never recharges 
+  [PASS] invalid spend cannot make charges negative 
+  [PASS] failed throw/capture is not recharge 
+  [PASS] new run resets all inventory and tokens 
+  [PASS] state IDLE eligibility 
+  [PASS] state WANDER eligibility 
+  [PASS] state ALERT eligibility 
+  [PASS] state FLEE eligibility 
+  [PASS] state TIRED eligibility 
+  [PASS] state APPROACH eligibility 
+  [PASS] state CAPTURED eligibility 
+  [PASS] state CARRIED eligibility 
+  [PASS] state THROWN eligibility 
+  [PASS] state GONE eligibility 
+  [PASS] state STOLEN eligibility 
+  [PASS] state LEASHED eligibility 
+  [PASS] scored never eligible 
+  [PASS] species normal_cat permission 
+  [PASS] normal_cat range boundary 
+  [PASS] normal_cat inside range 
+  [PASS] normal_cat cost 
+  [PASS] species black_cat permission 
+  [PASS] black_cat range boundary 
+  [PASS] black_cat inside range 
+  [PASS] black_cat cost 
+  [PASS] species fat_cat permission 
+  [PASS] fat_cat range boundary 
+  [PASS] fat_cat inside range 
+  [PASS] fat_cat cost 
+  [PASS] species ghost_cat permission 
+  [PASS] ghost_cat range boundary 
+  [PASS] ghost_cat inside range 
+  [PASS] ghost_cat cost 
+  [PASS] ethereal Ghost rejected 
+  [PASS] Ghost requires two charges 
+  [PASS] species golden_cat permission 
+  [PASS] species orange_cat permission 
+  [PASS] LOS blocks even SCENT-marked cat 
+  [PASS] unknown species defaults forbidden 
+  [PASS] binding starts on tired cat 
+  [PASS] SNARE does not remove shared windup 
+  [PASS] Q release cancels without spending 
+  [PASS] damage cancels binding 
+  [PASS] dash cancels binding 
+  [PASS] catch cancels binding 
+  [PASS] no automatic replacement when TIRED ends 
+  [PASS] distance loss cancels 
+  [PASS] movement and autoattack remain active in windup 
+  [PASS] LOS loss cancels without cost 
+  [PASS] normal catch wins same tick; launch refused 
+  [PASS] vertical demon tether has a valid basis 
+  [PASS] thief skips deleted candidate before cache refresh 
+  [PASS] demon claim is not ownership 
+  [PASS] Leash beats pending grab atomically 
+  [PASS] grab cannot steal launched cat 
+  [PASS] double launch/catch/throw cannot take LEASHED 
+  [PASS] post-launch cancellation keeps spend and returns origin 
+  [PASS] demon can win before launch 
+  [PASS] STOLEN cancels without spending 
+  [PASS] demon death frees cat without stuck STOLEN 
+  [PASS] Whisperer does not hold Leash phase 
+  [PASS] phase change cancels without cost 
+  [PASS] deletion during preparation clears reference 
+  [PASS] global launch 5.0m 
+  [PASS] duration scales at 12m/s 5.0m 
+  [PASS] no teleport/premature score 5.0m 
+  [PASS] premature pit call refused 5.0m 
+  [PASS] real motion retains identity 5.0m 
+  [PASS] single global sacrifice 5.0m 
+  [PASS] manual count unchanged 5.0m 
+  [PASS] global launch 20.0m 
+  [PASS] duration scales at 12m/s 20.0m 
+  [PASS] no teleport/premature score 20.0m 
+  [PASS] premature pit call refused 20.0m 
+  [PASS] real motion retains identity 20.0m 
+  [PASS] single global sacrifice 20.0m 
+  [PASS] manual count unchanged 20.0m 
+  [PASS] global launch 40.0m 
+  [PASS] duration scales at 12m/s 40.0m 
+  [PASS] no teleport/premature score 40.0m 
+  [PASS] premature pit call refused 40.0m 
+  [PASS] real motion retains identity 40.0m 
+  [PASS] single global sacrifice 40.0m 
+  [PASS] manual count unchanged 40.0m 
+  [PASS] global launch 40.5m 
+  [PASS] duration scales at 12m/s 40.5m 
+  [PASS] no teleport/premature score 40.5m 
+  [PASS] premature pit call refused 40.5m 
+  [PASS] real motion retains identity 40.5m 
+  [PASS] single global sacrifice 40.5m 
+  [PASS] manual count unchanged 40.5m 
+  [PASS] Fat launch uses two charges 
+  [PASS] Fat 40m duration is over five seconds 
+  [PASS] Fat preserves presentation scale 
+  [PASS] Fat cancellation restores collisions at launch, no refund 
+  [PASS] solid Ghost launches 
+  [PASS] Ghost effect and one offering preserved 
+  [PASS] closed pit refuses before consume/effect/ledger 
+  [PASS] open pit accepts same valid arrival once 
+  [PASS] repeat arrival refused without second effect 
+  [PASS] Ledger serial duplicate refused 
+  [PASS] different node, same serial refused before effects/consume/energy 
+  [PASS] zero-manual echo only fifth #1 
+  [PASS] zero-manual echo only fifth #2 
+  [PASS] zero-manual echo only fifth #3 
+  [PASS] zero-manual echo only fifth #4 
+  [PASS] zero-manual echo only fifth #5 
+  [PASS] zero manual, five total, one echo 
+  [PASS] manual 5 → leash → leash never repeats echo 
+  [PASS] echo has no energy/offering/recharge 
+  [PASS] multiple thresholds retained, max one grant 
+  [PASS] owed drains on next spectral offering 
+  [PASS] completion cancels owed, no extra blessing 
+  [PASS] Fat spectral offering: ordinary max HP once 
+  [PASS] HEAVY and CONSECRATED fire once on spectral offering 
+  [PASS] SALT/BELL rules unchanged 
+  [PASS] final offering completely recorded before completion 
+  [PASS] no post-completion offering 
+  [PASS] pause freezes flight/cooldown/VFX game clock 
+  [PASS] resume continues existing flight 
+  [PASS] modal cancels preparation without cost 
+  [PASS] held Q never completes old binding after modal handoff 
+  [PASS] fresh Q works after modal 
+  [FAIL] HitStop slows physics-driven flight 
+  [PASS] ordinary damage does not cancel launched flight 
+  [PASS] invalid token cancels without stranded LEASHED 
+  [PASS] DEFEAT cancels flight without result 
+  [PASS] RITUAL_COMPLETE cancels flight without result 
+  [PASS] BOSS_SUMMON cancels flight without result 
+  [PASS] VICTORY cancels flight without result 
+  [PASS] player death cancels, spent charge stays spent 
+  [PASS] cat deletion clears all flight references 
+  [PASS] pit deletion returns cat without result 
+  [PASS] run reset aborts old flight and inventory 
+  [PASS] repeated cancellation idempotent 
+  [PASS] stable serial tie repeat 0 
+  [PASS] VFX consumes no cat spawn RNG 
+  [PASS] stable serial tie repeat 1 
+  [PASS] VFX consumes no cat spawn RNG 
+  [PASS] identical seed/actions repeat result 
+  [PASS] 200 starts/cancels: bounded nodes/resources 
+  [PASS] all pooled flight VFX hidden 
+  [PASS] restart iteration 0 fresh inventory before fixture unlock 
+  [PASS] restart iteration 1 fresh inventory before fixture unlock 
+  [PASS] restart iteration 2 fresh inventory before fixture unlock 
+  [PASS] restarts do not accumulate offering listeners 
+  [PASS] harness has four, gameplay still refuses fifth 
+  [PASS] four same-tick arrivals each score once 
+  [PASS] completion during concurrent arrival scores only first 
+  [PASS] remaining concurrent cats free, no stranded ownership 
+checks: 162    failures: 1
+RESULT: FAILURES PRESENT

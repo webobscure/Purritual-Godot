@@ -1,0 +1,16 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M4 (Apple9)
+
+Movie Maker mode enabled, recording movie in 800×600 @ 60 FPS...
+WARNING: Current available space on disk is low (8.38 GiB). MovieWriter will fail during movie recording if the disk runs out of available space.
+     at: begin (servers/movie_writer/movie_writer.cpp:117)
+FERAL_COMBAT_READY count=6 resolution=(800.0, 600.0) input=manual
+C2_LIFE 1 start_t 0.00
+C2_DONE t=60.0 lives=1 packs=5 ticks=3641
+--------------------------------------------------------------------------------
+Done recording movie at path: /var/folders/sr/7c3thlbn1xld8ztjl072qlsc0000gn/T/feral-c2-bivhnu8u/take.avi
+3647 frames at 60 FPS (movie length: 00:01:00:47), recorded in 00:01:02 (96% of real-time speed).
+CPU render time: 2.10 seconds (average: 0.58 ms/frame)
+GPU render time: 0.00 seconds (average: 0.00 ms/frame)
+Encoding time: 9.68 seconds (average: 2.65 ms/frame)
+--------------------------------------------------------------------------------
