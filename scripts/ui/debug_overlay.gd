@@ -42,7 +42,7 @@ func bind(flow: Node, pit: Node) -> void:
 
 func _process(delta: float) -> void:
 	# Input polling bypasses GUI event consumption. The grimoire owns all run keys.
-	if Pause.holds(&"first_run_guide"):
+	if Pause.holds(&"first_run_guide") or (get_tree().paused and get_tree().get_first_node_in_group("open_field_bestiary") != null):
 		return
 	if not DevMode.enabled():
 		visible = false

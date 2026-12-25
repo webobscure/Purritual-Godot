@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/ritual_clearing.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/world/arena.gd" id="2_arena"]
@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="9_hud"]
 [ext_resource type="Script" path="res://scripts/ui/damage_numbers.gd" id="10_dmg"]
 [ext_resource type="Script" path="res://scripts/world/world_builder.gd" id="11_world"]
+
+[ext_resource type="Script" path="res://scripts/bestiary/recorder.gd" id="12_archive"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_main"]
 sky_top_color = Color(0.016, 0.014, 0.036, 1)
@@ -234,3 +236,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="Label" type="Label" parent="DebugOverlay/Panel"]
 theme_override_colors/font_color = Color(0.92, 0.9, 0.84, 1)
 theme_override_font_sizes/font_size = 14
+
+[node name="BestiaryRecorder" type="Node" parent="."]
+script = ExtResource("12_archive")

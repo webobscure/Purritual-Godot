@@ -15,6 +15,7 @@ extends CanvasLayer
 ## pause is held. While it is up, the ModalDirector waits (it opens nothing in a paused
 ## tree); a choice that came due opens once play resumes. RESTART RUN is the restart R does (RunState.restart_run()).
 
+const Book := preload("res://scripts/bestiary/book.gd")
 const REASON := &"player_pause"
 const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
 const AMBER := Color(1.0, 0.64, 0.26)
@@ -24,6 +25,9 @@ var _state: String = ""
 var _root: Control
 var _resume: Button
 var _guide: Button
+var _bestiary: Button
+var _book: Book
+var _centre: CenterContainer
 var _restart: Button
 var _title: Label
 var _hint: Label
@@ -45,7 +49,7 @@ func _exit_tree() -> void:
 		Pause.release(REASON)
 
 func is_open() -> bool:
-	return _root.visible
+	return is_instance_valid(_root) and _root.visible
 
 ## Play is running and nothing else holds the game: the moment ESC may pause it.
 func can_pause() -> bool:
@@ -55,7 +59,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause") or event.is_echo():
 		return
 	if is_open():
-		resume()
+		if _book.visible: _book.close()
+		else: resume()
 		get_viewport().set_input_as_handled()
 	elif can_pause():
 		open()
@@ -73,6 +78,7 @@ func open() -> void:
 func resume() -> void:
 	if not is_open():
 		return
+	if _book.visible: _book.close()
 	_root.visible = false
 	Pause.release(REASON)
 
@@ -92,7 +98,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", int(46 * k))
-	for b in [_resume, _guide, _restart]:
+	for b in [_resume, _guide, _bestiary, _restart]:
 		b.custom_minimum_size = Vector2(300, 58) * k
 		b.add_theme_font_size_override("font_size", int(22 * k))
 	_hint.add_theme_font_size_override("font_size", int(16 * k))
@@ -109,6 +115,7 @@ func _build() -> void:
 	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dusk)
 	var centre := CenterContainer.new()
+	_centre = centre
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(centre)
@@ -129,6 +136,9 @@ func _build() -> void:
 	_guide = _button("HOW TO PLAY")
 	_guide.pressed.connect(_open_guide)
 	col.add_child(_guide)
+	_bestiary = _button("BESTIARY")
+	_bestiary.pressed.connect(_open_bestiary)
+	col.add_child(_bestiary)
 	_restart = _button("RESTART RUN")
 	_restart.pressed.connect(restart_run)
 	col.add_child(_restart)
@@ -140,8 +150,24 @@ func _build() -> void:
 	col.add_child(_hint)
 	_resume.focus_neighbor_bottom = _guide.get_path()
 	_guide.focus_neighbor_top = _resume.get_path()
-	_guide.focus_neighbor_bottom = _restart.get_path()
-	_restart.focus_neighbor_top = _guide.get_path()
+	_guide.focus_neighbor_bottom = _bestiary.get_path()
+	_bestiary.focus_neighbor_top = _guide.get_path()
+	_bestiary.focus_neighbor_bottom = _restart.get_path()
+	_restart.focus_neighbor_top = _bestiary.get_path()
+	_book = Book.new()
+	_root.add_child(_book)
+	_book.closed.connect(_return_from_bestiary)
+
+func _open_bestiary() -> void:
+	var recorder := get_parent().get_node_or_null("BestiaryRecorder")
+	if not is_open() or recorder == null: return
+	var regular: bool = recorder.prepare()
+	_centre.hide()
+	_book.open(recorder.profile, regular)
+
+func _return_from_bestiary() -> void:
+	_centre.show()
+	_bestiary.grab_focus()
 
 func _open_guide() -> void:
 	var guide := get_tree().get_first_node_in_group("first_run_guide")

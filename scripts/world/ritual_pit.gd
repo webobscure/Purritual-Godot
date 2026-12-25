@@ -132,6 +132,11 @@ func accept_spectral_delivery(cat: Node3D, token: Dictionary) -> bool:
 func is_accepting() -> bool:
 	return _accepting and not _scoring
 
+## Read-only witness for observers of the paired cat_sacrificed / offering_made signals.
+## A historical ledger ID alone does not mean a new receipt is being published now.
+func is_scoring_offering() -> bool:
+	return _scoring
+
 ## Shared internal scoring transaction (manual scan / validated spectral arrival).
 ## Kept callable by the existing isolated ritual fixtures, with acceptance still checked.
 func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
