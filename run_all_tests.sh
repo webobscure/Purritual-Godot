@@ -116,6 +116,7 @@ suite "DASH FEEDBACK / HUD" dash_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT
 suite "DAGGER SWEEP INTEGRATION" dagger_sweep_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "RITUAL CAST INTEGRATION" ritual_cast_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "RITUAL CAST VIEW" ritual_cast_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "SPELL MUZZLES" spell_muzzle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL GESTURE" ritual_gesture_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "RITUAL STAFF / PLAYER PROP" ritual_staff_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes

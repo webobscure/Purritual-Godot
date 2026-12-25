@@ -7,6 +7,8 @@ extends Node
 signal cat_spawned(cat: Node3D)
 signal cat_captured(cat: Node3D)
 signal cat_thrown(cat: Node3D)
+## A manual throw actually landed unscored and the cat is loose again.
+signal cat_throw_missed(run_number: int)
 signal cat_sacrificed(cat: Node3D, energy: int)
 ## A cat blinked from one spot to another (Black Cat).
 signal cat_blinked(cat: Node3D, from: Vector3, to: Vector3)

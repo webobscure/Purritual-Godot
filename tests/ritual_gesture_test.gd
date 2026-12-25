@@ -102,7 +102,7 @@ func _rig_and_filters() -> void:
 	var meshes := v._model.find_children("*", "MeshInstance3D", true, false)
 	check("production rig still has exactly eight original skinned mesh parts", meshes.size() == 8
 		and meshes.all(func(m: MeshInstance3D) -> bool: return m.skin != null))
-	check("one separate rigid procedural staff preserves the original body mesh count", v.find_children("*", "MeshInstance3D", true, false).size() == 9 \
+	check("two rigid gloves and one separate staff preserve the original body mesh count", v.find_children("*", "MeshInstance3D", true, false).size() == 11 \
 		and is_instance_valid(v.ritual_staff) and v.ritual_staff.skin == null and v.ritual_staff.mesh != null)
 	var clips_ok := true
 	for clip in CLIPS:

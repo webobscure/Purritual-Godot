@@ -7,6 +7,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_m
 uniform float reach = 5.0;
 uniform float half_angle = 0.471238898;
 uniform bool released = false;
+uniform vec3 muzzle_local = vec3(0.0, 0.72, 0.0);
 uniform float charge : hint_range(0.0, 1.0) = 0.0;
 uniform float after_release = 0.0;
 uniform float strength : hint_range(0.0, 1.0) = 0.0;
@@ -17,7 +18,16 @@ void vertex() {
 	float a = mix(-half_angle, half_angle, UV.x);
 	float r = UV.y * reach;
 	float h = 0.18 + 0.54 * exp(-4.5 * UV.y) + 0.06 * sin(3.14159265 * UV.y);
-	VERTEX = vec3(-sin(a) * r, h, -cos(a) * r);
+	vec3 floor_fan = vec3(-sin(a) * r, h, -cos(a) * r);
+	if (!released) {
+		// Inscribe a compact arc immediately ahead of the actual crystal/cuff.
+		VERTEX = muzzle_local + vec3(floor_fan.x * 0.60, -0.035 * UV.y, floor_fan.z * 0.28);
+	} else {
+		// Only the near end comes from the prop. The outer marks still describe
+		// the original, locked damage fan even when the caster moved or turned.
+		float bend = 1.0 - smoothstep(0.0, 0.52, UV.y);
+		VERTEX = floor_fan + (muzzle_local - vec3(0.0, 0.72, 0.0)) * bend;
+	}
 }
 
 float stroke(float d, float outer_width, float softness) {
@@ -43,8 +53,8 @@ void fragment() {
 		// holds the windup, and cannot turn into a damaging-looking fan by itself.
 		float ring = mix(0.115, 0.245, charge);
 		float near_ring = ring - 0.055;
-		core = max(stroke(r - ring, 0.013, 0.005) * dash,
-			stroke(r - near_ring, 0.009, 0.004) * 0.66);
+		core = max(stroke(r - ring, 0.023, 0.008) * dash,
+			stroke(r - near_ring, 0.015, 0.006) * 0.66);
 		core = max(core, diamond(a, r, ring + 0.029) * 0.85);
 		halo = stroke(r - ring, 0.036, 0.030) * 0.52;
 		halo = max(halo, stroke(r - near_ring, 0.022, 0.016) * 0.25);
@@ -55,7 +65,7 @@ void fragment() {
 		float wave = r - lead + 0.013 * cos(a * 8.0);
 		float echo = r - lead + 0.185 + 0.016 * sin(a * 6.0);
 		float rays = sin((a + 0.025 * sin(r * 10.0)) * 5.50);
-		float ray_envelope = smoothstep(0.11, 0.25, r) * (1.0 - smoothstep(0.87, 0.99, r));
+		float ray_envelope = smoothstep(0.0, 0.045, r) * (1.0 - smoothstep(0.87, 0.99, r));
 		float ray_power = 1.0 - smoothstep(0.025, 0.155, after_release);
 		core = max(stroke(wave, 0.019, 0.006) * dash,
 			stroke(echo, 0.012, 0.005) * 0.60);

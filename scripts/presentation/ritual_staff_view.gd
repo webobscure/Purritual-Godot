@@ -258,7 +258,9 @@ static func _build_staff() -> ArrayMesh:
 	_surface(out,v,n)
 	v.clear(); n.clear()
 	# The mitten sits around the dark bound grip, separated by the warm collars.
-	_shaft(v,n,-0.067,0.067,0.039,0.039,8)
+	_shaft(v,n,-0.067,-0.045,0.038,0.027,8)
+	_shaft(v,n,-0.045,0.045,0.027,0.027,8)
+	_shaft(v,n,0.045,0.067,0.027,0.038,8)
 	_surface(out,v,n)
 	v.clear(); n.clear()
 	# Hexagonal, elongated teal stone with pointed facets, suspended within the crown.

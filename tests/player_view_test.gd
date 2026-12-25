@@ -84,7 +84,7 @@ func _alone() -> void:
 	check("nine clips with their lengths; the five cycles loop, the four one-shots do not", ok_clips, str(detail))
 	var skinned := v._model.find_children("*", "MeshInstance3D", true, false)
 	check("8 original skinned body parts", skinned.size() == 8 and skinned.all(func(m: MeshInstance3D) -> bool: return m.skin != null), "%d" % skinned.size())
-	check("one extra rigid procedural staff, not a changed skin", v.find_children("*", "MeshInstance3D", true, false).size() == 9 \
+	check("one rigid staff and two equipped gloves, not a changed skin", v.find_children("*", "MeshInstance3D", true, false).size() == 11 \
 		and is_instance_valid(v.ritual_staff) and v.ritual_staff.skin == null and v.ritual_staff.mesh != null)
 	var colours := true
 	for mi in skinned:

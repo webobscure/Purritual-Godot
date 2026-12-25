@@ -491,8 +491,8 @@ func _miss_without_score(x: float, z: float, label: String) -> void:
 	await _frames(2)
 
 func _hud_matches() -> bool:
-	var expected := {"hidden": "CARRYING CAT   E THROW", "distant": "CARRYING CAT   E THROW · MOVE TO PIT",
-		"adjust": "CARRYING CAT   E THROW · ADJUST AIM", "lined_up": "CARRYING CAT   E THROW · PIT IN PATH"}
+	var expected := {"hidden": "CARRYING CAT", "distant": "CARRY CAT TO THE CENTRAL PIT",
+		"adjust": "FACE THE PIT · LINE UP THE ARC", "lined_up": "E  THROW INTO PIT · FEED RITUAL"}
 	return hud.carry_label.text == expected.get(String(_status()), "")
 
 func _fits_label(label: Label) -> bool:
@@ -504,7 +504,7 @@ func _fits_label(label: Label) -> bool:
 func _layout() -> void:
 	var w := get_window()
 	var saved := w.size
-	for size in [Vector2i(1280, 720), Vector2i(800, 600), Vector2i(1600, 900), Vector2i(1920, 1080)]:
+	for size in [Vector2i(1280, 720), Vector2i(800, 600), Vector2i(1024, 768), Vector2i(1600, 900), Vector2i(1920, 1080)]:
 		w.size = size
 		await _place(0, 6.5)
 		await _frames(4)
@@ -513,6 +513,9 @@ func _layout() -> void:
 		var rect: Rect2 = hud.carry_label.get_global_rect()
 		var altar: Rect2 = hud._altar.get_global_rect()
 		var cast_plate: Rect2 = hud._cast_plate.get_global_rect()
+		check("%s: summon goal and startup help fit their original slots even with the grimoire closed" % size,
+			hud.energy_label.text.begins_with("SUMMON BOSS") and _fits_label(hud.energy_label) and _fits_label(hud.hints)
+			and view_rect.encloses(hud.hints.get_global_rect()) and hud.hints.text.contains("FEED THE PIT TO SUMMON THE BOSS"))
 		check("%s: existing carry label is visible, >=12px, within viewport and apart from altar/abilities" % size,
 			w.size == size and hud.carry_label.visible and _hud_matches() and _fits_label(hud.carry_label)
 			and hud.carry_label.get_theme_font_size("font_size") * scale >= 12.0 and view_rect.encloses(rect)
@@ -520,12 +523,12 @@ func _layout() -> void:
 			and hud.find_children("Carry", "Label", true, false).size() == 1, "%s vs altar %s, ability %s" % [rect, altar, cast_plate])
 		await _place(0, 6.5, Vector3.RIGHT)
 		await _frames(3)
-		check("%s: actual ADJUST AIM copy fits and preserves identical carry-label layout" % size,
+		check("%s: actual aim-at-pit copy fits and preserves identical carry-label layout" % size,
 			_status() == &"adjust" and _hud_matches() and _fits_label(hud.carry_label)
 			and hud.carry_label.get_global_rect().is_equal_approx(rect))
 		await _place(0, 20.0)
 		await _frames(3)
-		check("%s: actual MOVE TO PIT copy fits same width/rect, no extra node" % size,
+		check("%s: actual carry-to-central-pit copy fits same width/rect, no extra node" % size,
 			_status() == &"distant" and _hud_matches() and _fits_label(hud.carry_label)
 			and hud.carry_label.get_global_rect().is_equal_approx(rect))
 	w.size = saved
@@ -538,7 +541,7 @@ func _lifecycle() -> void:
 	await _place(0, 6.5)
 	await _catch(CatRegistry.NORMAL)
 	check("actual carried cat status is lined-up and existing carry label is explicit but not a promise",
-		_status() == &"lined_up" and _hud_matches() and hud.carry_label.text.ends_with("PIT IN PATH"))
+		_status() == &"lined_up" and _hud_matches() and hud.carry_label.text.ends_with("FEED RITUAL"))
 	await _layout()
 	p.control_enabled = false
 	check("losing control synchronously removes arc/positive hint; still physically carrying",

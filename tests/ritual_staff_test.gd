@@ -5,6 +5,9 @@ const CAT := preload("res://scenes/entities/cat.tscn")
 const Staff := preload("res://scripts/presentation/ritual_staff_view.gd")
 var v: PlayerView
 var staff: Staff
+var mitt_local: Dictionary = {}
+var left_vertices := PackedVector3Array()
+var right_vertices := PackedVector3Array()
 var original_mesh_id: int = 0
 # R reloads this actual test scene. Keep the results and old prop identity
 # across the reload, just as run_foundation_test does for the real restart.
@@ -23,6 +26,7 @@ func _run() -> void:
 	await _start_staff()
 	if is_instance_valid(staff):
 		await _model_and_projection()
+		await _equipped_grips()
 		await _motion_and_dagger()
 		await _actual_cast()
 		await _carry_and_throw()
@@ -42,17 +46,83 @@ func _start_staff() -> void:
 	staff = v.ritual_staff
 	check("actual MAIN instantiates one procedural staff on the visible PlayerView", is_instance_valid(staff) and staff.get_parent() == v \
 		and staff.name == "RitualStaff" and staff.is_visible_in_tree() and staff.mode == Staff.Mode.HELD)
-	if is_instance_valid(staff): original_mesh_id = staff.mesh.get_instance_id()
+	if is_instance_valid(staff):
+		original_mesh_id = staff.mesh.get_instance_id()
+		mitt_local.clear()
+		# Independent of the socket implementation: recover both mitten centres
+		# from the approved GLB's rigidly weighted leather vertices and skin.
+		var part := v._model.find_child("*Leather*",true,false) as MeshInstance3D
+		if part != null:
+			var a := part.mesh.surface_get_arrays(0)
+			var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var lo := {}; var hi := {}
+			for j in points.size():
+				var bind := bones[j*4]
+				var name := String(part.skin.get_bind_name(bind))
+				if name not in ["arm_L","arm_R"]: continue
+				var pt := part.skin.get_bind_pose(bind) * points[j]
+				lo[name] = (lo.get(name,pt) as Vector3).min(pt)
+				hi[name] = (hi.get(name,pt) as Vector3).max(pt)
+			for name in lo: mitt_local[name] = (lo[name]+hi[name])*0.5
+		left_vertices = v.staff_hand.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		right_vertices = v.dagger_hand.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 
-func _actual_hand() -> Vector3:
+func _actual_hand(bone: String = "arm_L") -> Vector3:
+	if not mitt_local.has(bone): return Vector3(INF,INF,INF)
 	var sk := v.skeleton
-	var i := sk.find_bone("arm_L")
-	var rest := sk.get_bone_global_rest(i)
-	var hand_local := Vector3.UP*PlayerView.ARM_LENGTH + rest.basis.inverse()*Vector3(-0.002,-0.012,0.010)
-	return sk.global_transform * sk.get_bone_global_pose(i) * hand_local
+	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone)) * (mitt_local[bone] as Vector3)
+
+func _nearest_glove_vertex(hand: MeshInstance3D, vertices: PackedVector3Array, wrist: Vector3) -> float:
+	if not wrist.is_finite(): return INF
+	var needle := hand.to_local(wrist)
+	var result := INF
+	for pt in vertices: result = minf(result,pt.distance_squared_to(needle))
+	return sqrt(result)
 
 func _grip_error() -> float:
-	return staff.grip_position().distance_to(_actual_hand())
+	# Positive distance only if the new visible palm actually floats clear of
+	# the original 4-cm leather mitten, not a second copy of the socket formula.
+	return maxf(0.0, _nearest_glove_vertex(v.staff_hand,left_vertices,_actual_hand()) - 0.040)
+
+func _blade_error() -> float:
+	return maxf(0.0, _nearest_glove_vertex(v.dagger_hand,right_vertices,_actual_hand("arm_R")) - 0.040)
+
+func _equipped_grips() -> void:
+	check("both hand landmarks come from the original imported leather skin", mitt_local.size()==2)
+	if mitt_local.size()!=2: return
+	var okay := true
+	# Read the actual wrapped geometry. There must be a finger on each side
+	# of the handle (the empty space above the glove is intentionally empty).
+	for pair in [[left_vertices,0.027],[right_vertices,0.017]]:
+		var contact := [false,false,false,false]
+		for pt: Vector3 in pair[0]:
+			if absf(pt.y)>0.045: continue
+			var r := Vector2(pt.x,pt.z).length()
+			if absf(r-float(pair[1]))>0.008: continue
+			var quadrant := posmod(floori((atan2(pt.z,pt.x)+PI)/(PI*0.5)),4)
+			contact[quadrant]=true
+		okay = okay and contact.all(func(on: bool)->bool:return on)
+	check("opposing fingers and thumb surround each actual handle on all sides", okay)
+	var blade: PackedVector3Array = v.dagger_hand.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+	var furthest := Vector3.ZERO
+	for pt in blade:
+		if pt.y>furthest.y: furthest=pt
+	var worst := 0.0; var nearest := INF; var blade_min := INF
+	var tracking := 0.0
+	for dir in [Vector3.FORWARD,Vector3.BACK,Vector3.LEFT,Vector3.RIGHT]:
+		await _ticks(30)
+		var prev := v.dagger_hand.global_basis.y.normalized()
+		await _tap_mouse(MOUSE_BUTTON_LEFT,p.global_position+dir*4.0)
+		for j in 17:
+			await _ticks(1); await get_tree().process_frame
+			worst = maxf(worst,maxf(_grip_error(),_blade_error()))
+			nearest = minf(nearest,_actual_hand().distance_to(staff.grip_position()))
+			blade_min = minf(blade_min,v.dagger_hand.to_global(furthest).distance_to(_actual_hand("arm_R")))
+			tracking = maxf(tracking,prev.angle_to(v.dagger_hand.global_basis.y.normalized()))
+	check("both rendered gloves stay in contact through four cursor-facing swings", worst<0.008, "max visible gap %.4f m" % worst)
+	check("staff socket clears the wrist and blade tip extends beyond the right hand", nearest>0.105 and blade_min>0.22, "wrist to staff %.3f m; wrist to tip %.3f m" % [nearest,blade_min])
+	check("actual dagger edge swings with its hand rather than remaining in world space", tracking>0.55, "%.1f deg" % rad_to_deg(tracking))
 
 func _projection() -> Vector2:
 	var cam := get_viewport().get_camera_3d()
@@ -73,9 +143,9 @@ func _projection() -> Vector2:
 func _model_and_projection() -> void:
 	var aabb := staff.mesh.get_aabb()
 	var triangles := staff.mesh.get_faces().size()/3
-	check("one rigid four-surface low-poly staff and original eight skinned body parts", staff.mesh.get_surface_count() == 4 \
+	check("one rigid four-surface staff, two gloves and eight skinned body parts", staff.mesh.get_surface_count() == 4 \
 		and v._model.find_children("*","MeshInstance3D",true,false).size() == 8 \
-		and v.find_children("*","MeshInstance3D",true,false).size() == 9 \
+		and v.find_children("*","MeshInstance3D",true,false).size() == 11 \
 		and staff.skin == null and staff.find_children("*","CollisionObject3D",true,false).is_empty() \
 		and v.parts == 8 and triangles < 1000 and triangles > 100, "staff triangles %d" % triangles)
 	check("real model has readable grip-to-crown dimensions, flat finite geometry and no added light", absf(aabb.position.y - Staff.BOTTOM_Y)<0.002 \
@@ -118,7 +188,7 @@ func _model_and_projection() -> void:
 	await _ticks(3)
 	other.queue_free()
 	await _ticks(3)
-	check("idle grip follows actual rendered left mitten", _grip_error()<0.003 and staff.bottom_position().y>p.global_position.y+0.02, "error %.5f m" % _grip_error())
+	check("idle wrist cuff overlaps actual rendered left mitten", _grip_error()<0.003 and staff.bottom_position().y>p.global_position.y+0.02, "error %.5f m" % _grip_error())
 
 func _sample_attachment(n: int) -> Vector2:
 	var error := 0.0
@@ -127,7 +197,7 @@ func _sample_attachment(n: int) -> Vector2:
 		await _ticks(1)
 		await get_tree().process_frame
 		if staff.mode != Staff.Mode.HELD or not staff.is_visible_in_tree(): error = INF; continue
-		error = maxf(error,_grip_error())
+		error = maxf(error,maxf(_grip_error(),_blade_error()))
 		# Actual AABB corners, conservative clearance of every staff vertex.
 		var box := staff.mesh.get_aabb()
 		for corner in 8:
@@ -226,7 +296,7 @@ func _carry_and_throw() -> void:
 		and not observations.is_empty() and observations[-1]==[true,false,Staff.Mode.HIDDEN] and not staff.visible)
 	await _ticks(10)
 	var held := v.held()
-	check("carried cat remains the existing held visual and staff stays hidden", held==cat.presentation() and not staff.visible)
+	check("carried cat remains the existing held visual and staff stays hidden", held==cat.presentation() and not staff.visible and not v.dagger_hand.visible)
 	await _tap_key(KEY_C)
 	check("ritual while carrying is still committed, but staff cannot pass through cat", p.ritual_cast.pending \
 		and staff.phase==Staff.Phase.WINDUP and not staff.visible)

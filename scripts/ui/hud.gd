@@ -75,10 +75,10 @@ var _dash_available := false
 ## D15-M: current offering advice borrows the carry line, not another popup.
 ## The observer reports a possible path, never a guaranteed sacrifice.
 const OFFERING_CARRY_TEXT := {
-	&"hidden": "CARRYING CAT   E THROW",
-	&"distant": "CARRYING CAT   E THROW · MOVE TO PIT",
-	&"adjust": "CARRYING CAT   E THROW · ADJUST AIM",
-	&"lined_up": "CARRYING CAT   E THROW · PIT IN PATH",
+	&"hidden": "CARRYING CAT",
+	&"distant": "CARRY CAT TO THE CENTRAL PIT",
+	&"adjust": "FACE THE PIT · LINE UP THE ARC",
+	&"lined_up": "E  THROW INTO PIT · FEED RITUAL",
 }
 # D15-N: the same status line describes a real catch opportunity or result
 # when the hands are empty. Carrying always owns the line.
@@ -92,6 +92,9 @@ const CATCH_TEXT := {
 	&"lost": "CAT LOST",
 }
 var _carry_plate: PanelContainer
+const MISSED_THROW_TEXT := "MISSED PIT · NO RITUAL ENERGY"
+const MISSED_THROW_S := 1.8
+var _miss_left := 0.0
 var _offering_aim_state: StringName = &"hidden"
 var _catch_feedback_state: StringName = &"hidden"
 var _carrying_cat := false
@@ -154,11 +157,12 @@ func _ready() -> void:
 	# The grimoire is the tutorial. The existing short startup reminder is kept
 	# quiet, compact and transient, with no duplicate attack/ability tooltips.
 	hints.text = ("WASD MOVE  ·  E CATCH / OFFER  ·  LMB / SPACE ATTACK  ·  SHIFT DASH" if RunState.is_slice()
-		else "WASD MOVE    ·    E CATCH / OFFER    ·    ESC PAUSE")
+		else "WASD MOVE  ·  E CATCH A CAT  ·  FEED THE PIT TO SUMMON THE BOSS")
 	Events.player_hp_changed.connect(_on_player_hp)
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
 	Events.offering_aim_changed.connect(_on_offering_aim_changed)
+	Events.cat_throw_missed.connect(_on_missed_throw)
 	Events.catch_feedback_changed.connect(_on_catch_feedback_changed)
 	Events.ritual_cast_changed.connect(_on_cast_changed)
 	Events.dash_changed.connect(_on_dash_changed)
@@ -345,7 +349,7 @@ func _fit_carry_label(k: float) -> void:
 	# Reserve the widest of these short lines once per window fit, rather than
 	# resize the bottom stack as the aim alternates between its states.
 	var font := carry_label.get_theme_font("font")
-	var width := 0.0
+	var width := font.get_string_size(MISSED_THROW_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	for lines in [OFFERING_CARRY_TEXT, CATCH_TEXT]:
 		for text in lines.values():
 			width = maxf(width, font.get_string_size(String(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
@@ -378,6 +382,10 @@ func _process(delta: float) -> void:
 		if _hint_left <= 0.0:
 			hints.visible = false
 	_advance_receipt(delta)
+	if _miss_left > 0.0 and not get_tree().paused:
+		_miss_left = maxf(0.0, _miss_left - delta)
+		if _miss_left == 0.0:
+			_refresh_carry_text()
 
 ## The Ritual Blessing screen hides the control hints while it is up (they showed through
 ## behind its tablets), and gives them back — if they have not run out — when it goes.
@@ -386,6 +394,7 @@ func set_hints_hidden(on: bool) -> void:
 	hints.visible = not on and _hint_left > 0.0
 	_cast_plate.visible = _cast_playing and not on
 	if on:
+		_miss_left = 0.0
 		_offering_aim_state = &"hidden"
 		_clear_reward_toast()
 	# CatchFeedback owns pause/modal invalidation and re-publishes on resume.
@@ -420,7 +429,8 @@ func _on_energy(energy: int, target: int) -> void:
 	_update_receipt_visuals()
 
 func _energy_caption() -> String:
-	return "RITUAL ENERGY  %d / %d" % [_energy_value, _energy_target]
+	var heading := "SUMMON BOSS" if _receipt_phase == "HUNT" else "RITUAL ENERGY"
+	return "%s  %d / %d" % [heading, _energy_value, _energy_target]
 
 func _on_offering_receipt(offering: Dictionary) -> void:
 	# Keep the old post-ledger refresh order for blessing thresholds.
@@ -452,11 +462,15 @@ func _on_offering_receipt(offering: Dictionary) -> void:
 	_receipt_final = _receipt_to >= _receipt_target
 	# Latest actual offering only: a brisk pair of offerings must not make
 	# overlapping, accumulated or indefinitely queued badges.
-	_receipt_label.text = "+%d" % _receipt_credit
+	_miss_left = 0.0
+	_refresh_carry_text()
+	_receipt_label.text = "OFFERING +%d" % _receipt_credit
 	_receipt_header_dirty = true
 	_update_receipt_visuals()
 
 func _reset_offering_receipt() -> void:
+	_miss_left = 0.0
+	_refresh_carry_text()
 	_receipt_run = RunState.run_number
 	_receipt_ledger_count = RunState.ledger.offerings if RunState.ledger != null else 0
 	_receipt_energy_run = -1
@@ -476,6 +490,8 @@ func _on_receipt_phase(state_name: String) -> void:
 		if state_name != "RITUAL_COMPLETE" or not _receipt_final or _receipt_left <= 0.0:
 			_clear_offering_receipt()
 	_receipt_phase = state_name
+	_receipt_header_dirty = true
+	_update_receipt_visuals()
 
 func _clear_offering_receipt() -> void:
 	_receipt_left = 0.0
@@ -569,7 +585,7 @@ func _fit_receipt_header() -> void:
 	# Reserve the widest legitimate number so the gain never widens the
 	# plate. Only the text inside the fixed energy line may abbreviate on an
 	# unusually wide system serif; the current energy/target stay visible.
-	var badge := "+%d" % maxi(_receipt_credit, _energy_target)
+	var badge := "OFFERING +%d" % maxi(_receipt_credit, _energy_target)
 	var width := _label_width(_receipt_label, badge) + 2.0 * _corner_k
 	_receipt_label.offset_left = -width
 	var available := maxf(energy_label.size.x, ENERGY_W * _corner_k)
@@ -1043,6 +1059,7 @@ func next_blessing_at() -> int:
 func _on_carry(carrying: bool) -> void:
 	_carrying_cat = carrying
 	if carrying:
+		_miss_left = 0.0
 		_catch_feedback_state = &"hidden"
 	else:
 		_offering_aim_state = &"hidden"
@@ -1058,6 +1075,15 @@ func _on_catch_feedback_changed(state: StringName) -> void:
 	# The observer owns the live opportunity and the short miss timeout.
 	# Latch events even if they precede the corresponding carry=false event.
 	_catch_feedback_state = state if CATCH_TEXT.has(state) else &"hidden"
+	if _catch_feedback_state == &"catching":
+		_miss_left = 0.0
+	_refresh_carry_text()
+
+func _on_missed_throw(throw_run: int) -> void:
+	# Only the actual landing can say this. No cue on release, snatch, death or failed prediction.
+	if throw_run != RunState.run_number or not _offering_hunt or _hints_suppressed or _carrying_cat:
+		return
+	_miss_left = MISSED_THROW_S
 	_refresh_carry_text()
 
 func _refresh_carry_text() -> void:
@@ -1067,6 +1093,8 @@ func _refresh_carry_text() -> void:
 		text = OFFERING_CARRY_TEXT[_offering_aim_state if playing else &"hidden"]
 	elif playing:
 		text = CATCH_TEXT[_catch_feedback_state]
+		if _miss_left > 0.0 and _catch_feedback_state in [&"hidden", &"ready", &"no_target"]:
+			text = MISSED_THROW_TEXT
 	if carry_label.text != text:
 		carry_label.text = text
 	carry_label.visible = not text.is_empty()
@@ -1088,6 +1116,7 @@ func _on_level_state(state_name: String) -> void:
 	_on_receipt_phase(state_name)
 	_offering_hunt = state_name == "HUNT"
 	if not _offering_hunt:
+		_miss_left = 0.0
 		_offering_aim_state = &"hidden"
 		_catch_feedback_state = &"hidden"
 	_refresh_carry_text()
@@ -1166,6 +1195,8 @@ func _on_reward_phase(state: String) -> void:
 
 func _on_reward_pause(paused: bool) -> void:
 	if paused:
+		_miss_left = 0.0
+		_refresh_carry_text()
 		_clear_reward_toast()
 
 func _reset_reward_toast() -> void:

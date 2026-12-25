@@ -25,6 +25,8 @@ const TURN := 9.0
 const BOLT_LIFE_S := 1.6
 const MAX_BOLTS := 12
 const HIT_SLACK := 0.25
+## Graphics meet the original simulated path within 0.14 s (sooner on close shots).
+const LAUNCH_BLEND_S := 0.14
 const LEVELS := [
 	{}, {"count": 1, "damage": 10, "every": 1.5},
 	{"count": 1, "damage": 14, "every": 1.5},
@@ -95,20 +97,34 @@ func pick_targets(player: Node3D, n: int) -> Array:
 func _volley(player: Node3D) -> void:
 	var s: Dictionary = LEVELS[level]
 	var launched := fired
-	for t in pick_targets(player, int(s["count"])):
+	var targets := pick_targets(player, int(s["count"]))
+	if targets.is_empty() or _bolts.size() >= MAX_BOLTS:
+		return
+	# Preserve the old simulation origin exactly (steering, contact ticks, life).
+	# The retained mesh, its emerging tail and the one volley flash start at the prop.
+	var from := player.global_position + Vector3.UP * 1.3
+	# Legacy preview fixtures may supply a bare Node3D rather than a full cultist.
+	var muzzle := player.to_global(Vector3(0.50, 0.78, -0.10))
+	if player.has_method("spell_muzzle_position"):
+		var socket: Vector3 = player.spell_muzzle_position()
+		if socket.is_finite(): muzzle = socket
+	for t in targets:
 		if _bolts.size() >= MAX_BOLTS:
-			return
-		var from := player.global_position + Vector3.UP * 1.3
-		var aim: Vector3 = (t.global_position + Vector3.UP * 0.6 - from).normalized()
+			break
+		var target_point: Vector3 = t.global_position + Vector3.UP * 0.6
+		var aim := (target_point - from).normalized()
+		var radius: float = t.definition.body_radius() if t is Enemy else Balance.boss_radius_for(t)
+		var xy_distance := Vector2(from.x - target_point.x, from.z - target_point.z).length()
+		var join_s := clampf((xy_distance - radius - HIT_SLACK) / SPEED, 0.001, LAUNCH_BLEND_S)
 		var node := _take_node()
-		_bolts.append({"node": node, "target": t, "pos": from, "vel": aim * SPEED, "life": BOLT_LIFE_S, "damage": int(s["damage"])})
+		_bolts.append({"node": node, "target": t, "pos": from, "vel": aim * SPEED, "life": BOLT_LIFE_S, "damage": int(s["damage"]),
+			"launch_offset": muzzle - from, "join_s": join_s})
 		fired += 1
-		_place(node, from, aim)
-	# The cast shows only for a volley that really left the hand.
+		_place(node, muzzle, (target_point - muzzle).normalized(), 0.0)
 	if fired > launched:
 		var fx := _fx()
 		if fx != null:
-			fx.cast(player.global_position + Vector3.UP * 1.3, COLOUR)
+			fx.cast(muzzle, COLOUR)
 		AudioManager.play("bolt_cast")
 
 func _fly(delta: float) -> void:
@@ -137,11 +153,21 @@ func _fly(delta: float) -> void:
 				fx.cast(b["pos"], COLOUR.darkened(0.3))
 			_drop(i)
 		else:
-			_place(b["node"], b["pos"], (b["vel"] as Vector3).normalized())
+			var age: float = BOLT_LIFE_S - float(b["life"])
+			var weight := 1.0 - smoothstep(0.0, float(b["join_s"]), age)
+			var render_at: Vector3 = b["pos"] + (b["launch_offset"] as Vector3) * weight
+			var visual: MeshInstance3D = b["node"]
+			var travel := render_at - visual.global_position
+			_place(visual, render_at, travel.normalized(), smoothstep(0.0, 0.075, age))
 		i -= 1
 
 ## The capsule lies along its Y: turned to lie along the flight (its +Y then points back).
-func _place(node: MeshInstance3D, at: Vector3, dir: Vector3) -> void:
+func _place(node: MeshInstance3D, at: Vector3, dir: Vector3, tail_amount: float) -> void:
+	if dir.is_zero_approx(): dir = Vector3.FORWARD
+	var tail := node.get_node("Tail") as MeshInstance3D
+	tail.visible = tail_amount > 0.001
+	tail.position.y = 0.21 + 0.21 * tail_amount
+	tail.scale.y = maxf(0.001, 1.5 * tail_amount)
 	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD
 	node.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI * 0.5), at)
 

@@ -53,6 +53,7 @@ const POSE_CARRY := "carry"
 
 const MODEL := "res://assets/models/cultist/export/cultist.glb"
 const RitualStaffScript := preload("res://scripts/presentation/ritual_staff_view.gd")
+const WeaponGrip := preload("res://scripts/presentation/cultist_weapon_grip.gd")
 const LOOPS := ["idle", "walk", "run", "dash", "carry"]
 const SKEL := "CultistProto_Rig/Skeleton3D"
 ## Bones by role, for the tree's filters.
@@ -94,6 +95,8 @@ var anim_player: AnimationPlayer
 var skeleton: Skeleton3D
 var lag: CultistLagModifier
 var ritual_staff: RitualStaffScript
+var staff_hand: MeshInstance3D
+var dagger_hand: MeshInstance3D
 var _staff_arm: int = -1
 var _staff_spine: int = -1
 var _staff_grip_local := Vector3.ZERO
@@ -169,6 +172,9 @@ func _ready() -> void:
 	ritual_staff = RitualStaffScript.new()
 	add_child(ritual_staff)
 	ritual_staff.set_glow_enabled(glow)
+	staff_hand = WeaponGrip.left()
+	ritual_staff.add_child(staff_hand)
+	dagger_hand = WeaponGrip.attach_right(self,skeleton)
 	skeleton.skeleton_updated.connect(_place_staff)
 	_place_staff()
 
@@ -206,6 +212,8 @@ func sync_staff_context(has_cat: bool, alive: bool) -> void:
 	_staff_owner_alive = alive
 	_place_staff()
 
+## Centre of the original mitten at the cuff. The new palm bridges this wrist
+## to the handle; the shaft no longer runs up the sleeve.
 func staff_hand_position() -> Vector3:
 	if not is_inside_tree():
 		return Vector3.ZERO
@@ -222,6 +230,10 @@ func _place_staff() -> void:
 			or not is_instance_valid(skeleton) or not skeleton.is_inside_tree():
 		return
 	var in_cradle := _staff_carrying or (is_instance_valid(_held) and get_parent().is_ancestor_of(_held))
+	if is_instance_valid(dagger_hand):
+		# Let the original two mittens take the cat, without leaving a knife
+		# silhouette in it during the transition into the carry clip.
+		dagger_hand.visible = not in_cradle and not (is_playing("offer") or int(tree.get("parameters/offer_shot/request")) == AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	if dead or not _staff_owner_alive or in_cradle or _staff_arm < 0 or _staff_spine < 0:
 		ritual_staff.place(Transform3D.IDENTITY, RitualStaffScript.Mode.HIDDEN)
 		return
@@ -233,7 +245,12 @@ func _place_staff() -> void:
 		return
 	var stowed := _ritual_blocked() # hit / throw occupy the arms; don't clip them
 	var grip := staff_hand_position()
-	var tilt := outward * 0.10 + front * 0.055
+	# The counterbalanced wrist rides the arm's actual forward/back swing.
+	# At rest the crown leans out past the shoulder; during a sprint/dash
+	# it trails. It no longer translates like an upright flagpole.
+	var arm_pose := skeleton.global_transform * skeleton.get_bone_global_pose(_staff_arm)
+	var swing := arm_pose.basis.y.normalized().dot(front)
+	var tilt := outward * 0.40 + front * (0.20 + swing * 0.82)
 	var mode := RitualStaffScript.Mode.HELD
 	if stowed:
 		# Along the free-arm side of the spine, behind the robe (opposite the
@@ -246,17 +263,21 @@ func _place_staff() -> void:
 		# Point the crown toward the ACTUAL accepted ritual aim, but keep the
 		# shaft predominantly upright/outside the hood and never swing the rig.
 		var aim := ritual_staff.aim if ritual_staff.aim.length_squared() > 0.001 else front
-		var cast_tilt := outward * 0.30 + aim * 0.22
+		var cast_tilt := outward * 0.65 + aim * 0.68
 		var side := cast_tilt.dot(outward)
-		if side < 0.14:
-			cast_tilt += outward * (0.14 - side)
+		if side < 0.35:
+			cast_tilt += outward * (0.35 - side)
 		tilt = tilt.lerp(cast_tilt, ritual_staff.charge)
 	elif pose == POSE_DASH:
-		tilt -= front * 0.19
+		tilt -= front * 0.16
 	var up := (Vector3.UP + tilt).normalized()
 	var z := (front - up * front.dot(up)).normalized()
 	var x := up.cross(z).normalized()
-	ritual_staff.place(Transform3D(Basis(x,up,z),grip), mode)
+	var frame := Basis(x,up,z)
+	if not stowed:
+		grip -= frame * WeaponGrip.LEFT_WRIST
+	staff_hand.visible = not stowed
+	ritual_staff.place(Transform3D(frame,grip), mode)
 
 ## Fired by the player when an attack starts; a one-shot swing of the right arm.
 func trigger_attack() -> void:

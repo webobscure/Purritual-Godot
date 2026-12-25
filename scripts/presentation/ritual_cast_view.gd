@@ -22,6 +22,10 @@ var reach := DEFAULT_REACH
 var half_angle := DEFAULT_HALF_ANGLE
 var intensity := 0.0
 var ink: ShaderMaterial
+## Optional presentation callback: live during windup, sampled once more at release.
+## The fan node itself stays locked to the gameplay's original ground origin and yaw.
+var muzzle_source: Callable
+var _footprint: AABB
 
 func _ready() -> void:
 	# The spell marks a committed piece of world space, not the animated/leaning model.
@@ -41,6 +45,7 @@ func begin_windup(origin: Vector3, direction: Vector3, cast_reach: float, cast_h
 	_set_footprint(cast_reach, cast_half_angle)
 	windup_duration = maxf(0.001, windup_s)
 	phase = Phase.WINDUP
+	_sample_muzzle()
 	age = 0.0
 	active = true
 	visible = true
@@ -55,6 +60,7 @@ func release(origin: Vector3, direction: Vector3) -> void:
 	if not _anchor(origin, direction):
 		cancel()
 		return
+	_sample_muzzle()
 	phase = Phase.RELEASED
 	age = 0.0
 	_update_ink()
@@ -71,6 +77,8 @@ func _process(delta: float) -> void:
 	# Game delta is deliberately used, not shader TIME or a wall clock: a modal pause
 	# holds the seal/stroke with the game and hit-stop slows it along with combat.
 	age += maxf(0.0, delta)
+	if phase == Phase.WINDUP:
+		_sample_muzzle()
 	if phase == Phase.RELEASED and age >= RELEASE_S:
 		cancel()
 		return
@@ -91,7 +99,24 @@ func _set_footprint(cast_reach: float, cast_half_angle: float) -> void:
 	ink.set_shader_parameter("reach", reach)
 	ink.set_shader_parameter("half_angle", half_angle)
 	# Include the displacement in the vertex shader: culling must not use the unit mesh.
-	custom_aabb = AABB(Vector3(-reach, -0.02, -reach), Vector3(2.0 * reach, 1.05, reach + 0.04))
+	_footprint = AABB(Vector3(-reach, -0.02, -reach), Vector3(2.0 * reach, 1.05, reach + 0.04))
+	custom_aabb = _footprint
+
+func refresh_windup_muzzle() -> void:
+	if phase == Phase.WINDUP and is_inside_tree() and not is_queued_for_deletion():
+		_sample_muzzle()
+
+func _sample_muzzle() -> void:
+	var local := Vector3(0.0, 0.72, 0.0)
+	if muzzle_source.is_valid():
+		var socket: Vector3 = muzzle_source.call()
+		if socket.is_finite():
+			local = to_local(socket)
+	ink.set_shader_parameter("muzzle_local", local)
+	# The proximal ribbon bends away from the floor footprint. Keep both ends
+	# in the culling box, including when a dash happens during the windup.
+	var pad := Vector3(reach * 0.55, 0.8, reach * 0.55)
+	custom_aabb = _footprint.merge(AABB(local - pad, pad * 2.0))
 
 func _update_ink() -> void:
 	if phase == Phase.WINDUP:

@@ -431,7 +431,7 @@ func _offer_actual_target(target: Node3D, opt: Dictionary) -> void:
 	check("actual ballistic pit arrival, one original offering and only innate credit, fulfills omen", offerings.size() == 1
 		and offerings[-1]["id"] == serial and offerings[-1]["species"] == opt["species"] and offerings[-1]["source"] == &"manual_throw"
 		and main.pit.energy == base and RunState.ledger.offerings == 1 and routes.route_state == RitualRoutes.FULFILLED
-		and not routes._target_mark.visible and main.get_node("HUD").offering_receipt_text() == "+%d" % base,
+		and not routes._target_mark.visible and main.get_node("HUD").offering_receipt_text() == "OFFERING +%d" % base,
 		"base %d, energy %d, stage %s" % [base,main.pit.energy,routes.route_state])
 	var count := offerings.size()
 	await _ticks(30)

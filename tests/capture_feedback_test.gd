@@ -230,7 +230,7 @@ func _nearest_and_success() -> void:
 		results.size() == 1 and results[-1][1] == &"caught" and captured == [cat.get_instance_id()]
 		and fb.last_outcome == &"caught" and fb.is_flashing() and not fb.is_winding()
 		and p.is_carrying() and cat.get_parent() == p.carry_anchor and _status() == &"hidden"
-		and hud.carry_label.visible and hud.carry_label.text == "CARRYING CAT   E THROW · PIT IN PATH"
+		and hud.carry_label.visible and hud.carry_label.text == "E  THROW INTO PIT · FEED RITUAL"
 		and p._offering_aim.state == &"lined_up", str(results))
 	check("catch still plays exactly one reach and capture meow; no sacrifice or perk changes",
 		_sound_exact(["catch_reach", "cat_meow"]) and RunState.stats.snapshot() == before
@@ -238,7 +238,7 @@ func _nearest_and_success() -> void:
 	_audio_restore()
 	await _ticks(28)
 	check("success flash expires in game time but carry offering advice remains",
-		not fb.is_flashing() and _status() == &"hidden" and hud.carry_label.text.begins_with("CARRYING CAT"))
+		not fb.is_flashing() and _status() == &"hidden" and hud.carry_label.text == hud.OFFERING_CARRY_TEXT[p.get_node("OfferingAim").state])
 	far.queue_free()
 	await _clear_cats()
 	await _place()
@@ -622,7 +622,7 @@ func _lifecycle() -> void:
 	await _await_result(count + 1)
 	check("old committed catch still resolves as before, cue is carrying not stale catching or failure",
 		_result_is(&"caught", count) and p.is_carrying() and _status() == &"hidden"
-		and hud.carry_label.text.begins_with("CARRYING CAT"))
+		and hud.carry_label.text == hud.OFFERING_CARRY_TEXT[p.get_node("OfferingAim").state])
 	await _clear_cats()
 	await _place()
 

@@ -37,6 +37,7 @@ func _run_receipt() -> void:
 	Events.hit_stop.connect(func(ms: float) -> void: stops.append(ms))
 	Events.camera_shake.connect(func(strength: float) -> void: shakes.append(strength))
 	await _manual_receipt()
+	await _miss_after_restart()
 	await _spectral_receipt()
 	await _reward_rolls()
 	await _echo_receipt()
@@ -120,7 +121,7 @@ func _shows(o: Dictionary) -> bool:
 	var view := _receipt()
 	var delta := int(o["after"]) - int(o["before"])
 	return bool(view.get("visible", false)) and int(view.get("credited", -1)) == delta \
-		and view.get("text") == "+%d" % delta \
+		and view.get("text") == "OFFERING +%d" % delta \
 		and int(view.get("before", -1)) == int(o["before"]) and int(view.get("after", -1)) == int(o["after"]) \
 		and (delta == 0 or view.get("segment") == Vector2i(int(o["before"]), int(o["after"])))
 
@@ -130,25 +131,39 @@ func _credited(label: String, o: Dictionary, expected: int) -> void:
 
 func _manual_receipt() -> void:
 	await _fresh()
-	check("fresh shipped HUD has no receipt", _idle_receipt())
+	check("fresh HUNT without tutorial shows the goal, real total, no extra modal or invented receipt",
+		hud.energy_label.text == "SUMMON BOSS  0 / %d" % main.pit.target_energy and hud.hints.text.contains("FEED THE PIT TO SUMMON THE BOSS")
+		and not get_tree().paused and _idle_receipt())
 	main.pit.add_energy(1)
 	check("debug/ordinary energy event updates bar and never invents receipt", made.is_empty() and _idle_receipt()
 		and main.pit.energy == 1 and hud.energy_bar.value == 1.0)
 	# Real catch plus real throw away from the pit: neither is an award on its own.
 	var missed := await _catch_e(false)
 	check("physical E catches and attaches the actual cat; no receipt or energy change", main.player.is_carrying()
+		and hud.carry_label.text == "FACE THE PIT · LINE UP THE ARC"
 		and missed.get_parent() == main.player.carry_anchor and captures == 1 and made.is_empty() and _idle_receipt())
 	await _throw_e()
 	check("physical E launches but never predicts a receipt", throws == 1 and not main.player.is_carrying()
 		and made.is_empty() and _idle_receipt())
-	await _ticks(90)
+	check("airborne cat has neither a miss message nor a success receipt", missed.is_thrown()
+		and hud.carry_label.text != "MISSED PIT · NO RITUAL ENERGY" and _idle_receipt())
+	var nearby := _cat(CatRegistry.NORMAL, main.player.global_position + Vector3(0.65, 0, 0))
+	for i in 100:
+		if not missed.is_thrown(): break
+		await _ticks(1)
+	check("actual unscored landing frees the cat and explains the miss in the existing action cue",
+		missed.can_be_caught() and main.player.catch_candidate() == nearby and hud.carry_label.visible and hud.carry_label.text == "MISSED PIT · NO RITUAL ENERGY")
+	await _ticks(130)
+	check("expiry restores the real catch prompt for the nearby cat", hud.carry_label.text == "E CATCH")
+	nearby.queue_free()
 	check("missed airborne throw really scores nothing", made.is_empty() and main.pit.energy == 1 and _idle_receipt())
 	if is_instance_valid(missed): missed.queue_free()
 	await _ticks(2)
 	var cat := await _catch_e(true)
 	var cat_id := cat.get_instance_id()
 	var serial: int = cat.serial
-	check("second physical E catch is still the actual gameplay path", captures == 2 and main.player.is_carrying())
+	check("second physical E catch shows where to throw and why", captures == 2 and main.player.is_carrying()
+		and hud.carry_label.text == "E  THROW INTO PIT · FEED RITUAL")
 	var stats := RunState.stats.snapshot()
 	var hp: int = main.player.health.hp
 	var world_before := int(main.pit.presentation.started.get(&"offering", 0))
@@ -192,6 +207,19 @@ func _manual_receipt() -> void:
 		and made.size() == 1 and main.pit.energy == 4 and _receipt() == before)
 	refused.queue_free()
 	main.pit.set_accepting(true)
+
+func _miss_after_restart() -> void:
+	await _fresh()
+	var c := await _catch_e(false)
+	await _throw_e()
+	var old_run: int = RunState.run_number
+	RunState.begin_run(RunState.Mode.RUN, 516)
+	for i in 100:
+		if not c.is_thrown(): break
+		await _ticks(1)
+	check("an old ballistic landing after a run reset cannot create current miss or offering feedback",
+		c.can_be_caught() and RunState.run_number != old_run and hud._miss_left == 0.0
+		and hud.carry_label.text != "MISSED PIT · NO RITUAL ENERGY" and _idle_receipt() and made.is_empty())
 
 func _spectral_receipt() -> void:
 	await _fresh()
@@ -473,7 +501,7 @@ func _pause_death_reset() -> void:
 		if _idle_receipt(): break
 		await _ticks(1)
 	check("after answer, the resumed receipt expires on game time and caption returns to canonical total",
-		not get_tree().paused and _idle_receipt() and hud.energy_label.text == "RITUAL ENERGY  %d / %d" % [main.pit.energy,main.pit.target_energy])
+		not get_tree().paused and _idle_receipt() and hud.energy_label.text == "SUMMON BOSS  %d / %d" % [main.pit.energy,main.pit.target_energy])
 	o = _offer(CatRegistry.FAT)
 	check("fresh receipt and effect toast shown before actual death", _shows(o) and not hud.toast_text().is_empty())
 	main.player.health._invuln_left = 0.0

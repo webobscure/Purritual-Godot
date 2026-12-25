@@ -149,7 +149,11 @@ func _ready() -> void:
 	add_child(_offering_aim)
 	var cast_view := RitualCastViewScript.new()
 	cast_view.name = "RitualCastView"
+	cast_view.muzzle_source = spell_muzzle_position
 	add_child(cast_view)
+	# The staff socket is placed on the final skeleton update, after the idle
+	# process. Copy its final visual transform before that same frame is drawn.
+	_view.skeleton.skeleton_updated.connect(cast_view.refresh_windup_muzzle)
 	ritual_cast = RitualCastScript.new()
 	ritual_cast.name = "RitualCast"
 	ritual_cast.player = self
@@ -183,6 +187,24 @@ func _ready() -> void:
 
 func is_carrying() -> bool:
 	return _carried_cat != null
+
+## Visual socket shared by the two kinds of magic; never used to select or hit a target.
+## While both arms are busy, conjure the sign just outside the sleeve instead of
+## inventing a staff, projecting from the cat, or placing it on the hood axis.
+func spell_muzzle_position() -> Vector3:
+	if not is_inside_tree() or not is_instance_valid(model_root) or not model_root.is_inside_tree():
+		return Vector3.INF
+	if is_instance_valid(_view) and _view.is_inside_tree():
+		var staff := _view.ritual_staff
+		if is_instance_valid(staff) and staff.mode == staff.Mode.HELD and staff.is_visible_in_tree():
+			return staff.tip_position()
+		if is_instance_valid(_view.skeleton) and _view.skeleton.is_inside_tree():
+			var cuff := model_root.to_local(_view.staff_hand_position())
+			# The staff arm is on +X in ModelRoot space, the hood/cat along the middle.
+			cuff.x = maxf(0.50, cuff.x + 0.12)
+			cuff.y = clampf(cuff.y, 0.55, 1.0)
+			return model_root.to_global(cuff)
+	return model_root.to_global(Vector3(0.50, 0.78, -0.10))
 
 func _physics_process(delta: float) -> void:
 	_tick_timers(delta)

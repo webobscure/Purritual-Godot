@@ -54,6 +54,7 @@ var _view: CatPresentation
 var _rng: RandomNumberGenerator
 ## Ballistic state while THROWN.
 var _throw_velocity := Vector3.ZERO
+var _throw_run := -1
 var _spin: float = 0.0
 ## Set the instant this cat is counted by the pit, so it can never score twice.
 var _scored: bool = false
@@ -291,6 +292,7 @@ func throw_from(world_transform: Transform3D, direction: Vector3) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
 	_throw_velocity = flat * Balance.THROW_SPEED * definition.throw_multiplier + Vector3.UP * Balance.THROW_ARC_UP
 	_spin = Balance.THROW_SPIN
+	_throw_run = RunState.run_number
 	state = State.THROWN
 	Events.cat_thrown.emit(self)
 
@@ -370,6 +372,7 @@ func _tick_thrown(delta: float) -> void:
 		for a in abilities:
 			a.on_landed()
 		_contain()
+		Events.cat_throw_missed.emit(_throw_run)
 	# Without this the view was never told the cat had been thrown, and every cat flew
 	# in its carried pose: _animate() was only ever called from the AI tick. Last, so
 	# the landing frame already asks for the flee.
