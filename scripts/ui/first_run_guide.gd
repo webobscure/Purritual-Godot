@@ -39,7 +39,7 @@ const PAGES := [
 	},
 	{
 		"chapter": "V  /  THE AWAKENING", "title": "Answer the Great One.",
-		"body": "When the ritual is full, the Great One awakens. Read its attacks, keep moving, and find your openings.\n\nYour upgrades matter: one build may tear through the fight; another may need patience. The aim is to complete the ritual and defeat what it summons.",
+		"body": "When the ritual is full, the Great One awakens. Dodge its attacks, then get close enough for your dagger. Cast magic from farther away.\n\nYour upgrades matter: one build may tear through the fight; another may need patience. Defeat what you have summoned.",
 		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
 		"note": "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting.",
 		"caption": "LET THE PURRITUAL BEGIN"

@@ -19,7 +19,7 @@ signal unhovered(index: int)
 enum Kind { UPGRADE, BLESSING }
 
 const UPGRADE_SIZE := Vector2(300, 380)
-const BLESSING_SIZE := Vector2(300, 480)   # the arch takes room, and blessing texts are longer
+const BLESSING_SIZE := Vector2(300, 512)   # the arch takes room, and blessing texts are longer
 const GOLD := Color(0.84, 0.66, 0.36)
 const GOLD_BRIGHT := Color(1.0, 0.85, 0.52)
 const GOLD_DIM := Color(0.52, 0.39, 0.21)
