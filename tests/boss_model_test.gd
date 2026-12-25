@@ -24,6 +24,9 @@ const CHAIN: Array[String] = ["Root", "Hips", "Spine_01", "Spine_02", "Neck", "H
 
 var checks: int = 0
 var failures: int = 0
+var _dread_raw: BaseMaterial3D
+var _dread_raw_flags := Vector2i(-1, -1)
+var _dread_raw_albedo := Color.BLACK
 
 func check(name: String, condition: bool, detail: String = "") -> void:
 	checks += 1
@@ -112,6 +115,31 @@ func _check_asset(asset: Node3D) -> void:
 	check("material colours arrive as the Palette colours", off.is_empty(),
 		str(off) if not off.is_empty() else "%d materials" % seen.size())
 
+	# D15-Q: a GLTF can import COLOR_0 correctly while its material flag is
+	# disabled in Godot 4.7.2. Verify the actual body pigment, not just names.
+	var body_pigment := false
+	for mesh in meshes:
+		if mesh.name != &"GreatOne_Body": continue
+		for i in mesh.mesh.get_surface_count():
+			var mat := mesh.mesh.surface_get_material(i) as BaseMaterial3D
+			if mat == null or mat.resource_name != "GreatOne_Cream": continue
+			var arrays := mesh.mesh.surface_get_arrays(i)
+			if typeof(arrays[Mesh.ARRAY_COLOR]) != TYPE_PACKED_COLOR_ARRAY: continue
+			var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var dark := 1.0
+			var light := 0.0
+			for c in colors:
+				dark = minf(dark, c.get_luminance())
+				light = maxf(light, c.get_luminance())
+			body_pigment = colors.size() == verts.size() and colors.size() > 1000 and light - dark > 0.2
+			_dread_raw = mat
+			_dread_raw_flags = Vector2i(int(mat.vertex_color_use_as_albedo), int(mat.vertex_color_is_srgb))
+			_dread_raw_albedo = mat.albedo_color
+	check("the colored Cream body imports a real varied COLOR_0 array", body_pigment,
+		"raw flags %s" % _dread_raw_flags)
+
+
 	# One clip per BossModel state, at the gameplay lengths. The windup is authored at
 	# phase 1's telegraph; gameplay stretches it for the later phases.
 	var expected := {
@@ -169,6 +197,30 @@ func _check_seam() -> void:
 	var other := GreatOneModel.new()
 	add_child(other)
 	other.position = Vector3(20, 0, 0)
+
+	# The sculpt stores linear pigment ratios multiplied by the original
+	# palette albedo. Both live models must opt in on their own duplicate,
+	# without leaking that flag or the original palette into the shared mesh.
+	var owned_body: Array[BaseMaterial3D] = []
+	var shared_untouched := _dread_raw != null
+	for live in [model, other]:
+		var live_meshes: Array[MeshInstance3D] = []
+		_collect(live.get_node("Facing"), live_meshes)
+		for mesh in live_meshes:
+			if mesh.name != &"GreatOne_Body": continue
+			for i in mesh.mesh.get_surface_count():
+				var source := mesh.mesh.surface_get_material(i) as BaseMaterial3D
+				if source == null or source.resource_name != "GreatOne_Cream": continue
+				var active := mesh.get_active_material(i) as BaseMaterial3D
+				shared_untouched = shared_untouched and source != active \
+					and Vector2i(int(source.vertex_color_use_as_albedo), int(source.vertex_color_is_srgb)) == _dread_raw_flags \
+					and source.albedo_color == _dread_raw_albedo
+				if active != null and active.vertex_color_use_as_albedo and not active.vertex_color_is_srgb \
+					and active.albedo_color == _dread_raw_albedo and live._fur_materials.has(active):
+					owned_body.append(active)
+	check("both colored bodies use own linear COLOR_0 material; raw shared material is unchanged",
+		shared_untouched and owned_body.size() == 2 and owned_body[0] != owned_body[1],
+		"owned=%d raw flags=%s" % [owned_body.size(), _dread_raw_flags])
 
 	check("the model builds an AnimationPlayer and skeleton", model._anim != null and model._skeleton != null)
 	if model._anim == null or model._skeleton == null:
