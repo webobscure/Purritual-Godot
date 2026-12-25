@@ -59,6 +59,7 @@ const MANUAL_AIM_BUFFER_S := 0.5
 # Explicit dependencies: a checkout may have a class cache from before D15.
 const DaggerSweepScript := preload("res://scripts/presentation/dagger_sweep.gd")
 const DashTrailScript := preload("res://scripts/presentation/dash_trail_view.gd")
+const OfferingAimScript := preload("res://scripts/presentation/offering_aim_view.gd")
 const RitualCastScript := preload("res://scripts/combat/ritual_cast.gd")
 const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_view.gd")
 
@@ -87,6 +88,7 @@ var _carried_cat: Node3D = null
 var _catch_windup: float = 0.0
 var _catch_target: Node3D = null
 var _dash_trail: DashTrailScript
+var _offering_aim: OfferingAimScript
 var _view: PlayerView
 ## Presentation only, kept outside the leaning/animated model.
 var _dagger_sweep: DaggerSweepScript
@@ -105,6 +107,7 @@ var control_enabled: bool = true:
 		if is_instance_valid(ritual_cast):
 			ritual_cast.context_changed()
 		_publish_dash()
+		_refresh_offering_aim()
 ## RUN attacks by itself; SLICE does not (set at each run's start).
 var auto_attack: bool = true
 ## The direction of the swing under way.
@@ -135,6 +138,9 @@ func _ready() -> void:
 	_dash_trail = DashTrailScript.new()
 	_dash_trail.name = "DashTrail"
 	add_child(_dash_trail)
+	_offering_aim = OfferingAimScript.new()
+	_offering_aim.name = "OfferingAim"
+	add_child(_offering_aim)
 	var cast_view := RitualCastViewScript.new()
 	cast_view.name = "RitualCastView"
 	add_child(cast_view)
@@ -163,6 +169,7 @@ func _ready() -> void:
 	hp_changed.emit(health.hp, health.max_hp)
 	Events.player_hp_changed.emit(health.hp, health.max_hp)
 	_publish_dash(true)
+	_refresh_offering_aim()
 
 func is_carrying() -> bool:
 	return _carried_cat != null
@@ -230,6 +237,9 @@ func _physics_process(delta: float) -> void:
 			_auto_attack()
 	if _carried_cat != null and _carried_cat.has_method("carried_animate"):
 		_carried_cat.carried_animate(delta)
+	# Read the actual launch anchor and current model-facing after auto/manual
+	# turns and lean, rather than the movement vector or mouse cursor.
+	_refresh_offering_aim()
 
 func _unhandled_input(_event: InputEvent) -> void:
 	if not control_enabled or not health.is_alive():
@@ -308,6 +318,7 @@ func _on_level_state_changed(state: String) -> void:
 	if ritual_cast != null:
 		ritual_cast.context_changed()
 	_publish_dash()
+	_refresh_offering_aim()
 
 func set_camera_yaw(yaw: float) -> void:
 	_camera_yaw = yaw
@@ -394,6 +405,8 @@ func _on_run_started() -> void:
 	# The legacy same-player reset keeps its remaining dash timers. Clear
 	# presentation, but still report the real clock and committed denominator.
 	_publish_dash(true)
+	if is_instance_valid(_offering_aim):
+		_offering_aim.reset(self)
 
 ## Raising max HP heals by the same amount, as the 2D build's THICK ROBES does; lowering
 ## it only trims current HP to fit.
@@ -523,6 +536,10 @@ func _try_attack(yaw: float = NAN, target: Node3D = null) -> void:
 	if _view != null:
 		_view.trigger_attack()
 	AudioManager.play("player_attack")
+	# A manual accepted swing can turn the actual E launch between physics
+	# ticks; update its estimate now, not a cursor-derived alternate aim.
+	if is_carrying():
+		_refresh_offering_aim()
 
 # --- dash ---------------------------------------------------------------------------------
 
@@ -591,9 +608,15 @@ func _publish_dash(force: bool = false) -> void:
 
 func _on_dash_carry_changed(_carrying: bool) -> void:
 	_publish_dash()
+	_refresh_offering_aim()
 
 func _on_dash_pause_changed(_paused: bool) -> void:
 	_publish_dash()
+	_refresh_offering_aim()
+
+func _refresh_offering_aim() -> void:
+	if is_instance_valid(_offering_aim):
+		_offering_aim.refresh(self)
 
 # --- catching and carrying --------------------------------------------------------------------
 
@@ -686,6 +709,9 @@ func _throw_cat() -> void:
 	_carried_cat = null
 	var facing := -model_root.global_transform.basis.z
 	var origin := carry_anchor.global_transform
+	# Stop showing the held-cat estimate before the existing throw publishes
+	# cat_thrown. The unchanged launch values have already been captured.
+	_refresh_offering_aim()
 	cat.throw_from(origin, facing)
 	if _view != null:
 		_view.offer()
@@ -720,6 +746,8 @@ func _on_died() -> void:
 	_dash_left = 0.0
 	if is_instance_valid(_dash_trail):
 		_dash_trail.cancel()
+	if is_instance_valid(_offering_aim):
+		_offering_aim.clear()
 	_drop_carried()
 	_publish_dash()
 	if _view != null:

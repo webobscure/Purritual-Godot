@@ -64,6 +64,16 @@ var _dash_status: Label
 var _dash_bar: ProgressBar
 var _dash_gap: Control
 var _dash_available := false
+## D15-M: current offering advice borrows the carry line, not another popup.
+## The observer reports a possible path, never a guaranteed sacrifice.
+const OFFERING_CARRY_TEXT := {
+	&"hidden": "CARRYING CAT   E THROW",
+	&"distant": "CARRYING CAT   E THROW · MOVE TO PIT",
+	&"adjust": "CARRYING CAT   E THROW · ADJUST AIM",
+	&"lined_up": "CARRYING CAT   E THROW · PIT IN PATH",
+}
+var _offering_aim_state: StringName = &"hidden"
+var _offering_hunt := false
 var _energy_col: VBoxContainer
 ## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
 ## up top, two progressions in two places: four rune sockets over the energy bar, the
@@ -98,6 +108,7 @@ func _ready() -> void:
 	Events.player_hp_changed.connect(_on_player_hp)
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
+	Events.offering_aim_changed.connect(_on_offering_aim_changed)
 	Events.ritual_cast_changed.connect(_on_cast_changed)
 	Events.dash_changed.connect(_on_dash_changed)
 	Events.boss_spawned.connect(func(_b: Node3D) -> void: boss_panel.visible = true)
@@ -216,7 +227,21 @@ func _fit_altar(k: float) -> void:
 	_rule.custom_minimum_size = Vector2(0, 9 * k)
 	_xp.k = k
 	_next_mark.size = Vector2(14, 10) * k
+	_fit_carry_label(k)
 	_place_ticks()
+
+func _fit_carry_label(k: float) -> void:
+	var font_size := int(17 * k)
+	var outline := maxi(3, int(font_size * 0.2))
+	carry_label.add_theme_font_size_override("font_size", font_size)
+	carry_label.add_theme_constant_override("outline_size", outline)
+	# Reserve the widest of these short lines once per window fit, rather than
+	# resize the bottom stack as the aim alternates between its states.
+	var font := carry_label.get_theme_font("font")
+	var width := 0.0
+	for text in OFFERING_CARRY_TEXT.values():
+		width = maxf(width, font.get_string_size(String(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	carry_label.custom_minimum_size = Vector2(ceilf(width + 2.0 * outline), 0.0)
 
 ## The corner readouts' scale now. For tests.
 func corner_scale() -> float:
@@ -250,6 +275,9 @@ func set_hints_hidden(on: bool) -> void:
 	_hints_suppressed = on
 	hints.visible = not on and _hint_left > 0.0
 	_cast_plate.visible = _cast_playing and not on
+	if on:
+		_offering_aim_state = &"hidden"
+	_refresh_carry_text()
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
 	hp_label.text = "HP  %d / %d" % [hp, max_hp]
@@ -618,14 +646,33 @@ func next_blessing_at() -> int:
 	return _next_at if _next_mark != null and _next_mark.visible else -1
 
 func _on_carry(carrying: bool) -> void:
+	if not carrying:
+		_offering_aim_state = &"hidden"
 	carry_label.visible = carrying
-	carry_label.text = "CARRYING CAT    E to throw"
+	_refresh_carry_text()
+
+func _on_offering_aim_changed(state: StringName) -> void:
+	# A player-owned observer may publish on the carry event before the HUD
+	# receives that same event. Keep the latest state even if the line is hidden.
+	_offering_aim_state = state if OFFERING_CARRY_TEXT.has(state) else &"hidden"
+	_refresh_carry_text()
+
+func _refresh_carry_text() -> void:
+	var state: StringName = _offering_aim_state if carry_label.visible and _offering_hunt \
+		and not _hints_suppressed else &"hidden"
+	var text: String = OFFERING_CARRY_TEXT[state]
+	if carry_label.text != text:
+		carry_label.text = text
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.max_value = float(max_hp)
 	boss_bar.value = float(hp)
 
 func _on_level_state(state_name: String) -> void:
+	_offering_hunt = state_name == "HUNT"
+	if not _offering_hunt:
+		_offering_aim_state = &"hidden"
+	_refresh_carry_text()
 	_wave_phase.visible = state_name == "HUNT" and not RunState.is_slice()
 	if _wave_phase.visible:
 		_on_wave_phase("BUILDUP", 0)
