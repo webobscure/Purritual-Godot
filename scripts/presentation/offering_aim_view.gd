@@ -63,7 +63,7 @@ func refresh(player: Node3D) -> void:
 	if not is_instance_valid(player) or not player.is_inside_tree() or player.is_queued_for_deletion():
 		clear()
 		return
-	var cat: Node3D = player._carried_cat
+	var cat: Variant = player._carried_cat
 	if not is_instance_valid(cat) or not cat.is_inside_tree() or cat.is_queued_for_deletion() \
 			or not cat.has_method("is_carried") or not cat.is_carried() or cat.get_parent() != player.carry_anchor:
 		_blocked_cat_id = -1
@@ -226,7 +226,7 @@ func clear() -> void:
 ## Same-player test resets keep their old gameplay objects; do not resurrect that
 ## run's old estimation on the next visual tick. New/released holds are normal.
 func reset(player: Node3D) -> void:
-	var cat: Node3D = player._carried_cat
+	var cat: Variant = player._carried_cat
 	_blocked_cat_id = cat.get_instance_id() if is_instance_valid(cat) else -1
 	_pit = null
 	clear()
