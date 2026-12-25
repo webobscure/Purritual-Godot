@@ -102,6 +102,7 @@ suite "RUN STATE / STAT BLOCK" run_state_test "\[PASS\]|\[FAIL\]|checks:|RESULT:
 suite "DEFEAT" defeat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "FORKED OMENS (D16-A TRIAL)" ritual_routes_trial_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 # These run on the shipped scene, so their logs are held to the main scene's bar.
 suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
@@ -116,7 +117,9 @@ suite "DAGGER SWEEP INTEGRATION" dagger_sweep_integration_test "\[PASS\]|\[FAIL\
 suite "RITUAL CAST INTEGRATION" ritual_cast_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "RITUAL CAST VIEW" ritual_cast_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL GESTURE" ritual_gesture_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+suite "RITUAL STAFF / PLAYER PROP" ritual_staff_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "NATIVE DISTRICT ENEMIES (D20-C)" district_enemy_roster_test "\[PASS\]|\[FAIL\]|DISTRICT_SAMPLE|NATIVE_LIVE|checks:|RESULT:" 80 yes
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes

@@ -33,10 +33,11 @@ const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
 const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
+const DISTRICT_WAYMARKS := preload("res://scripts/world/district_waymarks.gd")
 
 @export var world_seed: int = WorldLayout.DEFAULT_SEED
-## Only the explicit experimental scene or -- --route-trial enables this. The
-## shipped default and SLICE keep their original map, including in exports.
+## The explicit D16 scene or -- --route-trial retains its old 41m comparison
+## map. Ordinary RUN now uses the larger D20 profile. SLICE stays unchanged.
 @export var trial_routes := false
 
 var layout: WorldLayout
@@ -51,8 +52,9 @@ var _barrier_tween: Tween
 
 func _ready() -> void:
 	add_to_group("world_builder")
-	var trial := (trial_routes or OS.get_cmdline_user_args().has("--route-trial")) and not RunState.is_slice()
-	layout = WorldLayout.new(RunState.run_seed if trial else world_seed, trial)
+	var run := not RunState.is_slice()
+	var comparison := trial_routes or OS.get_cmdline_user_args().has("--route-trial")
+	layout = WorldLayout.new(RunState.run_seed if run else world_seed, run, run and not comparison)
 	World.use_layout(layout)
 	_build_ground()
 	_decor_root = Node3D.new()
@@ -63,11 +65,16 @@ func _ready() -> void:
 	_build_far_forest()
 	_build_atmosphere()
 	_build_barrier()
-	if trial:
+	if layout.route_variant:
 		var routes := ROUTE_TRIAL.new()
 		routes.name = "ForkedOmens"
 		routes.layout = layout
 		add_child(routes)
+	if layout.expanded_run:
+		var waymarks := DISTRICT_WAYMARKS.new()
+		waymarks.name = "DistrictWaymarks"
+		waymarks.layout = layout
+		add_child(waymarks)
 	ViewModes.props_changed.connect(func(on: bool) -> void: _decor_root.visible = on)
 	ViewModes.particles_changed.connect(func(on: bool) -> void:
 		for p in _particles:
@@ -133,6 +140,10 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 			var on_path := l.path_distance_xz(p) < l.path_width * 0.5 + 0.6
 			# Denser toward a zone's heart, thinning toward its borders and the clearing.
 			var chance := 0.5 * float(z["density"]) * (0.45 + 0.55 * depth) * clampf((r - l.clearing_radius) / 6.0, 0.35, 1.0)
+			# Maintain real district content, not an enlarged empty lawn. Expanded
+			# ground gets modestly denser only where the actual collider planner permits.
+			if l.expanded_run:
+				chance = minf(0.9, chance * 1.16)
 			if roll < chance and not on_path:
 				var kind := _weighted(z["decor"], pick)
 				# Toward its border a zone gives way to the wild wood around everything,
@@ -167,21 +178,35 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 					out.append(_entry(cover, zone, p, yaw, lerpf(cspec["scale"][0], cspec["scale"][1], size), cspec))
 	# The paths: flat stones down the middle, candles where each leaves the clearing.
 	var path_rng := l.rng_for("paths_decor")
-	for path in l.paths:
+	for path in l.walkways():
+		var primary := path.has("zone")
 		var pts: PackedVector2Array = path["points"]
 		for i in pts.size() - 1:
 			var seg := pts[i + 1] - pts[i]
-			var steps2 := int(seg.length() / 1.5)
+			# The outer connectors are a weathered pilgrim track, sparser stones
+			# than the primary paths; the ground shader still marks the full route.
+			var steps2 := int(seg.length() / (1.5 if primary else 2.4))
 			for k in steps2:
 				var q := pts[i] + seg * (float(k) + path_rng.randf() * 0.6) / float(steps2)
 				q += Vector2(-seg.y, seg.x).normalized() * path_rng.randf_range(-0.5, 0.5)
 				var sspec := _kind_spec(&"path_stone")
-				out.append(_entry(&"path_stone", &"path", q, path_rng.randf() * TAU, path_rng.randf_range(0.8, 1.2), sspec))
+				var entry := _entry(&"path_stone", &"path", q, path_rng.randf() * TAU, path_rng.randf_range(0.8, 1.2), sspec)
+				if not l.expanded_run or not _near_crossroad(l, q):
+					out.append(entry)
+		if not primary:
+			continue
 		var mouth := pts[0] + (pts[1] - pts[0]).normalized() * 3.2
 		var side := Vector2(-(pts[1] - pts[0]).y, (pts[1] - pts[0]).x).normalized()
 		for sgn in [-1.0, 1.0]:
 			var cspec := _kind_spec(&"candles")
 			out.append(_entry(&"candles", &"path", mouth + side * sgn * (l.path_width * 0.5 + 0.4), path_rng.randf() * TAU, 1.2, cspec))
+	if l.expanded_run:
+		# Four authored low-profile junctions using existing shapes/materials.
+		# These are safe floor inlays, not collision or new rewards.
+		for site in l.crossroads:
+			var kind: StringName = CROSSROAD_MARKS[site["zone"]]
+			var at: Vector2 = site["at"]
+			out.append(_entry(kind, site["zone"], at, atan2(-at.x, -at.y), 1.0, _kind_spec(kind)))
 	# The treeline beyond the edge: a dense dark wall the player never reaches.
 	var edge_rng := l.rng_for("edge")
 	var ring_count := int(TAU * (l.world_radius + 2.0) / 1.7)
@@ -193,6 +218,19 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 			out.append(_entry(&"edge_pine", &"edge", Vector2(cos(a), sin(a)) * rr, edge_rng.randf() * TAU,
 				lerpf(spec["scale"][0], spec["scale"][1], edge_rng.randf()), spec))
 	return out
+
+const CROSSROAD_MARKS := {
+	WorldLayout.FOREST: &"crossroad_forest",
+	WorldLayout.SWAMP: &"crossroad_swamp",
+	WorldLayout.GRAVEYARD: &"crossroad_grave",
+	WorldLayout.RUINS: &"crossroad_ruins",
+}
+
+static func _near_crossroad(l: WorldLayout, at: Vector2) -> bool:
+	for site in l.crossroads:
+		if at.distance_squared_to(site["at"]) < 2.0 * 2.0:
+			return true
+	return false
 
 const LANDMARKS := {
 	WorldLayout.FOREST: &"ancient_pine",
@@ -476,6 +514,43 @@ static func _kind_spec(kind: StringName) -> Dictionary:
 			]
 			spec["colliders"] = [Vector3(-1.1, 0, 0.4), Vector3(0, 0, 0.4), Vector3(1.1, 0, 0.4)]
 			spec["footprint"] = 1.9
+		&"crossroad_forest", &"crossroad_swamp", &"crossroad_grave", &"crossroad_ruins":
+			# A small, distinct, walkable mosaic at each actual meeting of three
+			# routes. Weathered matte palette; faint inlay instead of noisy beacons.
+			var colour: Color = {
+				&"crossroad_forest": Palette.ZONE_FOREST_ACCENT,
+				&"crossroad_swamp": Palette.ZONE_SWAMP_ACCENT,
+				&"crossroad_grave": Palette.ZONE_GRAVEYARD_ACCENT,
+				&"crossroad_ruins": Palette.ZONE_RUINS_ACCENT,
+			}[kind]
+			var parts := [[Resources.cylinder(1.40, 1.46, 0.09, 12), T.call(Vector3(0, 0.055, 0)), Palette.STONE.darkened(0.10), false],
+				[Resources.cylinder(1.16, 1.20, 0.035, 12), T.call(Vector3(0, 0.114, 0)), colour.darkened(0.62), false]]
+			# Three route branches etched into the floor, no protruding collision.
+			for a in [0.0, 2.12, -2.12]:
+				var v := Vector3(sin(a), 0.0, cos(a))
+				parts.append([Resources.box(Vector3(0.08, 0.028, 0.82)), T.call(v * 0.82 + Vector3.UP * 0.14, Vector3(0.0, a, 0.0)), colour.lightened(0.12), true])
+			match kind:
+				&"crossroad_forest":
+					# Three pine-bough wedges carved into green stone.
+					for i in 3:
+						parts.append([Resources.box(Vector3(0.57 - i * 0.10, 0.025, 0.08)), T.call(Vector3(0, 0.14, -0.24 + i * 0.17), Vector3(0, PI * 0.06, 0)), colour, true])
+				&"crossroad_swamp":
+					# Low turquoise stepping stones around a dark water motif.
+					for i in 4:
+						var a := TAU * float(i) / 4.0
+						parts.append([Resources.cylinder(0.18, 0.21, 0.025, 7), T.call(Vector3(cos(a) * 0.29, 0.14, sin(a) * 0.29)), colour, true])
+				&"crossroad_grave":
+					# Paired salt-white remembrance slabs.
+					for side in [-1.0, 1.0]:
+						parts.append([Resources.box(Vector3(0.18, 0.025, 0.53)), T.call(Vector3(side * 0.19, 0.14, 0)), colour.lightened(0.24), true])
+				&"crossroad_ruins":
+					# Broken square-in-square geometric mosaic.
+					parts.append([Resources.box(Vector3(0.60, 0.026, 0.60)), T.call(Vector3(0, 0.14, 0), Vector3(0, PI * 0.25, 0)), colour.darkened(0.25), false])
+					parts.append([Resources.box(Vector3(0.32, 0.025, 0.32)), T.call(Vector3(0, 0.16, 0), Vector3(0, PI * 0.25, 0)), colour, true])
+			spec["parts"] = parts
+			spec["shadow"] = false
+			spec["footprint"] = 1.4
+			spec["scale"] = [1.0, 1.0]
 		&"grass":
 			spec["parts"] = [
 				[Resources.cylinder(0.001, 0.09, 0.42, 4), T.call(Vector3(0, 0.2, 0), Vector3(0.12, 0, 0)), Palette.GRASS, false],

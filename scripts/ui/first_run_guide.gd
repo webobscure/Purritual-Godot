@@ -12,22 +12,22 @@ const PAGES := [
 	{
 		"chapter": "I  /  THE CLEARING", "title": "A ritual, not a rescue.",
 		"body": "You have entered a clearing devoted to a sleeping cat god. Its altar is hungry.\n\nCatch the wandering cats and offer them to the central pit. Each offering feeds the ritual. Fill it, awaken the Great One, then survive the encounter.",
-		"key": "W A S D", "action": "Move through the clearing",
-		"note": "The ritual meter is your goal. Fighting alone will not fill it.",
+		"key": "W A S D", "action": "Explore the four districts",
+		"note": "Fighting alone will not fill the ritual. In RUN, stand on an omen seal to choose a hunt.",
 		"caption": "THE OFFERING CALLS THE GREAT ONE"
 	},
 	{
 		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
-		"body": "Get close to a cat. When E CATCH appears, press E and stay close until the catch finishes. Carry it back to the ritual pit.\n\nNear the pit, face its centre and press E again to throw. The dotted arc estimates your throw; line it up with the pit.",
+		"body": "Get close to a cat. When E CATCH appears, press E and stay close until the catch finishes. Follow the compass back to the ritual pit.\n\nNear the pit, face its centre and press E again to throw. The dotted arc estimates your throw; line it up with the pit.",
 		"key": "E", "action": "Catch nearby  /  throw at the pit",
 		"note": "Carrying slows you and shortens dashes. An amber ring warns a thief may knock your cat loose.",
 		"caption": "A SMALL PASSENGER. A LARGE RESPONSIBILITY."
 	},
 	{
 		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
-		"body": "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims a ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Step clear of marked attacks; keep an escape route.",
+		"body": "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims your staff's ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Step clear of marked attacks; keep an escape route.",
 		"key": "LMB / SPACE  ·  RMB / C", "action": "Dagger  ·  Ritual cast  ·  SHIFT dash",
-		"note": "In a breather, most enemies retreat. Some chase cats instead of you.",
+		"note": "Districts draw different foes. Most retreat in a breather; some hunt cats instead of you.",
 		"caption": "BLADE AND RITE. KEEP MOVING."
 	},
 	{

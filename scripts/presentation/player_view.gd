@@ -52,6 +52,7 @@ const POSE_ATTACK := "attack"
 const POSE_CARRY := "carry"
 
 const MODEL := "res://assets/models/cultist/export/cultist.glb"
+const RitualStaffScript := preload("res://scripts/presentation/ritual_staff_view.gd")
 const LOOPS := ["idle", "walk", "run", "dash", "carry"]
 const SKEL := "CultistProto_Rig/Skeleton3D"
 ## Bones by role, for the tree's filters.
@@ -92,6 +93,12 @@ var tree: AnimationTree
 var anim_player: AnimationPlayer
 var skeleton: Skeleton3D
 var lag: CultistLagModifier
+var ritual_staff: RitualStaffScript
+var _staff_arm: int = -1
+var _staff_spine: int = -1
+var _staff_grip_local := Vector3.ZERO
+var _staff_carrying := false
+var _staff_owner_alive := true
 var pose: String = POSE_IDLE
 var speed01: float = 0.0
 var carrying: bool = false
@@ -151,12 +158,98 @@ func _ready() -> void:
 	lag.name = "Lag"
 	skeleton.add_child(lag)
 	skeleton.skeleton_updated.connect(_place_held)
+	_staff_arm = skeleton.find_bone("arm_L")
+	_staff_spine = skeleton.find_bone("spine")
+	if _staff_arm >= 0:
+		# The original left mitten is centred just beyond the arm's endpoint
+		# (build_cultist_proto.py, Blender -> native glTF axes). Keep the prop
+		# exactly on that rendered hand as the original clips move it.
+		var rest := skeleton.get_bone_global_rest(_staff_arm)
+		_staff_grip_local = Vector3.UP * ARM_LENGTH + rest.basis.inverse() * Vector3(-0.002, -0.012, 0.010)
+	ritual_staff = RitualStaffScript.new()
+	add_child(ritual_staff)
+	ritual_staff.set_glow_enabled(glow)
+	skeleton.skeleton_updated.connect(_place_staff)
+	_place_staff()
 
 func set_pose(new_pose: String, new_speed01: float = 0.0, new_carrying: bool = false) -> void:
 	pose = new_pose
 	speed01 = clampf(new_speed01, 0.0, 1.0)
 	carrying = new_carrying
+	_staff_carrying = new_carrying
 	_sync_ritual_filter()
+	_place_staff()
+
+## These observations are separate from the left-arm gesture. A flinch/throw
+## may suppress that pose, but the committed ritual (and the crystal's true
+## release) still belongs to RitualCast. No animation decides a hit.
+func begin_staff_cast(windup_s: float, committed_aim: Vector3) -> void:
+	if is_instance_valid(ritual_staff) and not dead and _staff_owner_alive:
+		ritual_staff.begin_cast(windup_s, committed_aim)
+		_place_staff()
+
+func release_staff_cast() -> void:
+	if is_instance_valid(ritual_staff) and not dead and _staff_owner_alive:
+		ritual_staff.release_cast()
+		_place_staff()
+
+func cancel_staff_cast() -> void:
+	if is_instance_valid(ritual_staff):
+		ritual_staff.cancel_cast()
+		_place_staff()
+
+## Actual carry transitions arrive before the next animation tick. Dismiss the
+## staff before both hands take the cat, and restore/stow as soon as the actual
+## cat leaves; the original visual cradle remains untouched.
+func sync_staff_context(has_cat: bool, alive: bool) -> void:
+	_staff_carrying = has_cat
+	_staff_owner_alive = alive
+	_place_staff()
+
+func staff_hand_position() -> Vector3:
+	if _staff_arm < 0 or not is_instance_valid(skeleton):
+		return global_position
+	return skeleton.global_transform * skeleton.get_bone_global_pose(_staff_arm) * _staff_grip_local
+
+func _place_staff() -> void:
+	if not is_instance_valid(ritual_staff) or not is_instance_valid(skeleton):
+		return
+	var in_cradle := _staff_carrying or (is_instance_valid(_held) and get_parent().is_ancestor_of(_held))
+	if dead or not _staff_owner_alive or in_cradle or _staff_arm < 0 or _staff_spine < 0:
+		ritual_staff.place(Transform3D.IDENTITY, RitualStaffScript.Mode.HIDDEN)
+		return
+	# GLB faces +Z (the Model child turns PI); its negative X is the free arm.
+	var rig_basis := skeleton.global_basis.orthonormalized()
+	var outward := (-rig_basis.x * Vector3(1,0,1)).normalized()
+	var front := (rig_basis.z * Vector3(1,0,1)).normalized()
+	if outward.length_squared() < 0.001 or front.length_squared() < 0.001:
+		return
+	var stowed := _ritual_blocked() # hit / throw occupy the arms; don't clip them
+	var grip := staff_hand_position()
+	var tilt := outward * 0.10 + front * 0.055
+	var mode := RitualStaffScript.Mode.HELD
+	if stowed:
+		# Along the free-arm side of the spine, behind the robe (opposite the
+		# scarf). No sweep through either hand on a hit or offering animation.
+		var spine_pose := skeleton.global_transform * skeleton.get_bone_global_pose(_staff_spine)
+		grip = spine_pose.origin + outward * 0.34 - front * 0.27 + Vector3.UP * 0.04
+		tilt = outward * 0.14 - front * 0.12
+		mode = RitualStaffScript.Mode.STOWED
+	elif ritual_staff.phase != RitualStaffScript.Phase.IDLE:
+		# Point the crown toward the ACTUAL accepted ritual aim, but keep the
+		# shaft predominantly upright/outside the hood and never swing the rig.
+		var aim := ritual_staff.aim if ritual_staff.aim.length_squared() > 0.001 else front
+		var cast_tilt := outward * 0.30 + aim * 0.22
+		var side := cast_tilt.dot(outward)
+		if side < 0.14:
+			cast_tilt += outward * (0.14 - side)
+		tilt = tilt.lerp(cast_tilt, ritual_staff.charge)
+	elif pose == POSE_DASH:
+		tilt -= front * 0.19
+	var up := (Vector3.UP + tilt).normalized()
+	var z := (front - up * front.dot(up)).normalized()
+	var x := up.cross(z).normalized()
+	ritual_staff.place(Transform3D(Basis(x,up,z),grip), mode)
 
 ## Fired by the player when an attack starts; a one-shot swing of the right arm.
 func trigger_attack() -> void:
@@ -262,6 +355,7 @@ func hurt() -> void:
 	for arm in ["arm_L", "arm_R"]:
 		_hit_shot.set_filter_path(NodePath("%s:%s" % [SKEL, arm]), not carrying)
 	_fire("hit")
+	_place_staff()
 	_flash_t = 0.0
 	_set_flash(FLASH_HIT_ENERGY)          # lit on the hit's own frame, not the next
 
@@ -272,12 +366,14 @@ func offer() -> void:
 	cancel_ritual_gesture()
 	offers += 1
 	_fire("offer")
+	_place_staff()
 
 ## Death: every one-shot is cut, the flash ends, and the death clip plays once and holds.
 func die() -> void:
 	if dead:
 		return
 	dead = true
+	cancel_staff_cast()
 	cancel_ritual_gesture()
 	for shot in ["attack", "hit", "offer"]:
 		tree.set("parameters/%s_shot/request" % shot, AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
@@ -303,6 +399,7 @@ func hold(visual: Node3D) -> void:
 		_held_rest = Transform3D(Basis.from_scale(visual.transform.basis.get_scale()), Vector3.ZERO)
 		_held_placed = false
 	_sync_ritual_filter()
+	_place_staff()
 
 ## The cat's visual, if one is held (tests).
 func held() -> Node3D:
@@ -364,12 +461,20 @@ func _process(delta: float) -> void:
 	_approach("parameters/dash_mix/blend_amount", 1.0 if pose == POSE_DASH else 0.0, 14.0, delta)
 	_approach("parameters/carry_mix/blend_amount", 1.0 if carrying else 0.0, 10.0, delta)
 	advance_ritual_gesture(delta)
+	if is_instance_valid(ritual_staff):
+		ritual_staff.advance_cast(delta)
+	_place_staff()
 	_feed_lag(delta)
 	_tick_flash(delta)
 	if dead:
 		_eye_fade = maxf(0.0, _eye_fade - delta * 0.8)
 		for m in _eye_materials:
 			m.emission_energy_multiplier = 2.5 * _eye_fade
+
+func _apply_glow() -> void:
+	super._apply_glow()
+	if is_instance_valid(ritual_staff):
+		ritual_staff.set_glow_enabled(glow)
 
 func _feed_lag(delta: float) -> void:
 	var here := global_position

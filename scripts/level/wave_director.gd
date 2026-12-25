@@ -38,9 +38,12 @@ extends Node
 ## Kinds (Stage C2): each spawn's spot is found first, then its kind is drawn from every
 ## registered EnemyDefinition by its spawn weights (EnemyDefinition.spawn_weight: run time,
 ## ritual progress, breather or not, the zone of the spot), skipping kinds at their own cap.
-## The Shadow Creature weighs 1 from the start; Fast Shadows come in from 1:00, Skeleton
-## Cultists from 2:30, Tiny Demons from 2:30 rising with the ritual — none of it a hard
-## schedule, just weights. Specials are thinned in a breather.
+## The Shadow Creature weighs 1 from the start; Fast Shadows come in from 1:00, Tiny
+## Demons from 1:30 rising with the ritual, Skeleton Cultists from 2:30 — none of it a
+## hard spawn schedule, just weights. Specials are thinned in a breather. Native district
+## formations apply another weighting at the accepted spawn point (D20-C): Feral
+## woodland packs, swamp cat-thieves, graveyard ranged cultists, and ruin crossfire.
+## Existing time gates and caps still apply; live enemies can follow across districts.
 ##
 ## Random numbers: three streams of the run's (schedule, enemy kinds, spawn points), so the
 ## cats — or anything else — cannot shift the waves.
@@ -48,6 +51,8 @@ extends Node
 signal phase_changed(phase: Phase, cycle: int)
 
 enum Phase { BUILDUP, PEAK, BREATHER }
+
+const DISTRICT_ROSTER := preload("res://scripts/enemy/district_enemy_roster.gd")
 
 const CYCLE_S := Vector2(60.0, 75.0)
 const BUILDUP_S := Vector2(38.0, 45.0)
@@ -99,7 +104,9 @@ var repositioned: int = 0
 var despawned: int = 0
 var last_attempts: int = 0
 var max_spawned_in_a_tick: int = 0
-## Kinds this director may spawn; empty means all (the balance bots narrow it).
+## Explicit diagnostic/balance-bot override. Empty uses the native district roster.
+## A non-empty list uses the old eligibility/weights within that list, including
+## original time gates and caps, so a scripted test can still request a sole kind.
 var allowed_kinds: Array[StringName] = []
 ## Spawns per kind (tests, bots).
 var spawned_by_kind: Dictionary = {}
@@ -237,7 +244,9 @@ func pick_kind(at: Vector3) -> EnemyDefinition:
 	var total := 0.0
 	for k: EnemyDefinition in kinds:
 		var w := k.spawn_weight(run_time, _progress_of_ritual(), breather, zone)
-		if not allowed_kinds.is_empty() and not allowed_kinds.has(k.id):
+		if allowed_kinds.is_empty():
+			w *= DISTRICT_ROSTER.multiplier(zone, k.id)
+		elif not allowed_kinds.has(k.id):
 			w = 0.0
 		if k.cap() > 0 and int(alive.get(k.id, 0)) >= k.cap():
 			w = 0.0

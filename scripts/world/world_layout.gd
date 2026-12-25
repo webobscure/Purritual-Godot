@@ -2,9 +2,9 @@ class_name WorldLayout
 extends RefCounted
 ## The shape of the explorable world, from one seed.
 ##
-## A circle 41 m in radius around the ritual pit (the 2D build's 4200 px map is 84 m
-## across at Scale's 50 px/m — the same land, made round). The ritual clearing keeps its
-## 14 m at the centre; four zones lie around it where the 2D build puts them
+## Legacy is a 41 m circle around the ritual pit; expanded RUN is a 54 m circle
+## with longer district trails and an outer ring of connected crossroads. The ritual
+## clearing still keeps its 14 m at the centre; four zones lie around it where the 2D build puts them
 ## (src/world/Zone.ts): the Dark Forest to the north, the Sodden Swamp north-west, the
 ## Graveyard south-west, the Ancient Ruins south-east. "North" is up the screen: the
 ## camera never rotates and looks along -Z, so north is -Z.
@@ -15,6 +15,8 @@ extends RefCounted
 ## comes from this seed, so one seed is one world.
 
 const DEFAULT_SEED := 20261009
+const LEGACY_RADIUS := 41.0
+const EXPANDED_RADIUS := 54.0
 
 const CLEARING := &"clearing"
 const FOREST := &"forest"
@@ -23,11 +25,13 @@ const GRAVEYARD := &"graveyard"
 const RUINS := &"ruins"
 
 var seed: int
-## Opt-in D16 route trial only. The original compass layout stays the default.
+## D16 opt-in route geometry stays reproducible. D20 ordinary RUN chooses the
+## larger seeded profile explicitly; old fixtures and SLICE use the legacy profile.
 var route_variant: bool = false
+var expanded_run: bool = false
 var route_rotation: int = 0
 var route_mirrored: bool = false
-var world_radius: float = 41.0
+var world_radius: float = LEGACY_RADIUS
 var clearing_radius: float = 14.0
 ## How far the border noise can push a zone's edge, as a share of the zone's radius.
 var border_wobble: float = 0.22
@@ -37,12 +41,20 @@ var zones: Array[Dictionary] = []
 ## Each path: {zone, points: PackedVector2Array}. Points are XZ, from the clearing's edge
 ## into the zone, gently bent by the seed.
 var paths: Array[Dictionary] = []
+## D20: four walkable connectors form a loop between the actual primary
+## endpoints. Keep primary paths separate for the omens and arena entrances.
+var links: Array[Dictionary] = []
+var crossroads: Array[Dictionary] = []
+var _walkways: Array[Dictionary] = []
 
 var _noise := FastNoiseLite.new()
 
-func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false) -> void:
+func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded_run: bool = false) -> void:
 	seed = p_seed
-	route_variant = p_route_variant
+	expanded_run = p_expanded_run
+	route_variant = p_route_variant or expanded_run
+	if expanded_run:
+		world_radius = EXPANDED_RADIUS
 	_noise.seed = p_seed
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 0.045
@@ -76,7 +88,11 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false) -> void:
 				direction.x = -direction.x
 			direction = direction.rotated(float(route_rotation) * TAU / 8.0)
 			var near: bool = z["id"] in [FOREST, SWAMP]
-			z["centre"] = direction * (variety.randf_range(24.5, 26.0) if near else variety.randf_range(29.0, 30.5))
+			if expanded_run:
+				z["centre"] = direction * (variety.randf_range(32.0, 34.0) if near else variety.randf_range(41.0, 43.0))
+				z["radius"] = float(z["radius"]) * 1.28
+			else:
+				z["centre"] = direction * (variety.randf_range(24.5, 26.0) if near else variety.randf_range(29.0, 30.5))
 	# Which cats live where — Zone.ts catWeights, catBlocklist and rarityModifiers.
 	# Rarity indices are CatDefinition.Rarity: 0 common ... 4 legendary.
 	_cats(FOREST, {&"normal_cat": 1.6, &"orange_cat": 1.3, &"fat_cat": 1.1, &"ghost_cat": 0.6},
@@ -98,6 +114,51 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false) -> void:
 		var end := c - dir * (4.5 if route_variant else 3.0)
 		var mid := (start + end) * 0.5 + side * rng.randf_range(-3.5, 3.5)
 		paths.append({"zone": z["id"], "points": PackedVector2Array([start, mid, end])})
+	_walkways.append_array(paths)
+	if expanded_run:
+		_build_outer_links()
+		_walkways.append_array(links)
+
+## All paths that are actually worn into the ground and protected from solids.
+## Only primary `paths` have their start inside the ritual clearing.
+func walkways() -> Array[Dictionary]:
+	return _walkways
+
+## The four actual district routes meet on an outer pilgrimage loop. The
+## tangential legs keep the loop away from the original district landmarks;
+## the held radius prevents shortcuts crossing the pit or another trail.
+func _build_outer_links() -> void:
+	var ordered: Array[Dictionary] = []
+	for path in paths:
+		var pts: PackedVector2Array = path["points"]
+		var anchor: Vector2 = pts[-1]
+		ordered.append({"zone": path["zone"], "at": anchor, "angle": fposmod(anchor.angle(), TAU)})
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["angle"]) < float(b["angle"]))
+	var ring_rng := rng_for("outer_pilgrimage")
+	for i in ordered.size():
+		var a: Dictionary = ordered[i]
+		var b: Dictionary = ordered[(i + 1) % ordered.size()]
+		var p: Vector2 = a["at"]
+		var q: Vector2 = b["at"]
+		var aa: float = a["angle"]
+		var bb: float = b["angle"]
+		if bb <= aa:
+			bb += TAU
+		# A short tangential bend at each junction, then an arc outside all
+		# landmark centres. At least about 6m sideways from the near landmarks.
+		var inset := minf(0.24, (bb - aa) * 0.26)
+		var first := aa + inset
+		var last := bb - inset
+		var rim := ring_rng.randf_range(44.0, 46.0)
+		var pts := PackedVector2Array([p, Vector2.from_angle(first) * p.length(), Vector2.from_angle(first) * rim])
+		var segments := maxi(1, ceili((last - first) / 0.22))
+		for j in range(1, segments + 1):
+			var t := float(j) / segments
+			pts.append(Vector2.from_angle(lerpf(first, last, t)) * (rim + sin(t * PI) * 1.0))
+		pts.append(Vector2.from_angle(last) * q.length())
+		pts.append(q)
+		links.append({"from": a["zone"], "to": b["zone"], "points": pts})
+		crossroads.append({"zone": a["zone"], "at": p, "from": ordered[(i - 1 + ordered.size()) % ordered.size()]["zone"], "to": b["zone"]})
 
 func _zone(id: StringName, name: String, dir: Vector2, dist: float, radius: float,
 		ground: Color, ground_alt: Color, accent: Color, decor: Dictionary, density: float) -> Dictionary:
@@ -168,7 +229,7 @@ func _score(z: Dictionary, p: Vector2) -> float:
 ## Distance from a ground point to the nearest path's centre line.
 func path_distance_xz(p: Vector2) -> float:
 	var best := INF
-	for path in paths:
+	for path in _walkways:
 		var pts: PackedVector2Array = path["points"]
 		for i in pts.size() - 1:
 			best = minf(best, _segment_distance(p, pts[i], pts[i + 1]))

@@ -327,7 +327,8 @@ func drop_at(at: Vector3) -> void:
 	for a in abilities:
 		a.on_landed()
 
-## Moves the cat at once (a blink). Abilities call this; nothing else should.
+## Moves a cat at once with its identity/state intact (ability blink, or the
+## expanded-map spawner's confirmed quiet offscreen migration).
 func teleport_to(at: Vector3) -> void:
 	global_position = Vector3(at.x, 0.0, at.z)
 	velocity = Vector3.ZERO

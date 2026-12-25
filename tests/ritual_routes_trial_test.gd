@@ -43,10 +43,16 @@ func _run() -> void:
 	if routes != null:
 		await _interrupted_run()
 	await _start(MAIN, RunState.Mode.RUN, 83)
-	check("normal F5 RUN remains the original fixed world, no prototype gates", World.layout.seed == WorldLayout.DEFAULT_SEED
-		and not World.layout.route_variant and routes == null and RitualRoutePlan.options(World.layout).is_empty())
-	check("normal RUN refuses a prototype reservation", not spawner.reserve_omen(CatRegistry.get_species(CatRegistry.FAT),
-		WorldLayout.FOREST, PackedVector3Array([Vector3(0,0,-20)]), 1))
+	check("normal F5 RUN now uses expanded seeded world and optional omen gates", World.layout.seed == RunState.run_seed
+		and World.layout.route_variant and World.layout.expanded_run and World.layout.world_radius == WorldLayout.EXPANDED_RADIUS
+		and routes != null and routes.selection == -1 and RitualRoutePlan.options(World.layout).size() == 2)
+	if routes != null:
+		var offer: Dictionary = routes.options[0]
+		check("normal expanded RUN accepts one actual valid optional reservation", spawner.reserve_omen(CatRegistry.get_species(offer["species"]),
+			offer["zone"], offer["candidates"], RitualRoutes.TICKET) and spawner.has_reserved_omen(RitualRoutes.TICKET))
+		spawner.cancel_omen(RitualRoutes.TICKET)
+	else:
+		check("normal expanded RUN accepts one actual valid optional reservation", false)
 	await _start(TRIAL, RunState.Mode.SLICE, 83)
 	check("SLICE remains untouched even if the experimental scene is opened", World.layout.seed == WorldLayout.DEFAULT_SEED
 		and not World.layout.route_variant and routes == null and main.pit.target_energy == Balance.RITUAL_TARGET
@@ -60,7 +66,7 @@ func _cli_trial() -> void:
 	var seed_value: int = RunState.requested_seed
 	check("command-line replay seed was accepted before starting real scene", seed_value == 42)
 	await _start(MAIN, RunState.Mode.RUN, seed_value)
-	check("normal entry scene opts into RUN trial with launch flag", World.layout.route_variant and World.layout.seed == seed_value
+	check("normal entry scene opts into original 41m RUN trial with launch flag", World.layout.route_variant and not World.layout.expanded_run and World.layout.world_radius == WorldLayout.LEGACY_RADIUS and World.layout.seed == seed_value
 		and routes != null and routes.visible and routes.selection == -1 and routes.options.size() == 2)
 	await _start(MAIN, RunState.Mode.SLICE, seed_value)
 	check("the same flag never enables the trial in real SLICE", World.layout.seed == WorldLayout.DEFAULT_SEED and not World.layout.route_variant

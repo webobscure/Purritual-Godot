@@ -1,5 +1,11 @@
 # D16-A — Forked Omens (experimental playtest)
 
+> **D20-A update:** Forked Omens now also appear in ordinary RUN's larger
+> seeded 54m-radius world. The documented F6 scene and explicit `--route-trial`
+> still reproduce the old 41m comparison geometry. SLICE remains unchanged.
+> See [Expanded Pilgrimage](EXPANDED_PILGRIMAGE.md) for the current normal entry.
+> The D16 notes/results below describe the historical prototype.
+
 **Goal.** Make the route through an existing PURRITUAL hunt a decision, not just a
 random arrangement of props. Preserve the recognisable cat hunt, ritual pit, and
 boss. This is a staged original design: the useful principle of a roguelite is

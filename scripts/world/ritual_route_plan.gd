@@ -66,6 +66,14 @@ static func _candidates(layout: WorldLayout, zone_id: StringName, path: PackedVe
 	# for an occupied landing or a player who reached the destination first.
 	var rmin := 18.0 if near else 23.0
 	var rmax := 26.5 if near else 33.5
+	if layout.expanded_run:
+		# Longer ordinary RUN links offer real mid-trail and outer choices.
+		# A far target can wait until the player approaches; no spawn beyond
+		# the original ordinary player's distance band is forced.
+		rmin = 22.0 if near else 30.0
+		rmax = 36.0 if near else 47.0
+		for t in [0.18, 0.33]:
+			_append(layout, out, zone_id, end.lerp(path[-2], float(t)))
 	for radial in [0.0, 1.5, -1.5, 3.0, -3.0, 5.0, 7.0]:
 		var radius := clampf(end.length() + float(radial), rmin, rmax)
 		for angle in [0.0, -0.12, 0.12, -0.24, 0.24, -0.36, 0.36]:

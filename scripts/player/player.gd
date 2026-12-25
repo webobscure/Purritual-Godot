@@ -157,6 +157,11 @@ func _ready() -> void:
 	ritual_cast.gesture_windup.connect(_view.begin_ritual_gesture)
 	ritual_cast.gesture_release.connect(_view.release_ritual_gesture)
 	ritual_cast.gesture_cancelled.connect(_view.cancel_ritual_gesture)
+	# Presentation-only: the staff follows the true accepted cast, independently
+	# of a hit/offer interrupting the existing arm gesture. No gameplay reads it.
+	ritual_cast.gesture_windup.connect(func(windup_s: float) -> void: _view.begin_staff_cast(windup_s, ritual_cast.direction))
+	ritual_cast.gesture_release.connect(_view.release_staff_cast)
+	ritual_cast.gesture_cancelled.connect(_view.cancel_staff_cast)
 	add_child(ritual_cast)
 	_catch_feedback = CatchFeedback.new()
 	_catch_feedback.name = "CatchFeedback"
@@ -625,6 +630,8 @@ func _publish_dash(force: bool = false) -> void:
 		Events.dash_changed.emit(remaining, total, available, carrying)
 
 func _on_dash_carry_changed(_carrying: bool) -> void:
+	if is_instance_valid(_view):
+		_view.sync_staff_context(is_carrying(), health.is_alive())
 	_publish_dash()
 	_refresh_offering_aim()
 	_refresh_catch_context()
