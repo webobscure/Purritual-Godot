@@ -34,7 +34,7 @@ RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/purritual-test.XXXXXX")"
 trap 'rm -rf "$RUN_DIR"' EXIT
 
 "$GODOT" --headless --path "$HERE" --scene "$SCENE" --log-file "$RUN_DIR/godot.log" \
-	--quit-after "$FRAMES" 2>&1 | tee "$RUN_DIR/out.log"
+	--quit-after "$FRAMES" -- --test-language=en 2>&1 | tee "$RUN_DIR/out.log"
 CODE=${PIPESTATUS[0]}
 
 if grep -qE "Failed loading scene|Cannot open file '$SCENE'" "$RUN_DIR/out.log"; then

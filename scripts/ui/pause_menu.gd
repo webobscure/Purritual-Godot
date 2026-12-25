@@ -25,6 +25,12 @@ var _state: String = ""
 var _root: Control
 var _resume: Button
 var _guide: Button
+var _settings: Button
+var _settings_page: VBoxContainer
+var _menu: VBoxContainer
+var _english: CheckBox
+var _russian: CheckBox
+var _storage_hint: Label
 var _bestiary: Button
 var _book: Book
 var _centre: CenterContainer
@@ -60,6 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_open():
 		if _book.visible: _book.close()
+		elif _settings_page.visible: _close_settings()
 		else: resume()
 		get_viewport().set_input_as_handled()
 	elif can_pause():
@@ -79,6 +86,7 @@ func resume() -> void:
 	if not is_open():
 		return
 	if _book.visible: _book.close()
+	if _settings_page.visible: _close_settings()
 	_root.visible = false
 	Pause.release(REASON)
 
@@ -98,7 +106,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", int(46 * k))
-	for b in [_resume, _guide, _bestiary, _restart]:
+	for b in [_resume, _guide, _bestiary, _settings, _restart]:
 		b.custom_minimum_size = Vector2(300, 58) * k
 		b.add_theme_font_size_override("font_size", int(22 * k))
 	_hint.add_theme_font_size_override("font_size", int(16 * k))
@@ -120,6 +128,7 @@ func _build() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(centre)
 	var col := VBoxContainer.new()
+	_menu = col
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 18)
 	centre.add_child(col)
@@ -139,6 +148,10 @@ func _build() -> void:
 	_bestiary = _button("BESTIARY")
 	_bestiary.pressed.connect(_open_bestiary)
 	col.add_child(_bestiary)
+	_settings = _button("SETTINGS")
+	_settings.name = "Settings"
+	_settings.pressed.connect(_open_settings)
+	col.add_child(_settings)
 	_restart = _button("RESTART RUN")
 	_restart.pressed.connect(restart_run)
 	col.add_child(_restart)
@@ -152,8 +165,12 @@ func _build() -> void:
 	_guide.focus_neighbor_top = _resume.get_path()
 	_guide.focus_neighbor_bottom = _bestiary.get_path()
 	_bestiary.focus_neighbor_top = _guide.get_path()
-	_bestiary.focus_neighbor_bottom = _restart.get_path()
-	_restart.focus_neighbor_top = _bestiary.get_path()
+	_bestiary.focus_neighbor_bottom = _settings.get_path()
+	_settings.focus_neighbor_top = _bestiary.get_path()
+	_settings.focus_neighbor_bottom = _restart.get_path()
+	_restart.focus_neighbor_top = _settings.get_path()
+	_build_settings()
+	Language.changed.connect(_sync_language)
 	_book = Book.new()
 	_root.add_child(_book)
 	_book.closed.connect(_return_from_bestiary)
@@ -189,3 +206,62 @@ func _button(text: String) -> Button:
 	b.add_theme_color_override("font_focus_color", AMBER)
 	b.add_theme_color_override("font_hover_color", AMBER)
 	return b
+
+# This is a page of the existing pause, never another reason that could unpause a run.
+func _build_settings() -> void:
+	_settings_page = VBoxContainer.new()
+	_settings_page.name = "LanguageSettings"
+	_settings_page.add_theme_constant_override("separation", 14)
+	_settings_page.custom_minimum_size.x = 360
+	_centre.add_child(_settings_page)
+	var title := Label.new()
+	title.text = "SETTINGS"
+	HudStyle.label(title, AMBER, 38)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_page.add_child(title)
+	var caption := Label.new()
+	caption.text = "Interface language"
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size", 22)
+	_settings_page.add_child(caption)
+	var group := ButtonGroup.new()
+	_english = _language_choice("English", "en", group)
+	_russian = _language_choice("Русский", "ru", group)
+	_storage_hint = Label.new()
+	_storage_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_storage_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_settings_page.add_child(_storage_hint)
+	var back := _button("RETURN TO PAUSE")
+	back.custom_minimum_size.y = 56
+	back.pressed.connect(_close_settings)
+	_settings_page.add_child(back)
+	_settings_page.hide()
+
+func _language_choice(native_name: String, code: String, group: ButtonGroup) -> CheckBox:
+	var choice := CheckBox.new()
+	choice.name = code
+	choice.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	choice.text = native_name
+	choice.button_group = group
+	choice.custom_minimum_size.y = 56
+	choice.add_theme_font_size_override("font_size", 26)
+	choice.pressed.connect(func() -> void: Language.choose(code))
+	_settings_page.add_child(choice)
+	return choice
+
+func _sync_language() -> void:
+	_english.set_pressed_no_signal(Language.current == "en")
+	_russian.set_pressed_no_signal(Language.current == "ru")
+	_storage_hint.text = "Language changed for this session only." if Language.last_save_error != OK else ""
+	_storage_hint.visible = Language.last_save_error != OK
+
+func _open_settings() -> void:
+	_menu.hide()
+	_settings_page.show()
+	_sync_language()
+	(_russian if Language.current == "ru" else _english).grab_focus()
+
+func _close_settings() -> void:
+	_settings_page.hide()
+	_menu.show()
+	_settings.grab_focus()

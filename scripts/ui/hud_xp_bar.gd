@@ -70,11 +70,11 @@ func _draw() -> void:
 	var font := RitualCard.serif()
 	var fs := int(round(FONT * k))
 	var h := size.y
-	var caption_w := 28.0 * k
-	var count := "LEVEL %d" % ex.level if _flash > 0.0 else "%d / %d" % [ex.xp, ex.to_next()]
+	var caption_w := maxf(28.0 * k, font.get_string_size(tr("XP"), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 5.0 * k)
+	var count := tr("LEVEL %d") % ex.level if _flash > 0.0 else "%d / %d" % [ex.xp, ex.to_next()]
 	var count_w := maxf(64.0 * k, font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var flare := _flash / FLASH_S if _flash > 0.0 else 0.0
-	_text(font, Vector2(0, h * 0.5), "XP", fs, HudStyle.SOUL.lerp(HudStyle.BONE, flare))
+	_text(font, Vector2(0, h * 0.5), tr("XP"), fs, HudStyle.SOUL.lerp(HudStyle.BONE, flare))
 	var track := Rect2(Vector2(caption_w, h * 0.5 - 3.0 * k), Vector2(size.x - caption_w - count_w - 8.0 * k, 6.0 * k))
 	draw_rect(track.grow(1.0), HudStyle.COPPER_DIM.lerp(HudStyle.BONE, flare * 0.8), false, 1.0)
 	draw_rect(track, HudStyle.TRACK)

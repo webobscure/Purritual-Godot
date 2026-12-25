@@ -394,7 +394,7 @@ func _fill(b: Button, d: BlessingDefinition, _index: int) -> void:
 	var owned: int = RunState.blessings.level_of(d.id)
 	var line: String
 	if owned == 0:
-		line = "NEW" if d.max_level == 1 else "NEW  ·  I of %s" % _roman(d.max_level)
+		line = "NEW" if d.max_level == 1 else tr("NEW  ·  I of %s") % _roman(d.max_level)
 	else:
 		line = "%s  →  %s" % [_roman(owned), _roman(owned + 1)]
 	card.set_blessing(d, owned, line)

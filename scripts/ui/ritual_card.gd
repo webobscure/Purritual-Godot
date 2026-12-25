@@ -72,12 +72,14 @@ static func serif(italic: bool = false) -> Font:
 		if _serif_italic == null:
 			var f := SystemFont.new()
 			f.font_names = PackedStringArray(["Palatino", "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+			f.fallbacks = [ThemeDB.fallback_font]
 			f.font_italic = true
 			_serif_italic = f
 		return _serif_italic
 	if _serif == null:
 		var f := SystemFont.new()
 		f.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Palatino", "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+		f.fallbacks = [ThemeDB.fallback_font]
 		f.font_weight = 600
 		_serif = f
 	return _serif
@@ -116,18 +118,19 @@ func _ready() -> void:
 	mouse_entered.connect(func() -> void: hovered.emit(index))
 	mouse_exited.connect(func() -> void: unhovered.emit(index))
 	set_layout_scale(k)
+	Language.changed.connect(func() -> void: set_layout_scale(k))
 
 # --- content ----------------------------------------------------------------------------------
 
 func set_upgrade(d: UpgradeDefinition, owned: int, rarity_colour: Color, rarity_name: String) -> void:
 	accent = rarity_colour
-	_top.text = rarity_name + ("  ·  WEAPON" if d.category == UpgradeDefinition.Category.WEAPON else "")
+	_top.text = tr(rarity_name) + ("  ·  " + tr("WEAPON") if d.category == UpgradeDefinition.Category.WEAPON else "")
 	_top.add_theme_color_override("font_color", Color(rarity_colour.lerp(GOLD_BRIGHT, 0.25), 0.95))
 	_upgrade_icon.icon = d.icon
 	_upgrade_icon.colour = rarity_colour.lerp(GOLD_BRIGHT, 0.45)
 	_upgrade_icon.queue_redraw()
 	_title.text = d.title
-	_level.text = "NEW" if owned == 0 else "LEVEL %d  →  %d" % [owned, owned + 1]
+	_level.text = "NEW" if owned == 0 else tr("LEVEL %d  →  %d") % [owned, owned + 1]
 	_level.add_theme_color_override("font_color", EMBER if owned == 0 else INK_SOFT)
 	_text.text = d.describe(owned)
 	_flavor.visible = false
@@ -138,7 +141,7 @@ func set_blessing(d: BlessingDefinition, owned: int, level_line: String) -> void
 	accent = BlessingRune.colour_of(d.id)
 	_rune.blessing = d.id
 	_rune.level = owned + 1
-	var tags := " · ".join(d.tags.map(func(t: int) -> String: return BlessingDefinition.tag_name(t)))
+	var tags := " · ".join(d.tags.map(func(t: int) -> String: return tr(BlessingDefinition.tag_name(t))))
 	_top.text = tags
 	_top.add_theme_color_override("font_color", Color(accent, 0.95))
 	_title.text = d.title
@@ -211,13 +214,15 @@ func set_layout_scale(scale_k: float) -> void:
 	size = base_size(kind) * k
 	pivot_offset = size * 0.5
 	var blessing := kind == Kind.BLESSING
-	_col.offset_left = 30.0 * k
-	_col.offset_right = -30.0 * k
+	# Longer Cyrillic prose gets space from margins and decoration, never smaller type.
+	var ru := Language.current == "ru"
+	_col.offset_left = (20.0 if ru else 30.0) * k
+	_col.offset_right = -_col.offset_left
 	_col.offset_top = (50.0 if blessing else 26.0) * k
 	_col.offset_bottom = -20.0 * k
-	_col.add_theme_constant_override("separation", int(7.0 * k))
-	_icon_holder.custom_minimum_size = Vector2(0, 92.0 * k)
-	var icon_size := Vector2(78, 78) * k
+	_col.add_theme_constant_override("separation", int((4.0 if ru else 7.0) * k))
+	_icon_holder.custom_minimum_size = Vector2(0, (73.0 if ru else 92.0) * k)
+	var icon_size := Vector2.ONE * (63.0 if ru else 78.0) * k
 	_upgrade_icon.custom_minimum_size = icon_size
 	_upgrade_icon.size = icon_size
 	_rune.custom_minimum_size = icon_size
@@ -370,7 +375,7 @@ func _draw_medallion(gold: Color, glow: float, breath: float) -> void:
 	if _icon_holder == null:
 		return
 	var c := _col.position + _icon_holder.position + _icon_holder.size * 0.5
-	var r := 46.0 * k
+	var r := _icon_holder.custom_minimum_size.y * 0.5
 	draw_circle(c, r, Color(0.05, 0.03, 0.03, 0.55))
 	draw_arc(c, r, 0.0, TAU, 48, Color(gold, 0.85), maxf(1.0, 1.6 * k), true)
 	draw_arc(c, r * 1.12, 0.0, TAU, 48, Color(GOLD_DIM, 0.6 + 0.3 * glow), maxf(1.0, 1.0 * k), true)

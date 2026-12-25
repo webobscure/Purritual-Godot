@@ -1,0 +1,1182 @@
+# PURRITUAL player interface. English msgid, Russian msgstr; keep gameplay IDs separate.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid " · CD %.1fs"
+msgstr " · заряд %.1f с"
+
+msgid "%.1fs"
+msgstr "%.1f с"
+
+msgid "%02d / %02d   ENCOUNTERED"
+msgstr "%02d / %02d   НАЙДЕНО"
+
+msgid "%d/3 TYPES  ·  %d/2 HAND"
+msgstr "ВИДЫ %d/3  ·  ВРУЧНУЮ %d/2"
+
+msgid "%s\n%s\nLOOP: %s / %s"
+msgstr "%s\n%s\nТРОПЫ: %s / %s"
+
+msgid "%s   /   FOLIO %02d"
+msgstr "%s   /   ЛИСТ %02d"
+
+msgid "%s   ·   %d base energy"
+msgstr "%s   ·   %d ед. базовой энергии"
+
+msgid "%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\n%s"
+msgstr "%s · %s\n%s ~%d М  ·  ЭНЕРГИЯ: %d\n%s\n%s"
+
+msgid "+1 MAX HP · SLOW CARRY"
+msgstr "+1 К МАКС. ОЗ · ТЯЖЁЛАЯ НОША"
+
+msgid "+12% attack speed"
+msgstr "+12% скорости атаки"
+
+msgid "+12% reach on your basic attack"
+msgstr "+12% дальности обычной атаки"
+
+msgid "+15% damage on your basic attack"
+msgstr "+15% урона обычной атаки"
+
+msgid "+15% reach when grabbing cats"
+msgstr "+15% дальности поимки котов"
+
+msgid "+2 MAX HP"
+msgstr "+2 МАКС. ОЗ"
+
+msgid "+2 max HP (and the 2 HP with it)"
+msgstr "+2 к макс. ОЗ и восстановление 2 ОЗ"
+
+msgid "+25% RITUAL ENERGY"
+msgstr "+25% ЭНЕРГИИ РИТУАЛА"
+
+msgid "+30% DAMAGE"
+msgstr "+30% УРОНА"
+
+msgid "+35% reach of the pull on experience"
+msgstr "+35% радиуса притяжения опыта"
+
+msgid "+8% movement speed"
+msgstr "+8% скорости движения"
+
+msgid "+LUCK"
+msgstr "+УДАЧА"
+
+msgid "+LUCK · BLINKS"
+msgstr "+УДАЧА · ТЕЛЕПОРТАЦИЯ"
+
+msgid "-10% dash and weapon cooldowns"
+msgstr "−10% к перезарядке рывка и оружия"
+
+msgid "-15% time to grab a cat"
+msgstr "−15% ко времени поимки кота"
+
+msgid "-20% of the slow-down when carrying a cat"
+msgstr "−20% к штрафу скорости с котом"
+
+msgid "1 · 2 · 3      ←  →  then  ENTER      or click a card"
+msgstr "1 · 2 · 3      ←  →  и  ENTER      или щелчок по карте"
+
+msgid "3 cats, for 9 s"
+msgstr "3 кота на 9 с"
+
+msgid "8 m, stunned for 1.0 s"
+msgstr "8 м, оглушение на 1,0 с"
+
+msgid "A CAT."
+msgstr "КОТА."
+
+msgid "A Fat Cat in your arms cannot be knocked loose; offering one throws back and stuns enemies within 6 m of the pit for 0.6 s"
+msgstr "Толстого кота нельзя выбить из рук. Его подношение отбрасывает и оглушает врагов в радиусе 6 м от ямы на 0,6 с"
+
+msgid "A GOLDEN CAT HAS APPEARED."
+msgstr "ПОЯВИЛСЯ ЗОЛОТОЙ КОТ."
+
+msgid "A Ghost Cat you start to grab while solid stays solid until the grab ends; you see when it will next phase"
+msgstr "Кот-призрак остаётся материальным до конца начатой поимки; видно время до его исчезновения"
+
+msgid "A SMALL PASSENGER. A LARGE RESPONSIBILITY."
+msgstr "МАЛЕНЬКИЙ ПАССАЖИР. БОЛЬШАЯ ОТВЕТСТВЕННОСТЬ."
+
+msgid "A STAR CAT HAS FALLEN."
+msgstr "ЗВЁЗДНЫЙ КОТ УПАЛ С НЕБА."
+
+msgid "A bolt seeks the nearest enemy"
+msgstr "Снаряд сам находит ближайшего врага"
+
+msgid "A cat. Alarmingly normal. Suspiciously normal. Look at it. Just look."
+msgstr "Кот. Тревожно обычный. Подозрительно обычный. Взгляните на него. Просто взгляните."
+
+msgid "A congregation of one, still reciting its last service."
+msgstr "Прихожанин в единственном числе. Всё ещё читает свою последнюю службу."
+
+msgid "A fast ritual and a powerful fighter are different builds. Your choices change how the run feels."
+msgstr "Ускорить ритуал или стать сильнее в бою? Один и тот же путь можно пройти по-разному."
+
+msgid "A hairless keeper of seals. Alternates a marked inner blast with a marked outer ring. Move to the unmarked ground."
+msgstr "Бесшёрстный хранитель печатей. Чередует взрыв в центре и удар внешним кольцом. Уходите за пределы подсвеченной зоны."
+
+msgid "A pulse of warding slows enemies around you"
+msgstr "Импульс замедляет врагов вокруг вас"
+
+msgid "A ritual, not a rescue."
+msgstr "Ритуал, а не спасение."
+
+msgid "A sealed folio"
+msgstr "Запечатанный лист"
+
+msgid "A second sigil"
+msgstr "Второй вращающийся знак"
+
+msgid "A sigil circles you, cutting what it crosses"
+msgstr "Вокруг вас кружит знак, раня врагов на пути"
+
+msgid "A stolen cat and its thief glow through everything; a thief carrying a cat is 30% slower"
+msgstr "Украденный кот и вор видны сквозь стены; вор с котом на 30% медленнее"
+
+msgid "A thief drops the cat after 6 s instead of 12 s"
+msgstr "Вор роняет кота через 6 с вместо 12 с"
+
+msgid "A third sigil, damage 11 -> 14"
+msgstr "Третий знак, урон: 11 → 14"
+
+msgid "A tired cat is caught at once, no wind-up"
+msgstr "Уставшего кота можно схватить мгновенно"
+
+msgid "ABSOLUTELY DONE WITH THIS"
+msgstr "ВСЁ, С МЕНЯ ХВАТИТ"
+
+msgid "ACTIVE"
+msgstr "АКТИВНА"
+
+msgid "ADVERSARIES"
+msgstr "ПРОТИВНИКИ"
+
+msgid "ANCIENT RUINS"
+msgstr "ДРЕВНИЕ РУИНЫ"
+
+msgid "AU"
+msgstr "З"
+
+msgid "Adversaries"
+msgstr "Противники"
+
+msgid "After each offering, enemies within 6 m of the pit are pushed out and slowed by 40% for 4 s"
+msgstr "Подношение отбрасывает врагов в радиусе 6 м от ямы и замедляет на 40% на 4 с"
+
+msgid "After each offering, the 2 nearest loose cats within 30 m glow through everything for 6 s"
+msgstr "После подношения 2 ближайших свободных кота в радиусе 30 м видны сквозь стены 6 с"
+
+msgid "Already catching"
+msgstr "Ты уже ловишь кота"
+
+msgid "Already dead, so the pit finds it a bit of a formality. Still counts."
+msgstr "Уже мёртв, так что для ямы это почти формальность. Но засчитывается."
+
+msgid "An easy catch, but a heavy passenger. Carry it closer before throwing."
+msgstr "Поймать легко, нести тяжело. Подойдите ближе к яме перед броском."
+
+msgid "Answer the Great One."
+msgstr "Встреть Великого."
+
+msgid "B"
+msgstr "Ч"
+
+msgid "BEGIN THE RITUAL"
+msgstr "НАЧАТЬ РИТУАЛ"
+
+msgid "BESTIARY"
+msgstr "БЕСТИАРИЙ"
+
+msgid "BLACK CAT"
+msgstr "ЧЁРНЫЙ КОТ"
+
+msgid "BLADE AND RITE. KEEP MOVING."
+msgstr "КЛИНОК И ОБРЯД. НЕ СТОЙ НА МЕСТЕ."
+
+msgid "Binding range\nNormal / Black: 6 -> 9 m\nFat: 3 -> 4.5 m\nGhost: 4 -> 6 m"
+msgstr "Дальность привязи\nОбычный/чёрный: 6 → 9 м\nТолстый: 3 → 4,5 м\nПризрак: 4 → 6 м"
+
+msgid "Binding range\nNormal / Black: 9 -> 12 m\nFat: 4.5 -> 6 m\nGhost: 6 -> 8 m"
+msgstr "Дальность привязи\nОбычный/чёрный: 9 → 12 м\nТолстый: 4,5 → 6 м\nПризрак: 6 → 8 м"
+
+msgid "Black Cat"
+msgstr "Чёрный кот"
+
+msgid "Blinks out of reality briefly when annoyed, which is most of the time."
+msgstr "На миг исчезает из реальности, когда раздражён. То есть почти всегда."
+
+msgid "Bolt damage 10 -> 14"
+msgstr "Урон снаряда: 10 → 14"
+
+msgid "Botanically a cat. Zoologically a problem. Smells like wet library."
+msgstr "С точки зрения ботаники — кот. С точки зрения зоологии — проблема. Пахнет сырой библиотекой."
+
+msgid "CARRY"
+msgstr "ПЕРЕНОСКА"
+
+msgid "CARRY CAT TO THE CENTRAL PIT"
+msgstr "НЕСИ КОТА К ЯМЕ В ЦЕНТРЕ"
+
+msgid "CARRYING CAT"
+msgstr "КОТ НА РУКАХ"
+
+msgid "CAT LOST"
+msgstr "КОТ ПОТЕРЯН"
+
+msgid "CAT OUT OF REACH"
+msgstr "КОТ СЛИШКОМ ДАЛЕКО"
+
+msgid "CAT SLIPPED AWAY"
+msgstr "КОТ УСКОЛЬЗНУЛ"
+
+msgid "CAT THIEVES"
+msgstr "ПОХИТИТЕЛИ КОТОВ"
+
+msgid "CAT WHISPERER"
+msgstr "КОШАЧИЙ ЗАКЛИНАТЕЛЬ"
+
+msgid "CATCHING..."
+msgstr "ЛОВИМ…"
+
+msgid "CHARGING"
+msgstr "ЗАРЯДКА"
+
+msgid "CHOOSE YOUR POWER"
+msgstr "ВЫБЕРИ УЛУЧШЕНИЕ"
+
+msgid "CLOSE"
+msgstr "ЗАКРЫТЬ"
+
+msgid "COMMON"
+msgstr "ОБЫЧНОЕ"
+
+msgid "CONSECRATED GROUND"
+msgstr "ОСВЯЩЁННАЯ ЗЕМЛЯ"
+
+msgid "Carrying slows you and shortens dashes. An amber ring warns a thief may knock your cat loose."
+msgstr "С котом шаг медленнее, а рывок короче. Янтарное кольцо предупреждает: вор может выбить кота из рук."
+
+msgid "Cat already held"
+msgstr "Кота уже держат"
+
+msgid "Cat not tired"
+msgstr "Кот ещё не устал"
+
+msgid "Catch cats. Feed the pit. Survive."
+msgstr "Лови котов. Насыть яму. Выживи."
+
+msgid "Catch nearby  /  throw at the pit"
+msgstr "Рядом с котом — поймать. У ямы — бросить."
+
+msgid "Catch. Carry. Offer."
+msgstr "Поймай. Донеси. Поднеси."
+
+msgid "Cats near you are under your protection. They are not grateful."
+msgstr "Коты рядом под вашей защитой. Ни капли благодарности."
+
+msgid "Cats stay tired longer: 1.9 s -> 2.8 s"
+msgstr "Коты дольше остаются уставшими: 1,9 → 2,8 с"
+
+msgid "Caught: %s     Offered: %s"
+msgstr "Пойман: %s     Принесён: %s"
+
+msgid "Choose a blessing from beyond."
+msgstr "Выбери благословение из глубин."
+
+msgid "Collect  →  level up  →  choose a card"
+msgstr "Собери опыт  →  повысь уровень  →  выбери карту"
+
+msgid "Collect the green XP left by enemies. Level up and choose from a random offer of upgrade cards: lean into damage, speed, or a mixture.\n\nHealth does not regenerate on its own. Some cat offerings and max-health upgrades can restore it. Protect what you have; recovery is not guaranteed."
+msgstr "Собирай зелёные искры опыта с врагов. На новом уровне выбери одну из случайных карт: усиливай удары, ускоряйся или сочетай оба пути.\n\nЗдоровье само не вернётся. Некоторые подношения и карты на запас здоровья лечат, но могут не попасться. Береги себя."
+
+msgid "Common"
+msgstr "Обычный"
+
+msgid "Contains exactly one thought at a time, and it is moving very fast."
+msgstr "Вмещает ровно одну мысль за раз, и та несётся с бешеной скоростью."
+
+msgid "DARK FOREST"
+msgstr "ТЁМНЫЙ ЛЕС"
+
+msgid "DECOY %.1fs"
+msgstr "ПРИМАНКА %.1f с"
+
+msgid "DIVINITIES"
+msgstr "БОЖЕСТВА"
+
+msgid "Dagger  ·  Ritual cast  ·  SHIFT dash"
+msgstr "Кинжал  ·  Заклинание  ·  Shift — рывок"
+
+msgid "Dash plants a seal: 10 damage (boss 8); 2.2 s recharge"
+msgstr "Печать за рывком: 10 урона (боссу 8). Откат 2,2 с."
+
+msgid "Decoy is active"
+msgstr "Приманка уже действует"
+
+msgid "Defeated: %s"
+msgstr "Повержен: %s"
+
+msgid "Delivery in flight"
+msgstr "Кот ещё летит"
+
+msgid "Died. Got bored of it. Came back with fewer opinions and no skin."
+msgstr "Умер. Заскучал. Вернулся без кожи и с меньшим числом претензий."
+
+msgid "Districts draw different foes. Most retreat in a breather; some hunt cats instead of you."
+msgstr "В каждом районе свои враги. В передышку многие отступают. Некоторые охотятся не на тебя, а на котов."
+
+msgid "Divinities"
+msgstr "Божества"
+
+msgid "E  THROW INTO PIT · FEED RITUAL"
+msgstr "E  БРОСИТЬ В ЯМУ · ДАТЬ ЭНЕРГИЮ"
+
+msgid "E CATCH"
+msgstr "E  ПОЙМАТЬ"
+
+msgid "ENERGY  %d / %d"
+msgstr "ЭНЕРГИЯ  %d / %d"
+
+msgid "EPIC"
+msgstr "ЭПИЧЕСКОЕ"
+
+msgid "ESC — resume"
+msgstr "Esc — продолжить"
+
+msgid "Encounter this creature during a regular run to make its entry legible."
+msgstr "Встретьте это существо в обычном забеге, чтобы открыть его страницу."
+
+msgid "Epic"
+msgstr "Эпический"
+
+msgid "Every 5th offering repeats the previous offering's effect (never energy, never healing)"
+msgstr "Каждое 5-е подношение повторяет эффект предыдущего (без энергии и лечения)"
+
+msgid "Every fifth offering, it burps up the one before."
+msgstr "Каждое пятое подношение — и яма срыгивает предыдущее."
+
+msgid "Exhausted cats surrender. Mostly with dignity."
+msgstr "Уставшие коты сдаются. Почти с достоинством."
+
+msgid "Explore the four districts"
+msgstr "Исследуй четыре района"
+
+msgid "F  DECOY"
+msgstr "F  ПРИМАНКА"
+
+msgid "FACE THE PIT · LINE UP THE ARC"
+msgstr "ПОВЕРНИСЬ К ЯМЕ · НАВЕДИ ДУГУ"
+
+msgid "FAMILIARS"
+msgstr "ФАМИЛЬЯРЫ"
+
+msgid "FAR"
+msgstr "ДАЛЕКО"
+
+msgid "FAT CAT"
+msgstr "ТОЛСТЫЙ КОТ"
+
+msgid "FERAL AMBUSHES"
+msgstr "ЗАСАДЫ ДИКИХ ТВАРЕЙ"
+
+msgid "FOREST"
+msgstr "ЛЕС"
+
+msgid "FORTUNE FAVOURS  +LUCK"
+msgstr "БЛАГОСКЛОННОСТЬ СУДЬБЫ  +УДАЧА"
+
+msgid "FRENZY"
+msgstr "БЕШЕНСТВО"
+
+msgid "FT"
+msgstr "Т"
+
+msgid "Familiars"
+msgstr "Фамильяры"
+
+msgid "Fast Shadow"
+msgstr "Быстрая тень"
+
+msgid "Fast and difficult to catch. Follow its escape rather than committing to an early grab."
+msgstr "Быстрый и неуловимый. Преследуйте его, не бросаясь ловить слишком рано."
+
+msgid "Fat Cat"
+msgstr "Толстый кот"
+
+msgid "Fell out of the sky on purpose. Has been sulking about it ever since."
+msgstr "Упал с неба нарочно. С тех пор так и дуется."
+
+msgid "Fighting alone will not fill the ritual. In RUN, stand on an omen seal to choose a hunt."
+msgstr "Одними боями ритуал не завершить. В забеге можно выбрать охоту: встань на печать знамения."
+
+msgid "Flight speed: +35% from base\nNormal / Black / Ghost: 12 -> 16.2 m/s\nFat: 8 -> 10.8 m/s"
+msgstr "Скорость полёта: +35% к базовой\nОбычн./чёрн./призрак:\n12 → 16,2 м/с\nТолстый: 8 → 10,8 м/с"
+
+msgid "Flight speed: +70% from base\nNormal / Black / Ghost: 16.2 -> 20.4 m/s\nFat: 10.8 -> 13.6 m/s"
+msgstr "Скорость полёта: +70% к базовой\nОбычн./чёрн./призрак:\n16,2 → 20,4 м/с\nТолстый: 10,8 → 13,6 м/с"
+
+msgid "GAME PAUSED   ·   ← →  pages   ·   Esc  close   ·   Tab / Enter  select"
+msgstr "ПАУЗА   ·   ← →  страницы   ·   Esc  закрыть   ·   Tab / Enter  выбрать"
+
+msgid "GENTLE HANDS"
+msgstr "НЕЖНЫЕ РУКИ"
+
+msgid "GH"
+msgstr "Д"
+
+msgid "GHOST CAT"
+msgstr "КОТ-ПРИЗРАК"
+
+msgid "GHOST WHISPERER"
+msgstr "ШЁПОТ ПРИЗРАКОВ"
+
+msgid "GO TO PIT"
+msgstr "К ЯМЕ"
+
+msgid "GOLDEN BOON"
+msgstr "ЗОЛОТОЙ ДАР"
+
+msgid "GOLDEN CAT"
+msgstr "ЗОЛОТОЙ КОТ"
+
+msgid "GRAVE SEAL"
+msgstr "МОГИЛЬНАЯ ПЕЧАТЬ"
+
+msgid "GRAVEYARD"
+msgstr "КЛАДБИЩЕ"
+
+msgid "GREEN XP"
+msgstr "ЗЕЛЁНЫЙ ОПЫТ"
+
+msgid "GREGORY HAS ARRIVED."
+msgstr "ГРЕГОРИ ПРИБЫЛ."
+
+msgid "GREGORY KNOWS"
+msgstr "ГРЕГОРИ ЗНАЕТ"
+
+msgid "Gameplay paused"
+msgstr "Игра на паузе"
+
+msgid "Ghost Cat"
+msgstr "Кот-призрак"
+
+msgid "Ghost is ethereal"
+msgstr "Кот-призрак бестелесен"
+
+msgid "Ghosts hesitate when you reach for them."
+msgstr "Призраки медлят, когда вы тянетесь к ним."
+
+msgid "Golden Cat"
+msgstr "Золотой кот"
+
+msgid "Golden must be carried"
+msgstr "Золотого кота неси на руках"
+
+msgid "Gregory"
+msgstr "Грегори"
+
+msgid "Gregory knows what you did. Gregory has always known. Gregory waits."
+msgstr "Грегори знает, что вы сделали. Грегори всегда знал. Грегори ждёт."
+
+msgid "HEARTH"
+msgstr "ОЧАГ"
+
+msgid "HEARTY OFFERING  +1 MAX HP"
+msgstr "СЫТНОЕ ПОДНОШЕНИЕ  +1 МАКС. ОЗ"
+
+msgid "HEAVY DEVOTION"
+msgstr "ТЯЖЁЛАЯ ВЕРА"
+
+msgid "HOLD Q  LEASH   %d/%d\nManual %d/%d%s"
+msgstr "ЗАЖМИ Q  ПРИВЯЗЬ   %d/%d\nВручную %d/%d%s"
+
+msgid "HOLD… %d%%"
+msgstr "ПОДОЖДИ… %d%%"
+
+msgid "HOW TO PLAY"
+msgstr "КАК ИГРАТЬ"
+
+msgid "HP  %d / %d"
+msgstr "ОЗ  %d / %d"
+
+msgid "HP  10 / 10"
+msgstr "ОЗ  10 / 10"
+
+msgid "HUNT"
+msgstr "ОХОТА"
+
+msgid "HUNT  %02d:%02d"
+msgstr "ОХОТА  %02d:%02d"
+
+msgid "HUNT  00:00"
+msgstr "ОХОТА  00:00"
+
+msgid "Harmony is locked"
+msgstr "Гармония недоступна"
+
+msgid "Hunt encounter"
+msgstr "Встречается на охоте"
+
+msgid "I  /  THE CLEARING"
+msgstr "I  /  ПОЛЯНА"
+
+msgid "II  /  THE OFFERING"
+msgstr "II  /  ПОДНОШЕНИЕ"
+
+msgid "III  /  THE HUNT"
+msgstr "III  /  ОХОТА"
+
+msgid "INDEX  /  FIELD FOLIOS"
+msgstr "УКАЗАТЕЛЬ  /  ЛИСТЫ"
+
+msgid "IV  /  THE GRIMOIRE"
+msgstr "IV  /  ГРИМУАР"
+
+msgid "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims your staff's ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Step clear of marked attacks; keep an escape route."
+msgstr "В забеге кинжал сам бьёт врагов рядом. ЛКМ — удар к курсору. ПКМ — заклинание посоха к курсору; у него свой откат. Пробел и C направляют эти атаки вперёд.\n\nShift — рывок. Уходи с отмеченных участков и оставляй путь для отступления."
+
+msgid "Interface language"
+msgstr "Язык интерфейса"
+
+msgid "It burps politely."
+msgstr "Снизу доносится вежливая отрыжка."
+
+msgid "It is not the cat that is dark. It is the space where the cat should be."
+msgstr "Темнота — не сам кот, а то место, где он должен быть."
+
+msgid "It keeps its distance and throws bolts. Cross the firing line instead of following it."
+msgstr "Держится на расстоянии и швыряет снаряды. Уходите поперёк линии огня, а не вдоль неё."
+
+msgid "It wants seconds."
+msgstr "Яма просит добавки."
+
+msgid "Its blink can break your approach. Wait for it to reappear before chasing."
+msgstr "Он может исчезнуть, когда вы почти рядом. Дождитесь его появления и продолжайте погоню."
+
+msgid "Its shadow arrives first. Its feet rarely touch the same patch of earth twice."
+msgstr "Его тень прибывает первой. Лапы редко дважды ступают на одно место."
+
+msgid "Keep moving. Strike back."
+msgstr "Двигайся и бей в ответ."
+
+msgid "LEASH"
+msgstr "ПРИВЯЗЬ"
+
+msgid "LET THE PURRITUAL BEGIN"
+msgstr "ДА НАЧНЁТСЯ PURRITUAL"
+
+msgid "LEVEL %d"
+msgstr "УРОВЕНЬ %d"
+
+msgid "LEVEL %d  →  %d"
+msgstr "УРОВЕНЬ %d  →  %d"
+
+msgid "LMB / SPACE  ·  RMB / C"
+msgstr "ЛКМ / ПРОБЕЛ  ·  ПКМ / C"
+
+msgid "LOCKED"
+msgstr "нельзя"
+
+msgid "LUNGES + VOLLEYS"
+msgstr "ВЫПАДЫ И ЗАЛПЫ"
+
+msgid "LV %d"
+msgstr "УР. %d"
+
+msgid "Language changed for this session only."
+msgstr "Язык изменён только до выхода из игры."
+
+msgid "Leash cooling down"
+msgstr "Привязь перезаряжается"
+
+msgid "Leash is locked"
+msgstr "Привязь недоступна"
+
+msgid "Legendary"
+msgstr "Легендарный"
+
+msgid "Line is blocked"
+msgstr "На пути препятствие"
+
+msgid "Loose cats within 8 m of you cannot be stolen by Tiny Demons"
+msgstr "Бесёнок не украдёт свободного кота в радиусе 8 м от вас"
+
+msgid "MISSED PIT · NO RITUAL ENERGY"
+msgstr "МИМО ЯМЫ · ЭНЕРГИИ НЕТ"
+
+msgid "MUCH FASTER DASH"
+msgstr "ЗНАЧИТЕЛЬНО БЫСТРЕЕ РЫВОК"
+
+msgid "Mark lasts 2 s -> 3 s"
+msgstr "Метка действует 2 → 3 с"
+
+msgid "Maximum charges: 2 -> 3\nDoes not refill charges"
+msgstr "Макс. заряды: 2 → 3\nНе восполняет заряды"
+
+msgid "Maximum charges: 3 -> 4\nDoes not refill charges"
+msgstr "Макс. заряды: 3 → 4\nНе восполняет заряды"
+
+msgid "Mushroom Cat"
+msgstr "Кот-гриб"
+
+msgid "N"
+msgstr "О"
+
+msgid "NEAR"
+msgstr "БЛИЗКО"
+
+msgid "NEW"
+msgstr "ВПЕРВЫЕ"
+
+msgid "NEW  ·  I of %s"
+msgstr "ВПЕРВЫЕ  ·  I из %s"
+
+msgid "NEWER SAVE   /   READ ONLY"
+msgstr "НОВОЕ СОХРАНЕНИЕ   /   ТОЛЬКО ЧТЕНИЕ"
+
+msgid "NEXT  →"
+msgstr "ДАЛЕЕ  →"
+
+msgid "NO CAT IN REACH"
+msgstr "РЯДОМ НЕТ КОТА"
+
+msgid "NO TWO PILGRIMAGES NEED BE ALIKE"
+msgstr "НЕТ ДВУХ ОДИНАКОВЫХ ПАЛОМНИЧЕСТВ"
+
+msgid "NORMAL CAT"
+msgstr "ОБЫЧНЫЙ КОТ"
+
+msgid "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting."
+msgstr "Гримуар всегда под рукой: нажми Esc и выбери «Как играть»."
+
+msgid "Newer save format. This edition cannot write to it."
+msgstr "Сохранение новой версии. Эта версия не может его изменять."
+
+msgid "No"
+msgstr "Нет"
+
+msgid "No field marks yet"
+msgstr "Пока нет полевых записей"
+
+msgid "No free ritual ground"
+msgstr "Нет места для ритуала"
+
+msgid "No target"
+msgstr "Нет цели"
+
+msgid "Normal Cat"
+msgstr "Обычный кот"
+
+msgid "OATHFANG"
+msgstr "КЛЫК КЛЯТВЫ"
+
+msgid "OFFERING +%d"
+msgstr "ДАР +%d"
+
+msgid "OMEN"
+msgstr "ЗНАМЕНИЕ"
+
+msgid "OMEN CHOSEN\nFOLLOW THE TRAIL\n%s"
+msgstr "ПЕЧАТЬ ВЫБРАНА\nИДИ ПО СЛЕДУ\n%s"
+
+msgid "OMEN CHOSEN\nFOLLOW THE TRAIL\nNEXT AVAILABLE CAT"
+msgstr "ПЕЧАТЬ ВЫБРАНА\nИДИ ПО СЛЕДУ\nЖДИ ПОЯВЛЕНИЯ КОТА"
+
+msgid "OMEN FULFILLED"
+msgstr "ЗНАМЕНИЕ СБЫЛОСЬ"
+
+msgid "OMEN LOST"
+msgstr "ЗНАМЕНИЕ УТРАЧЕНО"
+
+msgid "ORBITING SIGIL"
+msgstr "КРУЖАЩИЙ ЗНАК"
+
+msgid "Oath bonus 10 -> 13"
+msgstr "Бонус урона: 10 → 13"
+
+msgid "Oath bonus 13 -> 16"
+msgstr "Бонус урона: 13 → 16"
+
+msgid "Oath bonus 16 -> 20"
+msgstr "Бонус урона: 16 → 20"
+
+msgid "Observe this creature in the clearing."
+msgstr "Наблюдайте за этим существом на поляне."
+
+msgid "Offer 3 species, including 2 by hand"
+msgstr "Поднеси 3 вида котов, из них 2 вручную"
+
+msgid "Orange Cat"
+msgstr "Рыжий кот"
+
+msgid "Out of range"
+msgstr "Слишком далеко"
+
+msgid "Outside the world"
+msgstr "За пределами мира"
+
+msgid "PAUSED"
+msgstr "ПАУЗА"
+
+msgid "PHANTOM CURRENT"
+msgstr "ПРИЗРАЧНЫЙ ПОТОК"
+
+msgid "PREVIEW   /   NOT RECORDING"
+msgstr "ПРОСМОТР   /   БЕЗ ЗАПИСИ"
+
+msgid "PROTECT"
+msgstr "ЗАЩИТА"
+
+msgid "PURRING SNARE"
+msgstr "МУРЛЫЧУЩИЕ СИЛКИ"
+
+msgid "Pilgrims call the clearing empty. The thing asleep beneath it disagrees."
+msgstr "Паломники считают поляну пустой. Тот, кто спит под ней, не согласен."
+
+msgid "Pit is closed"
+msgstr "Яма закрыта"
+
+msgid "Pressed between these leaves is a blank slip. There is room for a name."
+msgstr "Между страницами лежит чистый листок. На нём есть место для имени."
+
+msgid "Preview only. Discoveries are saved in regular runs."
+msgstr "Режим просмотра. Находки сохраняются в обычных забегах."
+
+msgid "Progress is in memory only. Check local storage."
+msgstr "Прогресс пока не сохранён. Проверьте локальное хранилище."
+
+msgid "QUICK RECOVERY"
+msgstr "БЫСТРАЯ ПЕРЕДЫШКА"
+
+msgid "R — restart"
+msgstr "R — новый забег"
+
+msgid "RANGED CULTISTS"
+msgstr "КУЛЬТИСТЫ-СТРЕЛКИ"
+
+msgid "RARE"
+msgstr "РЕДКОЕ"
+
+msgid "READY"
+msgstr "готово"
+
+msgid "RESTART RUN"
+msgstr "НАЧАТЬ ЗАНОВО"
+
+msgid "RESUME"
+msgstr "ПРОДОЛЖИТЬ"
+
+msgid "RETURN TO PAUSE"
+msgstr "НАЗАД В МЕНЮ"
+
+msgid "RITUAL"
+msgstr "РИТУАЛ"
+
+msgid "RITUAL COMPLETE\n\nR — restart"
+msgstr "РИТУАЛ ЗАВЕРШЁН\n\nR — новый забег"
+
+msgid "RITUAL ENERGY"
+msgstr "ЭНЕРГИЯ РИТУАЛА"
+
+msgid "RITUAL ENERGY  0 / 30"
+msgstr "ЭНЕРГИЯ РИТУАЛА  0 / 30"
+
+msgid "RITUAL STRENGTH"
+msgstr "СИЛА РИТУАЛА"
+
+msgid "RMB / C  CAST"
+msgstr "ПКМ / C: магия"
+
+msgid "RUINS"
+msgstr "РУИНЫ"
+
+msgid "Rare"
+msgstr "Редкий"
+
+msgid "Required charges: %d"
+msgstr "Нужно зарядов: %d"
+
+msgid "Return within 4 m of the pit"
+msgstr "Подойди к яме на 4 м"
+
+msgid "Ritual encounter"
+msgstr "Встречается в ритуале"
+
+msgid "Ritual marks one foe; dagger breaks it (+10, 2 s)"
+msgstr "Ритуал метит врага на 2 с. Кинжал снимает метку (+10 урона)"
+
+msgid "Ritual unavailable"
+msgstr "Ритуал недоступен"
+
+msgid "Room for more unfinished business."
+msgstr "Больше места для незаконченных дел."
+
+msgid "SALT CIRCLE"
+msgstr "СОЛЯНОЙ КРУГ"
+
+msgid "SCENT OF THE OFFERED"
+msgstr "СЛЕД ПОДНОШЕНИЯ"
+
+msgid "SETTINGS"
+msgstr "НАСТРОЙКИ"
+
+msgid "SHARPENED BONES  +10% DAMAGE"
+msgstr "ОСТРЫЕ КОСТИ  +10% УРОНА"
+
+msgid "SHIFT DASH"
+msgstr "Shift: рывок"
+
+msgid "SHORT"
+msgstr "короче"
+
+msgid "SKIP GUIDE"
+msgstr "ПРОПУСТИТЬ"
+
+msgid "SOMETHING IS COMING UP."
+msgstr "ИЗ ГЛУБИН ЧТО-ТО ПОДНИМАЕТСЯ."
+
+msgid "SOUL MAGNET"
+msgstr "МАГНИТ ДУШ"
+
+msgid "SOUL RESERVOIR"
+msgstr "ХРАНИЛИЩЕ ДУШ"
+
+msgid "SPECTRAL REACH"
+msgstr "ПРИЗРАЧНАЯ ДЛАНЬ"
+
+msgid "SPEED SURGE  +25% SPEED"
+msgstr "ПРИЛИВ СИЛ  +25% СКОРОСТИ"
+
+msgid "SPIRIT BOLT"
+msgstr "СНАРЯД ДУХА"
+
+msgid "SPORE MEND  +%d HP"
+msgstr "ИСЦЕЛЕНИЕ СПОРАМИ  +%d ОЗ"
+
+msgid "STAND STILL TO CHOOSE"
+msgstr "ВСТАНЬ НА ПЕЧАТЬ И ЗАМРИ"
+
+msgid "STANDARD CARRY · SIMPLE OFFERING"
+msgstr "ЛЁГКАЯ НОША · ПРОСТОЙ ДАР"
+
+msgid "STRONG ARMS"
+msgstr "СИЛЬНЫЕ РУКИ"
+
+msgid "SUMMON BOSS"
+msgstr "ПРИЗЫВ БОССА"
+
+msgid "SWAMP"
+msgstr "БОЛОТО"
+
+msgid "SWIFT FEET"
+msgstr "ЛЁГКИЙ ШАГ"
+
+msgid "Scottish Fold"
+msgstr "Шотландская вислоухая"
+
+msgid "Seal damage 10 -> 12 (boss 8 -> 9)"
+msgstr "Урон печати 10 → 12 (боссу 8 → 9)"
+
+msgid "Seal damage 12 -> 16 (boss 9 -> 12)"
+msgstr "Урон печати 12 → 16 (боссу 9 → 12)"
+
+msgid "Seal recharge 2.2 s -> 1.8 s"
+msgstr "Перезарядка печати 2,2 → 1,8 с"
+
+msgid "Sealed folio"
+msgstr "Закрытый лист"
+
+msgid "Shadow Cat"
+msgstr "Кот-тень"
+
+msgid "Shadow Creature"
+msgstr "Теневой зверь"
+
+msgid "Shape your own build."
+msgstr "Выбери свой путь."
+
+msgid "Sigil damage 8 -> 11"
+msgstr "Урон знака: 8 → 11"
+
+msgid "Skeleton Cat"
+msgstr "Кот-скелет"
+
+msgid "Skeleton Cultist"
+msgstr "Культист-скелет"
+
+msgid "Slow deepens to 45%, lasting longer"
+msgstr "Замедление до 45%, действует дольше"
+
+msgid "Slowed for 6 s"
+msgstr "Замедление длится 6 с"
+
+msgid "Small hole in the world, shaped like a kitten. Purrs in reverse."
+msgstr "Маленькая дыра в мире в форме котёнка. Мурлычет задом наперёд."
+
+msgid "Something purrs below."
+msgstr "Внизу кто-то мурлычет."
+
+msgid "Species unavailable"
+msgstr "Этот вид недоступен"
+
+msgid "Spectral delivery"
+msgstr "Доставка духом"
+
+msgid "Sphynx"
+msgstr "Сфинкс"
+
+msgid "Star Cat"
+msgstr "Звёздный кот"
+
+msgid "Stronger slow: 25% -> 35%, lasting longer"
+msgstr "Замедление сильнее и дольше: 25% → 35%"
+
+msgid "Structurally a beanbag. Emotionally a landlord. Weighs like an apology."
+msgstr "По форме — кресло-мешок. По характеру — домовладелец. По весу — тяжесть вины."
+
+msgid "THE AWAKENED CAT"
+msgstr "ПРОБУЖДЁННЫЙ КОТ"
+
+msgid "THE GREAT ONE"
+msgstr "ВЕЛИКИЙ"
+
+msgid "THE LAST OMEN"
+msgstr "ПОСЛЕДНЕЕ ЗНАМЕНИЕ"
+
+msgid "THE OFFERING CALLS THE GREAT ONE"
+msgstr "ПОДНОШЕНИЕ ПРОБУЖДАЕТ ВЕЛИКОГО"
+
+msgid "THE PIT HAS NOTHING LEFT TO GIVE"
+msgstr "ЯМЕ БОЛЬШЕ НЕЧЕГО ДАТЬ"
+
+msgid "THE PIT REMAINS HUNGRY"
+msgstr "ЯМА ВСЁ ЕЩЁ ГОЛОДНА"
+
+msgid "THE PIT REMEMBERS"
+msgstr "ЯМА ПОМНИТ"
+
+msgid "THE PIT REMEMBERS: %s"
+msgstr "ЯМА ПОМНИТ: %s"
+
+msgid "THE PIT'S CHOSEN"
+msgstr "ИЗБРАННИК ЯМЫ"
+
+msgid "THE RITUAL ANSWERS"
+msgstr "РИТУАЛ ОТВЕЧАЕТ"
+
+msgid "THE RITUAL IS COMPLETE."
+msgstr "РИТУАЛ ЗАВЕРШЁН."
+
+msgid "THE SACRED SEALS"
+msgstr "СВЯЩЕННЫЕ ПЕЧАТИ"
+
+msgid "THE SODDEN SWAMP"
+msgstr "ГИБЛАЯ ТОПЬ"
+
+msgid "THE VEILED ORACLE"
+msgstr "СОКРЫТЫЙ ОРАКУЛ"
+
+msgid "THICK SKIN"
+msgstr "КРЕПКАЯ ШКУРА"
+
+msgid "Tab / Enter   Select     ·     Esc   Return"
+msgstr "Tab / Enter   Выбрать     ·     Esc   Назад"
+
+msgid "Target: -%d"
+msgstr "Цель: −%d"
+
+msgid "The Ash Feral follows the pilgrim, not the cat. Step out of its marked swipe."
+msgstr "Пепельный зверь охотится за вами, а не за котом. Уходите из отмеченной зоны взмаха."
+
+msgid "The Fat Cat is a holy anchor. Possibly load-bearing."
+msgstr "Толстый кот — священный якорь. Возможно, часть несущей конструкции."
+
+msgid "The Field Bestiary"
+msgstr "Полевой бестиарий"
+
+msgid "The Great One"
+msgstr "Великий"
+
+msgid "The Veiled Oracle"
+msgstr "Сокрытый Оракул"
+
+msgid "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands."
+msgstr "Ответ алтаря — лапа, а не благословение. Покиньте отмеченную зону до удара."
+
+msgid "The ash kept the shape of the animal after the animal had gone."
+msgstr "Пепел сохранил облик зверя даже после его исчезновения."
+
+msgid "The enormous god of the pit. Step clear of its marked paw strikes, then return to the fight."
+msgstr "Огромный бог ямы. Уходите из отмеченной зоны удара лапой, затем возвращайтесь в бой."
+
+msgid "The margins of this page are full of tiny, paw-shaped corrections."
+msgstr "На полях страницы полно крошечных исправлений в форме лапок."
+
+msgid "The narrow shadow lunges along its tell. Sidestep the line, then strike during recovery."
+msgstr "Тонкая тень бросается вдоль отмеченной линии. Шагните в сторону и атакуйте, пока она восстанавливается."
+
+msgid "The pit draws breath. The thread follows."
+msgstr "Яма вдыхает. Нить тянется следом."
+
+msgid "The pit tells you where the next ones hide."
+msgstr "Яма подскажет, где прячутся следующие."
+
+msgid "The pulse also shoves enemies back"
+msgstr "Импульс также отталкивает врагов"
+
+msgid "The ritual grows stronger."
+msgstr "Ритуал набирает силу."
+
+msgid "The thread reaches. The cat still objects."
+msgstr "Нить дотянется. Кот всё равно против."
+
+msgid "Thieves jingle."
+msgstr "Воры звенят."
+
+msgid "Three bolts a volley, damage 14 -> 18"
+msgstr "Три снаряда за залп, урон: 14 → 18"
+
+msgid "Tiny Demon"
+msgstr "Бесёнок"
+
+msgid "Two bolts a volley"
+msgstr "Два снаряда за залп"
+
+msgid "UNCOMMON"
+msgstr "НЕОБЫЧНОЕ"
+
+msgid "UNLIT OMEN"
+msgstr "ПОГАСШАЯ ПЕЧАТЬ"
+
+msgid "Uncommon"
+msgstr "Необычный"
+
+msgid "Unrecorded"
+msgstr "Нет записей"
+
+msgid "V  /  THE AWAKENING"
+msgstr "V  /  ПРОБУЖДЕНИЕ"
+
+msgid "VERTICAL SLICE COMPLETE\n\nR — restart"
+msgstr "ДЕМОВЕРСИЯ ПРОЙДЕНА\n\nR — новый забег"
+
+msgid "VOID STEP  FASTER DASH"
+msgstr "ШАГ ПУСТОТЫ  БЫСТРЕЕ РЫВОК"
+
+msgid "Void Kitten"
+msgstr "Котёнок Пустоты"
+
+msgid "Volleys 1.5 s -> 1.15 s apart"
+msgstr "Интервал залпов: 1,5 → 1,15 с"
+
+msgid "WARDING BELL"
+msgstr "КОЛОКОЛЬЧИК-ОБЕРЕГ"
+
+msgid "WARDING PULSE"
+msgstr "ЗАЩИТНЫЙ ИМПУЛЬС"
+
+msgid "WASD MOVE  ·  E CATCH / OFFER  ·  LMB / SPACE ATTACK  ·  SHIFT DASH"
+msgstr "WASD  ХОДЬБА  ·  E  ЛОВИТЬ / БРОСИТЬ  ·  ЛКМ / ПРОБЕЛ  УДАР  ·  SHIFT  РЫВОК"
+
+msgid "WASD MOVE  ·  E CATCH A CAT  ·  FEED THE PIT TO SUMMON THE BOSS"
+msgstr "WASD  ХОДЬБА  ·  E  ПОЙМАТЬ КОТА  ·  БРОСАЙ КОТОВ В ЯМУ, ЧТОБЫ ПРИЗВАТЬ БОССА"
+
+msgid "WAVE   BREATHER"
+msgstr "ВОЛНА   ПЕРЕДЫШКА"
+
+msgid "WAVE   BUILDUP"
+msgstr "ВОЛНА   НАТИСК"
+
+msgid "WAVE   PEAK"
+msgstr "ВОЛНА   ПИК"
+
+msgid "WEAPON"
+msgstr "ОРУЖИЕ"
+
+msgid "WHISPER"
+msgstr "ШЁПОТ"
+
+msgid "WIDE SWING"
+msgstr "ШИРОКИЙ ВЗМАХ"
+
+msgid "WILD MAGIC  +%d HP"
+msgstr "ДИКАЯ МАГИЯ  +%d ОЗ"
+
+msgid "WILD MAGIC  +20% CATCH RANGE"
+msgstr "ДИКАЯ МАГИЯ  +20% ДАЛЬНОСТИ ПОИМКИ"
+
+msgid "WILD MAGIC  +40% SPEED"
+msgstr "ДИКАЯ МАГИЯ  +40% СКОРОСТИ"
+
+msgid "WILD MAGIC  +55% ATTACK SPEED"
+msgstr "ДИКАЯ МАГИЯ  +55% СКОРОСТИ АТАКИ"
+
+msgid "WILD MAGIC  +LUCK"
+msgstr "ДИКАЯ МАГИЯ  +УДАЧА"
+
+msgid "WILD MAGIC  ENERGY BONUS"
+msgstr "ДИКАЯ МАГИЯ  БОНУС ЭНЕРГИИ"
+
+msgid "WILD MAGIC · PHASES"
+msgstr "ДИКАЯ МАГИЯ · БЕСТЕЛЕСНОСТЬ"
+
+msgid "Watch its outline: an ethereal cat cannot be held. Catch it while it is solid."
+msgstr "Следите за силуэтом: бесплотного кота не удержать. Ловите его, пока он материален."
+
+msgid "Watch the cats as well as yourself. This thief can seize a loose cat and run away."
+msgstr "Берегите не только себя, но и котов. Этот вор может схватить свободного кота и унести."
+
+msgid "Watch which way it bolts. A tired cat gives you time to finish a catch."
+msgstr "Следите, куда он убегает. Уставшего кота легче успеть схватить."
+
+msgid "When E CATCH appears, press E and stay close. Carry the cat back to the central pit; the compass points home.\n\nFace the pit, line up the dotted arc and press E to throw. A miss lets the cat run free. Land the offering in the pit to feed the ritual and summon the boss."
+msgstr "Увидишь «E  ПОЙМАТЬ» — нажми E и не отходи. Отнеси кота к яме в центре. Обратный путь покажет компас.\n\nПовернись к яме, нацель пунктирную дугу и нажми E. Промахнёшься — кот убежит. Попадёшь — ритуал получит энергию для призыва босса."
+
+msgid "When the ritual is full, the Great One awakens. Dodge its attacks, then get close enough for your dagger. Cast magic from farther away.\n\nYour upgrades matter: one build may tear through the fight; another may need patience. Defeat what you have summoned."
+msgstr "Когда шкала ритуала заполнится, Великий проснётся. Уклоняйся от атак. Вблизи бей кинжалом, издали — магией.\n\nОдни улучшения помогут быстро закончить бой, с другими придётся запастись терпением. Одолей того, кого призвал."
+
+msgid "Wider and faster circle"
+msgstr "Круг шире, вращение быстрее"
+
+msgid "Wider seals, live 4 s; up to 3"
+msgstr "Печати шире, действуют 4 с; до 3 сразу"
+
+msgid "Widest pulse yet, and quicker to recharge"
+msgstr "Шире радиус, быстрее перезарядка"
+
+msgid "Within 10 m"
+msgstr "В радиусе 10 м"
+
+msgid "Worth an unspeakable amount. The pit does not care. The pit is not an economy."
+msgstr "Стоит несметных богатств. Яме плевать. Яма не ведёт бухгалтерию."
+
+msgid "XP"
+msgstr "ОПЫТ"
+
+msgid "YOU ARE READY"
+msgstr "ПОРА НАЧИНАТЬ"
+
+msgid "YOU HAVE SUMMONED..."
+msgstr "ТЫ ПРИЗВАЛ…"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "You have entered a clearing devoted to a sleeping cat god. Its altar is hungry.\n\nCatch the wandering cats and offer them to the central pit. Each offering feeds the ritual. Fill it, awaken the Great One, then survive the encounter."
+msgstr "На этой поляне поклоняются спящему кошачьему богу. Его алтарь голоден.\n\nЛови бродячих котов и бросай их в яму в центре. Каждый дар питает ритуал. Наполни шкалу, разбуди Великого и переживи встречу с ним."
+
+msgid "Your offerings frighten the faithless."
+msgstr "Ваши подношения пугают неверных."
+
+msgid "a ritual blessing — not a level      1 · 2 · 3      ←  →  then  ENTER      or click a tablet"
+msgstr "Благословение, не уровень      1 · 2 · 3      ←  →  и  ENTER      или щелчок по табличке"
+
+msgid "•HAND  ∿Q"
+msgstr "•РУКИ  ∿Q"
+
+msgid "←  BACK"
+msgstr "←  НАЗАД"

@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
+Language="*res://scripts/i18n/language.gd"
 Scale="*res://scripts/core/scale.gd"
 Balance="*res://scripts/core/balance.gd"
 Resources="*res://scripts/core/resources.gd"
@@ -35,6 +36,11 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://scripts/i18n/ru.po")
+locale/fallback="en"
 
 [layer_names]
 

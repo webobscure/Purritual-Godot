@@ -227,6 +227,16 @@ func _ready() -> void:
 	_on_energy(0, RunState.ritual_target())
 	_fit_corners()
 	get_viewport().size_changed.connect(_fit_corners)
+	Language.changed.connect(_on_language_changed)
+
+func _on_language_changed() -> void:
+	hp_label.text = tr("HP  %d / %d") % [roundi(_hp_bar.value), roundi(_hp_bar.max_value)]
+	_refresh_clock_and_level()
+	if _receipt_left > 0.0:
+		_receipt_label.text = tr("OFFERING +%d") % _receipt_credit
+	_receipt_header_dirty = true
+	_update_receipt_visuals()
+	_fit_corners.call_deferred()
 
 ## The readouts (HP, level, the clock, the bottom altar) a little larger when the window shows
 ## the stretched 1600 x 900 canvas small — an 800 x 600 window draws it at half size, and 22 px
@@ -254,7 +264,7 @@ func _fit_corners() -> void:
 	# The phrase changes, not the corner's footprint.
 	var phase_font := _wave_phase.get_theme_font("font")
 	var phase_fs := _wave_phase.get_theme_font_size("font_size")
-	_wave_phase.custom_minimum_size.x = ceilf(phase_font.get_string_size("WAVE   BREATHER", HORIZONTAL_ALIGNMENT_LEFT, -1, phase_fs).x + 3 * k)
+	_wave_phase.custom_minimum_size.x = ceilf(phase_font.get_string_size(tr("WAVE   BREATHER"), HORIZONTAL_ALIGNMENT_LEFT, -1, phase_fs).x + 3 * k)
 	_fit_clock_plate()
 	_fit_altar(k)
 	_fit_cast_plate(k)
@@ -349,10 +359,10 @@ func _fit_carry_label(k: float) -> void:
 	# Reserve the widest of these short lines once per window fit, rather than
 	# resize the bottom stack as the aim alternates between its states.
 	var font := carry_label.get_theme_font("font")
-	var width := font.get_string_size(MISSED_THROW_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var width := font.get_string_size(tr(MISSED_THROW_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	for lines in [OFFERING_CARRY_TEXT, CATCH_TEXT]:
 		for text in lines.values():
-			width = maxf(width, font.get_string_size(String(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+			width = maxf(width, font.get_string_size(tr(String(text)), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	carry_label.custom_minimum_size = Vector2(ceilf(width + 2.0 * outline), 0.0)
 
 ## The corner readouts' scale now. For tests.
@@ -367,12 +377,7 @@ func _process(delta: float) -> void:
 	bottom.offset_top = -14.0 - $BottomCentre/Rows.get_combined_minimum_size().y
 	hints.position.y = bottom.position.y - hints.size.y - 10.0
 	_layout_secondary()
-	if _level_label.visible and RunState.experience != null:
-		_level_label.text = "LV %d" % RunState.experience.level
-	if _clock.visible:
-		var director := get_tree().get_first_node_in_group("wave_director")
-		var t: float = director.run_time if director != null else 0.0
-		_clock.text = "HUNT  %02d:%02d" % [int(t) / 60, int(t) % 60]
+	_refresh_clock_and_level()
 	if _hints_suppressed:
 		hints.visible = false
 	elif _hint_left > 0.0:
@@ -386,6 +391,14 @@ func _process(delta: float) -> void:
 		_miss_left = maxf(0.0, _miss_left - delta)
 		if _miss_left == 0.0:
 			_refresh_carry_text()
+
+func _refresh_clock_and_level() -> void:
+	if _level_label.visible and RunState.experience != null:
+		_level_label.text = tr("LV %d") % RunState.experience.level
+	if _clock.visible:
+		var director := get_tree().get_first_node_in_group("wave_director")
+		var t: float = director.run_time if director != null else 0.0
+		_clock.text = tr("HUNT  %02d:%02d") % [int(t) / 60, int(t) % 60]
 
 ## The Ritual Blessing screen hides the control hints while it is up (they showed through
 ## behind its tablets), and gives them back — if they have not run out — when it goes.
@@ -403,7 +416,7 @@ func set_hints_hidden(on: bool) -> void:
 	_update_receipt_visuals()
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
-	hp_label.text = "HP  %d / %d" % [hp, max_hp]
+	hp_label.text = tr("HP  %d / %d") % [hp, max_hp]
 	if _hp_bar != null:
 		_hp_bar.max_value = maxf(1.0, float(max_hp))
 		_hp_bar.value = float(hp)
@@ -430,7 +443,7 @@ func _on_energy(energy: int, target: int) -> void:
 
 func _energy_caption() -> String:
 	var heading := "SUMMON BOSS" if _receipt_phase == "HUNT" else "RITUAL ENERGY"
-	return "%s  %d / %d" % [heading, _energy_value, _energy_target]
+	return "%s  %d / %d" % [tr(heading), _energy_value, _energy_target]
 
 func _on_offering_receipt(offering: Dictionary) -> void:
 	# Keep the old post-ledger refresh order for blessing thresholds.
@@ -464,7 +477,7 @@ func _on_offering_receipt(offering: Dictionary) -> void:
 	# overlapping, accumulated or indefinitely queued badges.
 	_miss_left = 0.0
 	_refresh_carry_text()
-	_receipt_label.text = "OFFERING +%d" % _receipt_credit
+	_receipt_label.text = tr("OFFERING +%d") % _receipt_credit
 	_receipt_header_dirty = true
 	_update_receipt_visuals()
 
@@ -585,13 +598,13 @@ func _fit_receipt_header() -> void:
 	# Reserve the widest legitimate number so the gain never widens the
 	# plate. Only the text inside the fixed energy line may abbreviate on an
 	# unusually wide system serif; the current energy/target stay visible.
-	var badge := "OFFERING +%d" % maxi(_receipt_credit, _energy_target)
+	var badge := tr("OFFERING +%d") % maxi(_receipt_credit, _energy_target)
 	var width := _label_width(_receipt_label, badge) + 2.0 * _corner_k
 	_receipt_label.offset_left = -width
 	var available := maxf(energy_label.size.x, ENERGY_W * _corner_k)
 	var text := _energy_caption()
 	if _label_width(energy_label, text) + width + 5.0 * _corner_k > available:
-		text = "ENERGY  %d / %d" % [_energy_value, _energy_target]
+		text = tr("ENERGY  %d / %d") % [_energy_value, _energy_target]
 	if _label_width(energy_label, text) + width + 5.0 * _corner_k > available:
 		text = "%d / %d" % [_energy_value, _energy_target]
 	if energy_label.text != text:
@@ -823,13 +836,13 @@ func _fit_cast_plate(k: float) -> void:
 		var status_font: Font = status.get_theme_font("font")
 		var status_size: int = status.get_theme_font_size("font_size")
 		var status_width := 61.0 * k
-		for word in ["LOCKED", "READY", "99.9s"]:
+		for word in [tr("LOCKED"), tr("READY"), tr("%.1fs") % 99.9]:
 			status_width = maxf(status_width, status_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, status_size).x + 4 * k)
 		status.custom_minimum_size = Vector2(ceilf(status_width), 0.0)
 	# Reserve SHORT's exact width even when it is blank, so a catch never shifts a bar.
 	var f := _dash_carry.get_theme_font("font")
 	var fs := _dash_carry.get_theme_font_size("font_size")
-	var short_width := f.get_string_size("SHORT", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var short_width := f.get_string_size(tr("SHORT"), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_dash_carry.custom_minimum_size = Vector2(ceilf(short_width + 6.0 * k), 0)
 	_cast_bar.custom_minimum_size = Vector2(0, 5 * k)
 	_dash_bar.custom_minimum_size = Vector2(0, 5 * k)
@@ -847,7 +860,7 @@ func _on_cast_changed(remaining: float, total: float, available: bool) -> void:
 	if _cast_status == null:
 		return
 	_cast_bar.value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
-	var status := "READY" if available else ("%.1fs" % remaining if remaining > 0.0 else "LOCKED")
+	var status := "READY" if available else (tr("%.1fs") % remaining if remaining > 0.0 else "LOCKED")
 	if _cast_status.text != status:
 		_cast_status.text = status
 	if _cast_available != available:
@@ -859,7 +872,7 @@ func _on_dash_changed(remaining: float, total: float, available: bool, carrying:
 		return
 	_dash_bar.value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
 	# The last fraction of a tenth must not look ready until gameplay says so.
-	var status := "READY" if available else ("%.1fs" % maxf(remaining, 0.1) if remaining > 0.0 else "LOCKED")
+	var status := "READY" if available else (tr("%.1fs") % maxf(remaining, 0.1) if remaining > 0.0 else "LOCKED")
 	if _dash_status.text != status:
 		_dash_status.text = status
 	if _dash_available != available:
@@ -1161,9 +1174,9 @@ func _on_offering_rewards(receipt: Dictionary) -> void:
 		if label.begins_with("THE PIT REMEMBERS: "):
 			echo_started = true
 		if echo_started:
-			echo.append(label)
+			echo.append(_reward_line(label))
 		else:
-			main.append(label)
+			main.append(_reward_line(label))
 	if not main.is_empty() and not echo.is_empty():
 		_show_reward_toast("  ·  ".join(main) + "\n" + "  ·  ".join(echo))
 
@@ -1172,7 +1185,22 @@ func _reward_context() -> bool:
 
 func _on_sacrifice_rewards(labels: Array) -> void:
 	if not labels.is_empty() and _reward_context():
-		_show_reward_toast("  ·  ".join(labels))
+		_show_reward_toast("  ·  ".join(labels.map(_reward_line)))
+
+# Receipt/event strings stay canonical for replay, tests and reward logic. Convert
+# the two formatted heals and the echo wrapper only at their presentation boundary.
+func _reward_line(value: Variant) -> String:
+	var raw := String(value)
+	const PREFIX := "THE PIT REMEMBERS: "
+	if raw.begins_with(PREFIX):
+		return tr("THE PIT REMEMBERS: %s") % _reward_line(raw.trim_prefix(PREFIX))
+	for key in ["SPORE MEND  +%d HP", "WILD MAGIC  +%d HP"]:
+		var prefix := String(key).get_slice("%d", 0)
+		if raw.begins_with(prefix) and raw.ends_with(" HP"):
+			var n := raw.trim_prefix(prefix).trim_suffix(" HP")
+			if n.is_valid_int():
+				return tr(key) % int(n)
+	return tr(raw)
 
 func _show_reward_toast(text: String) -> void:
 	show_toast(text, 2.4)
@@ -1294,7 +1322,7 @@ func _show_defeat() -> void:
 	add_child(shade)
 	move_child(shade, banner.get_index())   # under the banner, over everything else
 	create_tween().tween_property(shade, "color:a", 0.55, 0.8)
-	_set_banner(DEFEAT_LINE + "\n\nR — restart")
+	_set_banner(tr(DEFEAT_LINE) + "\n\n" + tr("R — restart"))
 
 func _set_banner(text: String) -> void:
 	banner.text = text

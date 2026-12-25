@@ -146,6 +146,7 @@ suite "PLAYABILITY (D7-A)" playability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 
 suite "OFFERING AIM" offering_aim_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "OFFERING FREED CAT GUARD" offering_freed_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
 suite "FIRST RUN GRIMOIRE" first_run_guide_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "ENGLISH / РУССКИЙ" localization_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "FIELD BESTIARY" field_bestiary_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "HUD AND CHOICE POINTER (D14-A)" hud_d14_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes

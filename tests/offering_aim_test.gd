@@ -401,9 +401,21 @@ func _launch_score(id: StringName, energy: int, input: bool) -> void:
 	check("%s: safe interior nominal trajectory, unchanged before release" % id, _status() == &"lined_up"
 		and known.hit_ticks >= 3 and not RunState.ledger.has_offering(serial) and pit.energy == old_energy)
 	if input:
-		_press_e()
-		await _ticks(2)
-		_release_e()
+		# A physical tap can land wholly within one rendered frame. While E is
+		# already down, neither an unrelated key nor an OS repeat is a new E.
+		var old_results := catch_results.size()
+		await _frames(1)
+		for spec in [[KEY_E, true, false], [KEY_V, true, false], [KEY_V, false, false],
+				[KEY_E, true, true], [KEY_E, false, false]]:
+			var event := InputEventKey.new()
+			event.physical_keycode = spec[0]
+			event.pressed = spec[1]
+			event.echo = spec[2]
+			Input.parse_input_event(event)
+			Input.flush_buffered_events()
+		check("one fast E-down/up dispatches one throw, never a second empty-hand catch or false refusal",
+			launches.size() == old_launches + 1 and catch_results.size() == old_results and p.catch_target() == null,
+			"throws %d, extra catch results %s" % [launches.size() - old_launches, catch_results.slice(old_results)])
 	else:
 		p._throw_cat()
 	check("%s: actual throw publishes once from carry anchor and facing, original vertical and species speed" % id,

@@ -38,7 +38,6 @@ func _ready() -> void:
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = false
 		label.modulate = (district["accent"] as Color).lerp(Color("f0dfc0"), 0.58)
-		label.text = "%s\n%s\nLOOP: %s / %s" % [district["name"], RISK[id], SHORT[site["from"]], SHORT[site["to"]]]
 		add_child(label)
 		# Off-centre from the walkable inlay so it doesn't cover the player.
 		var outward := at.normalized()
@@ -46,10 +45,18 @@ func _ready() -> void:
 		label.position = Vector3(offset.x, 1.1, offset.y)
 		label.hide()
 		labels.append(label)
+	_refresh_signs()
+	Language.changed.connect(_refresh_signs)
 	Events.level_state_changed.connect(_on_phase)
 	Events.player_died.connect(_close)
 	RunState.run_started.connect(_close)
 	set_physics_process(false)
+
+func _refresh_signs() -> void:
+	for i in labels.size():
+		var site: Dictionary = layout.crossroads[i]
+		var id: StringName = site["zone"]
+		labels[i].text = tr("%s\n%s\nLOOP: %s / %s") % [tr(layout.zone(id)["name"]), tr(RISK[id]), tr(SHORT[site["from"]]), tr(SHORT[site["to"]])]
 
 func _on_phase(state: String) -> void:
 	_phase = state

@@ -294,7 +294,8 @@ func _unhandled_input(_event: InputEvent) -> void:
 		return
 	if Input.is_action_just_pressed("dash"):
 		_try_dash()
-	if Input.is_action_just_pressed("interact"):
+	# A quick key release or unrelated input in the same frame is not another interaction.
+	if _event.is_action_pressed("interact") and not _event.is_echo():
 		if is_carrying():
 			_throw_cat()
 		else:

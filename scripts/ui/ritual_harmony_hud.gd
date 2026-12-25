@@ -60,14 +60,14 @@ func _process(_delta: float) -> void:
 		return
 	visible = controller.state.unlocked and not controller.state.closed and controller._phase == "HUNT" and not get_tree().paused
 	if not visible: return
-	_detail = controller.refusal
+	_detail = tr(controller.refusal)
 	# Harmony can be charged while the player is too far from the pit, under
 	# a control lock or during an active decoy. Charge is not permission.
 	_ready_status = "CHARGING"
 	if controller.decoy.is_active():
 		_ready_status = "ACTIVE"
 		if _detail.is_empty():
-			_detail = "DECOY %.1fs" % maxf(controller.decoy.left, 0.1)
+			_detail = tr("DECOY %.1fs") % maxf(controller.decoy.left, 0.1)
 	elif controller.state.ready:
 		var reason := controller.gameplay_reason()
 		if reason.is_empty():
@@ -75,7 +75,7 @@ func _process(_delta: float) -> void:
 		else:
 			_ready_status = "GO TO PIT" if reason.begins_with("Return within") else "LOCKED"
 			if _detail.is_empty():
-				_detail = reason
+				_detail = tr(reason)
 	queue_redraw()
 
 func _draw() -> void:
@@ -88,12 +88,12 @@ func _draw() -> void:
 	draw_style_box(_stone(), Rect2(Vector2.ZERO, size))
 	var fs := int(TEXT_SIZE * u)
 	var small := int(HISTORY_SIZE * u)
-	var header := "F  DECOY"
-	var ready_text := _ready_status
+	var header := tr("F  DECOY")
+	var ready_text := tr(_ready_status)
 	var actionable := _ready_status in ["READY", "ACTIVE"]
 	draw_string(font, Vector2(9, 18) * u, header, HORIZONTAL_ALIGNMENT_LEFT, 140 * u, fs, gold if actionable else bone)
 	draw_string(font, Vector2(155, 18) * u, ready_text, HORIZONTAL_ALIGNMENT_RIGHT, 104 * u, fs, gold if actionable else HudStyle.BONE_DIM)
-	var status := "%d/3 TYPES  ·  %d/2 HAND" % [s["species"], mini(2, s["manual"])]
+	var status := tr("%d/3 TYPES  ·  %d/2 HAND") % [s["species"], mini(2, s["manual"])]
 	draw_string(font, Vector2(9, 39) * u, status, HORIZONTAL_ALIGNMENT_LEFT, 250 * u, fs, bone)
 	var history: Array = s["window"]
 	for i in Balance.HARMONY_WINDOW:
@@ -103,12 +103,12 @@ func _draw() -> void:
 		if i >= history.size(): continue
 		var o: Dictionary = history[i]
 		var text: String = SHORT.get(o["species"], "?")
-		draw_string(font, rect.position + Vector2(2, 13) * u, text, HORIZONTAL_ALIGNMENT_LEFT, 25 * u, small, bone)
+		draw_string(font, rect.position + Vector2(2, 13) * u, tr(text), HORIZONTAL_ALIGNMENT_LEFT, 25 * u, small, bone)
 		# Solid dot = manual; spectral arc = Leash. Explicit legend.
 		var at := rect.position + Vector2(25, 16) * u
 		if o["manual"]: draw_circle(at, 1.3 * u, gold)
 		else: draw_arc(at, 2.0 * u, 0, PI * 1.6, 8, HudStyle.VIOLET, maxf(1, u), true)
-	draw_string(font, Vector2(166, 58) * u, "•HAND  ∿Q", HORIZONTAL_ALIGNMENT_RIGHT, 93 * u, small, HudStyle.BONE_DIM)
+	draw_string(font, Vector2(166, 58) * u, tr("•HAND  ∿Q"), HORIZONTAL_ALIGNMENT_RIGHT, 93 * u, small, HudStyle.BONE_DIM)
 	for i in _detail_lines.size():
 		draw_string(font, Vector2(9, 81 + i * 21) * u, _detail_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 249 * u, fs, gold)
 

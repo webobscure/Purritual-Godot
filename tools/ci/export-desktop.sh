@@ -29,12 +29,13 @@ checked() {
     return 1
   fi
 }
+python3 "$root/tools/ci/check-localization.py"
 # Catch missing literal resource paths, even paths only touched in a later boss/upgrade state.
 python3 - "$root" <<'PY'
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
 bad = set()
-pattern = re.compile(r'''res://([^"'\n]+?\.(?:gd|tscn|tres|res|gdshader|gdshaderinc|glb|png|ogg|wav))["']''')
+pattern = re.compile(r'''res://([^"'\n]+?\.(?:gd|tscn|tres|res|po|gdshader|gdshaderinc|glb|png|ogg|wav))["']''')
 files = [root / "project.godot", *(f for d in ("scripts", "shaders", "scenes")
          for f in (root / d).rglob("*") if f.suffix in {".gd", ".tscn", ".gdshader", ".gdshaderinc"})]
 for f in files:

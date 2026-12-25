@@ -31,3 +31,10 @@ Tests use custom scene-based checks, without an external framework or numeric co
 
 ## Commit & Pull Request Guidelines
 This standalone project has its own Git history. Use concise imperative subjects describing one focused change. Use `fix/` or `feature/` for new branches; never create `codex/` branches. PR descriptions should explain behavior changes, list validation commands and results, link relevant issues, and include screenshots or clips for visual changes. Exclude generated `.godot/`, `.omc/`, `*.blend1`, and `__pycache__/` files.
+
+## Player-facing text: English **and** Russian
+Every player-facing addition ships in both languages in the same commit, including new
+weapons, item ranks, enemies, tutorials, world signs, reward feedback and settings. See
+[the localization guide](docs/LOCALIZATION.md). Keep save IDs, event payloads, debug
+output and controls stable. Run `python3 tools/ci/check-localization.py` and the
+`localization_test` regression; do not rely on an English fallback as a translation.

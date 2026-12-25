@@ -63,6 +63,7 @@ var _counter: Label
 var _help: Label
 var _previous: Button
 var _next: Button
+var _language: Button
 var _skip: Button
 var _art: Engraving
 var _rule: ColorRect
@@ -259,12 +260,19 @@ func _build() -> void:
 	_previous.pressed.connect(previous_page)
 	_next = _button("NEXT  →")
 	_next.pressed.connect(next_page)
+	# Native names stay readable even if the system initially chose the wrong language.
+	_language = _button("English / Русский")
+	_language.name = "LanguageSwitch"
+	_language.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_language.pressed.connect(func() -> void: Language.choose("en" if Language.current == "ru" else "ru"))
 	_skip = _button("SKIP GUIDE")
 	_skip.pressed.connect(finish)
 	_previous.focus_next = _next.get_path()
 	_next.focus_next = _skip.get_path()
-	_skip.focus_next = _previous.get_path()
-	_previous.focus_previous = _skip.get_path()
+	_skip.focus_next = _language.get_path()
+	_language.focus_next = _previous.get_path()
+	_language.focus_previous = _skip.get_path()
+	_previous.focus_previous = _language.get_path()
 	_next.focus_previous = _previous.get_path()
 	_skip.focus_previous = _next.get_path()
 
@@ -289,7 +297,8 @@ func _layout() -> void:
 	var left_w := w * 0.31
 	var text_x := pad + left_w + 30.0
 	var text_w := w - text_x - pad
-	_place(_chapter, Rect2(pad, 24, w - 190, 24), k)
+	_place(_chapter, Rect2(pad, 24, w - 2 * pad - 275, 24), k)
+	_place(_language, Rect2(w - pad - 264, 19, 136, 32), k)
 	_place(_skip, Rect2(w - pad - 120, 19, 120, 32), k)
 	_place(_title, Rect2(pad, 62, w - pad * 2, 48), k)
 	_place(_art, Rect2(pad, 133, left_w, h - 300), k)
@@ -314,6 +323,7 @@ func _layout() -> void:
 	_help.add_theme_font_size_override("font_size", int(11 * k))
 	for button in [_previous, _next]:
 		button.add_theme_font_size_override("font_size", int(15 * k))
+	_language.add_theme_font_size_override("font_size", int(13 * k))
 	_skip.add_theme_font_size_override("font_size", int(11 * k))
 	_art.queue_redraw()
 

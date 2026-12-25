@@ -66,16 +66,25 @@ func _ready() -> void:
 	_build_trail()
 	_target_mark = _make_label(26, 0.011)
 	_target_mark.name = "ChosenCatMark"
-	_target_mark.text = "OMEN"
+	_target_mark.text = tr("OMEN")
 	_target_mark.top_level = true
 	add_child(_target_mark)
 	_target_mark.hide()
+	Language.changed.connect(_language_changed)
 	Events.level_state_changed.connect(_on_phase)
 	Events.offering_made.connect(_on_offering)
 	Events.player_died.connect(_close)
 	RunState.run_started.connect(_close)
 	hide()
 	set_physics_process(false)
+
+func _language_changed() -> void:
+	_target_mark.text = tr("OMEN")
+	for i in _gates.size():
+		var label: Label3D = _gates[i]["label"]
+		label.text = _offer_text(options[i], false)
+	if is_instance_valid(_player) and _phase == "HUNT":
+		_update_labels()
 
 func _on_phase(state: String) -> void:
 	_phase = state
@@ -215,13 +224,14 @@ func _colour(id: StringName) -> Color:
 	return HEARTH_INK if id == PLAN.HEARTH else WHISPER_INK
 
 func _offer_text(option: Dictionary, near: bool) -> String:
-	var name := String(option["id"]).to_upper()
+	var name := tr(String(option["id"]).to_upper())
+	var cat := tr(CatRegistry.get_species(option["species"]).display_name).to_upper()
 	if not near:
-		return name + "\n" + String(option["name"])
+		return name + "\n" + cat
 	var trail := "NEAR" if option["id"] == PLAN.HEARTH else "FAR"
 	var distance := roundi((option["anchor"] as Vector3).length())
-	return "%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\nSTAND STILL TO CHOOSE" % [name, option["name"], trail, distance,
-		option["base_energy"], option["tradeoff"]]
+	return tr("%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\n%s") % [name, cat, tr(trail), distance,
+		option["base_energy"], tr(option["tradeoff"]), tr("STAND STILL TO CHOOSE")]
 
 func _update_labels() -> void:
 	for i in _gates.size():
@@ -234,14 +244,14 @@ func _update_labels() -> void:
 		if selection < 0:
 			text = _offer_text(options[i], distance <= READ_RADIUS)
 			if i == hold_index and hold_left > 0.0:
-				text = _offer_text(options[i], true).replace("STAND STILL TO CHOOSE", "HOLD… %d%%" % mini(99, roundi(hold_left / HOLD_S * 100.0)))
+				text = _offer_text(options[i], true).replace(tr("STAND STILL TO CHOOSE"), tr("HOLD… %d%%") % mini(99, roundi(hold_left / HOLD_S * 100.0)))
 		elif i != selection:
 			text = "UNLIT OMEN"
 			label.modulate = MUTED_INK.lightened(0.25)
 		else:
 			match route_state:
 				RESERVED: text = "OMEN CHOSEN\nFOLLOW THE TRAIL\nNEXT AVAILABLE CAT"
-				TRACKING: text = "OMEN CHOSEN\nFOLLOW THE TRAIL\n" + String(options[i]["name"])
+				TRACKING: text = tr("OMEN CHOSEN\nFOLLOW THE TRAIL\n%s") % tr(CatRegistry.get_species(options[i]["species"]).display_name).to_upper()
 				FULFILLED: text = "OMEN FULFILLED"
 				LOST: text = "OMEN LOST"
 		if label.text != text:

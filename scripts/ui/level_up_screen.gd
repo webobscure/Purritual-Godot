@@ -120,7 +120,7 @@ func _show(level: int) -> void:
 	_opened_usec = Time.get_ticks_usec()
 	_reveal(first)
 	_root.visible = true
-	_level_badge.text = "LEVEL %d" % level
+	_level_badge.text = tr("LEVEL %d") % level
 	_set_selected(-1)
 	for i in _cards.size():
 		var card: RitualCard = _cards[i]

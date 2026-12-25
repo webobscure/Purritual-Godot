@@ -64,6 +64,8 @@ func _ready() -> void:
 	back.text = "RETURN TO PAUSE"
 	back.pressed.connect(close)
 	get_viewport().size_changed.connect(_layout)
+	Language.changed.connect(func() -> void:
+		if visible and profile != null: _refresh())
 	hide()
 
 func open(p: Profile, regular: bool = true) -> void:
@@ -109,31 +111,34 @@ func _refresh() -> void:
 	var entry: Dictionary = profile.catalog.pages[entries[folio]]
 	var flags := profile.bits(entry.id)
 	var discovered := bool(flags & Catalog.SEEN)
-	collection.text = "%02d / %02d   ENCOUNTERED" % [profile.seen_count(), profile.catalog.pages.size()]
+	collection.text = tr("%02d / %02d   ENCOUNTERED") % [profile.seen_count(), profile.catalog.pages.size()]
 	if not _regular: collection.text = "PREVIEW   /   NOT RECORDING"
 	elif profile.read_only: collection.text = "NEWER SAVE   /   READ ONLY"
 	for i in tabs.size():
-		tabs[i].text = "%s   %d/%d" % [Catalog.SHELVES[i], profile.seen_count(i), profile.catalog.shelves[i].size()]
+		tabs[i].text = "%s   %d/%d" % [tr(Catalog.SHELVES[i]), profile.seen_count(i), profile.catalog.shelves[i].size()]
 		if not _regular or profile.read_only:
-			tabs[i].text = "%s   ·   %d" % [Catalog.SHELVES[i], profile.catalog.shelves[i].size()]
+			tabs[i].text = "%s   ·   %d" % [tr(Catalog.SHELVES[i]), profile.catalog.shelves[i].size()]
 		_highlight(tabs[i], i == shelf)
 	for i in rows.size():
 		rows[i].visible = i < entries.size()
 		if not rows[i].visible: continue
 		var id: String = entries[i]
 		var label: String = profile.catalog.pages[id].title if profile.bits(id) & Catalog.SEEN else "Sealed folio"
-		rows[i].text = "%s  %02d   %s" % ["›" if i == folio else " ", i + 1, label]
+		rows[i].text = "%s  %02d   %s" % ["›" if i == folio else " ", i + 1, tr(label)]
 		_highlight(rows[i], i == folio)
-	chapter.text = "%s   /   FOLIO %02d" % [Catalog.SHELVES[shelf].to_upper(), folio + 1]
+	chapter.text = tr("%s   /   FOLIO %02d") % [tr(Catalog.SHELVES[shelf]).to_upper(), folio + 1]
 	title.text = entry.title if discovered else "A sealed folio"
 	tag.text = entry.tag if discovered else "Unrecorded"
+	if discovered and shelf == 0:
+		var species := CatRegistry.get_species(StringName(entry.raw))
+		tag.text = tr("%s   ·   %d base energy") % [tr(String(CatDefinition.Rarity.keys()[species.rarity]).capitalize()), species.ritual_energy]
 	legend.text = entry.lore if discovered else "Pressed between these leaves is a blank slip. There is room for a name."
 	caution.text = entry.hint if discovered else "Encounter this creature during a regular run to make its entry legible."
 	if discovered:
 		if shelf == 0:
-			stats.text = "Caught: %s     Offered: %s" % [_yes(flags & Catalog.CAUGHT), _yes(flags & Catalog.OFFERED)]
+			stats.text = tr("Caught: %s     Offered: %s") % [_yes(flags & Catalog.CAUGHT), _yes(flags & Catalog.OFFERED)]
 		else:
-			stats.text = "Defeated: %s" % _yes(flags & Catalog.DEFEATED)
+			stats.text = tr("Defeated: %s") % _yes(flags & Catalog.DEFEATED)
 	else: stats.text = "No field marks yet"
 	art.key = entry.raw if discovered else ""
 	art.queue_redraw()
@@ -153,7 +158,7 @@ func _refresh() -> void:
 	_layout()
 
 func _yes(flag: int) -> String:
-	return "Yes" if flag else "No"
+	return tr("Yes") if flag else tr("No")
 
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree(): return
