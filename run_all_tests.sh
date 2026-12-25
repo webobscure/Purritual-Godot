@@ -105,6 +105,7 @@ suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 suite "RUN FOUNDATION (seed, streams, pause)" run_foundation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 suite "SHADOW CREATURE" enemy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "ENEMY ATTACK TELLS" enemy_attack_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "PLAYER DEATH WITH A CAT" player_death_carry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
 suite "PLAYER VIEW / RIGGED CULTIST (D12-B3)" player_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
 suite "AUTO ATTACK" auto_attack_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes

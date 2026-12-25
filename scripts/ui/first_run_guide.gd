@@ -20,12 +20,12 @@ const PAGES := [
 		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
 		"body": "Get close to a cat and press E to catch it. Carry it back to the ritual pit.\n\nNear the pit, face its centre and press E again to throw your offering in. The throw follows the direction you are facing, so line it up first.",
 		"key": "E", "action": "Catch nearby  /  throw at the pit",
-		"note": "Carrying slows you down and draws danger. Some enemies are interested in the cat, not just you.",
+		"note": "Carrying slows you down. An amber ring warns a thief may knock your cat loose.",
 		"caption": "A SMALL PASSENGER. A LARGE RESPONSIBILITY."
 	},
 	{
 		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
-		"body": "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims a ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Keep moving and leave yourself an escape route.",
+		"body": "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims a ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Step clear of marked attacks; keep an escape route.",
 		"key": "LMB / SPACE  ·  RMB / C", "action": "Dagger  ·  Ritual cast  ·  SHIFT dash",
 		"note": "In a breather, most enemies retreat. Some chase cats instead of you.",
 		"caption": "BLADE AND RITE. KEEP MOVING."

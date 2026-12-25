@@ -217,7 +217,8 @@ func _combat() -> void:
 	check("it chases and winds up a melee strike", seen_game.has("CHASE") and seen_game.has("WINDUP"), str(seen_game.keys()))
 	check("the strike lands by the game's clock", e.strike_count() > strikes)
 	check("the model runs and attacks", seen_pose.has("run") and seen_pose.has("attack"), str(seen_pose.keys()))
-	check("the wind-up ring opens to the strike's reach", ring > 1.0 and ring <= _shadow.attack_range() * _shadow.strike_reach_share + .001, "%.3f" % ring)
+	check("the wind-up sector shows the full center-to-center strike reach",
+		absf(ring - (_shadow.attack_range() * _shadow.strike_reach_share + Balance.player_radius())) <= .001, "%.3f" % ring)
 	check("the view and the model stay at the body's origin (Enemy moves the root)", anchor < .000001 and view_offset < .000001)
 	e._cooldown = 1e9                       # no new wind-up during the reaction
 	await _ticks(60)

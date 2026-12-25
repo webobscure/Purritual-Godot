@@ -12,7 +12,7 @@ extends Node3D
 ##
 ##   spawning   rises out of the ground
 ##   moving     bobs and leans into its motion, the wisp of a tail trailing
-##   wind-up    rears back, swells, eyes flare, a ring opens on the ground to its reach
+##   wind-up    rears back, swells, eyes flare, a locked ground warning marks the strike
 ##   strike     lunges
 ##   hit        a white flash and a quick squash, as if it flinched (Stage D5-C; the body's
 ##              own scale, never its position: the knockback is the enemy's)
@@ -23,13 +23,14 @@ extends Node3D
 ##   death      shrinks and sinks (Enemy puffs)
 
 const DEATH_S := 0.42
+const AttackTellScript := preload("res://scripts/presentation/enemy_attack_tell.gd")
 
 var look: Dictionary = {}
 
 var _body: MeshInstance3D
 var _tail: MeshInstance3D
 var _eyes: Array[MeshInstance3D] = []
-var _ring: MeshInstance3D
+var _ring: AttackTellScript
 var _pivot: Node3D
 var _t: float = 0.0
 var _phase: float = 0.0
@@ -42,7 +43,7 @@ var _was_winding: bool = false
 var _height: float = 1.15
 var _width: float = 0.62
 var _shape: StringName = &"blob"
-var _line: MeshInstance3D          # lunge telegraph: the dash's path on the ground
+var _line: AttackTellScript         # lunge telegraph: the nominal dash direction/path
 var _orb: MeshInstance3D           # the cultist's staff orb, swelling before a shot
 var _tether: MeshInstance3D        # a thief's line to the cat it is grabbing
 var _lure: MeshInstance3D          # the thread to a Spectral Decoy it is lured by
@@ -153,15 +154,25 @@ func _build() -> void:
 		_pivot.add_child(eye)
 		_eyes.append(eye)
 
-	_make_ring(eyes_col)
-	# The lunge's path: an opaque glowing strip along the dash, filling as the wind-up runs.
-	_line = MeshInstance3D.new()
+	# Keep the legacy Fast Shadow child name available before its first windup.
+	# Other attack markers are created only if this actor actually needs one.
+	if _shape == &"slim":
+		_make_line()
+	if _shape == &"imp":
+		_make_tether()
+	_eye_material = _eyes[0].material_override
+
+func _make_ring() -> void:
+	_ring = AttackTellScript.new()
+	_ring.name = "Telegraph"
+	add_child(_ring)
+
+func _make_line() -> void:
+	_line = AttackTellScript.new()
 	_line.name = "LungeLine"
-	_line.mesh = Resources.box(Vector3(1, 1, 1))
-	_line.material_override = _unshaded(eyes_col.lerp(Color(1, 0.2, 0.2), 0.3))
-	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_line.visible = false
 	add_child(_line)
+
+func _make_tether() -> void:
 	_tether = MeshInstance3D.new()
 	_tether.name = "Tether"
 	_tether.mesh = Resources.box(Vector3(1, 1, 1))
@@ -170,24 +181,59 @@ func _build() -> void:
 	_tether.top_level = true
 	_tether.visible = false
 	add_child(_tether)
-	_eye_material = _eyes[0].material_override
 
-## The telegraph: an opaque glowing ring on the ground that opens to the strike's reach.
-func _make_ring(eyes_col: Color) -> void:
-	_ring = MeshInstance3D.new()
-	_ring.name = "Telegraph"
-	_ring.mesh = Resources.torus(0.9, 1.0)
-	_ring.material_override = _unshaded(eyes_col.lerp(Color(1, 0.2, 0.2), 0.4))
-	_ring.position.y = 0.03
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ring.visible = false
-	add_child(_ring)
+## Observes the same existing strike check and committed direction as gameplay. Using
+## target-centre reach includes the player (or decoy) radius; unlike the old nominal ring
+## it does not misleadingly underreport the threat. The decoy commitment stays grey
+## even when the decoy vanishes: that strike cannot retarget the player.
+func _update_attack_tell(enemy: Enemy) -> void:
+	if not enemy.active or enemy.state != Enemy.State.WINDUP or enemy.is_stunned():
+		clear_attack_tell()
+		return
+	var kind := enemy.windup_kind()
+	var progress := enemy.windup_progress()
+	if _ring != null and kind not in [&"melee", &"snatch"]:
+		_ring.hide_tell()
+	if _line != null and kind != &"lunge":
+		_line.hide_tell()
+	if _tether != null:
+		_tether.visible = false
+	if _orb != null:
+		_orb.scale = Vector3.ONE * (1.0 + 2.2 * progress) if kind == &"ranged" else Vector3.ONE
+	match kind:
+		&"melee", &"snatch":
+			if _ring == null:
+				_make_ring()
+			var radius := enemy.definition.attack_range() * enemy.definition.strike_reach_share
+			if kind == &"snatch":
+				_ring.show_radial(enemy.global_position, radius + Balance.player_radius(), progress)
+			else:
+				var at_decoy := enemy._strike_at_decoy
+				radius += Balance.DECOY_BODY_RADIUS_M if at_decoy else Balance.player_radius()
+				_ring.show_sector(enemy.global_position, enemy.aim_dir(), radius,
+					deg_to_rad(enemy.definition.strike_arc_deg) * 0.5, progress, at_decoy)
+		&"lunge":
+			if _line == null:
+				_make_line()
+			var length := enemy.definition.lunge_speed_m * enemy.definition.lunge_ms / 1000.0
+			_line.show_lunge(enemy.global_position, enemy.aim_dir(), length, progress)
+		&"grab":
+			if enemy.goal_cat() != null:
+				if _tether == null:
+					_make_tether()
+				_show_tether(enemy.global_position, enemy.goal_cat().global_position, progress)
 
-## The ring through wind-up `w` (0..1): from a small circle out to the strike's reach.
-func _open_ring(enemy: Enemy, w: float) -> void:
-	var reach := enemy.definition.attack_range() * enemy.definition.strike_reach_share
-	var r := lerpf(0.25, reach, w)
-	_ring.scale = Vector3(r, 0.02, r)
+## Called on the ordinary physics update, and synchronously when gameplay releases or
+## cancels an attack. Does not touch the pose, lure indicator, attack timers or target.
+func clear_attack_tell() -> void:
+	if _ring != null and _ring.visible:
+		_ring.hide_tell()
+	if _line != null and _line.visible:
+		_line.hide_tell()
+	if _tether != null and _tether.visible:
+		_tether.visible = false
+	if _orb != null:
+		_orb.scale = Vector3.ONE
 
 func _body_material(body_col: Color, accent: Color) -> StandardMaterial3D:
 	var key := "body|%s|%s" % [body_col.to_html(), accent.to_html()]
@@ -235,18 +281,14 @@ func flash() -> void:
 
 ## Mid-wind-up when the ritual took it: no ring, no lunge.
 func calm() -> void:
-	_ring.visible = false
-	_line.visible = false
-	_tether.visible = false
+	clear_attack_tell()
 	if _lure != null: _lure.visible = false
 	_lunge = 0.0
 	_was_winding = false
 
 func die() -> void:
 	_dying = true
-	_ring.visible = false
-	_line.visible = false
-	_tether.visible = false
+	clear_attack_tell()
 	if _lure != null: _lure.visible = false
 	# Dark again for the fall: the hit flash must not freeze on as a white blob.
 	_body.material_override = _body_material(look.get("body", Color("1a1230")), look.get("accent", Color("6b3dff")))
@@ -256,9 +298,10 @@ func die() -> void:
 	for eye in _eyes:
 		tween.tween_property(eye, "scale", Vector3.ZERO, DEATH_S * 0.6)
 
-## Telegraph ring radius, in metres, while it is shown (tests).
+## Actual rendered target-centre radius in metres, including the target radius,
+## while a sector or radial threat is shown (tests).
 func telegraph_radius() -> float:
-	return _ring.scale.x if _ring.visible else 0.0
+	return _ring.reach if _ring != null and _ring.visible else 0.0
 
 func update(enemy: Enemy, delta: float) -> void:
 	if _dying:
@@ -282,32 +325,14 @@ func update(enemy: Enemy, delta: float) -> void:
 	var swell := 1.0
 	var eye_scale := 1.0
 	var winding := s == Enemy.State.WINDUP
-	var kind := enemy.windup_kind()
-	_line.visible = false
-	_tether.visible = false
-	if _orb != null:
-		_orb.scale = Vector3.ONE
+	_update_attack_tell(enemy)
 	if winding:
 		var w := enemy.windup_progress()
 		lean = 0.35 * w                 # rears back
 		swell = 1.0 + 0.16 * w
 		eye_scale = 1.0 + 0.9 * w
-		_ring.visible = kind in [&"melee", &"snatch"]
-		if _ring.visible:
-			_open_ring(enemy, w)
-		if kind == &"lunge":
-			var length := enemy.definition.lunge_speed_m * enemy.definition.lunge_ms / 1000.0
-			_line.visible = true
-			_line.scale = Vector3(0.42 + 0.18 * w, 0.02, length * (0.3 + 0.7 * w))
-			_line.position = Vector3(0, 0.04, -_line.scale.z * 0.5)
-		if kind == &"ranged" and _orb != null:
-			_orb.scale = Vector3.ONE * (1.0 + 2.2 * w)
-		if kind == &"grab" and enemy.goal_cat() != null:
-			_show_tether(enemy.global_position, enemy.goal_cat().global_position, w)
-	else:
-		if _was_winding:
-			_lunge = 1.0
-		_ring.visible = false
+	elif _was_winding:
+		_lunge = 1.0
 	if s == Enemy.State.DASH:
 		lean = -0.6
 	_was_winding = winding

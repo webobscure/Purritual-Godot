@@ -279,6 +279,8 @@ func forget_cat_target(cat: Node3D) -> void:
 	_decide_left = 0.0
 	if is_grabbing():
 		state = State.RECOVER
+		if is_instance_valid(_view):
+			_view.clear_attack_tell()
 		_timer = definition.recovery_ms
 		_cooldown = definition.attack_cooldown_ms
 
@@ -333,6 +335,8 @@ func may_be_moved() -> bool:
 ## Elsewhere at once (the WaveDirector moving a straggler somewhere the camera cannot see).
 func teleport_to(at: Vector3) -> void:
 	release_cat()
+	if is_instance_valid(_view):
+		_view.clear_attack_tell()
 	global_position = Vector3(at.x, 0.0, at.z)
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO
@@ -413,6 +417,10 @@ static func _tally(key: String) -> void:
 	totals[key] = int(totals.get(key, 0)) + 1
 
 func _end_attack() -> void:
+	# An interruption (including defeat or stun between physics ticks) must
+	# not leave a cosmetic warning behind. The existing attack state is untouched.
+	if is_instance_valid(_view):
+		_view.clear_attack_tell()
 	_aiming.erase(serial)
 	_lunging.erase(serial)
 	_dash_left = 0.0
@@ -629,6 +637,10 @@ func _begin(kind: StringName, toward: Vector3) -> void:
 
 ## The end of the wind-up.
 func _release() -> void:
+	# The warning describes windup, not the recovery or other release effects.
+	# Clear before callbacks that may synchronously end the run.
+	if is_instance_valid(_view):
+		_view.clear_attack_tell()
 	match _windup_kind:
 		&"lunge":
 			lunges += 1
@@ -856,6 +868,8 @@ func _on_damaged(amount: int, _remaining: int, source: Node) -> void:
 	# A thief's grab or swipe is broken by any hit; a held cat is let go after enough.
 	if state == State.WINDUP and _windup_kind in [&"grab", &"snatch"]:
 		state = State.RECOVER
+		if is_instance_valid(_view):
+			_view.clear_attack_tell()
 		_timer = definition.recovery_ms
 		_cooldown = definition.attack_cooldown_ms * 0.5
 	if is_holding():

@@ -2,7 +2,7 @@ extends "res://scripts/dev/feral_combat_adapter.gd"
 ## The Shadow Creature's EnemyView since D13-C5 — the Feral (D13-C4): the approved D13-C3
 ## combat candidate as it is — the Ash
 ## model, the approved B Hit, paw supports on the arena's ground — plus what a melee enemy
-## shows in the game: EnemyView's wind-up ring and its Spectral Decoy thread.
+## shows in the game: EnemyView's directional wind-up warning and its Spectral Decoy thread.
 ##
 ## Presentation only. Enemy moves and turns the body; the model never moves the root and
 ## nothing here changes timing, damage or state.
@@ -19,24 +19,21 @@ func _ready() -> void:
 	probe = _support_floor_at
 	_read_ground()
 	super._ready()
-	_make_ring(look.get("eyes", Color("ff5c7a")))
 
 func update(enemy: Enemy, delta: float) -> void:
 	super.update(enemy, delta)
 	if corpse:
 		return
-	_ring.visible = enemy.state == Enemy.State.WINDUP and enemy.windup_kind() in [&"melee", &"snatch"]
-	if _ring.visible:
-		_open_ring(enemy, enemy.windup_progress())
+	_update_attack_tell(enemy)
 	_update_lure(enemy, delta)
 
 ## Mid-wind-up when the ritual took it: no ring, no thread.
 func calm() -> void:
-	_ring.visible = false
+	clear_attack_tell()
 	if _lure != null: _lure.visible = false
 
 func die() -> void:
-	_ring.visible = false
+	clear_attack_tell()
 	if _lure != null: _lure.visible = false
 	super.die()
 
