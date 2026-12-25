@@ -70,6 +70,8 @@ var _catch_target: Node3D = null
 var _trail: Array[Node3D] = []
 var _trail_timer: float = 0.0
 var _view: PlayerView
+## Presentation only, kept outside the leaning/animated model.
+var _dagger_sweep: DaggerSweep
 var _camera_yaw: float = 0.0
 var last_move_direction := Vector3.FORWARD
 ## Set false during the summon cinematic.
@@ -97,6 +99,10 @@ func _ready() -> void:
 	_view = PlayerView.new()
 	_view.name = "PlayerView"
 	model_root.add_child(_view)
+	_dagger_sweep = DaggerSweep.new()
+	_dagger_sweep.name = "DaggerSweep"
+	_dagger_sweep.configure(RunState.value(RunState.ATTACK_RANGE), false)
+	add_child(_dagger_sweep)
 	var catch_view := CatchFeedback.new()
 	catch_view.name = "CatchFeedback"
 	catch_view.player = self
@@ -191,6 +197,11 @@ func _tick_timers(delta: float) -> void:
 		if _attack_windup <= 0.0:
 			attack_area.open()
 			_attack_active = ATTACK_ACTIVE_MS
+			# Release the visual only at the actual damage-window transition.
+			# No target or accepted hit is required, and this never changes combat.
+			# Control locks prevent new input, but do not cancel a committed swing.
+			if _dagger_sweep != null and health.is_alive():
+				_dagger_sweep.release()
 	elif _attack_active > 0.0:
 		_attack_active -= ms
 		if _attack_active <= 0.0:
@@ -236,6 +247,8 @@ func _on_stat_changed(stat: StringName) -> void:
 
 ## A new run while this player exists (tests do this): every pushed value back to default.
 func _on_run_started() -> void:
+	if _dagger_sweep != null:
+		_dagger_sweep.cancel()
 	auto_attack = not RunState.is_slice()
 	_apply_max_hp()
 	_apply_attack_stats()
@@ -314,6 +327,9 @@ func _try_attack(yaw: float = NAN, target: Node3D = null) -> void:
 	# 2D floors attack speed at 0.2/s so a debuff can never stop attacks altogether.
 	_attack_cooldown = 1000.0 / maxf(0.2, RunState.value(RunState.ATTACK_SPEED))
 	_attack_windup = ATTACK_WINDUP_MS
+	if _dagger_sweep != null and health.is_alive():
+		_dagger_sweep.configure(RunState.value(RunState.ATTACK_RANGE), is_carrying())
+		_dagger_sweep.begin_windup(global_position, attack_yaw, self)
 	if _view != null:
 		_view.trigger_attack()
 	AudioManager.play("player_attack")
@@ -464,6 +480,8 @@ func clear_carried(cat: Node3D) -> void:
 ## the player's arms falls to the ground beside them — loose, not thrown, so it scores
 ## nothing — and the hands are empty.
 func _on_died() -> void:
+	if _dagger_sweep != null:
+		_dagger_sweep.cancel()
 	_attack_windup = 0.0
 	_attack_active = 0.0
 	attack_area.close()
