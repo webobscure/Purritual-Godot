@@ -10,6 +10,8 @@ signal phase_changed(index: int, name: String)
 signal state_changed(state_name: String)
 signal defeated
 
+const PawTellScript := preload("res://scripts/presentation/boss_paw_tell.gd")
+
 @onready var model_root: Node3D = $ModelRoot
 @onready var health: Health = $Health
 @onready var hitbox: AttackHitbox = $PawAttackArea
@@ -28,6 +30,7 @@ var phase_index: int = 0
 ## landed on a player who happened to stand there.
 var attack_yaw: float = 0.0
 var _telegraph_offset := Vector3.ZERO
+var _paw_tell: PawTellScript
 var _model: BossModel
 var _target: Node3D
 var _states: Dictionary = {}
@@ -164,27 +167,46 @@ func _build_telegraph(width: float, depth: float, centre: Vector3) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color.a = 0.28
 	telegraph.material_override = mat
+	_paw_tell = PawTellScript.new()
+	_paw_tell.name = "PawTell"
+	telegraph.add_child(_paw_tell)
+	_paw_tell.configure(width, depth)
 	telegraph.visible = false
 
 func open_hitbox() -> void:
 	hitbox.open()
+	# open() can synchronously kill an overlapping player and end the fight.
+	# Observe the resulting real window; never bring a cancelled tell back.
+	if hitbox.is_open() and _fight_active and telegraph.visible:
+		_paw_tell.mark_active()
 
 func close_hitbox() -> void:
 	hitbox.close()
+	# The rest of the release animation and recovery cannot hurt. Show no
+	# danger there, rather than asking the player to dodge for another 600 ms.
+	show_telegraph(false)
 
 func show_telegraph(on: bool) -> void:
+	# Presentation cannot reappear in an inactive or defeated fight.
+	on = on and _fight_active and health.is_alive()
 	telegraph.visible = on
 	if on:
+		_paw_tell.begin_windup()
 		set_telegraph_intensity(0.0)
+	else:
+		_paw_tell.hide_tell()
 
 ## 0 during the early windup, 1 in the final flare before release.
-func set_telegraph_intensity(t: float) -> void:
+func set_telegraph_intensity(t: float, progress: float = 0.0) -> void:
 	var mat := telegraph.material_override as StandardMaterial3D
 	if mat == null:
 		return
 	var aura: Color = Balance.PHASES[phase_index]["aura"]
 	mat.emission_energy_multiplier = 1.2 + t * 4.5
-	mat.albedo_color = Color(aura.r, aura.g, aura.b, 0.22 + t * 0.42)
+	# The readable outline carries the warning now; keep the interior wash
+	# lighter so the player and ground aren't lost when the whole box flares.
+	mat.albedo_color = Color(aura.r, aura.g, aura.b, 0.16 + t * 0.22)
+	_paw_tell.set_progress(progress, t)
 
 func on_swipe_released() -> void:
 	Events.camera_shake.emit(0.55)
@@ -262,6 +284,9 @@ func _apply_phase(index: int) -> void:
 		_model.set_phase_aura(aura)
 	if telegraph.material_override is StandardMaterial3D:
 		var mat := telegraph.material_override as StandardMaterial3D
-		mat.albedo_color = Color(aura.r, aura.g, aura.b, 0.28)
+		# A phase change during a committed paw preserves its visual charge
+		# and flare along with the already locked direction/timer.
+		mat.albedo_color = Color(aura.r, aura.g, aura.b, mat.albedo_color.a)
 		mat.emission = aura
+	_paw_tell.set_aura(aura)
 	phase_changed.emit(phase_index, String(Balance.PHASES[phase_index]["name"]))

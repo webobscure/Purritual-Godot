@@ -16,11 +16,15 @@ enum Phase { WINDUP, RELEASE, RECOVERY }
 
 var _phase: Phase = Phase.WINDUP
 var _left_ms: float = 0.0
+var _windup_total_ms: float = 0.0
 var _hitbox_ms: float = 0.0
 
 func enter(_previous: String) -> void:
 	_phase = Phase.WINDUP
 	_left_ms = boss.phase_value("telegraph_ms")
+	# Presentation observes this attack's original duration, even if chip
+	# damage crosses a phase threshold before its committed release.
+	_windup_total_ms = _left_ms
 	boss.close_hitbox()
 	# The direction is decided here, once, and the telegraph shown below already points
 	# along it. It does not follow the player afterwards: the wedge is fixed so it can be
@@ -46,7 +50,8 @@ func physics_update(delta: float) -> void:
 			_left_ms -= ms
 			# The telegraph flares in the final stretch, so the release is readable.
 			var flare: float = 1.0 - clampf(_left_ms / Balance.BOSS_TELEGRAPH_FLARE_MS, 0.0, 1.0)
-			boss.set_telegraph_intensity(flare)
+			var progress := 1.0 - clampf(_left_ms / _windup_total_ms, 0.0, 1.0)
+			boss.set_telegraph_intensity(flare, progress)
 			if _left_ms <= 0.0:
 				_begin_release()
 		Phase.RELEASE:
