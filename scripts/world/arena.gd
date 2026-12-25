@@ -29,6 +29,19 @@ func _ready() -> void:
 	_build_stones_and_ruins()
 	_build_small_props()
 
+## Only the experimental map: keep the actual four path mouths and rune seals
+## legible from the camera, not buried in the older clearing's decorative
+## ring of stones. No collider, radius, or original-map prop is changed.
+func _trial_entrance(at: Vector2, width: float) -> bool:
+	if not World.layout.route_variant:
+		return false
+	for path in World.layout.paths:
+		var points: PackedVector2Array = path["points"]
+		var direction := points[0].normalized()
+		if WorldLayout._segment_distance(at, direction * 8.5, points[0] + direction * 1.4) < width:
+			return true
+	return false
+
 func _build_ground() -> void:
 	var ground := Node3D.new()
 	ground.name = "Ground"
@@ -59,6 +72,9 @@ func _build_ground() -> void:
 	for i in range(70):
 		var a := _rng.randf() * TAU
 		var r := sqrt(_rng.randf()) * (arena_radius - 1.4)
+		# The optional route trial keeps the waymarks clear of little scenery.
+		if _trial_entrance(Vector2(cos(a) * r, sin(a) * r), 1.2):
+			continue
 		# Skip the pit apron so the ritual reads clean.
 		if Vector2(cos(a) * r, sin(a) * r).length() < 5.4:
 			continue
@@ -108,6 +124,8 @@ func _build_stones_and_ruins() -> void:
 		var a := TAU * float(i) / float(count) + 0.35
 		var r := arena_radius - 1.4
 		var h := _rng.randf_range(1.9, 3.2)
+		if _trial_entrance(Vector2(cos(a) * r, sin(a) * r), 1.65):
+			continue
 		Stylized.place(props, Stylized.box(Vector3(_rng.randf_range(0.5, 0.85), h, _rng.randf_range(0.45, 0.7)), Palette.STONE),
 			Vector3(cos(a) * r, h * 0.5 - 0.1, sin(a) * r), Vector3.ONE,
 			Vector3(_rng.randf_range(-0.06, 0.06), a + _rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.07, 0.07)))
@@ -132,6 +150,8 @@ func _build_stones_and_ruins() -> void:
 		var a2 := TAU * float(i) / 3.0 + 1.1
 		var r2 := arena_radius - 4.2
 		var base := Vector3(cos(a2) * r2, 0.0, sin(a2) * r2)
+		if _trial_entrance(Vector2(base.x, base.z), 2.0):
+			continue
 		Stylized.place(props, Stylized.cylinder(0.42, 0.48, 1.6, Palette.STONE_LIGHT), base + Vector3(0, 0.8, 0))
 		Stylized.place(props, Stylized.cylinder(0.38, 0.42, 1.1, Palette.STONE_LIGHT),
 			base + Vector3(0.9, 0.35, 0.4), Vector3.ONE, Vector3(0, 0, PI * 0.5))
@@ -146,6 +166,8 @@ func _build_small_props() -> void:
 		var a := _rng.randf() * TAU
 		var r := _rng.randf_range(6.0, arena_radius - 1.8)
 		var centre := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		if _trial_entrance(Vector2(centre.x, centre.z), 1.6):
+			continue
 		for j in range(_rng.randi_range(2, 4)):
 			var off := Vector3(_rng.randf_range(-0.35, 0.35), 0, _rng.randf_range(-0.35, 0.35))
 			var sh := _rng.randf_range(0.10, 0.22)
@@ -158,6 +180,8 @@ func _build_small_props() -> void:
 	for i in range(16):
 		var a3 := _rng.randf() * TAU
 		var r3 := _rng.randf_range(5.2, arena_radius - 2.0)
+		if _trial_entrance(Vector2(cos(a3) * r3, sin(a3) * r3), 1.4):
+			continue
 		_flat(Stylized.place(props, Stylized.capsule(0.05, _rng.randf_range(0.2, 0.42), Palette.BONE),
 			Vector3(cos(a3) * r3, 0.06, sin(a3) * r3), Vector3.ONE, Vector3(PI * 0.5, _rng.randf() * TAU, 0)))
 

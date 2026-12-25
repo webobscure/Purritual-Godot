@@ -23,6 +23,10 @@ const GRAVEYARD := &"graveyard"
 const RUINS := &"ruins"
 
 var seed: int
+## Opt-in D16 route trial only. The original compass layout stays the default.
+var route_variant: bool = false
+var route_rotation: int = 0
+var route_mirrored: bool = false
 var world_radius: float = 41.0
 var clearing_radius: float = 14.0
 ## How far the border noise can push a zone's edge, as a share of the zone's radius.
@@ -36,8 +40,9 @@ var paths: Array[Dictionary] = []
 
 var _noise := FastNoiseLite.new()
 
-func _init(p_seed: int = DEFAULT_SEED) -> void:
+func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false) -> void:
 	seed = p_seed
+	route_variant = p_route_variant
 	_noise.seed = p_seed
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 0.045
@@ -58,6 +63,20 @@ func _init(p_seed: int = DEFAULT_SEED) -> void:
 			Palette.ZONE_RUINS_GROUND, Palette.ZONE_RUINS_GROUND_ALT, Palette.ZONE_RUINS_ACCENT,
 			{&"pillar": 4.0, &"broken_pillar": 2.0, &"rock": 3.0, &"statue": 2.0, &"rune": 3.0, &"wall": 2.0}, 0.95),
 	]
+	if route_variant:
+		# District geography changes on the trial's run seed, in its own stream.
+		# Rotation/reflection preserves the angular spacing and the hub. Near/far
+		# districts differ in actual path length, not only in their presentation.
+		var variety := rng_for("route_layout")
+		route_rotation = variety.randi_range(0, 7)
+		route_mirrored = variety.randf() < 0.5
+		for z in zones:
+			var direction: Vector2 = (z["centre"] as Vector2).normalized()
+			if route_mirrored:
+				direction.x = -direction.x
+			direction = direction.rotated(float(route_rotation) * TAU / 8.0)
+			var near: bool = z["id"] in [FOREST, SWAMP]
+			z["centre"] = direction * (variety.randf_range(24.5, 26.0) if near else variety.randf_range(29.0, 30.5))
 	# Which cats live where — Zone.ts catWeights, catBlocklist and rarityModifiers.
 	# Rarity indices are CatDefinition.Rarity: 0 common ... 4 legendary.
 	_cats(FOREST, {&"normal_cat": 1.6, &"orange_cat": 1.3, &"fat_cat": 1.1, &"ghost_cat": 0.6},
@@ -74,7 +93,9 @@ func _init(p_seed: int = DEFAULT_SEED) -> void:
 		var dir := c.normalized()
 		var side := Vector2(-dir.y, dir.x)
 		var start := dir * (clearing_radius - 1.0)
-		var end := c - dir * 3.0
+		# The D16 landmark approach leaves a little more room for the largest
+		# crypt's footprint as orientations vary; default map remains identical.
+		var end := c - dir * (4.5 if route_variant else 3.0)
 		var mid := (start + end) * 0.5 + side * rng.randf_range(-3.5, 3.5)
 		paths.append({"zone": z["id"], "points": PackedVector2Array([start, mid, end])})
 

@@ -32,8 +32,12 @@ const VISIBILITY_END := 72.0
 const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
+const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
 
 @export var world_seed: int = WorldLayout.DEFAULT_SEED
+## Only the explicit experimental scene or -- --route-trial enables this. The
+## shipped default and SLICE keep their original map, including in exports.
+@export var trial_routes := false
 
 var layout: WorldLayout
 var _kinds: Dictionary = {}       # key -> {mesh, emissive_mesh, material, emissive_material, shadow}
@@ -47,7 +51,8 @@ var _barrier_tween: Tween
 
 func _ready() -> void:
 	add_to_group("world_builder")
-	layout = WorldLayout.new(world_seed)
+	var trial := (trial_routes or OS.get_cmdline_user_args().has("--route-trial")) and not RunState.is_slice()
+	layout = WorldLayout.new(RunState.run_seed if trial else world_seed, trial)
 	World.use_layout(layout)
 	_build_ground()
 	_decor_root = Node3D.new()
@@ -58,6 +63,11 @@ func _ready() -> void:
 	_build_far_forest()
 	_build_atmosphere()
 	_build_barrier()
+	if trial:
+		var routes := ROUTE_TRIAL.new()
+		routes.name = "ForkedOmens"
+		routes.layout = layout
+		add_child(routes)
 	ViewModes.props_changed.connect(func(on: bool) -> void: _decor_root.visible = on)
 	ViewModes.particles_changed.connect(func(on: bool) -> void:
 		for p in _particles:
@@ -76,6 +86,9 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rng := l.rng_for("decor")
 	var solids := {}    # coarse grid of footprints already taken, for spacing
+	# The trial's more variable paths additionally protect their entire walkable
+	# corridor using actual collider circles, not merely decorative centroids.
+	var physical_taken := {}
 	# One landmark at each zone's heart, placed first so nothing crowds it: the thing a
 	# player remembers a zone by and steers toward.
 	for z in l.zones:
@@ -84,7 +97,10 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 		var c: Vector2 = z["centre"]
 		var lscale: float = lspec["scale"][1]
 		_take(solids, c, lspec["footprint"] * lscale)
-		out.append(_entry(lm, z["id"], c, PI + l.rng_for("landmark:%s" % z["id"]).randf_range(-0.3, 0.3), lscale, lspec))
+		var landmark := _entry(lm, z["id"], c, PI + l.rng_for("landmark:%s" % z["id"]).randf_range(-0.3, 0.3), lscale, lspec)
+		out.append(landmark)
+		if l.route_variant:
+			_trial_take(physical_taken, landmark)
 	var steps := int(ceil(l.world_radius * 2.0 / CELL))
 	# Candidates on a jittered grid, then taken in a shuffled order: taken in raster order
 	# the spacing rule lined trees up in rows.
@@ -135,8 +151,13 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 							or p.length() < l.clearing_radius + CLEARING_APRON:
 						continue
 				if _room(solids, p, footprint):
+					var entry := _entry(kind, zone, p, yaw, scale, spec)
+					if l.route_variant and not _trial_clear(l, physical_taken, entry):
+						continue
 					_take(solids, p, footprint)
-					out.append(_entry(kind, zone, p, yaw, scale, spec))
+					out.append(entry)
+					if l.route_variant:
+						_trial_take(physical_taken, entry)
 					continue
 			# Ground cover between the larger pieces: not on paths' centres, no collision.
 			if roll > 0.62 and l.path_distance_xz(p) > l.path_width * 0.3:
@@ -225,6 +246,26 @@ static func _take(taken: Dictionary, p: Vector2, footprint: float) -> void:
 	if not taken.has(c):
 		taken[c] = []
 	taken[c].append(Vector3(p.x, p.y, footprint))
+
+## Keep the path's full width safe for a carrying player in the trial. Actual
+## collider extents (including offset parts of logs/graves/walls) govern this,
+## while default-map generation retains the original planner byte for byte.
+static func _trial_clear(l: WorldLayout, taken: Dictionary, entry: Dictionary) -> bool:
+	for col: Vector3 in entry["colliders"]:
+		var at := Vector2(col.x, col.y)
+		if at.length() - col.z < l.clearing_radius + CLEARING_APRON \
+				or at.length() + col.z > l.world_radius - 0.2:
+			return false
+		if l.path_distance_xz(at) < l.path_width * 0.5 + col.z + 0.5:
+			return false
+		if not _room(taken, at, col.z):
+			return false
+	return true
+
+static func _trial_take(taken: Dictionary, entry: Dictionary) -> void:
+	# A single piece can own overlapping parts (e.g. the crypt) by design.
+	for col: Vector3 in entry["colliders"]:
+		_take(taken, Vector2(col.x, col.y), col.z)
 
 # --- kinds ---------------------------------------------------------------------------------
 
