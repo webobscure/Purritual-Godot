@@ -1,18 +1,58 @@
 class_name RitualHarmonyHud
 extends Control
-## A small row next to energy, separate from the four blessing sockets. UI reads only.
+## A compact unlocked F tool alongside Q, never on top of the primary altar.
+## The five offering slots remain a faithful readout of the current window.
 var controller: RitualHarmonyController
 var _unit := 1.0
-const SHORT := {CatRegistry.NORMAL: "N", CatRegistry.FAT: "FAT", CatRegistry.BLACK: "B",
+var _detail := ""
+var _ready_status := "CHARGING"
+var _detail_lines: Array[String] = []
+var _laid_detail := ""
+var _last_fit := Vector3(-1, -1, -1)
+const TEXT_SIZE := 17.0
+const HISTORY_SIZE := 15.0
+const SHORT := {CatRegistry.NORMAL: "N", CatRegistry.FAT: "FT", CatRegistry.BLACK: "B",
 	CatRegistry.GHOST: "GH", CatRegistry.GOLDEN: "AU"}
 
 func _ready() -> void:
 	name = "RitualHarmonyHUD"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	visible = false
 	Pause.changed.connect(func(on: bool) -> void:
 		if on: visible = false)
+
+## Wrap the actual refusal (including the longest species/hand requirement).
+## Compute only when its text or readable scale changes, never truncate it.
+func _wrap_detail(k: float) -> void:
+	_detail_lines.clear()
+	if _detail.is_empty(): return
+	var font := RitualCard.serif()
+	var fs := int(TEXT_SIZE * k)
+	var line := ""
+	for word in _detail.split(" ", false):
+		var next := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 248.0 * k:
+			_detail_lines.append(line)
+			line = word
+		else:
+			line = next
+	if not line.is_empty(): _detail_lines.append(line)
+
+func fit_corner(k: float, bottom: float) -> void:
+	if not is_equal_approx(_unit, k) or _laid_detail != _detail:
+		_unit = k
+		_laid_detail = _detail
+		_wrap_detail(k)
+	var h := 68.0 + 21.0 * _detail_lines.size()
+	var fit := Vector3(268.0 * k, h * k, bottom)
+	if _last_fit.is_equal_approx(fit): return
+	_last_fit = fit
+	custom_minimum_size = Vector2(fit.x, fit.y)
+	offset_right = -18.0
+	offset_left = -18.0 - fit.x
+	offset_bottom = -bottom
+	offset_top = -bottom - fit.y
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(controller):
@@ -20,53 +60,60 @@ func _process(_delta: float) -> void:
 		return
 	visible = controller.state.unlocked and not controller.state.closed and controller._phase == "HUNT" and not get_tree().paused
 	if not visible: return
-	var pixel_scale := float(get_window().size.x) / maxf(1.0, get_viewport().get_visible_rect().size.x)
-	_unit = maxf(1.0, 1.0 / pixel_scale)
-	custom_minimum_size = Vector2(220, 40) * _unit
+	_detail = controller.refusal
+	# Harmony can be charged while the player is too far from the pit, under
+	# a control lock or during an active decoy. Charge is not permission.
+	_ready_status = "CHARGING"
+	if controller.decoy.is_active():
+		_ready_status = "ACTIVE"
+		if _detail.is_empty():
+			_detail = "DECOY %.1fs" % maxf(controller.decoy.left, 0.1)
+	elif controller.state.ready:
+		var reason := controller.gameplay_reason()
+		if reason.is_empty():
+			_ready_status = "READY"
+		else:
+			_ready_status = "GO TO PIT" if reason.begins_with("Return within") else "LOCKED"
+			if _detail.is_empty():
+				_detail = reason
 	queue_redraw()
 
 func _draw() -> void:
 	if not is_instance_valid(controller): return
 	var s := controller.state.snapshot()
 	var u := _unit
-	var font := ThemeDB.fallback_font
-	var bone := SpectralDecoy.BONE
+	var font := RitualCard.serif()
+	var bone := HudStyle.BONE
+	var gold := HudStyle.EMBER_HOT
 	draw_style_box(_stone(), Rect2(Vector2.ZERO, size))
+	var fs := int(TEXT_SIZE * u)
+	var small := int(HISTORY_SIZE * u)
+	var header := "F  DECOY"
+	var ready_text := _ready_status
+	var actionable := _ready_status in ["READY", "ACTIVE"]
+	draw_string(font, Vector2(9, 18) * u, header, HORIZONTAL_ALIGNMENT_LEFT, 140 * u, fs, gold if actionable else bone)
+	draw_string(font, Vector2(155, 18) * u, ready_text, HORIZONTAL_ALIGNMENT_RIGHT, 104 * u, fs, gold if actionable else HudStyle.BONE_DIM)
+	var status := "%d/3 TYPES  ·  %d/2 HAND" % [s["species"], mini(2, s["manual"])]
+	draw_string(font, Vector2(9, 39) * u, status, HORIZONTAL_ALIGNMENT_LEFT, 250 * u, fs, bone)
 	var history: Array = s["window"]
 	for i in Balance.HARMONY_WINDOW:
-		var rect := Rect2(Vector2(7 + i * 22, 5) * u, Vector2(20, 18) * u)
-		draw_rect(rect, Color(0.12, 0.10, 0.085))
-		draw_rect(rect, SpectralDecoy.BRONZE, false, u)
+		var rect := Rect2(Vector2(9 + i * 31, 45) * u, Vector2(28, 17) * u)
+		draw_rect(rect, HudStyle.TRACK)
+		draw_rect(rect, HudStyle.COPPER_DIM, false, 1.0)
 		if i >= history.size(): continue
 		var o: Dictionary = history[i]
 		var text: String = SHORT.get(o["species"], "?")
-		draw_string(font, rect.position + Vector2(2, 13) * u, text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(10 * u), bone)
-		# Solid dot = hands; spectral arc = Leash. The legend also spells this out.
-		var at := rect.position + Vector2(16, 14) * u
-		if o["manual"]: draw_circle(at, 1.4 * u, bone)
-		else: draw_arc(at, 2.0 * u, 0, PI * 1.6, 8, bone, u)
-	var status := "%d/3 · M%d/2" % [s["species"], mini(2, s["manual"])]
-	var status_at := Vector2(119, 19)
-	if s["ready"]:
-		draw_circle(Vector2(127, 14) * u, 9 * u, Color(bone, 0.15))
-		draw_arc(Vector2(127, 14) * u, 9 * u, 0, TAU, 24, bone, u)
-		draw_string(font, Vector2(123, 19) * u, "F", HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12 * u), bone)
-		status = "READY"
-		status_at = Vector2(140, 19)
-	draw_string(font, status_at * u, status, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12 * u), bone)
-	var detail := controller.refusal
-	if detail == "":
-		detail = "RITUAL HARMONY · hand • / leash ∿"
-		if s["ready"] and not controller.decoy.is_active(): detail = "HARMONY · %d types · %d hand · F" % [s["species"], s["manual"]]
-		if controller.decoy.is_active(): detail = "RITUAL HARMONY · DECOY %.1fs" % controller.decoy.left
-	draw_string(font, Vector2(7, 34) * u, detail, HORIZONTAL_ALIGNMENT_LEFT, 206 * u, roundi(10 * u), bone)
+		draw_string(font, rect.position + Vector2(2, 13) * u, text, HORIZONTAL_ALIGNMENT_LEFT, 25 * u, small, bone)
+		# Solid dot = manual; spectral arc = Leash. Explicit legend.
+		var at := rect.position + Vector2(25, 16) * u
+		if o["manual"]: draw_circle(at, 1.3 * u, gold)
+		else: draw_arc(at, 2.0 * u, 0, PI * 1.6, 8, HudStyle.VIOLET, maxf(1, u), true)
+	draw_string(font, Vector2(166, 58) * u, "•HAND  ∿Q", HORIZONTAL_ALIGNMENT_RIGHT, 93 * u, small, HudStyle.BONE_DIM)
+	for i in _detail_lines.size():
+		draw_string(font, Vector2(9, 81 + i * 21) * u, _detail_lines[i], HORIZONTAL_ALIGNMENT_LEFT, 249 * u, fs, gold)
 
-var _style: StyleBoxFlat
-func _stone() -> StyleBoxFlat:
+var _style: HudStyle.Plate
+func _stone() -> HudStyle.Plate:
 	if _style == null:
-		_style = StyleBoxFlat.new()
-		_style.bg_color = Color(0.035, 0.03, 0.025, 0.92)
-		_style.border_color = SpectralDecoy.BRONZE
-		_style.set_border_width_all(1)
-		_style.set_corner_radius_all(3)
+		_style = HudStyle.Plate.new(Vector4.ZERO, 6.0, false)
 	return _style

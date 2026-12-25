@@ -6,20 +6,20 @@ extends RefCounted
 ## grimoire serif as the choice cards for the captions, with a dark outline so the words hold
 ## over the fight. Presentation only.
 
-const PLATE := Color(0.032, 0.024, 0.038, 0.82)
-const PLATE_INNER := Color(0.0, 0.0, 0.0, 0.35)
+const PLATE := Color(0.046, 0.034, 0.059, 0.91)
+const PLATE_INNER := Color(0.93, 0.71, 0.46, 0.08)
 const COPPER := Color(0.78, 0.50, 0.25)
-const COPPER_DIM := Color(0.42, 0.27, 0.14)
+const COPPER_DIM := Color(0.40, 0.31, 0.27, 0.86)
 const EMBER := Color(1.0, 0.60, 0.24)
 const EMBER_HOT := Color(1.0, 0.80, 0.50)
 const BONE := Color(0.93, 0.88, 0.78)
-const BONE_DIM := Color(0.68, 0.63, 0.56)
+const BONE_DIM := Color(0.76, 0.70, 0.66)
 const VIOLET := Color(0.74, 0.56, 1.0)
 const VIOLET_DIM := Color(0.50, 0.38, 0.70)
 const SOUL := Color(0.42, 1.0, 0.72)          # the experience orbs' colour
 const SOUL_DEEP := Color(0.10, 0.36, 0.26)
 const BLOOD := Color(0.95, 0.40, 0.38)
-const TRACK := Color(0.075, 0.058, 0.085, 0.95)   # a shade lighter than the plate: an empty slot reads
+const TRACK := Color(0.11, 0.085, 0.13, 0.97)   # a shade lighter than the plate: an empty slot reads
 const OUTLINE := Color(0.03, 0.015, 0.02, 0.9)
 
 ## A plate: the fill with its corners cut, a copper edge, a faint inner line, and a small
@@ -44,12 +44,14 @@ class Plate extends StyleBox:
 		var ring := outer.duplicate()
 		ring.append(outer[0])
 		RenderingServer.canvas_item_add_polyline(to, ring, PackedColorArray([edge]), 1.0, true)
-		var inner := HudStyle.chamfer(rect.grow(-3.0), maxf(1.0, cut - 2.0))
-		inner.append(inner[0])
-		RenderingServer.canvas_item_add_polyline(to, inner, PackedColorArray([PLATE_INNER]), 1.0, true)
+		# Only the altar and boss get an extra inlay; the peripheral plates are deliberately quiet.
 		if studs:
+			var inner := HudStyle.chamfer(rect.grow(-3.0), maxf(1.0, cut - 2.0))
+			inner.append(inner[0])
+			RenderingServer.canvas_item_add_polyline(to, inner, PackedColorArray([PLATE_INNER]), 1.0, true)
 			var c := Vector2(rect.get_center().x, rect.position.y)
-			var s := clampf(cut * 0.55, 2.5, 5.0)
+			var s := clampf(cut * 0.5, 2.5, 4.0)
+			RenderingServer.canvas_item_add_line(to, c - Vector2(24, 0), c + Vector2(24, 0), COPPER, 1.0, true)
 			RenderingServer.canvas_item_add_polygon(to, PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)]),
 				PackedColorArray([COPPER]))
 
@@ -79,6 +81,34 @@ static func bar_styles(colour: Color, lit: Color) -> Array[StyleBoxFlat]:
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = colour
 	fg.border_color = lit
-	fg.border_width_top = 2
+	fg.border_width_top = 1
 	fg.set_corner_radius_all(2)
 	return [bg, fg]
+
+## Tiny etched emblems, distinct at the actual 800px game window.
+## No font/texture dependency, no gameplay state of their own.
+class Sigil extends Control:
+	var kind := &"cast"
+	var ink := HudStyle.BONE
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.44
+		if r <= 0.0: return
+		var w := maxf(1.3, r * 0.12)
+		if kind == &"dash":
+			for i in 2:
+				var x := c.x + (float(i) - 0.5) * r * 0.68
+				draw_polyline(PackedVector2Array([Vector2(x - r * 0.22, c.y - r * 0.5),
+					Vector2(x + r * 0.30, c.y), Vector2(x - r * 0.22, c.y + r * 0.5)]), ink, w, true)
+		else:
+			draw_arc(c, r * 0.87, 0, TAU, 28, Color(ink, 0.44), w, true)
+			var points := PackedVector2Array()
+			for i in 8:
+				var a := -PI * 0.5 + float(i) * PI * 0.25
+				points.append(c + Vector2.from_angle(a) * r * (0.78 if i % 2 == 0 else 0.26))
+			draw_colored_polygon(points, ink)

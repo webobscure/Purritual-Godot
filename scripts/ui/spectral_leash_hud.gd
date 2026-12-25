@@ -1,47 +1,84 @@
 class_name SpectralLeashHud
 extends PanelContainer
-## A small ritual tool readout under XP. UI never spends or advances game time.
+## Contextual secondary tool. Actual charges/recharge/cooldown come exclusively
+## from the controller; there is no HUD timer. Only temporary target/refusal
+## advice creates a third line, and the Q key remains visible when locked.
 var controller: SpectralLeash
 var label: Label
 var progress: ProgressBar
+var detail_label: Label
 var _refresh_left := 0.0
+var _k := -1.0
+var _rows: VBoxContainer
+var _last_fit := Vector3(-1, -1, -1)
 
 func _ready() -> void:
 	name = "SpectralLeashHUD"
-	position = Vector2(24, 106)
-	custom_minimum_size = Vector2(220, 0)
+	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Stage D14-A: on the HUD's ritual plate; the leash's own spectral colour stays in its words.
-	add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(10, 6, 10, 6), 7.0, false))
-	var rows := VBoxContainer.new()
-	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(rows)
+	_rows = VBoxContainer.new()
+	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rows)
 	label = Label.new()
-	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", SpectralLeashView.CORE)
-	rows.add_child(label)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.label(label, SpectralLeashView.CORE, 17)
+	_rows.add_child(label)
 	progress = ProgressBar.new()
-	progress.custom_minimum_size = Vector2(200, 5)
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	progress.show_percentage = false
 	progress.max_value = 1.0
-	rows.add_child(progress)
+	progress.step = 0.0
+	var styles := HudStyle.bar_styles(Color(0.33, 0.41, 0.62), SpectralLeashView.CORE)
+	progress.add_theme_stylebox_override("background", styles[0])
+	progress.add_theme_stylebox_override("fill", styles[1])
+	_rows.add_child(progress)
+	detail_label = Label.new()
+	detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	HudStyle.label(detail_label, HudStyle.BONE_DIM, 17)
+	detail_label.hide()
+	_rows.add_child(detail_label)
+	fit_corner(1.0, 18.0)
 	visible = false
 	Pause.changed.connect(func(on: bool) -> void:
 		if on: visible = false)
 
+## HUD owns only the secondary dock position. Keep the width stable as Q's
+## short cooldown / target message changes, and size to real content height.
+func fit_corner(k: float, bottom: float) -> void:
+	if label == null: return
+	if not is_equal_approx(k, _k):
+		_k = k
+		add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(9, 5, 9, 6) * k, 6.0 * k, false))
+		_rows.add_theme_constant_override("separation", int(3 * k))
+		label.add_theme_font_size_override("font_size", int(17 * k))
+		detail_label.add_theme_font_size_override("font_size", int(17 * k))
+		progress.custom_minimum_size = Vector2(0, 5 * k)
+		custom_minimum_size = Vector2(268 * k, 0)
+	var minimum := get_combined_minimum_size()
+	var fit := Vector3(minimum.x, minimum.y, bottom)
+	if _last_fit.is_equal_approx(fit): return
+	_last_fit = fit
+	offset_right = -18.0
+	offset_left = -18.0 - minimum.x
+	offset_bottom = -bottom
+	offset_top = -bottom - minimum.y
+
 func _process(delta: float) -> void:
-	if controller == null or not is_instance_valid(controller):
+	if not is_instance_valid(controller):
 		visible = false
 		return
 	var s := controller.state
-	# The project stretches a 1600px canvas. Keep this compact tool readable in an 800px
-	# window too, without changing the existing HUD or gameplay viewport/spawn rules.
-	var pixel_scale := float(get_window().size.x) / maxf(1.0, get_viewport().get_visible_rect().size.x)
-	scale = Vector2.ONE * maxf(1.0, 1.0 / pixel_scale)
-	visible = s.unlocked and controller._phase == "HUNT" and not get_tree().paused
-	if not visible: return
+	var unlocked := s.unlocked and controller._phase == "HUNT" and not get_tree().paused
+	if not unlocked:
+		visible = false
+		return
+	var just_shown := not visible
+	visible = true
 	_refresh_left -= delta
-	if _refresh_left > 0.0: return
+	if _refresh_left > 0.0 and not just_shown: return
 	_refresh_left = 0.1
 	var c := controller.target if controller.target != null else controller.selected
 	var detail := controller.refusal
@@ -49,8 +86,10 @@ func _process(delta: float) -> void:
 		detail = controller.target_reason(c)
 		if detail == "": detail = "Target: -%d" % s.config.cost(c.definition.id)
 	if not controller.flights.is_empty(): detail = "Spectral delivery"
-	var cooldown_text := " · CD %.1fs" % s.cooldown if s.cooldown > 0.0 else ""
-	label.text = "∞  Q  SPECTRAL LEASH  %d/%d\nManual %d/%d%s\n%s" % [s.charges, s.config.maximum_charges, s.recharge_progress, s.config.recharge_requirement, cooldown_text, detail if detail != "" else "Hold Q to bind a tired cat"]
+	var cooldown_text := " · CD %.1fs" % maxf(s.cooldown, 0.1) if s.cooldown > 0.0 else ""
+	label.text = "HOLD Q  LEASH   %d/%d\nManual %d/%d%s" % [s.charges, s.config.maximum_charges, s.recharge_progress, s.config.recharge_requirement, cooldown_text]
+	detail_label.text = detail
+	detail_label.visible = not detail.is_empty()
 	if controller.target != null:
 		progress.value = 1.0 - controller.windup_left / maxf(controller.windup_total, 0.001)
 	elif s.cooldown > 0.0:

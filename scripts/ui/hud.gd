@@ -40,6 +40,9 @@ var _xp: HudXpBar
 ## altar plate — the blessing sockets and the energy side by side, experience under them.
 var _vitals: PanelContainer
 var _vitals_row: HBoxContainer
+var _vitals_stack: VBoxContainer
+var _hp_bar: ProgressBar
+var _hp_fill: StyleBoxFlat
 var _clock_plate: PanelContainer
 var _altar: PanelContainer
 var _altar_top: HBoxContainer
@@ -53,6 +56,9 @@ var _cast_plate: PanelContainer
 var _cast_name: Label
 var _cast_status: Label
 var _cast_bar: ProgressBar
+var _cast_sigil: HudStyle.Sigil
+var _dash_sigil: HudStyle.Sigil
+var _ability_stack: VBoxContainer
 var _cast_playing := false
 var _cast_available := false
 ## D15-L: dash shares the existing ability plate. Pale slate distinguishes
@@ -85,6 +91,7 @@ const CATCH_TEXT := {
 	&"out_of_range": "CAT OUT OF REACH",
 	&"lost": "CAT LOST",
 }
+var _carry_plate: PanelContainer
 var _offering_aim_state: StringName = &"hidden"
 var _catch_feedback_state: StringName = &"hidden"
 var _carrying_cat := false
@@ -126,24 +133,28 @@ var _ticks: Array[ColorRect] = []
 var _next_mark: Control
 var _next_at: int = -1
 var _next_waits: bool = false
-const RUNE_SIZE := 36.0
-const ENERGY_W := 330.0
+const RUNE_SIZE := 28.0
+const ENERGY_W := 290.0
 var _harmony_hud: RitualHarmonyHud
 
 func add_harmony(controller: RitualHarmonyController) -> void:
 	_harmony_hud = RitualHarmonyHud.new()
 	_harmony_hud.controller = controller
-	var rows := $BottomCentre/Rows
-	rows.add_child(_harmony_hud)
-	rows.move_child(_harmony_hud, rows.get_child_count() - 2)
+	# Contextual tools occupy a single right-hand zone, never stack over the altar.
+	add_child(_harmony_hud)
+	_harmony_hud.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	# A just-unlocked/hidden F tool must restack Q before the next drawn frame.
+	_harmony_hud.visibility_changed.connect(func() -> void: _layout_secondary.call_deferred())
 
 func _ready() -> void:
 	add_to_group("hud")
 	boss_panel.visible = false
 	carry_label.visible = false
 	banner.text = ""
-	hints.text = ("WASD move    E grab / throw    SPACE attack    SHIFT dash" if RunState.is_slice()
-		else "WASD move    E grab / throw    SHIFT dash    — you attack on your own")
+	# The grimoire is the tutorial. The existing short startup reminder is kept
+	# quiet, compact and transient, with no duplicate attack/ability tooltips.
+	hints.text = ("WASD MOVE  ·  E CATCH / OFFER  ·  LMB / SPACE ATTACK  ·  SHIFT DASH" if RunState.is_slice()
+		else "WASD MOVE    ·    E CATCH / OFFER    ·    ESC PAUSE")
 	Events.player_hp_changed.connect(_on_player_hp)
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
@@ -180,10 +191,8 @@ func _ready() -> void:
 	_announce.position = Vector2(-420, 128)
 	_announce.size = Vector2(840, 56)
 	_announce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_announce.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
-	_announce.add_theme_font_size_override("font_size", 36)
-	_announce.add_theme_constant_override("outline_size", 6)
-	_announce.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.02, 0.85))
+	_announce.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.label(_announce, HudStyle.EMBER_HOT, 28)
 	_announce.modulate.a = 0.0
 	add_child(_announce)
 	Events.cat_announced.connect(func(_cat: Node3D, text: String) -> void:
@@ -225,16 +234,50 @@ func _fit_corners() -> void:
 	_corner_k = clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	var k := _corner_k
 	hp_label.add_theme_font_size_override("font_size", int(22 * k))
-	_level_label.add_theme_font_size_override("font_size", int(18 * k))
-	_vitals_row.add_theme_constant_override("separation", int(16 * k))
+	_level_label.add_theme_font_size_override("font_size", int(19 * k))
+	_vitals_row.add_theme_constant_override("separation", int(18 * k))
+	_vitals_stack.add_theme_constant_override("separation", int(5 * k))
+	_hp_bar.custom_minimum_size = Vector2(196, 9) * k
+	_vitals.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(12, 6, 12, 7) * k, 6.0 * k, false))
 	_vitals.position = Vector2(18, 14)
+	# PanelContainer grows to fit larger text but does not automatically shrink
+	# on a later larger window. Explicitly fit the real minimum each resize.
+	_vitals.reset_size()
+	_clock_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(11, 5, 11, 6) * k, 6.0 * k, false))
 	_clock.add_theme_font_size_override("font_size", int(21 * k))
 	_wave_phase.add_theme_font_size_override("font_size", int(18 * k))
 	_wave_phase.add_theme_constant_override("outline_size", int(3 * k))
+	# The phrase changes, not the corner's footprint.
+	var phase_font := _wave_phase.get_theme_font("font")
+	var phase_fs := _wave_phase.get_theme_font_size("font_size")
+	_wave_phase.custom_minimum_size.x = ceilf(phase_font.get_string_size("WAVE   BREATHER", HORIZONTAL_ALIGNMENT_LEFT, -1, phase_fs).x + 3 * k)
 	_fit_clock_plate()
 	_fit_altar(k)
 	_fit_cast_plate(k)
+	boss_panel.custom_minimum_size = Vector2(380 * k, 0)
+	boss_name.add_theme_font_size_override("font_size", int(21 * k))
+	boss_bar.custom_minimum_size = Vector2(0, 12 * k)
+	HudStyle.label(hints, HudStyle.BONE_DIM, int(17 * k))
+	hints.offset_left = -minf(get_viewport().get_visible_rect().size.x - 32, 800 * k) * 0.5
+	hints.offset_right = -hints.offset_left
+	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_announce.add_theme_font_size_override("font_size", int(28 * k))
+	# Keep both notifications readable after resizing, without blocking the boss plate.
+	_announce.offset_left = -minf(get_viewport().get_visible_rect().size.x - 24, 820 * k) * 0.5
+	_announce.offset_right = -_announce.offset_left
 	_fit_reward_toast(k)
+	_layout_secondary()
+
+func _layout_secondary() -> void:
+	# No dependency on gameplay state: each tool controls its own visibility.
+	var offset := 18.0
+	if is_instance_valid(_harmony_hud):
+		_harmony_hud.fit_corner(_corner_k, offset)
+		if _harmony_hud.visible:
+			offset += _harmony_hud.size.y + 8.0
+	var leash_hud := get_node_or_null("SpectralLeashHUD") as SpectralLeashHud
+	if leash_hud != null:
+		leash_hud.fit_corner(_corner_k, offset)
 
 func _fit_reward_toast(k: float) -> void:
 	var font_size := int(19 * k)
@@ -242,13 +285,12 @@ func _fit_reward_toast(k: float) -> void:
 	_toast.add_theme_font_size_override("font_size", font_size)
 	_toast.add_theme_constant_override("outline_size", outline)
 	var width := minf(1000.0, get_viewport().get_visible_rect().size.x - 48.0)
-	# A stable slot below the rare-cat announcement (128..184) and
-	# the scaled spectral tool readout at the top left. Reserve room to wrap.
+	# A stable slot below the rare-cat announcement (128..184). Reserve room for the temporary reward summary.
 	_toast.offset_left = -width * 0.5
 	_toast.offset_right = width * 0.5
-	_toast.offset_top = 280.0
+	_toast.offset_top = 196.0
 	var line_height := _toast.get_theme_font("font").get_height(font_size)
-	_toast.offset_bottom = 280.0 + ceilf(3.0 * line_height + 2.0 * outline + 12.0)
+	_toast.offset_bottom = 196.0 + ceilf(3.0 * line_height + 2.0 * outline + 12.0)
 
 func _fit_clock_plate() -> void:
 	# Dynamic width/height keep even the longest phase within the anchored corner.
@@ -276,19 +318,20 @@ func _on_wave_phase(phase: String, _cycle: int) -> void:
 	_fit_clock_plate()
 
 func _fit_altar(k: float) -> void:
-	_altar.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 10, 16, 8) * k, 9.0 * k))
-	_sockets.add_theme_constant_override("separation", int(8 * k))
+	_altar.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(12, 8, 12, 5) * k, 7.0 * k))
+	_sockets.add_theme_constant_override("separation", int(5 * k))
 	for r in _runes:
 		r.custom_minimum_size = Vector2(RUNE_SIZE, RUNE_SIZE) * k
-	_altar_top.add_theme_constant_override("separation", int(14 * k))
+	_altar_top.add_theme_constant_override("separation", int(10 * k))
 	_divider.custom_minimum_size = Vector2(2, RUNE_SIZE * k)
 	_energy_col.custom_minimum_size = Vector2(ENERGY_W * k, 0)
-	_energy_col.add_theme_constant_override("separation", int(8 * k))
-	energy_label.add_theme_font_size_override("font_size", int(19 * k))
+	_energy_col.add_theme_constant_override("separation", int(7 * k))
+	energy_label.add_theme_font_size_override("font_size", int(20 * k))
 	energy_label.add_theme_constant_override("outline_size", int(4 * k))
 	energy_bar.custom_minimum_size = Vector2(0, 10 * k)
+	_rule.custom_minimum_size = Vector2(0, 3 * k)
+	_carry_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(9, 3, 9, 3) * k, 5.0 * k, false))
 	_fit_receipt(k)
-	_rule.custom_minimum_size = Vector2(0, 9 * k)
 	_xp.k = k
 	_next_mark.size = Vector2(14, 10) * k
 	_fit_carry_label(k)
@@ -319,6 +362,7 @@ func _process(delta: float) -> void:
 	bottom.offset_bottom = -14.0
 	bottom.offset_top = -14.0 - $BottomCentre/Rows.get_combined_minimum_size().y
 	hints.position.y = bottom.position.y - hints.size.y - 10.0
+	_layout_secondary()
 	if _level_label.visible and RunState.experience != null:
 		_level_label.text = "LV %d" % RunState.experience.level
 	if _clock.visible:
@@ -351,6 +395,12 @@ func set_hints_hidden(on: bool) -> void:
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
 	hp_label.text = "HP  %d / %d" % [hp, max_hp]
+	if _hp_bar != null:
+		_hp_bar.max_value = maxf(1.0, float(max_hp))
+		_hp_bar.value = float(hp)
+		var low := float(hp) <= float(max_hp) * 0.30
+		hp_label.add_theme_color_override("font_color", HudStyle.BLOOD if low else HudStyle.BONE)
+		_hp_fill.bg_color = HudStyle.BLOOD if low else Color(0.67, 0.21, 0.31)
 
 func _on_energy(energy: int, target: int) -> void:
 	# The meter changes before the ledger commits its receipt. Remember that
@@ -597,12 +647,16 @@ func _build_corners() -> void:
 	_vitals.name = "Vitals"
 	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vitals.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(14, 5, 16, 6), 7.0, false))
+	_vitals_stack = VBoxContainer.new()
+	_vitals_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.add_child(_vitals_stack)
 	_vitals_row = HBoxContainer.new()
 	_vitals_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vitals.add_child(_vitals_row)
+	_vitals_stack.add_child(_vitals_row)
 	add_child(_vitals)
 	hp_label.reparent(_vitals_row)
-	HudStyle.label(hp_label, HudStyle.BLOOD, 22)
+	hp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	HudStyle.label(hp_label, HudStyle.BONE, 22)
 	hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_level_label = Label.new()
 	_level_label.name = "Level"
@@ -610,6 +664,17 @@ func _build_corners() -> void:
 	HudStyle.label(_level_label, HudStyle.SOUL, 18)
 	_level_label.visible = not RunState.is_slice()
 	_vitals_row.add_child(_level_label)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.name = "HealthCharge"
+	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar.show_percentage = false
+	_hp_bar.max_value = 10
+	_hp_bar.value = 10
+	var health_styles := HudStyle.bar_styles(Color(0.67, 0.21, 0.31), HudStyle.BLOOD)
+	_hp_fill = health_styles[1]
+	_hp_bar.add_theme_stylebox_override("background", health_styles[0])
+	_hp_bar.add_theme_stylebox_override("fill", _hp_fill)
+	_vitals_stack.add_child(_hp_bar)
 	_clock_plate = PanelContainer.new()
 	_clock_plate.name = "ClockPlate"
 	_clock_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -624,19 +689,21 @@ func _build_corners() -> void:
 	HudStyle.label(_clock, HudStyle.BONE, 21)
 	_clock.visible = not RunState.is_slice()
 	_clock.text = "HUNT  00:00"
-	var clock_rows := VBoxContainer.new()
+	var clock_rows := HBoxContainer.new()
 	clock_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clock_rows.add_theme_constant_override("separation", 1)
+	clock_rows.add_theme_constant_override("separation", 12)
 	_clock_plate.add_child(clock_rows)
 	clock_rows.add_child(_clock)
 	_wave_phase = Label.new()
 	_wave_phase.name = "WavePhase"
 	_wave_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_wave_phase.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_wave_phase.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	HudStyle.label(_wave_phase, HudStyle.BONE, 18)
 	_wave_phase.text = "WAVE   BUILDUP"
 	_wave_phase.hide()
 	clock_rows.add_child(_wave_phase)
+	clock_rows.move_child(_wave_phase, 0) # clock is always aligned to the far right
 
 ## Bottom-left: one ability plate, visually separate from the altar and XP.
 ## It observes the two game-time cooldowns from the player, never drives timers itself.
@@ -647,41 +714,48 @@ func _build_cast_plate() -> void:
 	_cast_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_cast_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_cast_plate)
-	var stack := VBoxContainer.new()
-	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_theme_constant_override("separation", 3)
-	_cast_plate.add_child(stack)
+	_ability_stack = VBoxContainer.new()
+	_ability_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast_plate.add_child(_ability_stack)
+	var cast_header := HBoxContainer.new()
+	cast_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cast_header.add_theme_constant_override("separation", 5)
+	_ability_stack.add_child(cast_header)
+	_cast_sigil = HudStyle.Sigil.new()
+	_cast_sigil.ink = CAST_COLOUR
+	cast_header.add_child(_cast_sigil)
 	_cast_name = Label.new()
 	_cast_name.name = "CastKey"
-	_cast_name.text = "RMB / C   RITUAL CAST"
+	_cast_name.text = "RMB / C  CAST"
 	_cast_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	HudStyle.label(_cast_name, CAST_COLOUR, 18)
-	stack.add_child(_cast_name)
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
-	stack.add_child(row)
-	_cast_bar = ProgressBar.new()
-	_cast_bar.name = "CastCharge"
-	_cast_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cast_bar.show_percentage = false
-	_cast_bar.max_value = 1.0
-	_cast_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cast_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var styles := HudStyle.bar_styles(Color(0.21, 0.57, 0.63), CAST_COLOUR)
-	_cast_bar.add_theme_stylebox_override("background", styles[0])
-	_cast_bar.add_theme_stylebox_override("fill", styles[1])
-	row.add_child(_cast_bar)
+	cast_header.add_child(_cast_name)
 	_cast_status = Label.new()
 	_cast_status.name = "CastStatus"
 	_cast_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cast_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	HudStyle.label(_cast_status, CAST_DIM, 16)
-	row.add_child(_cast_status)
-	_build_dash_section(stack)
+	HudStyle.label(_cast_status, CAST_DIM, 17)
+	cast_header.add_child(_cast_status)
+	_cast_bar = _ability_bar("CastCharge", Color(0.21, 0.57, 0.63), CAST_COLOUR)
+	_ability_stack.add_child(_cast_bar)
+	_build_dash_section(_ability_stack)
 	_on_cast_changed(0.0, 1.0, false)
 	_on_dash_changed(0.0, 1.0, false, false)
 	_cast_plate.hide()
+
+func _ability_bar(node_name: String, fill: Color, lit: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.name = node_name
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.step = 0.0
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var styles := HudStyle.bar_styles(fill, lit)
+	bar.add_theme_stylebox_override("background", styles[0])
+	bar.add_theme_stylebox_override("fill", styles[1])
+	return bar
 
 func _build_dash_section(stack: VBoxContainer) -> void:
 	_dash_gap = Control.new()
@@ -691,8 +765,12 @@ func _build_dash_section(stack: VBoxContainer) -> void:
 	var heading := HBoxContainer.new()
 	heading.name = "DashHeading"
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	heading.add_theme_constant_override("separation", 8)
+	heading.add_theme_constant_override("separation", 5)
 	stack.add_child(heading)
+	_dash_sigil = HudStyle.Sigil.new()
+	_dash_sigil.kind = &"dash"
+	_dash_sigil.ink = DASH_COLOUR
+	heading.add_child(_dash_sigil)
 	_dash_name = Label.new()
 	_dash_name.name = "DashKey"
 	_dash_name.text = "SHIFT DASH"
@@ -706,50 +784,43 @@ func _build_dash_section(stack: VBoxContainer) -> void:
 	_dash_carry.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	HudStyle.label(_dash_carry, DASH_SHORT, 17)
 	heading.add_child(_dash_carry)
-	var row := HBoxContainer.new()
-	row.name = "DashCooldownRow"
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
-	stack.add_child(row)
-	_dash_bar = ProgressBar.new()
-	_dash_bar.name = "DashCharge"
-	_dash_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dash_bar.show_percentage = false
-	_dash_bar.max_value = 1.0
-	# Track the actual game-time fraction rather than Range's default 0.01 step.
-	_dash_bar.step = 0.0
-	_dash_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dash_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var styles := HudStyle.bar_styles(Color(0.39, 0.40, 0.58), DASH_COLOUR)
-	_dash_bar.add_theme_stylebox_override("background", styles[0])
-	_dash_bar.add_theme_stylebox_override("fill", styles[1])
-	row.add_child(_dash_bar)
 	_dash_status = Label.new()
 	_dash_status.name = "DashStatus"
 	_dash_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dash_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	HudStyle.label(_dash_status, DASH_DIM, 17)
-	row.add_child(_dash_status)
+	heading.add_child(_dash_status)
+	_dash_bar = _ability_bar("DashCharge", Color(0.39, 0.40, 0.58), DASH_COLOUR)
+	stack.add_child(_dash_bar)
 
 func _fit_cast_plate(k: float) -> void:
-	_cast_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(10, 5, 10, 6) * k, 7.0 * k, false))
-	_cast_name.add_theme_font_size_override("font_size", int(18 * k))
-	_cast_name.add_theme_constant_override("outline_size", int(3 * k))
-	_cast_status.add_theme_font_size_override("font_size", int(17 * k))
-	_cast_status.custom_minimum_size = Vector2(70, 0) * k
-	_cast_bar.custom_minimum_size = Vector2(85, 6) * k
-	_dash_gap.custom_minimum_size = Vector2(0, 3) * k
-	_dash_name.add_theme_font_size_override("font_size", int(17 * k))
-	_dash_carry.add_theme_font_size_override("font_size", int(17 * k))
-	_dash_status.add_theme_font_size_override("font_size", int(17 * k))
-	# Reserve room even when SHORT is blank; picking up a cat must not shift
-	# the ability plate or the cooldown bar into the altar.
-	_dash_carry.custom_minimum_size = Vector2(70, 0) * k
-	_dash_status.custom_minimum_size = Vector2(70, 0) * k
-	_dash_bar.custom_minimum_size = Vector2(85, 6) * k
+	_cast_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(9, 5, 9, 6) * k, 6.0 * k, false))
+	_ability_stack.add_theme_constant_override("separation", int(2 * k))
+	_cast_sigil.custom_minimum_size = Vector2(19, 19) * k
+	_dash_sigil.custom_minimum_size = Vector2(19, 19) * k
+	for l in [_cast_name, _cast_status, _dash_name, _dash_carry, _dash_status]:
+		var label: Label = l
+		var font_size := int(17 * k)
+		label.add_theme_font_size_override("font_size", font_size)
+		label.add_theme_constant_override("outline_size", maxi(2, int(3 * k)))
+	for status in [_cast_status, _dash_status]:
+		var status_font: Font = status.get_theme_font("font")
+		var status_size: int = status.get_theme_font_size("font_size")
+		var status_width := 61.0 * k
+		for word in ["LOCKED", "READY", "99.9s"]:
+			status_width = maxf(status_width, status_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, status_size).x + 4 * k)
+		status.custom_minimum_size = Vector2(ceilf(status_width), 0.0)
+	# Reserve SHORT's exact width even when it is blank, so a catch never shifts a bar.
+	var f := _dash_carry.get_theme_font("font")
+	var fs := _dash_carry.get_theme_font_size("font_size")
+	var short_width := f.get_string_size("SHORT", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_dash_carry.custom_minimum_size = Vector2(ceilf(short_width + 6.0 * k), 0)
+	_cast_bar.custom_minimum_size = Vector2(0, 5 * k)
+	_dash_bar.custom_minimum_size = Vector2(0, 5 * k)
+	_dash_gap.custom_minimum_size = Vector2(0, 2 * k)
 	_cast_plate.custom_minimum_size = Vector2.ZERO
 	var min_size := _cast_plate.get_combined_minimum_size()
-	_cast_plate.custom_minimum_size = Vector2(maxf(218.0 * k, min_size.x), 0.0)
+	_cast_plate.custom_minimum_size = Vector2(maxf(235.0 * k, min_size.x), 0.0)
 	_cast_plate.offset_left = 18.0
 	_cast_plate.offset_right = 18.0 + _cast_plate.get_combined_minimum_size().x
 	_cast_plate.offset_bottom = -18.0
@@ -832,9 +903,14 @@ func _build_ritual_row() -> void:
 	_energy_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_energy_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_altar_top.add_child(_energy_col)
+	_altar_top.move_child(_energy_col, 0)
+	_altar_top.move_child(_divider, 1)
 	energy_label.reparent(_energy_col)
 	energy_bar.reparent(_energy_col)
-	HudStyle.label(energy_label, HudStyle.EMBER, 19)
+	energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	energy_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	energy_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.label(energy_label, HudStyle.EMBER_HOT, 20)
 	var bar_styles := HudStyle.bar_styles(Color(0.86, 0.42, 0.14), HudStyle.EMBER_HOT)
 	energy_bar.add_theme_stylebox_override("background", bar_styles[0])
 	energy_bar.add_theme_stylebox_override("fill", bar_styles[1])
@@ -847,6 +923,17 @@ func _build_ritual_row() -> void:
 	_xp = HudXpBar.new()
 	_xp.name = "Experience"
 	stack.add_child(_xp)
+	# The action line takes visual priority over persistent progression but appears only
+	# when an observer has a catch/throw state. A receipt can still use the toast API.
+	_carry_plate = PanelContainer.new()
+	_carry_plate.name = "ActionCue"
+	_carry_plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_carry_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_child(_carry_plate)
+	rows.move_child(_carry_plate, 0)
+	carry_label.reparent(_carry_plate)
+	carry_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_carry_plate.hide()
 	for i in RitualLedger.RUN_THRESHOLDS.size():
 		var t := ColorRect.new()
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -878,14 +965,18 @@ func _draw_divider(c: Control, upright: bool) -> void:
 	if upright:
 		c.draw_line(Vector2(m.x, 2), Vector2(m.x, c.size.y - 2), col, 1.0)
 	else:
-		c.draw_line(Vector2(8 * _corner_k, m.y), Vector2(c.size.x - 8 * _corner_k, m.y), col, 1.0)
+		c.draw_line(Vector2(2 * _corner_k, m.y), Vector2(c.size.x - 2 * _corner_k, m.y), Color(col, 0.64), 1.0)
+		return
 	c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -s), m + Vector2(s, 0), m + Vector2(0, s), m + Vector2(-s, 0)]), HudStyle.COPPER)
 
 ## The rest in the same type: the carry line, the boss's plate and bar.
 func _style_rest() -> void:
 	HudStyle.label(carry_label, HudStyle.BONE, 16)
 	HudStyle.label(boss_name, HudStyle.EMBER, 18)
-	boss_panel.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(16, 8, 16, 10), 9.0))
+	boss_panel.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(12, 7, 12, 7), 7.0))
+	boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bar_styles := HudStyle.bar_styles(Color(0.78, 0.22, 0.16), HudStyle.EMBER)
 	boss_bar.add_theme_stylebox_override("background", bar_styles[0])
 	boss_bar.add_theme_stylebox_override("fill", bar_styles[1])
@@ -979,6 +1070,15 @@ func _refresh_carry_text() -> void:
 	if carry_label.text != text:
 		carry_label.text = text
 	carry_label.visible = not text.is_empty()
+	if _carry_plate != null:
+		_carry_plate.visible = carry_label.visible
+	var colour := HudStyle.BONE
+	if playing:
+		if (_carrying_cat and _offering_aim_state == &"lined_up") or (not _carrying_cat and _catch_feedback_state == &"ready"):
+			colour = HudStyle.EMBER_HOT
+		elif _carrying_cat and _offering_aim_state == &"adjust":
+			colour = HudStyle.VIOLET
+	carry_label.add_theme_color_override("font_color", colour)
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.max_value = float(max_hp)

@@ -140,6 +140,7 @@ suite "OFFERING AIM" offering_aim_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 y
 suite "FIRST RUN GRIMOIRE" first_run_guide_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "HUD AND CHOICE POINTER (D14-A)" hud_d14_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "HUD READABLE HIERARCHY" hud_redesign_test "\[PASS\]|\[FAIL\]|LAYOUT|checks:|RESULT:" 30 yes
 suite "FERAL ANIMATION PROTOTYPE (D13-B)" feral_animation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "FERAL READABILITY POLISH (D13-B2)" feral_readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
 suite "FERAL FOCUSED HIT (D13-B2)" feral_hit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes

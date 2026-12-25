@@ -10,12 +10,12 @@ extends Control
 const FLASH_S := 1.1
 const ROLL_S := 0.35
 const NEAR := 0.85                 # from here the leading edge glows
-const FONT := 15.0
+const FONT := 16.0
 
 var k: float = 1.0:
 	set(v):
 		k = v
-		custom_minimum_size = Vector2(0, 24.0 * k)
+		custom_minimum_size = Vector2(0, 20.0 * k)
 		queue_redraw()
 var _shown: float = 0.0            # the fill on screen, 0..1
 var _level: int = -1
@@ -24,7 +24,7 @@ var _t: float = 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(0, 22.0 * k)
+	custom_minimum_size = Vector2(0, 20.0 * k)
 
 ## The fraction toward the next level, 0..1.
 func fraction() -> float:
@@ -75,7 +75,7 @@ func _draw() -> void:
 	var count_w := maxf(64.0 * k, font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var flare := _flash / FLASH_S if _flash > 0.0 else 0.0
 	_text(font, Vector2(0, h * 0.5), "XP", fs, HudStyle.SOUL.lerp(HudStyle.BONE, flare))
-	var track := Rect2(Vector2(caption_w, h * 0.5 - 4.5 * k), Vector2(size.x - caption_w - count_w - 8.0 * k, 9.0 * k))
+	var track := Rect2(Vector2(caption_w, h * 0.5 - 3.0 * k), Vector2(size.x - caption_w - count_w - 8.0 * k, 6.0 * k))
 	draw_rect(track.grow(1.0), HudStyle.COPPER_DIM.lerp(HudStyle.BONE, flare * 0.8), false, 1.0)
 	draw_rect(track, HudStyle.TRACK)
 	var fill := Rect2(track.position, Vector2(track.size.x * _shown, track.size.y))
@@ -87,8 +87,8 @@ func _draw() -> void:
 			var tip := Vector2(fill.end.x, track.get_center().y)
 			draw_circle(tip, 4.5 * k, Color(HudStyle.SOUL, 0.25 + 0.25 * pulse))
 			draw_line(tip + Vector2(0, -track.size.y * 0.5), tip + Vector2(0, track.size.y * 0.5), Color(HudStyle.BONE, 0.9), maxf(1.0, k))
-	for i in range(1, 10):
-		var x := track.position.x + track.size.x * i / 10.0
+	for i in range(1, 5):
+		var x := track.position.x + track.size.x * i / 5.0
 		var over_fill := x <= fill.end.x
 		draw_line(Vector2(x, track.position.y + 1), Vector2(x, track.end.y - 1), Color(0, 0, 0, 0.45) if over_fill else Color(HudStyle.BONE, 0.14), 1.0)
 	if flare > 0.0:
