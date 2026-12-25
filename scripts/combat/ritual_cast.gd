@@ -9,10 +9,11 @@ extends Node
 ## during wind-up matters without making the spell follow the player or the mouse.
 
 const EPSILON := 0.00001
+const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_view.gd")
 const HALF_ANGLE := deg_to_rad(Balance.RITUAL_CAST_HALF_ANGLE_DEG)
 
 var player: Node3D
-var view: RitualCastView
+var view: RitualCastViewScript
 ## All clocks in gameplay seconds. Cooldown begins at acceptance, even on a miss.
 var remaining: float = 0.0
 var windup_left: float = 0.0

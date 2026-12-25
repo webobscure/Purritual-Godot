@@ -56,6 +56,10 @@ const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
 ## RUN's auto-attack would otherwise take every newly ready tick. Give a fresh LMB
 ## click one short chance to choose that next swing, never an additional swing.
 const MANUAL_AIM_BUFFER_S := 0.5
+# Explicit dependencies: a checkout may have a class cache from before D15.
+const DaggerSweepScript := preload("res://scripts/presentation/dagger_sweep.gd")
+const RitualCastScript := preload("res://scripts/combat/ritual_cast.gd")
+const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_view.gd")
 
 @onready var model_root: Node3D = $ModelRoot
 @onready var health: Health = $Health
@@ -79,9 +83,9 @@ var _trail: Array[Node3D] = []
 var _trail_timer: float = 0.0
 var _view: PlayerView
 ## Presentation only, kept outside the leaning/animated model.
-var _dagger_sweep: DaggerSweep
+var _dagger_sweep: DaggerSweepScript
 ## Independent manual ritual magic. The controller owns its clocks and damage.
-var ritual_cast: RitualCast
+var ritual_cast: RitualCastScript
 var _camera_yaw: float = 0.0
 var last_move_direction := Vector3.FORWARD
 ## Set false during the summon cinematic.
@@ -115,14 +119,14 @@ func _ready() -> void:
 	_view = PlayerView.new()
 	_view.name = "PlayerView"
 	model_root.add_child(_view)
-	_dagger_sweep = DaggerSweep.new()
+	_dagger_sweep = DaggerSweepScript.new()
 	_dagger_sweep.name = "DaggerSweep"
 	_dagger_sweep.configure(RunState.value(RunState.ATTACK_RANGE), false)
 	add_child(_dagger_sweep)
-	var cast_view := RitualCastView.new()
+	var cast_view := RitualCastViewScript.new()
 	cast_view.name = "RitualCastView"
 	add_child(cast_view)
-	ritual_cast = RitualCast.new()
+	ritual_cast = RitualCastScript.new()
 	ritual_cast.name = "RitualCast"
 	ritual_cast.player = self
 	ritual_cast.view = cast_view
