@@ -150,11 +150,16 @@ func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
 	# The species' own sacrifice effect, then the energy: base plus any bonus, times the
 	# player's energy gain — the 2D order ("the bonus rides the same multipliers").
 	var bonus := 0
+	# Presentation receipt only: snapshot actual awarded labels before any
+	# listeners can mutate their arrays. Do not recalculate/re-roll effects.
+	var reward_labels: Array = []
 	var definition: CatDefinition = cat.get("definition")
 	if definition != null and definition.sacrifice_effect != &"":
 		var result := SacrificeEffects.apply(definition.sacrifice_effect, get_tree().get_first_node_in_group("player"))
 		bonus = int(result.get("bonus_energy", 0))
-		if not (result.get("labels", []) as Array).is_empty():
+		var labels: Array = result.get("labels", [])
+		if not labels.is_empty():
+			reward_labels.append_array(labels.duplicate())
 			Events.sacrifice_effect.emit(result["labels"])
 	value = roundi(float(value + bonus) * RunState.value(RunState.RITUAL_ENERGY_GAIN))
 	var before := energy
@@ -170,7 +175,10 @@ func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
 	}
 	var result := RunState.ledger.record(offering)
 	if result["echo"] != &"":
-		_echo(result["echo"])
+		reward_labels.append_array(_echo(result["echo"]))
+	# The ledger and legacy signals retain their original ordering and values.
+	# Only the already-completed offering receipt gets these result words.
+	offering["reward_labels"] = reward_labels
 	Events.cat_sacrificed.emit(cat, value)
 	Events.offering_made.emit(offering)
 	cat.queue_free()
@@ -184,12 +192,15 @@ func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
 ## THE PIT REMEMBERS (Stage D1): the previous offering's effect again — its labels, its
 ## stats — and never its energy: bonus_energy is dropped here, and nothing is offered,
 ## counted or recorded, so it cannot echo itself or reach a threshold.
-func _echo(effect_id: StringName) -> void:
+func _echo(effect_id: StringName) -> Array:
 	var r := SacrificeEffects.apply(effect_id, get_tree().get_first_node_in_group("player"))
-	var labels: Array = r.get("labels", [])
+	var labels: Array = (r.get("labels", []) as Array).duplicate()
 	if not labels.is_empty():
 		labels[0] = "THE PIT REMEMBERS: " + String(labels[0])
+	var snapshot := labels.duplicate()
+	if not labels.is_empty():
 		Events.sacrifice_effect.emit(labels)
+	return snapshot
 
 func add_energy(amount: int, defer_completion: bool = false) -> void:
 	if not _accepting:

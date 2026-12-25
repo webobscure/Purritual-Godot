@@ -19,6 +19,8 @@ var _hint_left: float = 7.0
 var _hints_suppressed: bool = false
 var _toast: Label
 var _toast_tween: Tween
+var _reward_toast_active := false
+var _reward_receipts_seen: Dictionary = {}
 ## A rare cat's arrival gets its own line, high up: the centre banner would sit on the
 ## player and the beacon that points the way.
 var _announce: Label
@@ -88,6 +90,30 @@ var _catch_feedback_state: StringName = &"hidden"
 var _carrying_cat := false
 var _offering_hunt := false
 var _energy_col: VBoxContainer
+## D15-O: a value-only receipt on the existing altar plate. Never infer a
+## sacrifice from a changed energy meter (debug energy changes that too).
+const RECEIPT_S := 1.15
+const RECEIPT_WIPE_S := 0.20
+const RECEIPT_GOLD := Color(1.0, 0.84, 0.54)
+const RECEIPT_LIGHT := Color(1.0, 0.95, 0.75)
+var _receipt_label: Label
+var _receipt_fill: ColorRect
+var _receipt_wipe: ColorRect
+var _receipt_credit := 0
+var _receipt_from := 0
+var _receipt_to := 0
+var _receipt_target := 0
+var _receipt_left := 0.0
+var _receipt_final := false
+var _receipt_run := -1
+var _receipt_ledger_count := 0
+var _receipt_phase := "INTRO"
+var _energy_value := 0
+var _energy_before := 0
+var _energy_target := 0
+var _receipt_energy_run := -1
+var _receipt_energy_pending := false
+var _receipt_header_dirty := true
 ## Ritual Blessings (Stage D1), with the ritual at the bottom — apart from the level and XP
 ## up top, two progressions in two places: four rune sockets over the energy bar, the
 ## thresholds marked on the bar, and how far the next one is. RUN only (DR-3).
@@ -142,11 +168,10 @@ func _ready() -> void:
 	_toast = Label.new()
 	_toast.name = "Toast"
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.position = Vector2(-300, 96)
-	_toast.size = Vector2(600, 30)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.add_theme_color_override("font_color", Palette.UI_TEXT)
-	_toast.add_theme_font_size_override("font_size", 20)
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	HudStyle.label(_toast, HudStyle.BONE, 19)
 	_toast.modulate.a = 0.0
 	add_child(_toast)
 	_announce = Label.new()
@@ -172,10 +197,20 @@ func _ready() -> void:
 	Events.blessing_taken.connect(func(_id: StringName, _lv: int) -> void: _refresh_ritual())
 	# The energy signal comes from inside the pit's add_energy, before the RitualLedger has the
 	# offering; offering_made comes after it, so the thresholds shown are never one behind.
-	Events.offering_made.connect(func(_o: Dictionary) -> void: _refresh_ritual())
+	Events.offering_made.connect(_on_offering_receipt)
 	Events.blessing_skipped.connect(func(_why: String) -> void: show_toast("THE PIT HAS NOTHING LEFT TO GIVE", 1.6))
 	energy_bar.resized.connect(_place_ticks)
-	Events.sacrifice_effect.connect(func(labels: Array) -> void: show_toast("  ·  ".join(labels), 2.4))
+	energy_bar.resized.connect(_receipt_resized)
+	energy_label.resized.connect(_receipt_resized)
+	RunState.run_started.connect(_reset_offering_receipt)
+	Events.player_died.connect(_on_receipt_player_died)
+	_reset_offering_receipt()
+	Events.sacrifice_effect.connect(_on_sacrifice_rewards)
+	Events.offering_made.connect(_on_offering_rewards)
+	Events.level_state_changed.connect(_on_reward_phase)
+	Events.player_died.connect(_clear_reward_toast)
+	Pause.changed.connect(_on_reward_pause)
+	RunState.run_started.connect(_reset_reward_toast)
 	_on_energy(0, RunState.ritual_target())
 	_fit_corners()
 	get_viewport().size_changed.connect(_fit_corners)
@@ -199,6 +234,21 @@ func _fit_corners() -> void:
 	_fit_clock_plate()
 	_fit_altar(k)
 	_fit_cast_plate(k)
+	_fit_reward_toast(k)
+
+func _fit_reward_toast(k: float) -> void:
+	var font_size := int(19 * k)
+	var outline := maxi(3, int(font_size * 0.2))
+	_toast.add_theme_font_size_override("font_size", font_size)
+	_toast.add_theme_constant_override("outline_size", outline)
+	var width := minf(1000.0, get_viewport().get_visible_rect().size.x - 48.0)
+	# A stable slot below the rare-cat announcement (128..184) and
+	# the scaled spectral tool readout at the top left. Reserve room to wrap.
+	_toast.offset_left = -width * 0.5
+	_toast.offset_right = width * 0.5
+	_toast.offset_top = 280.0
+	var line_height := _toast.get_theme_font("font").get_height(font_size)
+	_toast.offset_bottom = 280.0 + ceilf(3.0 * line_height + 2.0 * outline + 12.0)
 
 func _fit_clock_plate() -> void:
 	# Dynamic width/height keep even the longest phase within the anchored corner.
@@ -237,6 +287,7 @@ func _fit_altar(k: float) -> void:
 	energy_label.add_theme_font_size_override("font_size", int(19 * k))
 	energy_label.add_theme_constant_override("outline_size", int(4 * k))
 	energy_bar.custom_minimum_size = Vector2(0, 10 * k)
+	_fit_receipt(k)
 	_rule.custom_minimum_size = Vector2(0, 9 * k)
 	_xp.k = k
 	_next_mark.size = Vector2(14, 10) * k
@@ -282,6 +333,7 @@ func _process(delta: float) -> void:
 		hints.modulate.a = clampf(_hint_left / 2.0, 0.0, 1.0)
 		if _hint_left <= 0.0:
 			hints.visible = false
+	_advance_receipt(delta)
 
 ## The Ritual Blessing screen hides the control hints while it is up (they showed through
 ## behind its tablets), and gives them back — if they have not run out — when it goes.
@@ -291,18 +343,253 @@ func set_hints_hidden(on: bool) -> void:
 	_cast_plate.visible = _cast_playing and not on
 	if on:
 		_offering_aim_state = &"hidden"
+		_clear_reward_toast()
 	# CatchFeedback owns pause/modal invalidation and re-publishes on resume.
 	# A HUD-only hide must not discard its latest deduplicated state.
 	_refresh_carry_text()
+	_update_receipt_visuals()
 
 func _on_player_hp(hp: int, max_hp: int) -> void:
 	hp_label.text = "HP  %d / %d" % [hp, max_hp]
 
 func _on_energy(energy: int, target: int) -> void:
-	energy_label.text = "RITUAL ENERGY  %d / %d" % [energy, target]
+	# The meter changes before the ledger commits its receipt. Remember that
+	# one transition, but never start a receipt from this signal alone.
+	_energy_before = _energy_value
+	_energy_value = energy
+	_energy_target = target
+	_receipt_energy_run = RunState.run_number
+	_receipt_energy_pending = true
+	_receipt_header_dirty = true
+	if _receipt_left > 0.0 and (energy != _receipt_to or target != _receipt_target):
+		_clear_offering_receipt()
+	energy_label.text = _energy_caption()
 	energy_bar.max_value = float(target)
 	energy_bar.value = float(energy)
 	_refresh_ritual()
+	_update_receipt_visuals()
+
+func _energy_caption() -> String:
+	return "RITUAL ENERGY  %d / %d" % [_energy_value, _energy_target]
+
+func _on_offering_receipt(offering: Dictionary) -> void:
+	# Keep the old post-ledger refresh order for blessing thresholds.
+	_refresh_ritual()
+	var ledger := RunState.ledger
+	if ledger == null or _receipt_phase != "HUNT" or _receipt_run != RunState.run_number \
+			or offering.get("run", -1) != _receipt_run or not offering.has("id") \
+			or typeof(offering["id"]) != TYPE_INT or not ledger.has_offering(int(offering["id"])) \
+			or ledger.offerings <= _receipt_ledger_count:
+		return
+	# The monotonically advancing ledger count is a bounded dedupe guard, not
+	# a second offering registry. A re-emitted or refused id can't flash again.
+	_receipt_ledger_count = ledger.offerings
+	var matched: bool = _receipt_energy_pending and _receipt_energy_run == _receipt_run \
+		and typeof(offering.get("before")) == TYPE_INT and typeof(offering.get("after")) == TYPE_INT \
+		and offering["before"] == _energy_before and offering["after"] == _energy_value
+	_receipt_energy_pending = false
+	if not matched or _energy_target <= 0 or _energy_value < _energy_before:
+		return
+
+	# The committed pit delta is what filled the meter, not the raw rolled
+	# energy (which can overshoot the final target). Even +0 is an honest
+	# receipt for an accepted zero-credit cat, without a bar highlight.
+	_receipt_from = _energy_before
+	_receipt_to = _energy_value
+	_receipt_target = _energy_target
+	_receipt_credit = _receipt_to - _receipt_from
+	_receipt_left = RECEIPT_S
+	_receipt_final = _receipt_to >= _receipt_target
+	# Latest actual offering only: a brisk pair of offerings must not make
+	# overlapping, accumulated or indefinitely queued badges.
+	_receipt_label.text = "+%d" % _receipt_credit
+	_receipt_header_dirty = true
+	_update_receipt_visuals()
+
+func _reset_offering_receipt() -> void:
+	_receipt_run = RunState.run_number
+	_receipt_ledger_count = RunState.ledger.offerings if RunState.ledger != null else 0
+	_receipt_energy_run = -1
+	_receipt_energy_pending = false
+	_clear_offering_receipt()
+
+func _on_receipt_player_died() -> void:
+	_receipt_energy_pending = false
+	_receipt_phase = "DEFEAT"
+	_clear_offering_receipt()
+
+func _on_receipt_phase(state_name: String) -> void:
+	if state_name != _receipt_phase:
+		_receipt_energy_pending = false
+		# The final real offering precedes ritual_complete synchronously. Keep
+		# its short receipt during that beat, but never through the summon.
+		if state_name != "RITUAL_COMPLETE" or not _receipt_final or _receipt_left <= 0.0:
+			_clear_offering_receipt()
+	_receipt_phase = state_name
+
+func _clear_offering_receipt() -> void:
+	_receipt_left = 0.0
+	_receipt_credit = 0
+	_receipt_from = 0
+	_receipt_to = 0
+	_receipt_target = 0
+	_receipt_final = false
+	_receipt_header_dirty = true
+	if _receipt_label != null:
+		_receipt_label.text = ""
+		_receipt_label.hide()
+		_receipt_fill.hide()
+		_receipt_wipe.hide()
+		_receipt_fill.size = Vector2.ZERO
+		_receipt_wipe.size = Vector2.ZERO
+		var text := _energy_caption()
+		if energy_label.text != text:
+			energy_label.text = text
+
+func _advance_receipt(delta: float) -> void:
+	if _receipt_left <= 0.0:
+		return
+	# HUD uses the game's pausable delta. A modal may cover this plate, but
+	# neither it nor hit-stop should spend the receipt's game-time.
+	if not get_tree().paused and not _hints_suppressed:
+		_receipt_left = maxf(0.0, _receipt_left - maxf(delta, 0.0))
+	if _receipt_left <= 0.0:
+		_clear_offering_receipt()
+	else:
+		_update_receipt_visuals()
+
+## Actual currently visible latest receipt text and the credited value interval.
+func offering_receipt_text() -> String:
+	return _receipt_label.text if _receipt_label != null and _receipt_label.visible else ""
+
+func offering_receipt_segment() -> Vector2i:
+	return Vector2i(_receipt_from, _receipt_to) if _receipt_left > 0.0 else Vector2i.ZERO
+
+func _build_offering_receipt() -> void:
+	# Keep the existing label and bar in their original VBox. The badge is a
+	# child overlay of the label, not a Container sibling: neither the altar
+	# nor the energy column can grow when +N appears.
+	energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_receipt_label = Label.new()
+	_receipt_label.name = "OfferingReceipt"
+	_receipt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_receipt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_receipt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	HudStyle.label(_receipt_label, RECEIPT_GOLD, 18)
+	energy_label.add_child(_receipt_label)
+	_receipt_label.anchor_left = 1.0
+	_receipt_label.anchor_right = 1.0
+	_receipt_label.anchor_top = 0.0
+	_receipt_label.anchor_bottom = 1.0
+	_receipt_label.offset_right = 0.0
+	_receipt_label.offset_top = 0.0
+	_receipt_label.offset_bottom = 0.0
+	_receipt_label.hide()
+	# Created before the threshold tick children and diamond. Draw the new
+	# gold ink inside the filled track, beneath those unchanged markers.
+	_receipt_fill = ColorRect.new()
+	_receipt_fill.name = "OfferingReceiptFill"
+	_receipt_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	energy_bar.add_child(_receipt_fill)
+	_receipt_fill.hide()
+	_receipt_wipe = ColorRect.new()
+	_receipt_wipe.name = "OfferingReceiptWipe"
+	_receipt_wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	energy_bar.add_child(_receipt_wipe)
+	_receipt_wipe.hide()
+
+func _fit_receipt(k: float) -> void:
+	if _receipt_label == null:
+		return
+	_receipt_label.add_theme_font_size_override("font_size", int(18 * k))
+	_receipt_label.add_theme_constant_override("outline_size", maxi(3, int(3 * k)))
+	_receipt_resized()
+
+func _receipt_resized() -> void:
+	_receipt_header_dirty = true
+	_update_receipt_visuals()
+
+func _label_width(label: Label, text: String) -> float:
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	return ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
+		+ 2.0 * label.get_theme_constant("outline_size"))
+
+func _fit_receipt_header() -> void:
+	# Reserve the widest legitimate number so the gain never widens the
+	# plate. Only the text inside the fixed energy line may abbreviate on an
+	# unusually wide system serif; the current energy/target stay visible.
+	var badge := "+%d" % maxi(_receipt_credit, _energy_target)
+	var width := _label_width(_receipt_label, badge) + 2.0 * _corner_k
+	_receipt_label.offset_left = -width
+	var available := maxf(energy_label.size.x, ENERGY_W * _corner_k)
+	var text := _energy_caption()
+	if _label_width(energy_label, text) + width + 5.0 * _corner_k > available:
+		text = "ENERGY  %d / %d" % [_energy_value, _energy_target]
+	if _label_width(energy_label, text) + width + 5.0 * _corner_k > available:
+		text = "%d / %d" % [_energy_value, _energy_target]
+	if energy_label.text != text:
+		energy_label.text = text
+
+func _receipt_track_rect() -> Rect2:
+	if _receipt_target <= 0 or _receipt_to <= _receipt_from:
+		return Rect2()
+	var bg := energy_bar.get_theme_stylebox("background") as StyleBoxFlat
+	var fg := energy_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	var left := 0.0
+	var right := 0.0
+	var top := 0.0
+	var bottom := 0.0
+	# Follow the exact bar-fraction mapping used by the threshold marks, then
+	# clip to its rounded inner track. Keep the existing copper/lit borders.
+	for style in [bg, fg]:
+		if style != null:
+			left = maxf(left, maxf(style.border_width_left, maxi(style.corner_radius_top_left, style.corner_radius_bottom_left)))
+			right = maxf(right, maxf(style.border_width_right, maxi(style.corner_radius_top_right, style.corner_radius_bottom_right)))
+			top = maxf(top, style.border_width_top)
+			bottom = maxf(bottom, style.border_width_bottom)
+	var w := energy_bar.size.x
+	var h := energy_bar.size.y
+	if w <= left + right or h <= top + bottom:
+		return Rect2()
+	var from_x := clampf(w * float(_receipt_from) / _receipt_target, left, w - right)
+	var to_x := clampf(w * float(_receipt_to) / _receipt_target, left, w - right)
+	return Rect2(Vector2(from_x, top), Vector2(maxf(0.0, to_x - from_x), h - top - bottom))
+
+func _update_receipt_visuals() -> void:
+	if _receipt_label == null:
+		return
+	if _receipt_left <= 0.0 or _hints_suppressed:
+		_receipt_header_dirty = true
+		_receipt_label.hide()
+		_receipt_fill.hide()
+		_receipt_wipe.hide()
+		var text := _energy_caption()
+		if energy_label.text != text:
+			energy_label.text = text
+		return
+
+	# Font shaping and badge layout happen on receipt/energy/resize or a
+	# modal restore only; the fade tick updates just the retained ink.
+	if _receipt_header_dirty:
+		_receipt_header_dirty = false
+		_fit_receipt_header()
+	var elapsed := RECEIPT_S - _receipt_left
+	var fade := 1.0 - smoothstep(0.28, RECEIPT_S, elapsed)
+	_receipt_label.modulate.a = fade
+	_receipt_label.show()
+
+	var rect := _receipt_track_rect()
+	_receipt_fill.position = rect.position
+	_receipt_fill.size = rect.size
+	_receipt_fill.color = Color(RECEIPT_GOLD, 0.62 * fade)
+	_receipt_fill.visible = rect.has_area()
+	var u := clampf(elapsed / RECEIPT_WIPE_S, 0.0, 1.0)
+	var cap := minf(rect.size.x, maxf(2.0, 9.0 * _corner_k))
+	_receipt_wipe.position = rect.position + Vector2((rect.size.x - cap) * smoothstep(0.0, 1.0, u), 0.0)
+	_receipt_wipe.size = Vector2(cap, rect.size.y)
+	_receipt_wipe.color = Color(RECEIPT_LIGHT, 0.86 * (1.0 - u))
+	_receipt_wipe.visible = rect.has_area() and u < 1.0
 
 ## Top left, health and level on one plate; top right, the hunt's clock on another.
 func _build_corners() -> void:
@@ -551,6 +838,7 @@ func _build_ritual_row() -> void:
 	var bar_styles := HudStyle.bar_styles(Color(0.86, 0.42, 0.14), HudStyle.EMBER_HOT)
 	energy_bar.add_theme_stylebox_override("background", bar_styles[0])
 	energy_bar.add_theme_stylebox_override("fill", bar_styles[1])
+	_build_offering_receipt()
 	_rule = Control.new()
 	_rule.name = "Rule"
 	_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -697,6 +985,7 @@ func _on_boss_hp(hp: int, max_hp: int) -> void:
 	boss_bar.value = float(hp)
 
 func _on_level_state(state_name: String) -> void:
+	_on_receipt_phase(state_name)
 	_offering_hunt = state_name == "HUNT"
 	if not _offering_hunt:
 		_offering_aim_state = &"hidden"
@@ -722,8 +1011,70 @@ func _on_level_state(state_name: String) -> void:
 		_:
 			pass
 
-## A smaller line under the boss bar: what a sacrifice did, a cat that slipped away.
+## Complete one receipt's main reward and any echo in the same existing toast.
+## The two legacy sacrifice_effect events remain separate and keep their order;
+## only a true combined receipt replaces the second line's intermediate toast.
+func _on_offering_rewards(receipt: Dictionary) -> void:
+	if receipt.get("run", -1) != RunState.run_number:
+		return
+	var id: Variant = receipt.get("id")
+	if not (id is int) or RunState.ledger == null or not RunState.ledger.has_offering(id) \
+			or _reward_receipts_seen.has(id):
+		return
+	_reward_receipts_seen[id] = true
+	if not _reward_context():
+		return
+	var main := PackedStringArray()
+	var echo := PackedStringArray()
+	var echo_started := false
+	for item in receipt.get("reward_labels", []):
+		var label := String(item)
+		if label.begins_with("THE PIT REMEMBERS: "):
+			echo_started = true
+		if echo_started:
+			echo.append(label)
+		else:
+			main.append(label)
+	if not main.is_empty() and not echo.is_empty():
+		_show_reward_toast("  ·  ".join(main) + "\n" + "  ·  ".join(echo))
+
+func _reward_context() -> bool:
+	return _offering_hunt and not _hints_suppressed and not get_tree().paused
+
+func _on_sacrifice_rewards(labels: Array) -> void:
+	if not labels.is_empty() and _reward_context():
+		_show_reward_toast("  ·  ".join(labels))
+
+func _show_reward_toast(text: String) -> void:
+	show_toast(text, 2.4)
+	_reward_toast_active = true
+
+func _clear_reward_toast() -> void:
+	# Non-reward toasts (such as the standalone blessing-skipped signal) keep
+	# their existing behavior. A receipt must not show through a modal or
+	# survive into the next phase/run.
+	if not _reward_toast_active:
+		return
+	_reward_toast_active = false
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast.modulate.a = 0.0
+
+func _on_reward_phase(state: String) -> void:
+	if state != "HUNT":
+		_clear_reward_toast()
+
+func _on_reward_pause(paused: bool) -> void:
+	if paused:
+		_clear_reward_toast()
+
+func _reset_reward_toast() -> void:
+	_reward_receipts_seen.clear()
+	_clear_reward_toast()
+
+## A smaller line for reward effects, below the rare-cat announcement.
 func show_toast(text: String, seconds: float) -> void:
+	_reward_toast_active = false
 	_toast.text = text
 	_toast.modulate.a = 1.0
 	if _toast_tween != null:

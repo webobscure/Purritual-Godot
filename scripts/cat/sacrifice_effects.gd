@@ -74,9 +74,12 @@ static func _wild(rng: RandomNumberGenerator, player: Node) -> Dictionary:
 			return _say("WILD MAGIC  +40% SPEED")
 		1:
 			var hp := _health(player)
+			var healed := 0
 			if hp != null:
+				var before := hp.hp
 				hp.heal(2)
-			return _say("WILD MAGIC  +2 HP")
+				healed = hp.hp - before
+			return _say("WILD MAGIC  +%d HP" % healed)
 		2:
 			s.add_modifier(RunState.LUCK, StatBlock.FLAT, 0.15, &"sacrifice:wild_luck")
 			return _say("WILD MAGIC  +LUCK")
@@ -84,7 +87,7 @@ static func _wild(rng: RandomNumberGenerator, player: Node) -> Dictionary:
 			_timed(s, &"wild_fury", RunState.ATTACK_SPEED, 0.55, 15000.0)
 			return _say("WILD MAGIC  +55% ATTACK SPEED")
 		4:
-			var r := _say("WILD MAGIC  +3 ENERGY")
+			var r := _say("WILD MAGIC  ENERGY BONUS")
 			r["bonus_energy"] = 3
 			return r
 		_:

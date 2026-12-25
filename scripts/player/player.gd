@@ -69,6 +69,7 @@ const RitualCastViewScript := preload("res://scripts/presentation/ritual_cast_vi
 @onready var carry_anchor: Node3D = $ModelRoot/CarryAnchor
 
 var _knockback := Vector3.ZERO
+var _last_reported_hp := -1
 var _attack_cooldown: float = 0.0
 var _attack_windup: float = 0.0
 var _attack_active: float = 0.0
@@ -129,6 +130,7 @@ func _ready() -> void:
 	health.invulnerable_ms = Balance.PLAYER_IFRAMES_MS
 	health.hp = health.max_hp
 	health.damaged.connect(_on_damaged)
+	health.healed.connect(_on_healed)
 	health.died.connect(_on_died)
 	_view = PlayerView.new()
 	_view.name = "PlayerView"
@@ -168,8 +170,7 @@ func _ready() -> void:
 	Events.player_carry_changed.connect(_on_dash_carry_changed)
 	Pause.changed.connect(_on_dash_pause_changed)
 	auto_attack = not RunState.is_slice()
-	hp_changed.emit(health.hp, health.max_hp)
-	Events.player_hp_changed.emit(health.hp, health.max_hp)
+	_publish_hp(health.hp)
 	_publish_dash(true)
 	_refresh_offering_aim()
 
@@ -420,8 +421,7 @@ func _apply_max_hp() -> void:
 	var gained := new_max - health.max_hp
 	health.max_hp = new_max
 	health.hp = clampi(health.hp + maxi(gained, 0), 0, new_max) if health.is_alive() else 0
-	hp_changed.emit(health.hp, health.max_hp)
-	Events.player_hp_changed.emit(health.hp, health.max_hp)
+	_publish_hp(health.hp)
 
 func _apply_attack_stats() -> void:
 	attack_area.damage = maxi(0, roundi(RunState.value(RunState.ATTACK_DAMAGE)))
@@ -831,8 +831,7 @@ func apply_knockback(from: Vector3, strength: float = -1.0) -> void:
 
 func _on_damaged(amount: int, remaining: int, source: Node) -> void:
 	interaction_interrupted.emit("damage")
-	hp_changed.emit(remaining, health.max_hp)
-	Events.player_hp_changed.emit(remaining, health.max_hp)
+	_publish_hp(remaining)
 	Events.damage_number.emit(global_position + Vector3.UP * 1.6, amount, Palette.DAMAGE_PLAYER)
 	Events.camera_shake.emit(0.34)
 	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
@@ -843,6 +842,17 @@ func _on_damaged(amount: int, remaining: int, source: Node) -> void:
 		_view.hurt()
 	if source is Node3D:
 		apply_knockback((source as Node3D).global_position)
+
+func _publish_hp(remaining: int) -> void:
+	_last_reported_hp = remaining
+	hp_changed.emit(remaining, health.max_hp)
+	Events.player_hp_changed.emit(remaining, health.max_hp)
+
+func _on_healed(_amount: int, remaining: int) -> void:
+	# Health.healed also fires for a requested heal at full HP. Report only
+	# a real change to the readout, using its actual remaining HP, not amount.
+	if remaining != _last_reported_hp:
+		_publish_hp(remaining)
 
 ## Tells the view what the player is doing. The view owns every visual consequence.
 func _update_view() -> void:
