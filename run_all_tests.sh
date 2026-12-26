@@ -171,6 +171,22 @@ suite "FERAL COMBAT DEV (D13-C)" feral_combat_test "\[PASS\]|\[FAIL\]|checks:|RE
 suite "SHADOW CREATURE AS FERAL (D13-C5)" feral_enemy_test "\[PASS\]|\[FAIL\]|STALE_SUPPORT|checks:|RESULT:" 40 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
+# Unlike a suite scene, this gate boots the default main twice. The runner isolates
+# the actual guide settings in separate Linux/XDG profiles; never run it on a real save.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "newcomer_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== FIRST JOURNEY FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	JOURNEY_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" >"$JOURNEY_LOG" 2>&1; then
+		FAILED+=("FIRST JOURNEY FROM F5")
+		tail -40 "$JOURNEY_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$JOURNEY_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$JOURNEY_LOG")))
+	rm -f "$JOURNEY_LOG"
+fi
+
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
 echo
 echo "=== MAIN SCENE (4000 frames) ==="

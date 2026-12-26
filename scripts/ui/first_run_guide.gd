@@ -2,7 +2,7 @@ class_name FirstRunGuide
 extends CanvasLayer
 ## A short, first-run grimoire. Presentation only: one named pause reason, no run data.
 ## Saved only after Skip / Finish; replay never consumes another modal's pause.
-## Tests and capture scenes do not auto-open it. Tests may call open_guide explicitly.
+## Headless tests suppress it unless running the disposable first-launch journey.
 
 signal closed
 const REASON := &"first_run_guide"
@@ -39,9 +39,9 @@ const PAGES := [
 	},
 	{
 		"chapter": "V  /  THE AWAKENING", "title": "Face the awakened god.",
-		"body": "Dodge the Great One’s paw. Leave the Oracle’s disc, or step inside its ring. Sidestep the Briar Regent’s charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar.",
+		"body": "Read the mark on the ground. Step away from a paw, outside a filled circle, inside a hollow ring, or sideways out of a charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar.",
 		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
-		"note": "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting.",
+		"note": "During a hunt, press Esc. Choose Practice Clearing to train or How to Play to reread the grimoire.",
 		"caption": "LET THE PURRITUAL BEGIN"
 	}
 ]
@@ -77,6 +77,7 @@ func _ready() -> void:
 	_build()
 	_root.hide()
 	get_viewport().size_changed.connect(_layout)
+	Language.changed.connect(_layout)
 	_auto_open.call_deferred()
 
 func _exit_tree() -> void:
@@ -90,7 +91,10 @@ func has_seen_guide() -> bool:
 	return config.load(config_path) == OK and bool(config.get_value("guide", "seen", false))
 
 func should_auto_open() -> bool:
-	return DisplayServer.get_name() != "headless" and not DevMode.enabled() \
+	# The isolated test tree stands in for a display in the first-launch journey. An ordinary
+	# headless suite still never opens the book or writes a player preference.
+	var interactive: bool = DisplayServer.get_name() != "headless" or get_tree().get_meta(&"disposable_first_launch_display", false) == true
+	return interactive and not DevMode.enabled() \
 		and not RunState.is_slice() and get_tree().current_scene == get_parent() \
 		and get_parent().scene_file_path == MAIN_SCENE and not has_seen_guide()
 
@@ -283,7 +287,14 @@ func _place(control: Control, rect: Rect2, k: float) -> void:
 ## Work in window pixels, then convert to the project's stretched canvas. The text stays
 ## readable at 800x600 rather than being halved by the 1600px design viewport.
 func _layout() -> void:
-	if not is_instance_valid(_book):
+	_arrange()
+	# Wrapping Labels recalculate their minimum height after a width/font change.
+	# Shrink their rects to the authored size after the deferred minimum has settled.
+	# One bounded pass (not a frame loop) also covers a live locale or DPI change.
+	_arrange.call_deferred()
+
+func _arrange() -> void:
+	if not is_inside_tree() or not is_instance_valid(_book):
 		return
 	var scale_x := maxf(get_viewport().get_final_transform().get_scale().x, 0.01)
 	var k := 1.0 / scale_x
@@ -297,6 +308,19 @@ func _layout() -> void:
 	var left_w := w * 0.31
 	var text_x := pad + left_w + 30.0
 	var text_w := w - text_x - pad
+	for label in [_body, _action]:
+		label.add_theme_font_size_override("font_size", int((17 if small else 19) * k))
+	_title.add_theme_font_size_override("font_size", int((32 if small else 39) * k))
+	_chapter.add_theme_font_size_override("font_size", int(14 * k))
+	_key.add_theme_font_size_override("font_size", int(18 * k))
+	_note.add_theme_font_size_override("font_size", int((14 if small else 16) * k))
+	_caption.add_theme_font_size_override("font_size", int(12 * k))
+	_counter.add_theme_font_size_override("font_size", int(17 * k))
+	_help.add_theme_font_size_override("font_size", int(11 * k))
+	for button in [_previous, _next]:
+		button.add_theme_font_size_override("font_size", int(15 * k))
+	_language.add_theme_font_size_override("font_size", int(13 * k))
+	_skip.add_theme_font_size_override("font_size", int(11 * k))
 	_place(_chapter, Rect2(pad, 24, w - 2 * pad - 275, 24), k)
 	_place(_language, Rect2(w - pad - 264, 19, 136, 32), k)
 	_place(_skip, Rect2(w - pad - 120, 19, 120, 32), k)
@@ -312,19 +336,6 @@ func _layout() -> void:
 	_place(_next, Rect2(w - pad - 205, h - 72, 205, 42), k)
 	_place(_counter, Rect2(w * 0.5 - 55, h - 66, 110, 30), k)
 	_place(_help, Rect2(pad, h - 24, w - pad * 2, 19), k)
-	for label in [_body, _action]:
-		label.add_theme_font_size_override("font_size", int((17 if small else 19) * k))
-	_title.add_theme_font_size_override("font_size", int((32 if small else 39) * k))
-	_chapter.add_theme_font_size_override("font_size", int(14 * k))
-	_key.add_theme_font_size_override("font_size", int(18 * k))
-	_note.add_theme_font_size_override("font_size", int((14 if small else 16) * k))
-	_caption.add_theme_font_size_override("font_size", int(12 * k))
-	_counter.add_theme_font_size_override("font_size", int(17 * k))
-	_help.add_theme_font_size_override("font_size", int(11 * k))
-	for button in [_previous, _next]:
-		button.add_theme_font_size_override("font_size", int(15 * k))
-	_language.add_theme_font_size_override("font_size", int(13 * k))
-	_skip.add_theme_font_size_override("font_size", int(11 * k))
 	_art.queue_redraw()
 
 ## Original line engravings, drawn in a 240px square. No external images or assets.

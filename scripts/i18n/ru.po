@@ -665,8 +665,8 @@ msgstr "НЕТ ДВУХ ОДИНАКОВЫХ ПАЛОМНИЧЕСТВ"
 msgid "NORMAL CAT"
 msgstr "ОБЫЧНЫЙ КОТ"
 
-msgid "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting."
-msgstr "Гримуар всегда под рукой: нажми Esc и выбери «Как играть»."
+msgid "During a hunt, press Esc. Choose Practice Clearing to train or How to Play to reread the grimoire."
+msgstr "Во время охоты нажми Esc: «Учебная поляна» для тренировки, «Как играть» для гримуара."
 
 msgid "Newer save format. This edition cannot write to it."
 msgstr "Сохранение новой версии. Эта версия не может его изменять."
@@ -1199,8 +1199,8 @@ msgstr "Следите, куда он убегает. Уставшего кот�
 msgid "When E CATCH appears, press E and stay close. Carry the cat back to the central pit; the compass points home.\n\nFace the pit, line up the dotted arc and press E to throw. A miss lets the cat run free. Land the offering in the pit to feed the ritual and summon the boss."
 msgstr "Увидишь «E  ПОЙМАТЬ» — нажми E и не отходи. Отнеси кота к яме в центре. Обратный путь покажет компас.\n\nПовернись к яме, нацель пунктирную дугу и нажми E. Промахнёшься — кот убежит. Попадёшь — ритуал получит энергию для призыва босса."
 
-msgid "Dodge the Great One’s paw. Leave the Oracle’s disc, or step inside its ring. Sidestep the Briar Regent’s charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar."
-msgstr "Уклонись от лапы Великого. Выйди из круга Оракула или шагни внутрь кольца. Уйди с пути Тернового владыки.\n\nЗнак погас? Бей кинжалом или колдуй издали."
+msgid "Read the mark on the ground. Step away from a paw, outside a filled circle, inside a hollow ring, or sideways out of a charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar."
+msgstr "Следи за меткой под ногами. Уйди из-под лапы, выйди из закрашенного круга, шагни внутрь пустого кольца или вбок с пути рывка.\n\nЗнак погас? Бей кинжалом или колдуй издали."
 
 msgid "Wider and faster circle"
 msgstr "Круг шире, вращение быстрее"

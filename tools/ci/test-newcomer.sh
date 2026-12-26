@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Linux headless gate; no GUI screenshots, no real player profiles. Start the engine
+# with the configured project scene and no --scene override. The standard import
+# must have indexed tests/newcomer_journey.gd before this invocation.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+godot="${GODOT:-godot}"
+[[ "$(uname -s)" == Linux ]] || { echo "Newcomer gate requires Linux/XDG profile isolation" >&2; exit 2; }
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+for lang in en ru; do
+  export XDG_DATA_HOME="$tmp/$lang/data" XDG_CONFIG_HOME="$tmp/$lang/config" XDG_CACHE_HOME="$tmp/$lang/cache"
+  export PURRITUAL_JOURNEY_USER="$XDG_DATA_HOME/godot/app_userdata/PURRITUAL 3D Slice" PURRITUAL_JOURNEY_LANGUAGE="$lang"
+  mkdir -p "$PURRITUAL_JOURNEY_USER" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+  touch "$PURRITUAL_JOURNEY_USER/.disposable-journey"
+  size=800x600
+  [[ "$lang" != ru ]] || size=1280x720
+  "$godot" --headless --path "$root" --main-loop NewcomerJourneyTree --resolution "$size" --fixed-fps 60 --quit-after 20000 \
+    -- --run-seed=42 2>&1 | tee "$tmp/$lang.log"
+  grep -Fqx "RESULT: ALL PASS ($lang)" "$tmp/$lang.log"
+  if grep -Eq 'SCRIPT ERROR|ERROR:|WARNING:|\[FAIL\]' "$tmp/$lang.log"; then exit 1; fi
+done
