@@ -3,7 +3,7 @@ extends Node3D
 ##
 ## The 2D build allows 11 alive on a 4200 px map; the slice keeps its own cap and interval.
 ## Where a cat appears follows the 2D rule (GameConfig.cats): not too near the player, not
-## too far from them — even in the expanded RUN 108 m across — never
+## too far from them — even in the expanded RUN 188 m across — never
 ## by the pit, and never inside a tree or a grave (World.is_free).
 
 const CAT := preload("res://scenes/entities/cat.tscn")
@@ -71,7 +71,12 @@ func _physics_process(delta: float) -> void:
 		if count < max_alive:
 			if not _spawn_reserved_omen():
 				if World.layout.expanded_run:
-					_spawn_expanded_regular()
+					# Deeper destination: keep one ordinary slot for the already
+					# reserved marked quarry, never consume it with a remote filler.
+					if count < _regular_population_cap():
+						_spawn_expanded_regular()
+					else:
+						_migrate_far_normal()
 				else:
 					spawn_one()
 		elif count == max_alive and World.layout.expanded_run:
@@ -170,6 +175,12 @@ func _spawn_reserved_omen() -> bool:
 ## A regular expanded-map tick may wait instead of using the legacy fixed
 ## origin fallback if a distant/edge player's actual band has no valid sample.
 ## Debug/test `spawn_one` and the explicit D16/SLICE remain unchanged.
+func _regular_population_cap() -> int:
+	if not World.layout.expanded_run: return max_alive
+	var controller := get_tree().get_first_node_in_group("ordinary_omen_route")
+	var reserve_slot: bool = not _omen.is_empty() or (is_instance_valid(controller) and controller.wants_population_slot())
+	return maxi(0,max_alive-1) if reserve_slot else max_alive
+
 func _spawn_expanded_regular() -> void:
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	if p == null or not p.health.is_alive():
@@ -241,8 +252,10 @@ func _sample_remote_cats(delta: float) -> void:
 	_remote_age = next
 
 func _migrate_far_normal() -> bool:
-	if not _enabled or not World.layout.expanded_run or RunState.is_slice() or alive_count() != max_alive:
+	if not _enabled or not World.layout.expanded_run or RunState.is_slice():
 		return false
+	var count := alive_count()
+	if count < _regular_population_cap() or count > max_alive: return false
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	var cam := get_viewport().get_camera_3d()
 	if p == null or not p.health.is_alive() or not p.control_enabled or cam == null:

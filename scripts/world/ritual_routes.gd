@@ -61,6 +61,7 @@ func _ready() -> void:
 		hide()
 		set_physics_process(false)
 		return
+	if layout.expanded_run: add_to_group("ordinary_omen_route")
 	_pit = get_parent().get_parent().get_node_or_null("RitualPit")
 	_spawner = get_parent().get_parent().get_node_or_null("CatSpawner")
 	if _spawner == null:
@@ -253,6 +254,13 @@ func _on_offering(offering: Dictionary) -> void:
 			and not ledger.thresholds.is_empty() and ledger.crossed.has(ledger.thresholds[0]):
 		_open_second_fork()
 
+## One normal cap slot remains open while the real seal offers an optional
+## route. This also covers a player loitering before selecting a distant
+## destination, and the actual second fork (an offering frees its slot).
+func wants_population_slot() -> bool:
+	return layout.expanded_run and _phase=="HUNT" and _run==RunState.run_number \
+		and route_state in [AVAILABLE,RESERVED]
+
 func last_chosen_omen() -> Dictionary:
 	return _chosen_context.duplicate()
 
@@ -308,7 +316,7 @@ func _offer_text(option: Dictionary, near: bool) -> String:
 	var destination := tr(trail)
 	if layout.expanded_run:
 		destination += " · " + tr(DISTRICT_SIGNS.SHORT[option["zone"]])
-	var distance := roundi((option["anchor"] as Vector3).length())
+	var distance := roundi(float(option.get("trail_metres",0))) if layout.expanded_run else roundi((option["anchor"] as Vector3).length())
 	return tr("%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\n%s") % [name, cat, destination, distance,
 		option["base_energy"], tr(option["tradeoff"]), tr("STAND STILL TO CHOOSE")]
 
@@ -479,7 +487,14 @@ func _build_trail() -> void:
 	var strokes: Array[PackedVector2Array] = [PackedVector2Array([Vector2(-0.25, 0.15), Vector2(0, -0.18), Vector2(0.25, 0.15)])]
 	var arrow := _ribbon_mesh(strokes, 0.09)
 	_trail_ink = _ink(HEARTH_INK, 0.4)
-	for i in 4:
+	var capacity := 4
+	if layout.expanded_run:
+		for road in layout.paths:
+			var pts: PackedVector2Array=road.points
+			var needed := 0
+			for j in pts.size()-1: needed+=maxi(1,ceili(pts[j].distance_to(pts[j+1])/4.5))
+			capacity=maxi(capacity,needed)
+	for i in capacity:
 		var mark := _place_mesh(self, arrow, _trail_ink, Vector3.ZERO)
 		mark.name = "TrailMark%d" % i
 		mark.hide()
@@ -490,6 +505,21 @@ func _show_trail(option: Dictionary) -> void:
 	_trail_ink.albedo_color = colour
 	_trail_ink.emission = colour
 	var path: PackedVector2Array = option["path"]
+	if layout.expanded_run:
+		_hide_trail()
+		var used := 0
+		for seg in path.size()-1:
+			var length := path[seg].distance_to(path[seg+1])
+			var count := maxi(1,ceili(length/4.5))
+			var direction := (path[seg+1]-path[seg]).normalized()
+			for step in count:
+				if used>=_trail.size(): return
+				var at := path[seg].lerp(path[seg+1],(step+.5)/count)
+				_trail[used].position = Vector3(at.x,.09,at.y)
+				_trail[used].rotation.y = atan2(-direction.x,-direction.y)
+				_trail[used].show()
+				used+=1
+		return
 	for i in _trail.size():
 		var seg := 0 if i < 2 else 1
 		var t := 0.28 if i % 2 == 0 else 0.74

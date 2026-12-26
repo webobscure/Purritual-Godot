@@ -39,8 +39,9 @@ func _test_replay() -> void:
 func _ordinary(original_request: int, profile_path: String) -> void:
 	var seed0 := RunState.run_seed
 	var first := _map_data()
-	check("initial map has 4 districts, 8 base paths, optional windfall and 2 offers per chapter", first.zones.size() == 4 and first.paths.size() == 8 + int(not World.layout.forest_shortcut.is_empty())
-		and (first.paths.size()==8 or first.paths[-1].points==World.layout.forest_shortcut.long)
+	check("initial map has 4 districts, 8 base paths, two lookouts, optional windfall and 2 offers per chapter", first.zones.size() == 4 and first.paths.size() == 10 + int(not World.layout.forest_shortcut.is_empty())
+		and (World.layout.forest_shortcut.is_empty() or first.paths[8].points==World.layout.forest_shortcut.long)
+		and first.paths[-2].points==World.layout.rim_lookouts[0].points and first.paths[-1].points==World.layout.rim_lookouts[1].points
 		and first.one.size() == 2 and first.two.size() == 2 and not first.props.is_empty())
 	check("initial run is unmarked and a stale seed is refused", not RunState.is_clearing_replay and not RunState.replay_clearing(seed0 ^ 1))
 	RunState.experience.add_xp(1)

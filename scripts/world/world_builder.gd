@@ -26,6 +26,11 @@ const CHUNK := 14.0
 ## shadow does not take casters from it.
 const DECOR_LAYER := 1 << 12
 const CELL := 2.3
+# Bigger world, coarser open-country sampling and capped visual neighborhood.
+# Local solid spacing stays unchanged; no square increase in visible meshes.
+const RUN_DECOR_CELL := 3.2
+const RUN_CHUNK := 23.0
+const RUN_VISIBILITY_END := 55.0
 const CLEARING_APRON := 1.6       # no world decoration this close outside the clearing
 const EDGE_RING := 5.0            # depth of the treeline beyond the world's edge
 const VISIBILITY_END := 72.0
@@ -97,11 +102,12 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 	# The trial's more variable paths additionally protect their entire walkable
 	# corridor using actual collider circles, not merely decorative centroids.
 	var physical_taken := {}
+	var specs: Dictionary = {}
 	# One landmark at each zone's heart, placed first so nothing crowds it: the thing a
 	# player remembers a zone by and steers toward.
 	for z in l.zones:
 		var lm: StringName = LANDMARKS[z["id"]]
-		var lspec := _kind_spec(lm)
+		var lspec := _cached_spec(specs, lm)
 		var c: Vector2 = z["centre"]
 		var lscale: float = lspec["scale"][1]
 		_take(solids, c, lspec["footprint"] * lscale)
@@ -113,7 +119,7 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 		var fork := l.forest_shortcut
 		var along: Vector2 = fork.forward
 		var yaw := atan2(along.x, along.y)
-		var timber := _entry(&"windfall_trunk", WorldLayout.FOREST, fork.timber, yaw, 1.0, _kind_spec(&"windfall_trunk"))
+		var timber := _entry(&"windfall_trunk", WorldLayout.FOREST, fork.timber, yaw, 1.0, _cached_spec(specs, &"windfall_trunk"))
 		out.append(timber)
 		_take(solids, fork.timber, 3.8)
 		_trial_take(physical_taken, timber)
@@ -122,14 +128,15 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 			for end in [0, -1]:
 				var heading := (pts[1 if end == 0 else -2]-pts[end]).normalized()
 				var sign_at := pts[end]+heading*3.0+heading.orthogonal()*.90
-				out.append(_entry(kind,WorldLayout.FOREST,sign_at,yaw,1.0,_kind_spec(kind)))
-	var steps := int(ceil(l.world_radius * 2.0 / CELL))
+				out.append(_entry(kind,WorldLayout.FOREST,sign_at,yaw,1.0,_cached_spec(specs, kind)))
+	var grid_step := RUN_DECOR_CELL if l.expanded_run else CELL
+	var steps := int(ceil(l.world_radius * 2.0 / grid_step))
 	# Candidates on a jittered grid, then taken in a shuffled order: taken in raster order
 	# the spacing rule lined trees up in rows.
 	var candidates := []
 	for gx in steps:
 		for gz in steps:
-			candidates.append([Vector2(-l.world_radius + (gx + rng.randf()) * CELL, -l.world_radius + (gz + rng.randf()) * CELL),
+			candidates.append([Vector2(-l.world_radius + (gx + rng.randf()) * grid_step, -l.world_radius + (gz + rng.randf()) * grid_step),
 				rng.randf(), rng.randf(), rng.randf() * TAU, rng.randf(), rng.randf()])
 	for i in range(candidates.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -152,20 +159,20 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 				continue
 			var z := l.zone(zone)
 			var depth := l.zone_depth_xz(p)
-			var on_path := l.path_distance_xz(p) < l.path_width * 0.5 + 0.6
+			var on_path := l.local_path_distance(p) < l.path_width * 0.5 + 0.6
 			# Denser toward a zone's heart, thinning toward its borders and the clearing.
 			var chance := 0.5 * float(z["density"]) * (0.45 + 0.55 * depth) * clampf((r - l.clearing_radius) / 6.0, 0.35, 1.0)
 			# Maintain real district content, not an enlarged empty lawn. Expanded
 			# ground gets modestly denser only where the actual collider planner permits.
 			if l.expanded_run:
-				chance = minf(0.9, chance * 1.16)
+				chance = minf(0.94, chance * (1.55 if l.local_path_distance(p)<7.8 else 1.30))
 			if roll < chance and not on_path:
 				var kind := _weighted(z["decor"], pick)
 				# Toward its border a zone gives way to the wild wood around everything,
 				# so zones grow into one another instead of ending in bare ground.
 				if zone != WorldLayout.FOREST and bleed < (1.0 - depth) * 0.4:
 					kind = &"pine" if bleed < (1.0 - depth) * 0.25 else &"dead_tree"
-				var spec := _kind_spec(kind)
+				var spec := _cached_spec(specs, kind)
 				var scale := lerpf(spec["scale"][0], spec["scale"][1], size)
 				var footprint: float = spec["footprint"] * scale
 				if kind == &"gravestone":
@@ -173,7 +180,7 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 					# is most of what makes a scatter of stones read as a cemetery.
 					yaw = PI + (pick - 0.5) * 0.35
 					p.y = snappedf(p.y, 2.3) + (size - 0.5) * 0.4
-					if l.path_distance_xz(p) < l.path_width * 0.5 + 0.6 \
+					if l.local_path_distance(p) < l.path_width * 0.5 + 0.6 \
 							or p.length() < l.clearing_radius + CLEARING_APRON:
 						continue
 				if _room(solids, p, footprint):
@@ -186,10 +193,10 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 						_trial_take(physical_taken, entry)
 					continue
 			# Ground cover between the larger pieces: not on paths' centres, no collision.
-			if roll > 0.62 and l.path_distance_xz(p) > l.path_width * 0.3:
+			if roll > 0.62 and l.local_path_distance(p) > l.path_width * 0.3:
 				var cover := _ground_cover(zone)
 				if cover != &"":
-					var cspec := _kind_spec(cover)
+					var cspec := _cached_spec(specs, cover)
 					out.append(_entry(cover, zone, p, yaw, lerpf(cspec["scale"][0], cspec["scale"][1], size), cspec))
 	# The paths: flat stones down the middle, candles where each leaves the clearing.
 	var path_rng := l.rng_for("paths_decor")
@@ -204,7 +211,7 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 			for k in steps2:
 				var q := pts[i] + seg * (float(k) + path_rng.randf() * 0.6) / float(steps2)
 				q += Vector2(-seg.y, seg.x).normalized() * path_rng.randf_range(-0.5, 0.5)
-				var sspec := _kind_spec(&"path_stone")
+				var sspec := _cached_spec(specs, &"path_stone")
 				var entry := _entry(&"path_stone", &"path", q, path_rng.randf() * TAU, path_rng.randf_range(0.8, 1.2), sspec)
 				if not l.expanded_run or not _near_crossroad(l, q):
 					out.append(entry)
@@ -213,7 +220,7 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 		var mouth := pts[0] + (pts[1] - pts[0]).normalized() * 3.2
 		var side := Vector2(-(pts[1] - pts[0]).y, (pts[1] - pts[0]).x).normalized()
 		for sgn in [-1.0, 1.0]:
-			var cspec := _kind_spec(&"candles")
+			var cspec := _cached_spec(specs, &"candles")
 			out.append(_entry(&"candles", &"path", mouth + side * sgn * (l.path_width * 0.5 + 0.4), path_rng.randf() * TAU, 1.2, cspec))
 	if l.expanded_run:
 		# Four authored low-profile junctions using existing shapes/materials.
@@ -221,7 +228,14 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 		for site in l.crossroads:
 			var kind: StringName = CROSSROAD_MARKS[site["zone"]]
 			var at: Vector2 = site["at"]
-			out.append(_entry(kind, site["zone"], at, atan2(-at.x, -at.y), 1.0, _kind_spec(kind)))
+			out.append(_entry(kind, site["zone"], at, atan2(-at.x, -at.y), 1.0, _cached_spec(specs, kind)))
+	# The two genuine dead-end viewpoints are marked without adding solid
+	# obstacles to their return paths or creating a reward at the boundary.
+	if l.expanded_run:
+		for vista in l.rim_lookouts:
+			var at: Vector2 = vista.at
+			var kind := &"crossroad_forest" if vista.id==&"long_ridge" else &"crossroad_grave"
+			out.append(_entry(kind, vista.zone, at, atan2(-at.x,-at.y), .85, _cached_spec(specs,kind)))
 	# The treeline beyond the edge: a dense dark wall the player never reaches.
 	var edge_rng := l.rng_for("edge")
 	var ring_count := int(TAU * (l.world_radius + 2.0) / 1.7)
@@ -229,9 +243,15 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 		for row in 3:
 			var a := TAU * (float(i) + edge_rng.randf() * 0.8) / float(ring_count)
 			var rr := l.world_radius + 0.8 + float(row) * 1.7 + edge_rng.randf() * 1.2
-			var spec := _kind_spec(&"edge_pine")
-			out.append(_entry(&"edge_pine", &"edge", Vector2(cos(a), sin(a)) * rr, edge_rng.randf() * TAU,
-				lerpf(spec["scale"][0], spec["scale"][1], edge_rng.randf()), spec))
+			var spec := _cached_spec(specs, &"edge_pine")
+			var exterior := _entry(&"edge_pine", &"edge", Vector2(cos(a), sin(a)) * rr, edge_rng.randf() * TAU,
+				lerpf(spec["scale"][0], spec["scale"][1], edge_rng.randf()), spec)
+			# Every tree in this belt is already BEYOND the solid world wall:
+			# trunk radius <= .544, tree centre >= R+.8. It stays visual,
+			# but 1000+ physically unreachable cylinders are unnecessary.
+			# Legacy layout retains its original collision plan verbatim.
+			if l.expanded_run: exterior.colliders.clear()
+			out.append(exterior)
 	return out
 
 const CROSSROAD_MARKS := {
@@ -309,7 +329,7 @@ static func _trial_clear(l: WorldLayout, taken: Dictionary, entry: Dictionary) -
 		if at.length() - col.z < l.clearing_radius + CLEARING_APRON \
 				or at.length() + col.z > l.world_radius - 0.2:
 			return false
-		if l.path_distance_xz(at) < l.path_width * 0.5 + col.z + 0.5:
+		if l.local_path_distance(at) < l.path_width * 0.5 + col.z + 0.5:
 			return false
 		if not _room(taken, at, col.z):
 			return false
@@ -324,6 +344,10 @@ static func _trial_take(taken: Dictionary, entry: Dictionary) -> void:
 
 ## What a kind is made of, in its own space: parts [mesh, Transform3D, colour, emissive],
 ## solid colliders [Vector3(x, z, radius)], footprint for spacing, scale range, shadow.
+static func _cached_spec(cache: Dictionary, kind: StringName) -> Dictionary:
+	if not cache.has(kind): cache[kind]=_kind_spec(kind)
+	return cache[kind]
+
 static func _kind_spec(kind: StringName) -> Dictionary:
 	var T := func(pos: Vector3, rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> Transform3D:
 		return Transform3D(Basis.from_euler(rot).scaled(scl), pos)
@@ -599,7 +623,8 @@ func _build_decor(entries: Array[Dictionary]) -> void:
 	var bodies := {}     # Vector2i chunk -> StaticBody3D
 	for e in entries:
 		var xform: Transform3D = e["xform"]
-		var chunk := Vector2i(floori(xform.origin.x / CHUNK), floori(xform.origin.z / CHUNK))
+		var chunk_size := RUN_CHUNK if layout.expanded_run else CHUNK
+		var chunk := Vector2i(floori(xform.origin.x / chunk_size), floori(xform.origin.z / chunk_size))
 		if not batches.has(chunk):
 			batches[chunk] = {}
 		if not batches[chunk].has(e["key"]):
@@ -643,7 +668,7 @@ func _build_decor(entries: Array[Dictionary]) -> void:
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if kind["shadow"] \
 					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mmi.layers = DECOR_LAYER
-				mmi.visibility_range_end = VISIBILITY_END
+				mmi.visibility_range_end = RUN_VISIBILITY_END if layout.expanded_run else VISIBILITY_END
 				_decor_root.add_child(mmi)
 
 ## One kind's parts merged into one mesh (and one more for its glowing parts), coloured
@@ -714,7 +739,7 @@ static func _merge(parts: Array) -> ArrayMesh:
 ## two tones, and paths worn into it. No hard borders, no tiles.
 func _build_ground() -> void:
 	var extent := layout.world_radius + 26.0
-	var step := 1.4
+	var step := 1.6 if layout.expanded_run else 1.4
 	var n := int(ceil(extent * 2.0 / step))
 	var verts := PackedVector3Array()
 	var colours := PackedColorArray()
@@ -766,7 +791,7 @@ func _ground_colour(p: Vector2) -> Color:
 	# sit on the world like a coin.
 	var r := p.length()
 	colour = Palette.GROUND_BASE.lerp(colour, smoothstep(layout.clearing_radius - 0.5, layout.clearing_radius + 7.0, r))
-	var d := layout.path_distance_xz(p)
+	var d := layout.local_path_distance(p)
 	colour = colour.lerp(Palette.PATH_EARTH, (1.0 - smoothstep(layout.path_width * 0.3, layout.path_width * 0.6, d)) * 0.8)
 	# Beyond the edge the ground falls into the dark under the treeline.
 	colour = colour.lerp(Palette.FAR_FOREST, smoothstep(layout.world_radius - 1.0, layout.world_radius + 6.0, r))
@@ -779,7 +804,7 @@ func _build_edge() -> void:
 	bounds.collision_layer = 1
 	bounds.collision_mask = 0
 	add_child(bounds)
-	var segments := 64
+	var segments := 96 if layout.expanded_run else 64
 	var r := layout.world_radius
 	for i in segments:
 		var a := TAU * float(i) / float(segments)
@@ -797,7 +822,7 @@ func _build_far_forest() -> void:
 	var rng := layout.rng_for("far_forest")
 	var xforms := {0: [], 1: []}
 	for ring in 2:
-		var count := 60 + ring * 24
+		var count := 92 + ring * 30 if layout.expanded_run else 60 + ring * 24
 		var radius := layout.world_radius + 11.0 + float(ring) * 8.0
 		for i in count:
 			var a := TAU * float(i) / float(count) + rng.randf_range(-0.04, 0.04)

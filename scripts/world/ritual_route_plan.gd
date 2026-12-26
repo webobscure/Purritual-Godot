@@ -51,10 +51,12 @@ static func _option(layout: WorldLayout, rng: RandomNumberGenerator, id: StringN
 	var end := path[-1]
 	var gate := path[0].normalized() * GATE_RADIUS
 	var candidates := _candidates(layout, zone_id, path, id == HEARTH)
-	return {"id": id, "zone": zone_id, "species": species, "name": definition.display_name.to_upper(),
+	var result := {"id": id, "zone": zone_id, "species": species, "name": definition.display_name.to_upper(),
 		"base_energy": definition.ritual_energy, "tradeoff": TRADEOFF[species],
 		"gate": Vector3(gate.x, 0.0, gate.y), "anchor": Vector3(end.x, 0.0, end.y), "path": path,
 		"candidates": candidates}
+	if layout.expanded_run: result["trail_metres"]=layout.trail_length(path,true)
+	return result
 
 static func path_for(layout: WorldLayout, zone_id: StringName) -> PackedVector2Array:
 	for path in layout.paths:
@@ -83,10 +85,13 @@ static func _candidates(layout: WorldLayout, zone_id: StringName, path: PackedVe
 		# Longer ordinary RUN links offer real mid-trail and outer choices.
 		# A far target can wait until the player approaches; no spawn beyond
 		# the original ordinary player's distance band is forced.
-		rmin = 22.0 if near else 30.0
-		rmax = 36.0 if near else 47.0
-		for t in [0.18, 0.33]:
-			_append(layout, out, zone_id, end.lerp(path[-2], float(t)))
+		# Reserve only genuine district depth, not the mouth at the altar.
+		# As you follow the route, normal spawn range reaches that destination.
+		rmin = end.length() - (8.0 if near else 12.0)
+		rmax = minf(end.length()+9.0, layout.world_radius-3.0)
+		for t in [0.12,0.22,0.32]:
+			var along := end.lerp(path[-2],float(t))
+			if along.length()>=rmin: _append(layout,out,zone_id,along)
 	for radial in [0.0, 1.5, -1.5, 3.0, -3.0, 5.0, 7.0]:
 		var radius := clampf(end.length() + float(radial), rmin, rmax)
 		for angle in [0.0, -0.12, 0.12, -0.24, 0.24, -0.36, 0.36]:

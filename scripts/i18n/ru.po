@@ -1708,3 +1708,9 @@ msgstr "Нижний бурелом"
 
 msgid "Windfall ridge"
 msgstr "Гряда бурелома"
+
+msgid "Outer ridge"
+msgstr "Внешний гребень"
+
+msgid "Far cairn"
+msgstr "Дальний курган"

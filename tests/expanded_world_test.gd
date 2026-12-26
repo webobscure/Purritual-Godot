@@ -45,6 +45,7 @@ func _run() -> void:
 	await _start(83, RunState.Mode.RUN)
 	check("another real run restarts the larger world and unchosen optional gates", World.layout.expanded_run and World.layout.seed == 83
 		and routes != null and routes.selection == -1 and routes.route_state == RitualRoutes.AVAILABLE)
+	await _reservation_capacity()
 	await _start(83, RunState.Mode.SLICE)
 	check("real SLICE entry is the original compact world, original cap/target, no options/loop",
 		not World.layout.expanded_run and not World.layout.route_variant and World.layout.world_radius == WorldLayout.LEGACY_RADIUS
@@ -81,9 +82,9 @@ func _layouts() -> void:
 	check("direct constructors preserve legacy default and D16 trial geometry", baseline.world_radius == 41.0 and not baseline.route_variant
 		and trial.world_radius == 41.0 and trial.route_variant and not trial.expanded_run and trial.links.is_empty()
 		and baseline.paths.size() == 4 and trial.paths.size() == 4)
-	check("expanded world is 108m diameter (+73% area), same 14m altar clearing", a.world_radius == 54.0 and a.expanded_run and a.route_variant
-		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 9 and a.walkways()[-1].points == a.forest_shortcut.long,
-		"ratio %.3f" % pow(a.world_radius/baseline.world_radius,2))
+	check("ordinary RUN is 188m diameter (3.03× previous map area), same 14m altar clearing", a.world_radius == 94.0 and a.expanded_run and a.route_variant
+		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 11 and a.walkways()[8].points == a.forest_shortcut.long and a.rim_lookouts.size()==2,
+		"%.3f× old RUN; %.3f× legacy area" % [pow(a.world_radius/54.0,2),pow(a.world_radius/baseline.world_radius,2)])
 	check("same seed replays actual topology, four crossroads, exact offers and decor plan", a.paths == b.paths and a.links == b.links
 		and a.crossroads == b.crossroads and a.zones == b.zones and RitualRoutePlan.options(a) == RitualRoutePlan.options(b)
 		and _plan_hash(WorldBuilder.plan(a)) == _plan_hash(WorldBuilder.plan(b)))
@@ -92,7 +93,7 @@ func _layouts() -> void:
 	var old_len := _total(baseline.paths)
 	var new_len := _total(a.paths)
 	var loop_len := _total(a.links)
-	check("actual primary walking network is longer and gains a real outer loop", new_len > old_len * 1.4 and loop_len > 150.0,
+	check("actual primary walking network is longer and gains a real outer loop", new_len > old_len * 3.2 and loop_len > 320.0,
 		"legacy spokes %.1fm, RUN spokes %.1fm, new links %.1fm" % [old_len,new_len,loop_len])
 	var geometry_ok := true
 	var connections_ok := true
@@ -122,13 +123,13 @@ func _layouts() -> void:
 			for v in points:
 				farthest = maxf(farthest,v.length())
 				connections_ok = connections_ok and v.length() <= l.world_radius-2.0 and v.length() >= 26.0
-			connections_ok = connections_ok and farthest > 41.0
+			connections_ok = connections_ok and farthest > 82.0
 		connections_ok = connections_ok and start_zones.size() == 4 and end_zones.size() == 4
 		var pair := RitualRoutePlan.options(l)
 		var near: Vector3 = pair[0]["anchor"]
 		var far: Vector3 = pair[1]["anchor"]
 		min_delta = minf(min_delta,far.length()-near.length())
-		offer_ok = offer_ok and pair.size() == 2 and far.length()-near.length() >= 6.0
+		offer_ok = offer_ok and pair.size() == 2 and far.length()-near.length() >= 12.0 and near.length()>=44.0
 		orientations["%s/%s" % [l.route_rotation,l.route_mirrored]] = true
 		var before := Time.get_ticks_msec()
 		var plan := WorldBuilder.plan(l)
@@ -142,7 +143,7 @@ func _layouts() -> void:
 			if e["zone"] == &"edge":
 				continue
 			var at: Vector3 = (e["xform"] as Transform3D).origin
-			if at.length() > 41.0 and e["zone"] in [WorldLayout.FOREST,WorldLayout.SWAMP,WorldLayout.GRAVEYARD,WorldLayout.RUINS]:
+			if at.length() > 54.0 and e["zone"] in [WorldLayout.FOREST,WorldLayout.SWAMP,WorldLayout.GRAVEYARD,WorldLayout.RUINS]:
 				outer += 1
 				outer_biomes[e["zone"]] = true
 			if String(e["kind"]).begins_with("crossroad_"):
@@ -161,13 +162,20 @@ func _layouts() -> void:
 		geometry_ok = geometry_ok and clear
 		min_inner_solids = mini(min_inner_solids,circles.size())
 		min_outer_decor = mini(min_outer_decor,outer)
-		real_content_ok = real_content_ok and site_marks.size() == 4 and outer >= 30 and outer_biomes.size() == 4
+		real_content_ok = real_content_ok and site_marks.size() == 4 and outer >= 160 and outer_biomes.size() == 4
 		for option in pair:
-			var gate: Vector3 = option["gate"]
+			var approach: PackedVector2Array = option["path"]
 			var viable := false
 			for at: Vector3 in option["candidates"]:
 				var free: bool = l.zone_at(at) == option["zone"] and l.is_inside(at,2.0) and at.length() >= Balance.run_cat_min_pit_distance() \
-					and at.distance_to(gate) >= Balance.run_cat_min_player_distance() and at.distance_to(gate) <= Balance.cat_spawn_max_player_distance()
+					and at.length()>=float(option.anchor.length())-12.1
+				var reachable := false
+				for leg in approach.size()-1:
+					for t in [0.,.25,.5,.75,1.]:
+						var q := approach[leg].lerp(approach[leg+1],t)
+						var span := Vector2(at.x,at.z).distance_to(q)
+						reachable=reachable or (span>=Balance.run_cat_min_player_distance() and span<=Balance.cat_spawn_max_player_distance())
+				free=free and reachable
 				for col in circles:
 					if Vector2(at.x-col.x,at.z-col.y).length() < col.z+0.7:
 						free = false
@@ -182,7 +190,7 @@ func _layouts() -> void:
 	check("12 seeds: every traversable primary/outer corridor protected from actual solid circles",geometry_ok,"min interior solid circles %d" % min_inner_solids)
 	check("12 seeds: four different authored crossroads and real outer content in all four biomes",real_content_ok,
 		"min outer decor %d, max headless plan %dms" % [min_outer_decor,max_plan_msec])
-	check("12 seeds: actual near/far choices differ, each has ordinary valid spawn from its gate",offer_ok,
+	check("12 seeds: actual near/far choices differ, each has ordinary valid spawn along its own deeper approach",offer_ok,
 		"min distance difference %.1fm, %d orientations" % [min_delta,orientations.size()])
 
 func _ticks(n: int) -> void:
@@ -272,7 +280,7 @@ func _press_e(on: bool) -> void:
 func _traverse_and_offer() -> void:
 	var l := World.layout
 	check("ordinary RUN expanded seeded layout, optional two gates and original pit/cap (no debug opt in)",
-		l.expanded_run and l.world_radius==54.0 and l.seed==42 and routes.selection==-1 and routes.options.size()==2
+		l.expanded_run and l.world_radius==94.0 and l.seed==42 and routes.selection==-1 and routes.options.size()==2
 		and main.pit.target_energy==Balance.RUN_RITUAL_TARGET and spawner.max_alive==Balance.RUN_CAT_MAX_ALIVE
 		and not main.flow.boss_roster_trial and not DevMode.enabled())
 	var builder := main.get_node("World")
@@ -294,6 +302,7 @@ func _traverse_and_offer() -> void:
 		await _ticks(1)
 	check("a real deliberate stop chooses one offered hunt in ordinary RUN",routes.selection==0 and routes.route_state in [RitualRoutes.RESERVED,RitualRoutes.TRACKING])
 	if routes.selection!=0:return
+	check("chosen seal requires real movement up its own primary road",await _walk(path[0]) and await _walk(path[1]))
 	var target: Node3D
 	for i in 450:
 		if is_instance_valid(routes.target_cat):
@@ -310,7 +319,7 @@ func _traverse_and_offer() -> void:
 	target.state=target.State.TIRED
 	target._tired_ms=1e5
 	# Keep the real chosen cat at its actual spawn. Walk the new route then to it.
-	check("player traverses the actual longer primary trail",await _walk_path(path))
+	check("player traverses the actual longer primary trail",await _walk_path(path.slice(1)))
 	var point := Vector2(target.global_position.x,target.global_position.z)
 	var at := point + (Vector2(player.global_position.x,player.global_position.z)-point).normalized()*0.55
 	check("real approach reaches actual target without teleporting player or cat",await _walk(at))
@@ -335,7 +344,7 @@ func _traverse_and_offer() -> void:
 			break
 	var link_points: PackedVector2Array=chosen_link["points"]
 	check("real carrying player walks an outer connector to its adjacent district",await _walk_path(link_points))
-	check("the same physical cat crossed beyond the old 41m world and remains held",peak_radius>41.0
+	check("the same physical cat crossed beyond the old 54m world and remains held",peak_radius>82.0
 		and target.get_parent()==player.carry_anchor and World.zone_at(player.global_position)==chosen_link["to"],
 		"peak %.1fm, actual walk %.1fm, %d physics ticks" % [peak_radius,traveled,elapsed_ticks])
 	var home := RitualRoutePlan.path_for(l,chosen_link["to"])
@@ -355,7 +364,7 @@ func _traverse_and_offer() -> void:
 		offerings.size()==1 and offerings[0]["id"]==serial and main.pit.energy==base_energy
 		and RunState.ledger.offerings==1 and routes.route_state==RitualRoutes.FULFILLED,
 		"expected %d, got %d" % [base_energy,main.pit.energy])
-	check("actual walk connected districts and home, no free energy from movement",traveled>85.0 and main.pit.energy==base_energy,
+	check("actual walk connected districts and home, no free energy from movement",traveled>160.0 and main.pit.energy==base_energy,
 		"total %.1fm (movement time %.1fs)" % [traveled,elapsed_ticks/60.0])
 
 func _free_remote(near: Vector3, n: int, from: Vector3) -> Array[Vector3]:
@@ -439,25 +448,25 @@ func _boundary() -> void:
 	for i in 64:
 		var a := TAU*float(i)/64
 		var d := Vector3(cos(a),0,sin(a))
-		if World.segment_clear(d*46.0,d*53.2,0.5) and World.is_free(d*46.0,0.5):
+		if World.segment_clear(d*84.0,d*93.2,0.5) and World.is_free(d*84.0,0.5):
 			ray=d
 			break
 	check("expanded world has a real clear approach to physical outer boundary",ray!=Vector3.ZERO)
 	if ray==Vector3.ZERO:return
-	player.global_position=ray*46.0
+	player.global_position=ray*84.0
 	player.velocity=Vector3.ZERO
 	player._knockback=Vector3.ZERO
-	var max_radius:=46.0
+	var max_radius:=84.0
 	_move_vector(Vector2(ray.x,ray.z))
 	for i in 240:
 		await _ticks(1)
 		max_radius=maxf(max_radius,Vector2(player.global_position.x,player.global_position.z).length())
 	_release()
-	check("actual player can reach expanded edge but cannot pass physical 54m boundary",max_radius>52.5 and max_radius<=54.0,
+	check("actual player can reach expanded edge but cannot pass physical 94m boundary",max_radius>92.5 and max_radius<=94.0,
 		"furthest %.2fm" % max_radius)
 	await _ticks(65)
 	var compass:=main.get_node("HUD/PitCompass")
-	check("existing pit compass remains fully useful out at radius54",compass.strength()>0.9)
+	check("existing pit compass remains fully useful out at radius94",compass.strength()>0.9)
 	main.flow.debug_force_summon()
 	for i in 350:
 		if main.flow.state_name()=="BOSS_SUMMON":break
@@ -466,3 +475,44 @@ func _boundary() -> void:
 		and main.get_node("World").is_barrier_on() and player.global_position.length()<14.6
 		and is_instance_valid(main.flow.boss) and main.flow.selected_boss_id()==main.flow.boss.boss_id()
 		and main.flow._boss_route==&"hearth" and main.flow.selected_boss_id() == ROSTER.select(false, &"hearth", main.flow._boss_zone))
+
+## The deep marked cat must retain an available normal timed slot even when
+## a long walk would otherwise fill it with a common remote spawn.
+func _reservation_capacity() -> void:
+	var option: Dictionary=routes.options[1]
+	spawner._timer=spawner.interval_ms
+	for c in get_tree().get_nodes_in_group("cats"):c.queue_free()
+	await _ticks(2)
+	var gate: Vector3=option.gate
+	var sites := _free_remote(-gate.normalized()*55.0,spawner.max_alive-1,Vector3.ZERO)
+	check("far reservation cap fixture uses real free remote ground",sites.size()==spawner.max_alive-1)
+	if sites.size()!=spawner.max_alive-1: return
+	# The fixture positions only dormant remote cats, never the player or
+	# the future marked quarry. Keep their IDs for a conservation check.
+	var identities: Array[int]=[]
+	for site in sites:
+		var c: Node3D=spawner._spawn_at(site,CatRegistry.get_species(CatRegistry.NORMAL))
+		c.state=c.State.IDLE
+		c.set_physics_process(false)
+		identities.append(c.serial)
+	spawner._timer=0
+	await _ticks(2)
+	check("unchosen real seals preserve a normal slot even after long loiter at hub",routes.wants_population_slot() and spawner.alive_count()==spawner.max_alive-1)
+	spawner._timer=spawner.interval_ms
+	check("actual player walks onto deep gate before filling final population slot",await _walk(Vector2(gate.x,gate.z)))
+	await _ticks(60)
+	check("deep reservation accepted at cap minus one",routes.selection==1 and routes.route_state==RitualRoutes.RESERVED)
+	if routes.selection!=1:return
+	spawner._timer=0
+	await _ticks(2)
+	check("one free slot stays reserved at the hub, no early invented quarry",spawner.alive_count()==spawner.max_alive-1 and routes.target_cat==null)
+	var path: PackedVector2Array=option.path
+	for i in range(1,path.size()-1):
+		if routes.target_cat!=null:break
+		if not await _walk(path[i]):break
+		spawner._timer=0
+		await _ticks(3)
+	var target: Node3D=routes.target_cat
+	var ids := get_tree().get_nodes_in_group("cats").map(func(c:Node3D):return c.serial)
+	check("normal timed distant spawn consumes only the retained slot at real district depth",is_instance_valid(target) and spawner.alive_count()==spawner.max_alive
+		and target.definition.id==option.species and not routes.wants_population_slot() and World.zone_at(routes.target_spawn_at)==option.zone and identities.all(func(id:int):return ids.has(id)))

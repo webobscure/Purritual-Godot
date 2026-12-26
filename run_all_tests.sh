@@ -119,6 +119,17 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "forest_windfall_journey" =~
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
 	rm -f "$FORK_LOG"
 fi
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "grand_pilgrimage_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" GrandPilgrimageJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("grand_pilgrimage FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no

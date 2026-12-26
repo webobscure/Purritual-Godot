@@ -2,7 +2,7 @@ class_name WorldLayout
 extends RefCounted
 ## The shape of the explorable world, from one seed.
 ##
-## Legacy is a 41 m circle around the ritual pit; expanded RUN is a 54 m circle
+## Legacy is a 41 m circle around the ritual pit; expanded RUN is a 94 m circle
 ## with longer district trails and an outer ring of connected crossroads. The ritual
 ## clearing still keeps its 14 m at the centre; four zones lie around it where the 2D build puts them
 ## (src/world/Zone.ts): the Dark Forest to the north, the Sodden Swamp north-west, the
@@ -17,7 +17,9 @@ extends RefCounted
 const WINDFALL := preload("res://scripts/world/forest_windfall.gd")
 const DEFAULT_SEED := 20261009
 const LEGACY_RADIUS := 41.0
-const EXPANDED_RADIUS := 54.0
+const EXPANDED_RADIUS := 94.0
+const PATH_CELL := 8.0
+const PATH_LOCAL_REACH := 8.0
 
 const CLEARING := &"clearing"
 const FOREST := &"forest"
@@ -47,7 +49,11 @@ var paths: Array[Dictionary] = []
 var links: Array[Dictionary] = []
 var crossroads: Array[Dictionary] = []
 var forest_shortcut: Dictionary = {}
+## Two short outward branches from different wide radial loops. Their actual
+## endpoints can be discovered/pinned after a player reaches the cairn.
+var rim_lookouts: Array[Dictionary] = []
 var _walkways: Array[Dictionary] = []
+var _path_cells: Dictionary = {} # expanded-only exact local segment index
 
 var _noise := FastNoiseLite.new()
 
@@ -91,8 +97,11 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 			direction = direction.rotated(float(route_rotation) * TAU / 8.0)
 			var near: bool = z["id"] in [FOREST, SWAMP]
 			if expanded_run:
-				z["centre"] = direction * (variety.randf_range(32.0, 34.0) if near else variety.randf_range(41.0, 43.0))
-				z["radius"] = float(z["radius"]) * 1.28
+				# Separate inner-biome expeditions from deeper, dangerous ruins.
+				# Same draws and stable rotations/reflections, actual distance now matters.
+				var band := Vector2(49,52) if z.id == FOREST else (Vector2(53,56) if near else (Vector2(70,73) if z.id == GRAVEYARD else Vector2(76,79)))
+				z["centre"] = direction * variety.randf_range(band.x,band.y)
+				z["radius"] = float(z["radius"]) * 2.12
 			else:
 				z["centre"] = direction * (variety.randf_range(24.5, 26.0) if near else variety.randf_range(29.0, 30.5))
 	# Which cats live where — Zone.ts catWeights, catBlocklist and rarityModifiers.
@@ -115,7 +124,18 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 		# crypt's footprint as orientations vary; default map remains identical.
 		var end := c - dir * (4.5 if route_variant else 3.0)
 		var mid := (start + end) * 0.5 + side * rng.randf_range(-3.5, 3.5)
-		paths.append({"zone": z["id"], "points": PackedVector2Array([start, mid, end])})
+		var points := PackedVector2Array([start,mid,end])
+		if expanded_run:
+			# Different silhouettes, not a rescaled identical set of spokes.
+			# A short forest bank, meandering swamp, longer graveyard/ruins road.
+			# All bends are within their district sector, before the landmark.
+			var bend_sign := -1.0 if mid.dot(side)<0.0 else 1.0
+			var bend := {FOREST: 4.0, SWAMP: 8.0, GRAVEYARD: 10.0, RUINS: 12.0}[z.id] as float
+			mid = start.lerp(end,.48) + side*bend*bend_sign
+			points = PackedVector2Array([start,mid,end])
+			if not near_zone(z.id):
+				points.insert(2, start.lerp(end,.78) - side*bend*.52*bend_sign)
+		paths.append({"zone": z["id"], "points": points})
 	_walkways.append_array(paths)
 	if expanded_run:
 		_build_outer_links()
@@ -125,12 +145,80 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 		if WINDFALL.fits(self,windfall):
 			forest_shortcut = windfall
 			_walkways.append({"id": &"windfall_bank", "points": forest_shortcut.long})
+		_build_rim_lookouts()
+		_index_paths()
 
-## Floor inlays and district nameplates remain exactly four; the travel map can
-## additionally discover each physical windfall choice, never merely by seed.
+static func near_zone(id: StringName) -> bool:
+	return id in [FOREST,SWAMP]
+
+## Exact walking distance along the marked primary road from the altar.
+## Metadata shared by spawning, signs, future authored variants and tests.
+func trail_length(points: PackedVector2Array, include_hub: bool = false) -> float:
+	if points.is_empty(): return 0.0
+	var metres := points[0].length() if include_hub else 0.0
+	for i in points.size()-1: metres += points[i].distance_to(points[i+1])
+	return metres
+
+## All nearby geometry within PATH_LOCAL_REACH is indexed, in cells touched
+## by its expanded bounding box. Visual/placement threshold uses only local
+## segments; exact unlimited queries (including diagnostic tests) still work.
+func _index_paths() -> void:
+	_path_cells.clear()
+	for track in _walkways:
+		var pts: PackedVector2Array = track.points
+		for i in pts.size()-1:
+			var a := pts[i]
+			var b := pts[i+1]
+			var lo := Vector2i(((a.min(b)-Vector2.ONE*PATH_LOCAL_REACH)/PATH_CELL).floor())
+			var hi := Vector2i(((a.max(b)+Vector2.ONE*PATH_LOCAL_REACH)/PATH_CELL).floor())
+			for x in range(lo.x,hi.x+1):
+				for y in range(lo.y,hi.y+1):
+					var key := Vector2i(x,y)
+					if not _path_cells.has(key): _path_cells[key]=[]
+					_path_cells[key].append([a,b])
+
+func local_path_distance(p: Vector2) -> float:
+	if not expanded_run: return path_distance_xz(p)
+	var best := PATH_LOCAL_REACH
+	for seg in _path_cells.get(Vector2i((p/PATH_CELL).floor()),[]):
+		best = minf(best,_segment_distance(p,seg[0],seg[1]))
+	return best
+
+## Actual walking spurs to the rim; later district variants can add their own
+## endpoints through the same map_junctions() and walkways() interfaces.
+func _build_rim_lookouts() -> void:
+	# Only the two broader gaps between districts: a short forest-facing
+	# overlook and a distant burial-facing ridge. Both actually hit the rim.
+	var by_span: Array[Dictionary] = links.duplicate()
+	by_span.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		var p: PackedVector2Array = a.points
+		var q: PackedVector2Array = b.points
+		return absf(p[0].angle_to(p[-1]))>absf(q[0].angle_to(q[-1])))
+	for i in 2:
+		var leg := by_span[i]
+		var points: PackedVector2Array = leg.points
+		# First viewpoint has an accessible approach from the nearer
+		# forest, before traversing the entire rim. The second lies deeper
+		# between the far districts and offers an actual longer expedition.
+		var idx := points.size() >> 1
+		if i==0:
+			if near_zone(leg.from): idx=3
+			elif near_zone(leg.to): idx=points.size()-4
+		var anchor := points[idx]
+		var end := anchor.normalized()*(world_radius-1.6)
+		var id := &"long_ridge" if i==0 else &"far_cairn"
+		var track := PackedVector2Array([anchor,end])
+		var spot := {"id": id,"at":end,"zone":zone_at_xz(end),"label":"Outer ridge" if i==0 else "Far cairn",
+			"from":leg.from,"to":leg.to,"points":track}
+		rim_lookouts.append(spot)
+		_walkways.append({"id":id,"points":track})
+
+## Four district nameplates, real windfall forks and reached lookout endpoints.
+## This is generation metadata; the journal only publishes physical discovery.
 func map_junctions() -> Array[Dictionary]:
 	var out: Array[Dictionary] = crossroads.duplicate()
 	if not forest_shortcut.is_empty(): out.append_array(forest_shortcut.junctions)
+	out.append_array(rim_lookouts)
 	return out
 
 ## All paths that are actually worn into the ground and protected from solids.
@@ -163,7 +251,7 @@ func _build_outer_links() -> void:
 		var inset := minf(0.24, (bb - aa) * 0.26)
 		var first := aa + inset
 		var last := bb - inset
-		var rim := ring_rng.randf_range(44.0, 46.0)
+		var rim := ring_rng.randf_range(83.5, 89.0)
 		var pts := PackedVector2Array([p, Vector2.from_angle(first) * p.length(), Vector2.from_angle(first) * rim])
 		var segments := maxi(1, ceili((last - first) / 0.22))
 		for j in range(1, segments + 1):
