@@ -26,8 +26,8 @@ the editor or the source tree. Engine errors and timeouts fail the run before
 publishing artifacts. This checks startup, not visual correctness or native
 Windows/macOS behavior. The developer regression suite remains `run_all_tests.sh`.
 
-CI also boots a copy of the imported project with the new pilgrim-map class removed
-from Godot's generated class index (the cache that Project Manager Run may reuse
+CI also boots a copy of the imported project with both the pilgrim-map and ritual-route classes
+removed from Godot's generated class index (the cache that Project Manager Run may reuse
 after a Git pull). New runtime script dependencies should use explicit path
 preloads, especially in the main scene and autoloads; do not rely on a newly
 indexed `class_name` being available before an editor scan. If the editor has not

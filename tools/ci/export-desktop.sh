@@ -55,7 +55,7 @@ if bad: sys.exit("Missing runtime resource(s); update tools/ci/runtime.sparse:\n
 PY
 checked import "$godot" --headless --path "$root" --import
 # Project Manager Run does not necessarily rescan scripts after a Git pull.
-# Exercise a copy of the imported source against the pre-pilgrim-map class index.
+# Exercise a copy of the imported source against a pre-routes and pre-map class index.
 # Keep the real import cache and the player's profile untouched.
 mkdir -p "$work/stale-project"
 cp -a "$root"/{project.godot,scripts,scenes,shaders,assets,.godot} "$work/stale-project/"
@@ -64,9 +64,10 @@ from pathlib import Path
 import re, sys
 p = Path(sys.argv[1])
 raw = p.read_text()
-raw, count = re.subn(r'\{[^{}]*"class": &"PilgrimMapState"[^{}]*\},?\s*', '', raw)
-if count != 1:
-    sys.exit("Expected exactly one PilgrimMapState cache entry")
+for name in ("PilgrimMapState", "RitualRoutes"):
+    raw, count = re.subn(r'\{[^{}]*"class": &"' + name + r'"[^{}]*\},?\s*', '', raw)
+    if count != 1:
+        sys.exit(f"Expected exactly one {name} cache entry")
 p.write_text(raw)
 PY_CACHE
 checked stale-cache timeout 90s env XDG_DATA_HOME="$work/stale-profile/data" \

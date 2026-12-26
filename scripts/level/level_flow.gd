@@ -9,6 +9,8 @@ extends Node
 
 enum State { INTRO, HUNT, RITUAL_COMPLETE, BOSS_SUMMON, BOSS_FIGHT, VICTORY, DEFEAT }
 
+# Project Manager Run may still have the pre-routes class index after a Git pull.
+const Omens := preload("res://scripts/world/ritual_routes.gd")
 const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
 const ReportBuild := preload("res://scripts/core/report_build.gd")
 signal run_finished(result: RecapSnapshot)
@@ -113,7 +115,7 @@ func _finish_recap() -> void:
 	result.run_mode = RunState.mode
 	# selected_boss_id() has a default even when no boss has ever entered the world.
 	result.boss_id = _encountered_boss
-	var omens := get_parent().get_node_or_null("World/ForkedOmens") as RitualRoutes
+	var omens := get_parent().get_node_or_null("World/ForkedOmens") as Omens
 	if omens != null:
 		result.district_id = StringName(omens.last_chosen_omen().get("zone", &""))
 	_result = result
