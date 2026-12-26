@@ -10,6 +10,7 @@ extends Node
 enum State { INTRO, HUNT, RITUAL_COMPLETE, BOSS_SUMMON, BOSS_FIGHT, VICTORY, DEFEAT }
 
 const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
+const ReportBuild := preload("res://scripts/core/report_build.gd")
 signal run_finished(result: RecapSnapshot)
 
 var _result: RecapSnapshot
@@ -89,10 +90,20 @@ func _observe_wound(attacker_id: StringName, kind: StringName, attack_run: int) 
 func terminal_snapshot() -> RecapSnapshot:
 	return _result
 
+## Stable machine-readable IDs in both UI languages. The district is where the player
+## actually stands, not the last chosen seal. The terminal copy survives victory movement.
+func report_line() -> String:
+	if _result != null: return _result.report_line
+	if not is_instance_valid(_player) or World.layout == null: return ""
+	var district := World.zone_at(_player.global_position)
+	return "PURRITUAL version=%s seed=%d mode=%s district=%s phase=%s" % [
+		ReportBuild.ID, RunState.run_seed, RunState.Mode.keys()[RunState.mode], district, state_name()]
+
 func _finish_recap() -> void:
 	if _result != null: return
 	var result := RecapSnapshot.new()
 	result.outcome = StringName(state_name())
+	result.report_line = report_line()
 	result.last_attacker = _last_attacker
 	result.last_wound = _last_wound
 	result.elapsed_ms = _active_ms + (Time.get_ticks_msec() - _active_from_ms if _active_from_ms >= 0 else 0)

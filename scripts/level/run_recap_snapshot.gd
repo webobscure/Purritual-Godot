@@ -12,3 +12,5 @@ var run_mode: int
 ## Last accepted hit. Empty kind means this run ended unhurt. IDs outlive all actors.
 var last_attacker: StringName
 var last_wound: StringName
+## Captured in the terminal transition, before any victory choreography.
+var report_line: String

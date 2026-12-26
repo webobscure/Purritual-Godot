@@ -13,7 +13,16 @@ godot=$(command -v "${GODOT:-godot}")
 version=$("$godot" --version)
 [[ "$version" = 4.7.2.stable.official.* ]] || { echo "Wrong Godot version: $version" >&2; exit 2; }
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
+# The game gets an immutable, public revision, never a path, remote URL or machine ID.
+stamp="$root/scripts/core/report_build.gd"
+cp -- "$stamp" "$work/stamp.original"
+trap 'cp -- "$work/stamp.original" "$stamp"; rm -rf -- "$work"' EXIT
+[[ -z $(git -C "$root" status --porcelain --untracked-files=normal) ]] || {
+  echo 'Use a clean runtime checkout so the build ID names exactly the packaged code.' >&2; exit 2;
+}
+revision=$(git -C "$root" rev-parse --verify HEAD)
+[[ "$revision" =~ ^[0-9a-f]{40}$ || "$revision" =~ ^[0-9a-f]{64}$ ]] || { echo 'Missing Git revision.' >&2; exit 2; }
+printf 'extends RefCounted\nconst ID := "%s"\n' "${revision:0:12}" > "$stamp"
 mkdir -p "$out" "$work"/{linux,windows,packages,test-home,unpacked,empty}
 export XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
 mac=PURRITUAL-macOS-universal.zip

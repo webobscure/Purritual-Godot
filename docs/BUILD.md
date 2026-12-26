@@ -55,3 +55,7 @@ GODOT="$XDG_DATA_HOME/bin/godot" bash "$work/game/tools/ci/export-desktop.sh" "$
 
 [Godot command-line exports](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html#exporting)
 · [Godot macOS export and signing](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html)
+
+### Local bug-report card
+
+Choose **Pause → Settings → Copy run report** during play, or **Run recap → Copy run report** after the ritual. Paste the resulting line into a report yourself. The package version is the first 12 hexadecimal characters of its Git commit; an unstamped development checkout uses `source-unversioned`, not a release SHA. The five fields are game-only: version, seed, run mode, the district under the player, and level phase. A terminal card freezes those values at victory or defeat, even if the epilogue moves the player. The line uses the same IDs in English and Russian. Nothing is sent; on backends without clipboard support the line is selectable instead.

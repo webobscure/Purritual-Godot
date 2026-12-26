@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Optional terminal-only view. Does not reload, pause, or take ownership of gameplay input.
 const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
+const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Roster := preload("res://scripts/bosses/boss_roster.gd")
 const Signs := preload("res://scripts/world/district_waymarks.gd")
 
@@ -129,6 +130,11 @@ func _build() -> void:
 	_close.focus_neighbor_bottom = _replay.get_path()
 	_language.focus_neighbor_bottom = _replay.get_path()
 	_replay.focus_neighbor_top = _close.get_path()
+	var report := ReportCard.new()
+	col.add_child(report)
+	report.setup(func() -> String: return _result.report_line if _result != null else "")
+	_replay.focus_neighbor_bottom = report._button.get_path()
+	report._button.focus_neighbor_top = _replay.get_path()
 
 func _make_button(id: String) -> Button:
 	var button := Button.new()

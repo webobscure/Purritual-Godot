@@ -15,6 +15,7 @@ extends CanvasLayer
 ## pause is held. While it is up, the ModalDirector waits (it opens nothing in a paused
 ## tree); a choice that came due opens once play resumes. RESTART RUN is the restart R does (RunState.restart_run()).
 
+const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
 const REASON := &"player_pause"
 const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
@@ -241,6 +242,11 @@ func _build_settings() -> void:
 	_storage_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_storage_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_settings_page.add_child(_storage_hint)
+	var flow := get_parent().get_node_or_null("LevelFlow")
+	if flow != null and flow.has_method("report_line"):
+		var report := ReportCard.new()
+		_settings_page.add_child(report)
+		report.setup(flow.report_line)
 	var back := _button("RETURN TO PAUSE")
 	back.custom_minimum_size.y = 56
 	back.pressed.connect(_close_settings)

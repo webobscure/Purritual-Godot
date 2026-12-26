@@ -104,6 +104,7 @@ suite "RUN STATE / STAT BLOCK" run_state_test "\[PASS\]|\[FAIL\]|checks:|RESULT:
 suite "DEFEAT" defeat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "RUN RECAP" run_recap_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "LAST WOUND" last_wound_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "RUN REPORT" run_report_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "FORKED OMENS (D16-A TRIAL)" ritual_routes_trial_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes

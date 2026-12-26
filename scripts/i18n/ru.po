@@ -1300,3 +1300,15 @@ msgstr "Кольцевой импульс"
 
 msgid "Trampling charge"
 msgstr "Таран"
+
+msgid "Copy run report"
+msgstr "Скопировать отчёт о забеге"
+
+msgid "Report copied"
+msgstr "Отчёт скопирован"
+
+msgid "Select and copy the report below"
+msgstr "Выделите и скопируйте строку ниже"
+
+msgid "Copy only the game version, seed, mode, district and phase. Nothing is sent."
+msgstr "В отчёте только версия игры, seed, режим, район и фаза. Ничего не отправляется."
