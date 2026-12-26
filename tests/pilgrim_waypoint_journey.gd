@@ -5,10 +5,20 @@ extends "res://tests/gamepad_menu_journey.gd"
 var swings := 0
 
 func _walk_path(p: Node3D, points: PackedVector2Array) -> bool:
-	for at in points:
-		if not await walk_to(p, Vector3(at.x,0,at.y), .74, 780):
-			print("Walk stopped at ", p.global_position, " bound for ", at)
-			return false
+	if points.is_empty(): return false
+	if not await walk_to(p, Vector3(points[0].x,0,points[0].y), .74, 780): return false
+	# The long pilgrimage has much longer diagonal road legs. The eight-way
+	# keyboard can follow each real corridor by steering toward short samples
+	# on its centreline, rather than a distant target across nearby scenery.
+	for leg in range(1, points.size()):
+		var a := points[leg-1]
+		var b := points[leg]
+		var chunks := maxi(1, ceili(a.distance_to(b)/2.0))
+		for k in range(1, chunks+1):
+			var at := a.lerp(b, float(k)/chunks)
+			if not await walk_to(p, Vector3(at.x,0,at.y), .65, 180):
+				print("Walk stopped at ", p.global_position, " bound for ", at, " leg ", leg)
+				return false
 	return true
 
 func _rng_states() -> Dictionary:
