@@ -2,26 +2,27 @@ extends PanelContainer
 ## Optional folio inside the existing pause. No separate pause token or reserved input.
 signal closed
 signal page_opened
-# Resolve locally: Project Manager Run can reuse a pre-update class cache.
 const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const Sheet := preload("res://scripts/ui/pilgrim_map_drawing.gd")
-const CAPTION := "Only paths you have walked appear here."
+const CAPTION := "Discover paths and leave your own trail."
 
 var _caption: Label
 var _chart: Sheet
 var _slot: VBoxContainer
 var _back: Button
+var _district_labels: Array[Label] = []
+var _district_icons: Array[Control] = []
+var _districts: Array[Dictionary] = []
 
 func _ready() -> void:
 	name = "PilgrimMapPage"
-	custom_minimum_size = Vector2(1020, 670)
 	var cover := StyleBoxFlat.new()
 	cover.bg_color = Color("#241f28")
 	cover.border_color = Color("#a38655")
 	cover.set_border_width_all(3)
 	cover.set_corner_radius_all(8)
-	for side in [SIDE_LEFT, SIDE_RIGHT]: cover.set_content_margin(side, 34)
-	for side in [SIDE_TOP, SIDE_BOTTOM]: cover.set_content_margin(side, 20)
+	for side in [SIDE_LEFT, SIDE_RIGHT]: cover.set_content_margin(side, 26)
+	for side in [SIDE_TOP, SIDE_BOTTOM]: cover.set_content_margin(side, 18)
 	add_theme_stylebox_override("panel", cover)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
@@ -33,21 +34,48 @@ func _ready() -> void:
 	_caption = _label(CAPTION, 23)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_caption)
+	var spread := HBoxContainer.new()
+	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spread.add_theme_constant_override("separation", 22)
+	column.add_child(spread)
 	_chart = Sheet.new()
 	_chart.name = "Chart"
 	_chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chart.custom_minimum_size.y = 260
+	_chart.custom_minimum_size = Vector2(700, 420)
+	_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(_chart)
-	var legend := HBoxContainer.new()
-	legend.alignment = BoxContainer.ALIGNMENT_CENTER
-	legend.add_theme_constant_override("separation", 32)
-	column.add_child(legend)
-	_legend_item(legend, 0, "Your position")
-	_legend_item(legend, 1, "Ritual pit")
-	_legend_item(legend, 2, "Visited junction")
+	spread.add_child(_chart)
+	var rail := VBoxContainer.new()
+	rail.name = "MapLegend"
+	rail.custom_minimum_size.x = 365
+	rail.alignment = BoxContainer.ALIGNMENT_CENTER
+	rail.add_theme_constant_override("separation", 6)
+	spread.add_child(rail)
+	var heading := _label("DISTRICTS", 26)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	heading.add_theme_color_override("font_color", Sheet.GOLD)
+	rail.add_child(heading)
+	for i in 4:
+		var pair := _legend_pair(rail)
+		var icon := _icon(pair)
+		icon.draw.connect(_paint_district.bind(icon, i))
+		_district_icons.append(icon)
+		var district := _label("", 25)
+		district.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pair.add_child(district)
+		_district_labels.append(district)
+	var separator := HSeparator.new()
+	separator.add_theme_constant_override("separation", 10)
+	rail.add_child(separator)
+	_legend_item(rail, 0, "Your position")
+	_legend_item(rail, 1, "Ritual pit")
+	_legend_item(rail, 2, "Visited junction")
+	_legend_item(rail, 3, "Main roads")
+	_legend_item(rail, 4, "Walked roads")
+	_legend_item(rail, 5, "Explored ground")
 	_slot = VBoxContainer.new()
 	_slot.name = "WaypointControls"
+	_slot.custom_minimum_size.y = 48
 	column.add_child(_slot)
 	_back = Button.new()
 	_back.name = "MapBack"
@@ -57,7 +85,16 @@ func _ready() -> void:
 	_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_back.pressed.connect(func() -> void: closed.emit())
 	column.add_child(_back)
+	get_viewport().size_changed.connect(_layout)
+	Language.changed.connect(_sync_districts)
+	_layout()
 	hide()
+
+func _layout() -> void:
+	# Leave equal margins at both supported aspect ratios, using the extra
+	# logical height of a 4:3 window for the chart rather than dead parchment.
+	var available := get_viewport_rect().size
+	custom_minimum_size = Vector2(minf(1430.0, available.x - 56.0), minf(1160.0, available.y - 44.0))
 
 func _label(key: String, px: int) -> Label:
 	var l := Label.new()
@@ -67,22 +104,46 @@ func _label(key: String, px: int) -> Label:
 	l.add_theme_color_override("font_color", Sheet.BONE)
 	return l
 
-func _legend_item(row: HBoxContainer, symbol: int, key: String) -> void:
+func _legend_pair(rail: VBoxContainer) -> HBoxContainer:
 	var pair := HBoxContainer.new()
-	pair.add_theme_constant_override("separation", 7)
-	row.add_child(pair)
+	pair.add_theme_constant_override("separation", 12)
+	rail.add_child(pair)
+	return pair
+
+func _icon(row: HBoxContainer) -> Control:
 	var icon := Control.new()
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.custom_minimum_size.x = 28
+	icon.custom_minimum_size = Vector2(40, 35)
+	row.add_child(icon)
+	return icon
+
+func _legend_item(rail: VBoxContainer, symbol: int, key: String) -> void:
+	var pair := _legend_pair(rail)
+	var icon := _icon(pair)
 	icon.draw.connect(_paint_icon.bind(icon, symbol))
-	pair.add_child(icon)
-	pair.add_child(_label(key, 24))
+	var line := _label(key, 24)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	pair.add_child(line)
 
 func _paint_icon(icon: Control, symbol: int) -> void:
-	Sheet.glyph(icon, icon.size * 0.5, symbol, 10.0)
+	Sheet.glyph(icon, icon.size * 0.5, symbol, 11.0)
+
+func _paint_district(icon: Control, index: int) -> void:
+	if index < _districts.size():
+		Sheet.district_sigil(icon, icon.size * 0.5, index, 15.0, _districts[index]["tone"])
+
+func _sync_districts() -> void:
+	if not is_instance_valid(_chart.state): return
+	_districts = _chart.state.overview_districts()
+	for i in _district_labels.size():
+		var known := i < _districts.size()
+		_district_labels[i].text = _districts[i]["name"] if known else ""
+		_district_icons[i].queue_redraw()
 
 func open(state: PilgrimJournal) -> void:
 	_chart.state = state
+	_sync_districts()
+	_layout()
 	show()
 	Accessibility.fit_static_text(self)
 	_chart.queue_redraw()

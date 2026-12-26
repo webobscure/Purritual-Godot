@@ -1688,8 +1688,8 @@ msgstr "Настройка курсора действует только в э�
 msgid "PILGRIM MAP"
 msgstr "КАРТА ПАЛОМНИКА"
 
-msgid "Only paths you have walked appear here."
-msgstr "На карте проступают только пройденные тропы."
+msgid "Discover paths and leave your own trail."
+msgstr "Исследуйте тропы и оставляйте собственный след."
 
 msgid "Your position"
 msgstr "Вы здесь"
@@ -1714,3 +1714,18 @@ msgstr "Внешний гребень"
 
 msgid "Far cairn"
 msgstr "Дальний курган"
+
+msgid "DISTRICTS"
+msgstr "РАЙОНЫ"
+
+msgid "Main roads"
+msgstr "Основные дороги"
+
+msgid "Walked roads"
+msgstr "Пройденные тропы"
+
+msgid "Explored ground"
+msgstr "Ваш след"
+
+msgid "North"
+msgstr "Север"

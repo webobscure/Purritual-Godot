@@ -1,12 +1,24 @@
 class_name PilgrimMapState
 extends Node
-## A disposable field journal, owned by a single ordinary clearing. Only paths and
-## physical waymarks are sampled: no cat, omen, spawn or boss data enters the journal.
+## Scene-local field journal: the ordinary roads and geography are an atlas,
+## not discoveries. The personal overlay is sampled only from the actual
+## character's position. No cat, enemy, omen or boss data enters either layer.
 signal discovery_changed
 
 const GRAIN := 1.15 # world metres per stroke; never disclose the rest of a visited leg
 const CELL := 5.0
 const JUNCTION_REACH := 2.4
+# A bounded dotted survey, one *actual position* per 2.5m cell. No connecting
+# line, grid-centre substitution, or interpolation across a teleport.
+const SURVEY_CELL := 2.5
+const SURVEY_STEP := 1.35
+const MAX_SURVEY := 4096
+const DISTRICT_NAMES := {&"forest": "FOREST", &"swamp": "SWAMP", &"graveyard": "GRAVEYARD", &"ruins": "RUINS"}
+const DISTRICT_TONES := {
+	&"forest": Color("#294139"), &"swamp": Color("#443a29"),
+	&"graveyard": Color("#30354a"), &"ruins": Color("#47323a"),
+	&"clearing": Color("#514237"),
+}
 var _walker: Node3D
 var _pit: Node3D
 var _ink_radius := 1.6
@@ -18,11 +30,19 @@ var _junction_sites: Array[Dictionary] = []
 var _known: Dictionary = {}
 var _names: Dictionary = {}
 var _last := Vector2(INF, INF)
+var _survey_anchor := Vector2(INF, INF)
+var _survey_cells: Dictionary = {}
+var _survey := PackedVector2Array()
+var _radius: float
+var _roads: Array[PackedVector2Array] = []
+var _districts: Array[Dictionary] = []
+var _terrain: ArrayMesh
 
 func bind(layout: WorldLayout, walker: Node3D, pit: Node3D) -> void:
 	_walker = walker
 	_pit = pit
 	_ink_radius = layout.path_width * 0.53
+	_build_overview(layout)
 	for walk in layout.walkways():
 		_index_trail(walk["points"])
 	var authored: Array = layout.call(&"map_junctions") if layout.has_method(&"map_junctions") else layout.crossroads
@@ -32,6 +52,59 @@ func bind(layout: WorldLayout, walker: Node3D, pit: Node3D) -> void:
 		var label: String = cross.get("label", layout.zone(cross["zone"]).get("name", ""))
 		_junction_sites.append({"id": id, "at": at, "label": label})
 	_sample()
+
+## Public cartography is deliberately whitelisted: the four primary roads and
+## their outer loop only. Extra walkways stay hidden until actually visited.
+func _build_overview(layout: WorldLayout) -> void:
+	_radius = layout.world_radius
+	for road in layout.paths + layout.links:
+		_roads.append(road["points"].duplicate())
+	for zone in layout.zones:
+		var id: StringName = zone["id"]
+		if DISTRICT_NAMES.has(id):
+			_districts.append({"id": id, "name": DISTRICT_NAMES[id], "at": zone["centre"], "tone": DISTRICT_TONES[id]})
+	# Sample the real zone rule on a polar tessellation. Cache a compact
+	# coloured mesh at bind; the chart does not repaint every sample per frame.
+	var vertices := PackedVector3Array()
+	var colours := PackedColorArray()
+	const RINGS := 24
+	const SECTORS := 96
+	for ring in RINGS:
+		var inner := _radius * ring / RINGS
+		var outer := _radius * (ring + 1) / RINGS
+		for sector in SECTORS:
+			var dir := Vector2.from_angle(TAU * sector / SECTORS)
+			var next := Vector2.from_angle(TAU * (sector + 1) / SECTORS)
+			var corners := PackedVector2Array([dir * inner, dir * outer, next * outer, next * inner])
+			var mid := (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25
+			var tone: Color = DISTRICT_TONES[layout.zone_at_xz(mid)]
+			for index in ([0, 1, 2] if ring == 0 else [0, 1, 2, 0, 2, 3]):
+				var at := corners[index]
+				vertices.append(Vector3(at.x, at.y, 0.0))
+				colours.append(tone)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colours
+	_terrain = ArrayMesh.new()
+	_terrain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+func overview_radius() -> float:
+	return _radius
+
+func overview_roads() -> Array[PackedVector2Array]:
+	return _roads.duplicate(true)
+
+func overview_districts() -> Array[Dictionary]:
+	var districts := _districts.duplicate(true)
+	for district in districts: district["name"] = tr(district["name"])
+	return districts
+
+func overview_terrain() -> ArrayMesh:
+	return _terrain
+
+func surveyed_points() -> PackedVector2Array:
+	return _survey.duplicate()
 
 func _index_trail(points: PackedVector2Array) -> void:
 	for i in range(1, points.size()):
@@ -54,22 +127,34 @@ func _physics_process(_dt: float) -> void:
 func _sample() -> void:
 	if not is_instance_valid(_walker): return
 	var at := Vector2(_walker.global_position.x, _walker.global_position.z)
+	if not at.is_finite(): return
 	if at.distance_squared_to(_last) < 0.0324: return
+	var discontinuity := not _last.is_finite() or at.distance_squared_to(_last) > 16.0
 	_last = at
 	var cell := Vector2i((at / CELL).floor())
 	# Sample the actual position, never interpolate between frames: crossing the
 	# pit or being relocated must not ink a straight line through the unknown.
+	var on_road := false
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			var indices: Array = _grid.get(cell + Vector2i(x, z), [])
 			for idx: int in indices:
-				if _seen.has(idx): continue
 				var a := _geometry[idx]
 				var b := _geometry[idx + 1]
 				if at.distance_squared_to((a + b) * 0.5) <= _ink_radius * _ink_radius:
-					_seen[idx] = true
-					_ink.append(a)
-					_ink.append(b)
+					on_road = true
+					if not _seen.has(idx):
+						_seen[idx] = true
+						_ink.append(a)
+						_ink.append(b)
+	if discontinuity or on_road:
+		_survey_anchor = at
+	elif _survey_anchor.distance_squared_to(at) >= SURVEY_STEP * SURVEY_STEP:
+		_survey_anchor = at
+		var bucket := Vector2i((at / SURVEY_CELL).floor())
+		if at.length() <= _radius and _survey.size() < MAX_SURVEY and not _survey_cells.has(bucket):
+			_survey_cells[bucket] = true
+			_survey.append(at)
 	for site in _junction_sites:
 		var id: StringName = site["id"]
 		if _known.has(id): continue
