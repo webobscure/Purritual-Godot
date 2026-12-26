@@ -129,7 +129,8 @@ func _update_ink() -> void:
 		intensity = 1.0 - smoothstep(0.11, RELEASE_S, age)
 		ink.set_shader_parameter("released", true)
 		ink.set_shader_parameter("after_release", age)
-	ink.set_shader_parameter("strength", intensity)
+	# Keep the attack shape legible while lowering its brief peak.
+	ink.set_shader_parameter("strength", intensity * (0.65 if Accessibility.reduced else 1.0))
 
 ## A fixed polar surface (one draw). UV.x is angle across the fan and UV.y is
 ## normalized distance. This base pose also gives a useful CPU geometry reference;

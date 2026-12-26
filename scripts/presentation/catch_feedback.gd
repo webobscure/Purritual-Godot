@@ -306,7 +306,7 @@ func _advance_flash(delta: float) -> void:
 	var colour: Color = FLASH_COLOUR.get(_flash_kind, FLASH_COLOUR[LOST])
 	colour.a *= 1.0 - u
 	# An escape flickers: it was there, then it was not.
-	if _flash_kind == ESCAPED and u < 0.7 and int(u * 8.0) % 2 == 1:
+	if not Accessibility.reduced and _flash_kind == ESCAPED and u < 0.7 and int(u * 8.0) % 2 == 1:
 		colour.a = 0.0
 	_colour(_flash, colour)
 

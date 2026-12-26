@@ -1,5 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
+const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 const Hints := preload("res://scripts/ui/input_hints.gd")
 ## The player's pause (Stage D7-A): ESC during play stops the game under a small panel —
 ## PAUSED, RESUME, RESTART RUN — and ESC again, or RESUME, goes on.
@@ -31,6 +32,8 @@ var _resume: Button
 var _guide: Button
 var _equipment: Button
 var _loadout: Loadout
+var _motion: CheckButton
+var _motion_note: Label
 var _controls: Button
 var _bindings: KeyBindings
 var _settings: Button
@@ -74,6 +77,17 @@ func is_open() -> bool:
 ## Play is running and nothing else holds the game: the moment ESC may pause it.
 func can_pause() -> bool:
 	return _state in PLAY_STATES and not get_tree().paused
+
+func _input(event: InputEvent) -> void:
+	if not is_open() or not PadMenu.is_pad(event): return
+	# A replayed grimoire is a sibling above this layer with its own pause.
+	if Pause.holds(&"first_run_guide"): return
+	if _book.visible: PadMenu.route(event, _book, _book.close)
+	elif _bindings.visible: PadMenu.route(event, _bindings, _bindings.pad_back)
+	elif _loadout.visible: PadMenu.route(event, _loadout, _close_loadout)
+	elif _settings_page.visible: PadMenu.route(event, _settings_page, _close_settings)
+	elif _practice_page.visible: PadMenu.route(event, _practice_page, _close_practice)
+	else: PadMenu.route(event, _menu, resume)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause") or event.is_echo():
@@ -336,6 +350,7 @@ func _build_settings() -> void:
 	_controls.add_theme_font_size_override("font_size", 24)
 	_controls.pressed.connect(_open_controls)
 	_settings_page.add_child(_controls)
+	_build_motion_setting()
 	_bindings = KeyBindings.new()
 	_centre.add_child(_bindings)
 	_bindings.closed.connect(_close_controls)
@@ -413,3 +428,23 @@ func _close_controls() -> void:
 	_bindings.dismiss()
 	_settings_page.show()
 	_controls.grab_focus()
+
+func _build_motion_setting() -> void:
+	_motion = CheckButton.new()
+	_motion.name = "MotionEffects"
+	_motion.text = "Reduce shake and flashes"
+	_motion.tooltip_text = "No camera shake. Softer effects. Attack warnings stay visible."
+	_motion.add_theme_font_size_override("font_size", 24)
+	_motion.custom_minimum_size.y = 48
+	_motion.toggled.connect(Accessibility.choose_reduced)
+	_settings_page.add_child(_motion)
+	_motion_note = Label.new()
+	_motion_note.text = "Effects changed for this session only."
+	_motion_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_page.add_child(_motion_note)
+	Accessibility.changed.connect(_sync_motion)
+	_sync_motion()
+
+func _sync_motion() -> void:
+	_motion.set_pressed_no_signal(Accessibility.reduced)
+	_motion_note.visible = Accessibility.last_save_error != OK

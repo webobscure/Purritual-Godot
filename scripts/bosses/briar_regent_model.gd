@@ -457,4 +457,4 @@ func _process(delta: float) -> void:
 		_flash = maxf(0.0,_flash-delta)
 		_fur.emission_enabled = _flash > 0.0
 		_fur.emission = Color("#d6cbb7")
-		_fur.emission_energy_multiplier = 0.54*_flash / maxf(0.04,Balance.BOSS_HIT_REACTION_MS*0.001)
+		_fur.emission_energy_multiplier = 0.54*_flash / maxf(0.04,Balance.BOSS_HIT_REACTION_MS*0.001) * Accessibility.flash_gain()

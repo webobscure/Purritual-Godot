@@ -113,12 +113,14 @@ static func _make_geometry(style: StringName, arc: float) -> ArrayMesh:
 		_:
 			_add_ring(vertices, arc, ARC_SEGMENTS)
 			_add_sector_sides(vertices, arc)
-			# A forward-facing, cut-out arrow inside the already visible sector.
-			var arm := minf(0.22, tan(minf(arc, 0.9)) * 0.38)
-			var tip := Vector2(0.0, -0.75)
-			var notch := Vector2(0.0, -0.55)
-			_triangle(vertices, tip, Vector2(arm, -0.43), notch)
-			_triangle(vertices, tip, notch, Vector2(-arm, -0.43))
+			# Two inward fangs inside the original closed danger sector. Do
+			# not turn the boundary into a pictogram, move it, or add reach.
+			var spread := minf(0.30, arc * 0.55)
+			var tooth := minf(0.13, arc * 0.20)
+			for axis: float in [-spread, spread]:
+				_triangle(vertices, _polar(axis - tooth, RIM_INNER),
+					_polar(axis, .53), _polar(axis + tooth, RIM_INNER))
+
 	var normals := PackedVector3Array()
 	normals.resize(vertices.size())
 	normals.fill(Vector3.UP)

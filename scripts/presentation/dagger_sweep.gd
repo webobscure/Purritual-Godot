@@ -136,7 +136,8 @@ func _update_ink() -> void:
 		intensity = 1.0 - smoothstep(0.0, 0.95, p)
 	set_blend_shape_value(0, compact)
 	set_blend_shape_value(1, closing)
-	ink.set_shader_parameter("strength", intensity * _visual_strength)
+	# Keep the attack shape legible while lowering its brief peak.
+	ink.set_shader_parameter("strength", intensity * _visual_strength * (0.65 if Accessibility.reduced else 1.0))
 
 static func vertex_pos(u: float, row: float, rail: int, shape: int, size_m: float) -> Vector3:
 	# An asymmetric cut: from the blade-hand side into the space before the boss.

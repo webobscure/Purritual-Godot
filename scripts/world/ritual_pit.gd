@@ -64,6 +64,8 @@ func _ready() -> void:
 	presentation.pit = self
 	add_child(presentation)
 	Events.level_state_changed.connect(_on_level_state)
+	Accessibility.changed.connect(func() -> void:
+		if _summoning: set_summon_progress(_summon_t))
 
 func _on_level_state(state_name: String) -> void:
 	_level_state = state_name
@@ -234,15 +236,16 @@ func set_summon_progress(t: float) -> void:
 	_summoning = true
 	_summon_t = clampf(t, 0.0, 1.0)
 	var e := _summon_t
+	var glow := e * Accessibility.flash_gain()
 	if _pit_light != null:
-		_pit_light.light_energy = 14.0 + e * 42.0
+		_pit_light.light_energy = 14.0 + glow * 42.0
 		_pit_light.omni_range = 18.0 + e * 14.0
 		_pit_light.light_color = Palette.RITUAL_CHARGED.lerp(Palette.MAGIC_VIOLET, e * 0.55)
 	_sync_fur_light()
 	if _core_material != null:
-		_core_material.emission_energy_multiplier = 2.6 + e * 9.0
+		_core_material.emission_energy_multiplier = 2.6 + glow * 9.0
 	for mat in _rune_materials:
-		mat.emission_energy_multiplier = 2.4 + e * 6.0
+		mat.emission_energy_multiplier = 2.4 + glow * 6.0
 	if _column != null:
 		_column.emitting = true
 		var pm := _column.process_material as ParticleProcessMaterial
@@ -316,13 +319,13 @@ func _process(delta: float) -> void:
 	_pulse += delta
 	# Slow counter-rotation on the rings: cheap, and it stops the pit reading as a static
 	# black circle without needing a shader.
-	var spin_boost := 1.0 + _summon_t * 14.0 if _summoning else 1.0
+	var spin_boost := 1.0 + _summon_t * 14.0 if _summoning and not Accessibility.reduced else 1.0
 	for i in range(_rings.size()):
 		var dir := 1.0 if i % 2 == 0 else -1.0
 		_rings[i].rotation.y += delta * 0.12 * dir * _intensity * spin_boost
 	if _core_material != null and not _summoning:
 		var f := fraction()
-		var beat := 0.5 + 0.5 * sin(_pulse * (1.4 + f * 3.0))
+		var beat := 0.5 if Accessibility.reduced else 0.5 + 0.5 * sin(_pulse * (1.4 + f * 3.0))
 		_core_material.emission_energy_multiplier = (0.25 + f * 2.4) * (0.75 + 0.25 * beat)
 
 # --- construction -----------------------------------------------------------------------

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 const Hints := preload("res://scripts/ui/input_hints.gd")
 ## One line of coaching, not a stream of pop-ups. The menu owns only its own pause.
 const REASON := &"practice_menu"
@@ -191,7 +192,12 @@ func _close() -> void:
 	Pause.release(REASON)
 
 func _input(event: InputEvent) -> void:
+	if _shade.visible and PadMenu.is_pad(event):
+		if _encounters.visible: PadMenu.route(event, _encounters, _hide_encounters)
+		else: PadMenu.route(event, _choices, _close)
+		return
 	if event.is_action_pressed("pause") and not event.is_echo():
+		GamepadControls.note_device(event)
 		get_viewport().set_input_as_handled()
 		if _shade.visible and _encounters.visible: _hide_encounters()
 		elif _shade.visible: _close()

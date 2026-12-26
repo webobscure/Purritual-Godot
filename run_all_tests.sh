@@ -172,6 +172,21 @@ suite "FERAL COMBAT DEV (D13-C)" feral_combat_test "\[PASS\]|\[FAIL\]|checks:|RE
 suite "SHADOW CREATURE AS FERAL (D13-C5)" feral_enemy_test "\[PASS\]|\[FAIL\]|STALE_SUPPORT|checks:|RESULT:" 40 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
+# Cross-process visual-only accessibility setting and real boss window parity.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "motion_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== MOTION SETTINGS FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	MOTION_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-motion.sh" >"$MOTION_LOG" 2>&1; then
+		FAILED+=("MOTION SETTINGS FROM F5")
+		tail -40 "$MOTION_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$MOTION_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$MOTION_LOG")))
+	rm -f "$MOTION_LOG"
+fi
+
 # Physical keyboard/mouse capture, cross-process persistence and malformed profiles.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "key_bindings_journey" =~ $ONLY ]]; then
 	echo
@@ -189,10 +204,12 @@ fi
 
 # Unlike a suite scene, this gate boots the default main twice. The runner isolates
 # the actual guide settings in separate Linux/XDG profiles; never run it on a real save.
-for journey in newcomer_journey input_hints_journey; do
+for journey in newcomer_journey input_hints_journey gamepad_menu_journey wayfinding_shapes_journey; do
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "$journey" =~ $ONLY ]]; then
 	args=()
 	[[ "$journey" != input_hints_journey ]] || args+=(--input-hints)
+	[[ "$journey" != gamepad_menu_journey ]] || args+=(--gamepad-menu)
+	[[ "$journey" != wayfinding_shapes_journey ]] || args+=(--wayfinding-shapes)
 	echo
 	echo "=== $journey FROM F5 (EN + RU) ==="
 	SUITES=$((SUITES + 1))

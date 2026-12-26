@@ -55,6 +55,12 @@ func _ready() -> void:
 	var feedback := CombatFeedback.new()
 	feedback.name = "CombatFeedback"
 	add_child(feedback)
+	Accessibility.changed.connect(_quiet_old_particles)
+
+func _quiet_old_particles() -> void:
+	if not Accessibility.reduced: return
+	for slot in _emitters:
+		(slot["node"] as GPUParticles3D).hide()
 
 func _process(delta: float) -> void:
 	_clock += delta
@@ -114,9 +120,10 @@ func _burst(at: Vector3, colour: Color, amount: int, speed: float, life: float, 
 	mat.scale_min = 0.04
 	mat.scale_max = 0.13
 	mat.color = colour
-	p.material_override = Stylized.emissive(colour, 2.6)
-	p.amount_ratio = clampf(float(amount) / MAX_AMOUNT, 0.05, 1.0)
+	p.material_override = Stylized.emissive(colour, 2.6 * Accessibility.flash_gain())
+	p.amount_ratio = clampf(float(amount) / MAX_AMOUNT, 0.05, 1.0) * (0.30 if Accessibility.reduced else 1.0)
 	p.lifetime = life
+	p.show()
 	p.global_position = at
 	p.restart()
 	p.emitting = true

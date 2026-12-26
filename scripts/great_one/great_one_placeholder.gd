@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 		for mat in _fur_materials:
 			mat.emission_enabled = true
 			mat.emission = Color(1, 1, 1)
-			mat.emission_energy_multiplier = k * 0.9
+			mat.emission_energy_multiplier = k * 0.9 * Accessibility.flash_gain()
 		if _flash_left == 0.0:
 			for mat in _fur_materials:
 				mat.emission_enabled = false

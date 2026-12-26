@@ -157,6 +157,7 @@ func _ready() -> void:
 				mat.emission = FLASH
 				mat.emission_energy_multiplier = 0.0
 				_cloth_mats.append(mat)
+	Accessibility.changed.connect(func() -> void: _tick_flash(0.0))
 	lag = CultistLagModifier.new()
 	lag.name = "Lag"
 	skeleton.add_child(lag)
@@ -529,14 +530,16 @@ func _tick_flash(delta: float) -> void:
 		e = FLASH_HIT_ENERGY * (1.0 - _flash_t / FLASH_HIT_S * 0.5)      # a warm hit, easing
 	elif _flash_t < window:
 		var fade := 1.0 - (_flash_t - FLASH_HIT_S) / (window - FLASH_HIT_S)
-		e = FLASH_PULSE_ENERGY * fade * (0.5 + 0.5 * cos((_flash_t - FLASH_HIT_S) * TAU * FLASH_PULSE_HZ))
+		e = FLASH_PULSE_ENERGY * fade
+		if not Accessibility.reduced:
+			e *= 0.5 + 0.5 * cos((_flash_t - FLASH_HIT_S) * TAU * FLASH_PULSE_HZ)
 	else:
 		_flash_t = INF
 	_set_flash(e)
 
 func _set_flash(energy: float) -> void:
 	for m in _cloth_mats:
-		m.emission_energy_multiplier = energy
+		m.emission_energy_multiplier = energy * Accessibility.flash_gain()
 
 func _approach(param: String, target: float, rate: float, delta: float) -> void:
 	var v: float = tree.get(param)

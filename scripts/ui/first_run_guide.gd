@@ -1,5 +1,6 @@
 class_name FirstRunGuide
 extends CanvasLayer
+const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 const Hints := preload("res://scripts/ui/input_hints.gd")
 ## A short, first-run grimoire. Presentation only: one named pause reason, no run data.
 ## Saved only after Skip / Finish; replay never consumes another modal's pause.
@@ -148,6 +149,10 @@ func finish() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
+	if PadMenu.is_pad(event):
+		PadMenu.route(event, _book, finish)
+		return
+	GamepadControls.note_device(event)
 	# GUI handles mouse clicks and Tab/Enter focus. All other game keys are swallowed.
 	# Space must not turn pages: it is the attack key the player may still be holding.
 	if event is InputEventKey:
@@ -161,12 +166,8 @@ func _input(event: InputEvent) -> void:
 				KEY_LEFT: previous_page()
 				KEY_RIGHT: next_page()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadButton and event.is_action("pause"):
-		# The book may own a second pause above the pause menu. Start belongs
-		# to the topmost owner, never to the menu hidden behind it.
-		if event.pressed: finish()
-		get_viewport().set_input_as_handled()
 	elif event is InputEventAction:
+		if event.action == &"ui_accept": return # synthetic native GUI gesture from PadMenu
 		if event.is_action_pressed("pause"):
 			finish()
 		get_viewport().set_input_as_handled()
@@ -195,7 +196,7 @@ func _refresh_hints() -> void:
 	if page_index == 2 and Hints.using_pad():
 		_body.text = Hints.text("In RUN, the dagger attacks nearby foes automatically. Aim with the right stick: {attack_mouse} strikes with the dagger, {cast_mouse} fires the staff. Keep moving with the left stick.\n\nUse {dash} to dash clear of marked attacks.")
 		_key.text = Hints.text("{attack_mouse}  ·  {cast_mouse}")
-	_help.text = Hints.text("GAME PAUSED   ·   ← →  pages   ·   {pause}  close   ·   Tab / Enter  select")
+	_help.text = tr("D-pad / LS · Move    A · Select    B / Start · Close") if Hints.using_pad() else Hints.text("GAME PAUSED   ·   ← →  pages   ·   {pause}  close   ·   Tab / Enter  select")
 	_layout()
 
 func _label(parent: Node, serif: bool = false) -> Label:

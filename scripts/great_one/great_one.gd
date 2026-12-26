@@ -205,7 +205,7 @@ func set_telegraph_intensity(t: float, progress: float = 0.0) -> void:
 	if mat == null:
 		return
 	var aura: Color = Balance.PHASES[phase_index]["aura"]
-	mat.emission_energy_multiplier = 1.2 + t * 4.5
+	mat.emission_energy_multiplier = 1.2 + t * 4.5 * Accessibility.flash_gain()
 	# The readable outline carries the warning now; keep the interior wash
 	# lighter so the player and ground aren't lost when the whole box flares.
 	mat.albedo_color = Color(aura.r, aura.g, aura.b, 0.16 + t * 0.22)

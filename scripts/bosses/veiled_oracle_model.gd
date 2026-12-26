@@ -348,4 +348,4 @@ func _process(delta: float) -> void:
 		for mat in [_skin, _shade]:
 			mat.emission_enabled = _flash > 0.0
 			mat.emission = Color.WHITE
-			mat.emission_energy_multiplier = intensity * 0.85
+			mat.emission_energy_multiplier = intensity * 0.85 * Accessibility.flash_gain()

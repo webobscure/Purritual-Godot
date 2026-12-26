@@ -1,5 +1,6 @@
 class_name BlessingScreen
 extends CanvasLayer
+const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 ## The Ritual Blessing choice (Stage D1): the pit offers three tablets, the player takes one
 ## (click, or 1 / 2 / 3) and it falls into the pit. The game is paused (Pause, reason
 ## "ritual_blessing") from the moment it opens until the tablet has fallen; ESC does nothing.
@@ -123,9 +124,23 @@ func _finish() -> void:
 			return
 	Pause.release(&"ritual_blessing")
 
+func _refresh_pad_hint() -> void:
+	_hint.text = "D-pad / LS · Choose a card    A · Take" if GamepadControls.pad_active else "a ritual blessing — not a level      1 · 2 · 3      ←  →  then  ENTER      or click a tablet"
+
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
+	if PadMenu.is_pad(event):
+		get_viewport().set_input_as_handled() # spend the press before a synchronous handoff
+		var cmd := PadMenu.command(event)
+		if _closing:
+			if cmd == PadMenu.Command.ACCEPT: skip_fall()
+			return
+		if cmd == PadMenu.Command.LEFT: _navigate(-1)
+		elif cmd == PadMenu.Command.RIGHT: _navigate(1)
+		elif cmd == PadMenu.Command.ACCEPT: _navigate(2)
+		return
+	GamepadControls.note_device(event)
 	if _closing and event is InputEventMouseButton and event.pressed \
 			and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT):
 		skip_fall()                              # a click during the fall finishes it…
@@ -235,6 +250,8 @@ func _show() -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(card, "appear", 1.0, RISE_S * 0.6).set_delay(0.05 + i * 0.07)
 
+	if GamepadControls.pad_active and not offers.is_empty(): _set_selected(offers.size() / 2)
+
 ## The chosen tablet drops into the pit at the bottom; the others go dark.
 func _fall(index: int) -> void:
 	if _tween != null:
@@ -246,7 +263,11 @@ func _fall(index: int) -> void:
 		card.disabled = true
 		if not card.visible:
 			continue
-		if i == index:
+		if i == index and Accessibility.reduced:
+			# Same confirmation duration and pause owner, without flying or spinning.
+			card.set_highlighted(true)
+			_tween.tween_property(card, "fade", 0.0, FALL_S).set_delay(0.12)
+		elif i == index:
 			# It flares where it stands, then drops into the pit.
 			card.set_highlighted(true)
 			_tween.tween_property(card, "flare", 1.0, 0.12)
@@ -330,16 +351,17 @@ func _build() -> void:
 	_subtitle.text = "Choose a blessing from beyond."
 	_flavor_line = _line("Flavor", Color(RitualCard.INK_SOFT, 0.8), RitualCard.serif(true))
 	_hint = _line("Hint", Color(RitualCard.INK_SOFT, 0.75), null)
-	_hint.text = "a ritual blessing — not a level      1 · 2 · 3      ←  →  then  ENTER      or click a tablet"
+	_refresh_pad_hint()
+	GamepadControls.device_changed.connect(_refresh_pad_hint)
 	for i in 3:
 		var card := RitualCard.new(RitualCard.Kind.BLESSING, i)
 		card.name = "Tablet%d" % (i + 1)
 		card.pressed.connect(func() -> void: choose(i))
 		card.hovered.connect(func(idx: int) -> void:
-			if not _closing:
+			if not _closing and not GamepadControls.pad_active:
 				_set_selected(idx))
 		card.unhovered.connect(func(idx: int) -> void:
-			if _selected == idx and not _closing:
+			if _selected == idx and not _closing and not GamepadControls.pad_active:
 				_set_selected(-1))
 		_root.add_child(card)
 		_tablets.append(card)
@@ -378,7 +400,7 @@ func _draw_glow() -> void:
 	var gold := Color(RitualCard.GOLD, 0.13 * breath)
 	_glow.draw_arc(c, r, 0.0, TAU, 96, gold, 2.0, true)
 	_glow.draw_arc(c, r * 0.9, 0.0, TAU, 96, Color(gold, gold.a * 0.6), 1.0, true)
-	var spin := _t * 0.06
+	var spin := 0.0 if Accessibility.reduced else _t * 0.06
 	var star := PackedVector2Array()
 	for i in 8:
 		var a := spin + TAU * float(i * 3 % 7) / 7.0 - PI * 0.5

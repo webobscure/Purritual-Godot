@@ -196,12 +196,15 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta / maxf(Engine.time_scale, 0.001)        # real time: the game is paused
-	if follow_home:
+	if Accessibility.reduced:
+		position = home
+		rotation = 0.0
+	elif follow_home:
 		position = home + Vector2(0.0, ((1.0 - appear) * 38.0 - highlight * 12.0) * k + drop)
 		rotation = deg_to_rad(tilt_deg * (1.0 - highlight))
 	modulate.a = clampf(appear, 0.0, 1.0) * fade
 	var s := 1.0 + 0.025 * highlight + 0.05 * flare
-	scale = Vector2(s, s)
+	scale = Vector2.ONE if Accessibility.reduced else Vector2(s, s)
 	queue_redraw()
 
 # --- layout ----------------------------------------------------------------------------------
@@ -317,9 +320,9 @@ func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 func _draw() -> void:
-	var glow := maxf(highlight * 0.7, flare)
+	var glow := maxf(highlight * 0.7, flare * Accessibility.flash_gain())
 	var blessing := kind == Kind.BLESSING
-	var breath := 0.5 + 0.5 * sin(_t * 1.8 + index)
+	var breath := 0.5 if Accessibility.reduced else 0.5 + 0.5 * sin(_t * 1.8 + index)
 	# A faint candle-warm aura: always a little for a blessing, more when lit.
 	var aura := glow * 0.9 + (0.25 + 0.1 * breath if blessing else 0.0)
 	if aura > 0.01:
@@ -351,7 +354,7 @@ func _draw() -> void:
 	if blessing:
 		_draw_sigils(gold, breath)
 	if flare > 0.01:
-		draw_polyline(_closed(_outline(-2.0)), Color(GOLD_BRIGHT, flare), maxf(2.0, 4.0 * k), true)
+		draw_polyline(_closed(_outline(-2.0)), Color(GOLD_BRIGHT, flare * Accessibility.flash_gain()), maxf(2.0, 4.0 * k), true)
 
 func _draw_corners(gold: Color) -> void:
 	var w := size.x

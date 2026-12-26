@@ -277,7 +277,7 @@ func _flash_material() -> StandardMaterial3D:
 func flash() -> void:
 	_flash_left = 0.08
 	_flinch = FLINCH_S
-	_body.material_override = _flash_material()
+	if not Accessibility.reduced: _body.material_override = _flash_material()
 
 ## Mid-wind-up when the ritual took it: no ring, no lunge.
 func calm() -> void:
@@ -309,7 +309,7 @@ func update(enemy: Enemy, delta: float) -> void:
 	_t += delta
 	if _flash_left > 0.0:
 		_flash_left -= delta
-		if _flash_left <= 0.0:
+		if _flash_left <= 0.0 or Accessibility.reduced:
 			_body.material_override = _body_material(look.get("body", Color("1a1230")), look.get("accent", Color("6b3dff")))
 	var s := enemy.state
 	# Spawning: up out of the ground.

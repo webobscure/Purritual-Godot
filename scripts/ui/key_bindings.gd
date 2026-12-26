@@ -142,8 +142,14 @@ func _do_reset() -> void:
 	_cancel_reset()
 	_status.text = "Default controls restored." if error == OK else "Could not save. Your controls are unchanged."
 
+func pad_back() -> void:
+	if listening >= 0: _cancel_capture()
+	elif _confirm.visible: _cancel_reset()
+	else: closed.emit()
+
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree(): return
+	if e is InputEventKey or e is InputEventMouseButton: GamepadControls.note_device(e)
 	if listening < 0:
 		if _confirm.visible and e.is_action_pressed("pause") and not e.is_echo():
 			get_viewport().set_input_as_handled()

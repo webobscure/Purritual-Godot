@@ -111,6 +111,7 @@ func _ready() -> void:
 	add_to_group("camera_rig")
 	_apply_rig()
 	Events.camera_shake.connect(impulse)
+	Accessibility.changed.connect(_clear_reduced_shake)
 	Events.boss_spawned.connect(func(b: Node3D) -> void: _boss = b)
 	Events.level_state_changed.connect(_on_level_state)
 
@@ -214,8 +215,14 @@ func bind_pit(pit: Node3D) -> void:
 	_pit = pit
 
 func impulse(strength: float) -> void:
-	_shake = maxf(_shake, strength)
+	# Keep the original random draw even when no visual impulse is applied.
 	_shake_seed = randf() * 100.0
+	if not Accessibility.reduced: _shake = maxf(_shake, strength)
+
+func _clear_reduced_shake() -> void:
+	if Accessibility.reduced:
+		_shake = 0.0
+		pivot.position = Vector3.ZERO
 
 func _process(delta: float) -> void:
 	if _target == null or not is_instance_valid(_target):

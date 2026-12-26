@@ -71,6 +71,14 @@ func _ready() -> void:
 	Events.blessing_taken.connect(func(_id: StringName, _lv: int) -> void: _pending_blessing = true)
 	Events.ritual_complete.connect(_on_complete)
 	Events.boss_summon_started.connect(_on_summon)
+	Accessibility.changed.connect(_sync_active_moments)
+
+func _sync_active_moments() -> void:
+	for slot in _slots:
+		if slot["busy"]:
+			_update_slot(slot, 0.0)
+			# Old particles may already be frozen at their former brightness.
+			if Accessibility.reduced: (slot["motes"] as GPUParticles3D).hide()
 
 # --- moments ------------------------------------------------------------------------------
 
@@ -149,17 +157,19 @@ func _start(kind: StringName, priority: int, p: Dictionary) -> void:
 	root.visible = true
 	root.global_position = Vector3(pit.global_position.x, 0.0, pit.global_position.z)
 	var colour: Color = p["colour"]
-	(slot["ring"] as Decal).modulate = colour
+	(slot["ring"] as Decal).modulate = Color(colour, 0.0)
 	(slot["pillar_mat"] as StandardMaterial3D).albedo_color = Color(colour.r, colour.g, colour.b, 0.0)
 	(slot["pillar_mat"] as StandardMaterial3D).emission = colour
 	(slot["pillar"] as MeshInstance3D).visible = float(p["pillar"]) > 0.0
 	var light := slot["light"] as OmniLight3D
 	light.light_color = colour
+	light.light_energy = 0.0
 	light.global_position = at + Vector3(0, 0.8, 0)
 	var motes := slot["motes"] as GPUParticles3D
+	motes.visible = int(p["motes"]) > 0
 	if int(p["motes"]) > 0:
 		# The buffer is sized once (MOTES); each moment uses its share of it.
-		motes.amount_ratio = clampf(float(p["motes"]) / float(MOTES), 0.0, 1.0)
+		motes.amount_ratio = clampf(float(p["motes"]) / float(MOTES), 0.0, 1.0) * (0.30 if Accessibility.reduced else 1.0)
 		motes.global_position = at
 		var mm := slot["motes_mat"] as StandardMaterial3D
 		mm.albedo_color = colour.lightened(0.3)
@@ -233,7 +243,7 @@ func _update_sigils(delta: float) -> void:
 	_emphasis = maxf(0.0, _emphasis - delta * 0.8)
 	var f := _shown
 	var beat := 0.0
-	if f > 0.75 and not _aligned:
+	if f > 0.75 and not _aligned and not Accessibility.reduced:
 		beat = smoothstep(0.75, 0.99, f) * (0.5 + 0.5 * sin(_t * TAU * 1.2))
 	var breathe := 0.5 + 0.5 * sin(_t * 1.1)
 	var inner_a := 0.10 + 0.06 * breathe + smoothstep(0.25, 0.5, f) * 0.22 + 0.18 * beat
@@ -281,15 +291,16 @@ func _update_slot(s: Dictionary, delta: float) -> void:
 		_free(s)
 		return
 	# Anticipation: a brief hold before the response, then out and away.
-	var a := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.45, 1.0, u))
+	var a := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.45, 1.0, u)) * Accessibility.flash_gain()
 	var from: float = p.get("from", pit.pit_radius * 0.55)
 	var to: float = p["ring_to"]
 	var ring_u := ease(clampf((u - 0.08) / 0.92, 0.0, 1.0), 0.4)
-	if int(p.get("rings", 1)) > 1:
+	if int(p.get("rings", 1)) > 1 and not Accessibility.reduced:
 		ring_u = fmod(ring_u * 2.0, 1.0)
 	var r := lerpf(from, to, ring_u)
 	var ring := s["ring"] as Decal
 	ring.size = Vector3(r * 2.0, 0.6, r * 2.0)
+	ring.emission_energy = 2.2 * Accessibility.flash_gain()
 	ring.modulate.a = a * (0.55 + 0.35 * float(p["weight"]))
 	var colour: Color = p["colour"]
 	var pillar := s["pillar"] as MeshInstance3D

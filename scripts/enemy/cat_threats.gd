@@ -10,6 +10,7 @@ extends Node3D
 ## demons' hands at once. A cat under threat — claimed by a demon close to it, being grabbed,
 ## or held — shows a warning mark above it; nothing else does.
 
+const Glyph := preload("res://scripts/presentation/wayfinding_glyphs.gd")
 const REFRESH_S := 0.4
 const PIT_CLEARANCE := 3.0
 const MAX_STOLEN := 2
@@ -20,7 +21,7 @@ var _candidates: Array = []         # cats, by serial
 var _claims: Dictionary = {}        # cat instance id -> demon
 var _claimed_by: Dictionary = {}    # demon instance id -> cat
 var _left: float = 0.0
-var _marks: Dictionary = {}         # cat instance id -> Label3D
+var _marks: Dictionary = {}         # cat instance id -> MeshInstance3D
 
 static func of(tree: SceneTree) -> CatThreats:
 	var found := tree.get_first_node_in_group("cat_threats") as CatThreats
@@ -135,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	_update_marks()
 
 ## The warning: above a cat that is held, being grabbed, or claimed by a demon within
-## WARN_RADIUS. Pooled Label3Ds; none for cats nobody is after.
+## WARN_RADIUS. One shared glyph per active claim; none for cats nobody is after.
 func _update_marks() -> void:
 	var want := {}
 	for c in get_tree().get_nodes_in_group("cats"):
@@ -156,22 +157,20 @@ func _update_marks() -> void:
 			_marks.erase(k)
 	for k in want:
 		var c: Node3D = want[k][0]
-		var mark: Label3D = _marks.get(k)
+		var mark: MeshInstance3D = _marks.get(k)
 		if mark == null:
-			mark = Label3D.new()
-			mark.text = "!"
-			mark.font_size = 96
-			mark.pixel_size = 0.006
-			mark.outline_size = 18
-			mark.outline_modulate = Color(0.1, 0.0, 0.0, 0.9)
-			mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			mark.no_depth_test = true
+			mark = Glyph.sign_node(Glyph.THREAT, .42)
+			mark.name = "TheftWarning"
 			add_child(mark)
 			_marks[k] = mark
-		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
-		mark.modulate = Color(1.0, 0.35, 0.25) if want[k][1] != "near" else Color(1.0, 0.75, 0.3, 0.75)
-		mark.scale = Vector3.ONE * (1.0 + (0.25 * pulse if want[k][1] != "near" else 0.0))
-		mark.global_position = c.global_position + Vector3.UP * 1.2
+		# Steady at both stages. A grab/held cat gets a larger sign, not a
+		# flashing colour or a pulsing letter. Leave room for a chosen-cat seal.
+		var urgent: bool = want[k][1] != "near"
+		var glyph := Glyph.mesh_for(Glyph.THREAT, true, urgent)
+		if mark.mesh != glyph:
+			mark.mesh = glyph
+		mark.scale = Vector3.ONE * (.50 if urgent else .42)
+		mark.global_position = c.global_position + Vector3.UP * 2.30
 
 func mark_count() -> int:
 	return _marks.size()

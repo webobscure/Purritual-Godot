@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
+Accessibility="*res://scripts/core/accessibility.gd"
 Language="*res://scripts/i18n/language.gd"
 Scale="*res://scripts/core/scale.gd"
 Balance="*res://scripts/core/balance.gd"

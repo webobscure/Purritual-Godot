@@ -1609,3 +1609,24 @@ msgid "{attack_mouse}  ·  {cast_mouse}"
 msgstr "{attack_mouse}  ·  {cast_mouse}"
 msgid "Gamepad · Left stick: move · Right stick: aim\nA: catch / throw · B: dash · RB: dagger · LB: magic\nX: leash · Y: decoy · Start: pause"
 msgstr "Геймпад · Левый стик: ходьба · Правый: прицел\nA: поймать / бросить · B: рывок · RB: кинжал · LB: магия\nX: поводок · Y: приманка · Start: пауза"
+
+msgid "D-pad / LS · Move    A · Select    B / Start · Close"
+msgstr "Крестовина / LS · Выбор    A · Открыть    B / Start · Закрыть"
+
+msgid "D-pad / LS · Move    A · Select    B / Start · Back"
+msgstr "Крестовина / LS · Выбор    A · Открыть    B / Start · Назад"
+
+msgid "D-pad / LS · Choose a card    A · Take"
+msgstr "Крестовина / LS · Выбрать карту    A · Взять"
+
+msgid "Start · Run recap"
+msgstr "Start · Итоги забега"
+
+msgid "Reduce shake and flashes"
+msgstr "Без тряски, меньше вспышек"
+
+msgid "No camera shake. Softer effects. Attack warnings stay visible."
+msgstr "Камера не дрожит, эффекты приглушены. Метки атак остаются видны."
+
+msgid "Effects changed for this session only."
+msgstr "Настройка эффектов действует только в этом сеансе."

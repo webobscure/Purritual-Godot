@@ -33,6 +33,7 @@ var harmony: RitualHarmonyController
 var _moon_energy: float = 0.7
 var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
+var _dim_requested := 1.0
 
 ## A run is this scene: fresh stats and mode every time it starts, R-restart included.
 ## In _enter_tree, which runs before any child is ready, so the pit, the spawner and the
@@ -104,6 +105,7 @@ func _ready() -> void:
 	Events.boss_defeated.connect(_on_victory)
 	ViewModes.lighting_changed.connect(_set_lighting)
 	Events.world_dim.connect(_apply_world_dim)
+	Accessibility.changed.connect(func() -> void: _apply_world_dim(_dim_requested))
 	ViewModes.simplified_changed.connect(_set_simplified)
 
 	# Intro fade-in.
@@ -117,8 +119,10 @@ func _ready() -> void:
 
 ## Dims everything except the pit, so the summon can make the pit the only light source.
 func _apply_world_dim(factor: float) -> void:
+	_dim_requested = factor
 	if not ViewModes.lighting:
 		return
+	factor = lerpf(1.0, factor, Accessibility.flash_gain())
 	var moon := $Lighting/Moonlight as DirectionalLight3D
 	moon.light_energy = _moon_energy * factor
 	var fill := $Lighting/Fill as DirectionalLight3D

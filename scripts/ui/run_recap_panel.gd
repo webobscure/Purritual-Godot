@@ -1,10 +1,12 @@
 extends CanvasLayer
+const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 ## Optional terminal-only view. Does not reload, pause, or take ownership of gameplay input.
 const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Roster := preload("res://scripts/bosses/boss_roster.gd")
 const Signs := preload("res://scripts/world/district_waymarks.gd")
 
+var _new_run: Button
 var _replay: Button
 var _result: RecapSnapshot
 var _root: Control
@@ -25,8 +27,13 @@ func _ready() -> void:
 	Events.victory_beat.connect(_on_victory_beat)
 	RunState.run_started.connect(_reset)
 	Language.changed.connect(_refresh)
+	GamepadControls.device_changed.connect(_refresh)
+
+func _exit_tree() -> void:
+	if is_instance_valid(_card): GamepadControls.live_menu(_card, false)
 
 func _reset() -> void:
+	if is_instance_valid(_card): GamepadControls.live_menu(_card, false)
 	_result = null
 	hide()
 	set_process_input(false)
@@ -50,7 +57,20 @@ func _reveal_link() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible or _result == null: return
+	if PadMenu.is_pad(event):
+		if _card.visible:
+			PadMenu.route(event, _card, _set_open.bind(false))
+		elif event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START:
+			GamepadControls.note_device(event)
+			get_viewport().set_input_as_handled()
+			if event.pressed: _set_open(true)
+		elif event is InputEventJoypadButton and event.pressed and _open.has_focus():
+			_open.release_focus()
+		# Victory leaves the clearing playable. Don't steal other buttons until
+		# the player explicitly opens the recap with Start.
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		GamepadControls.note_device(event)
 		if event.keycode == KEY_TAB or event.physical_keycode == KEY_TAB:
 			_set_open(not _card.visible)
 			get_viewport().set_input_as_handled()
@@ -59,10 +79,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _set_open(on: bool) -> void:
+	GamepadControls.live_menu(_card, on)
 	_card.visible = on
 	_open.visible = not on
 	if on: _close.grab_focus()
-	else: _open.grab_focus()
+	elif not GamepadControls.pad_active: _open.grab_focus()
 
 func _build() -> void:
 	_root = Control.new()
@@ -130,6 +151,10 @@ func _build() -> void:
 	_close.focus_neighbor_bottom = _replay.get_path()
 	_language.focus_neighbor_bottom = _replay.get_path()
 	_replay.focus_neighbor_top = _close.get_path()
+	_new_run = _make_button("NewRun")
+	_new_run.text = "NEW RUN"
+	_new_run.pressed.connect(RunState.restart_run)
+	col.add_child(_new_run)
 	var report := ReportCard.new()
 	col.add_child(report)
 	report.setup(func() -> String: return _result.report_line if _result != null else "")
@@ -151,13 +176,14 @@ func _label(point_size: int, colour: Color) -> Label:
 
 func _refresh() -> void:
 	if _result == null or _root == null: return
+	_new_run.visible = GamepadControls.pad_active
 	_replay.visible = _result.run_mode == RunState.Mode.RUN and RunState.can_replay_clearing()
 	if _replay.visible:
 		_replay.text = tr("REPLAY THIS CLEARING")
 		_replay.tooltip_text = tr("Same paths and seals. Start again with full health and no upgrades.")
 	for i in CAPTIONS.size():
 		(_rows.get_child(2*i) as Label).text = tr(CAPTIONS[i])
-	_open.text = tr("Tab · Run recap")
+	_open.text = tr("Start · Run recap") if GamepadControls.pad_active else tr("Tab · Run recap")
 	_title.text = tr("Ritual fulfilled") if _result.outcome == &"VICTORY" else tr("Ritual broken")
 	var secs := floori(_result.elapsed_ms / 1000.0)
 	_values[0].text = "%d:%02d" % [floori(secs / 60.0), secs % 60]
@@ -167,8 +193,8 @@ func _refresh() -> void:
 	var entry := Roster.definition(_result.boss_id)
 	_values[4].text = tr(entry.get("name", "Not summoned"))
 	_values[5].text = _wound_text(_result.last_attacker, _result.last_wound)
-	_restart_hint.text = tr("R — restart")
-	_close.text = tr("Tab · Back")
+	_restart_hint.text = tr("D-pad / LS · Move    A · Select    B / Start · Back") if GamepadControls.pad_active else tr("R — restart")
+	_close.text = tr("BACK") if GamepadControls.pad_active else tr("Tab · Back")
 	_language.text = "Русский" if Language.current == "en" else "English"
 
 ## Keep the source and the actual move on separate lines so even the longest Russian

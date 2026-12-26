@@ -5,6 +5,7 @@ extends Node3D
 ## one reserved normal slot; Cat and RitualPit own capture, delivery and rewards.
 ## No action key, damage, movement, bonus, level-up, audio or scoring is changed.
 
+const Glyph := preload("res://scripts/presentation/wayfinding_glyphs.gd")
 const PLAN := preload("res://scripts/world/ritual_route_plan.gd")
 const DISTRICT_SIGNS := preload("res://scripts/world/district_waymarks.gd")
 const HOLD_S := 0.65
@@ -77,6 +78,12 @@ func _ready() -> void:
 	_target_mark.top_level = true
 	add_child(_target_mark)
 	_target_mark.hide()
+	# Keep the translated name alongside the seal, never on top of it.
+	_target_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_target_mark.offset = Vector2(43, 0)
+	var badge := Glyph.sign_node(Glyph.SEAL, .34)
+	badge.name = "OmenSeal"
+	_target_mark.add_child(badge)
 	Language.changed.connect(_language_changed)
 	Events.level_state_changed.connect(_on_phase)
 	Events.offering_made.connect(_on_offering)
@@ -204,6 +211,9 @@ func _commit(index: int) -> void:
 		var mat: StandardMaterial3D = _gates[i]["material"]
 		var pips: MultiMesh = _gates[i]["pips"]
 		if i == selection:
+			var glyph: MeshInstance3D = _gates[i]["glyph"]
+			glyph.mesh = Glyph.mesh_for(Glyph.SEAL, false)
+			glyph.material_override = null
 			mat.emission_energy_multiplier = 1.05
 			pips.visible_instance_count = PIPS
 		else:
@@ -264,6 +274,9 @@ func _open_second_fork() -> void:
 		var label: Label3D = _gates[i]["label"]
 		var ink: StandardMaterial3D = _gates[i]["material"]
 		var pips: MultiMesh = _gates[i]["pips"]
+		var glyph: MeshInstance3D = _gates[i]["glyph"]
+		glyph.mesh = _gates[i]["original_glyph"]
+		glyph.material_override = ink
 		gate.position = options[i]["gate"]
 		if is_instance_valid(_player) and _distance_to(gate.position) <= HOLD_RADIUS:
 			_must_leave_gate = i
@@ -359,7 +372,7 @@ func _build_gate(option: Dictionary) -> Dictionary:
 	_place_mesh(gate, top, cap, Vector3(0, 0.175, 0))
 	var colour := _colour(option["id"])
 	var ink := _ink(colour, 0.65)
-	_place_mesh(gate, _gate_glyph(option["id"]), ink, Vector3(0, 0.218, 0))
+	var glyph := _place_mesh(gate, _gate_glyph(option["id"]), ink, Vector3(0, 0.218, 0))
 	var pips := MultiMesh.new()
 	pips.transform_format = MultiMesh.TRANSFORM_3D
 	var pip_mesh := BoxMesh.new()
@@ -383,7 +396,8 @@ func _build_gate(option: Dictionary) -> Dictionary:
 	label.text = _offer_text(option, false)
 	label.position = Vector3(0.0, 1.35, 0.0)
 	gate.add_child(label)
-	return {"root": gate, "label": label, "material": ink, "pips": pips}
+	return {"root": gate, "label": label, "material": ink, "pips": pips,
+		"glyph": glyph, "original_glyph": glyph.mesh}
 
 static func _make_label(font_size: int, pixel_size: float) -> Label3D:
 	var label := Label3D.new()

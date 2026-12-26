@@ -76,6 +76,7 @@ func _ready() -> void:
 	impact_marks = ImpactMarksScript.new()
 	impact_marks.name = "ImpactMarks"
 	add_child(impact_marks)
+	Accessibility.changed.connect(_sync_edge)
 	Events.enemy_hit_number.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.ritual_contact_landed.connect(_on_ritual_contact)
@@ -168,13 +169,19 @@ func _on_player_damaged(amount: int, _remaining: int, source: Node) -> void:
 	var share := clampf(float(amount) / float(maxi(1, hp.max_hp if hp != null else 10)), 0.0, 1.0)
 	_edge_strength = lerpf(0.3, EDGE_MAX, sqrt(share))
 	_edge_left = EDGE_S
-	_edge.visible = true
+	_edge.visible = not Accessibility.reduced
 	(_edge.material as ShaderMaterial).set_shader_parameter("strength", _edge_strength)
 	if is_instance_valid(_player):
 		var from: Vector3 = Vector3.INF
 		if is_instance_valid(source) and source is Node3D:
 			from = (source as Node3D).global_position
 		_effects().player_hit(_player.global_position + Vector3.UP * 1.0, from)
+
+# Do not leave an old red overlay frozen behind the pause/settings panel.
+func _sync_edge() -> void:
+	if Accessibility.reduced:
+		_edge_left = 0.0
+		_edge.hide()
 
 ## Visible ring-edge strength now, for tests.
 func edge_strength() -> float:

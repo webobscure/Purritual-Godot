@@ -1,6 +1,7 @@
 extends "res://tests/ritual_routes_trial_test.gd"
 ## Reuse the D16 physical-choice fixture. Never call _commit/_open_second_fork
 ## or set the route/ledger state; exercise MAIN (no trial override).
+const Glyph := preload("res://scripts/presentation/wayfinding_glyphs.gd")
 var second_spawn_count := 0
 
 func _run() -> void:
@@ -166,6 +167,9 @@ func _two_forks() -> void:
 	check("pooled same gate nodes point to both previously unoffered districts", routes.options == next and gates == routes._gates.map(func(g: Dictionary) -> int: return g["root"].get_instance_id())
 		and (routes._gates[0]["root"] as Node3D).global_position.is_equal_approx(next[0]["gate"])
 		and (routes._gates[1]["root"] as Node3D).global_position.is_equal_approx(next[1]["gate"]))
+	check("new fork clears the earlier relief, reinstates both original engravings and hides the old quarry badge",
+		routes._gates[0].glyph.mesh == routes._gates[0].original_glyph and routes._gates[1].glyph.mesh == routes._gates[1].original_glyph
+		and routes._gates[0].glyph.material_override == routes._gates[0].material and not routes._target_mark.is_visible_in_tree())
 	check("ignoring newly opened gates keeps the original boss affinity", routes.last_chosen_omen() == first_context)
 	if routes.chapter != 2: return
 	await _ticks(50)
@@ -184,6 +188,9 @@ func _two_forks() -> void:
 	if not is_instance_valid(b): return
 	check("a deliberate later commitment supersedes boss context and uses ticket 2", routes.last_chosen_omen() == {"id":next[1]["id"], "zone":next[1]["zone"]}
 		and routes._ticket() == 2)
+	check("chapter two puts the same seal only on the newly chosen opposite gate and its actual cat", routes._gates[0].glyph.mesh == routes._gates[0].original_glyph
+		and routes._gates[1].glyph.mesh == Glyph.mesh_for(Glyph.SEAL, false)
+		and (routes._target_mark.get_node("OmenSeal") as MeshInstance3D).mesh == Glyph.mesh_for(Glyph.SEAL, true))
 	if not await _e_offer(b): return
 	check("two different genuine quarry deliveries but no third farmable fork", routes.chapter == 2 and routes.route_state == RitualRoutes.FULFILLED
 		and RunState.ledger.offerings == 3 and routes.target_cat == null and not spawner.has_reserved_omen(3))

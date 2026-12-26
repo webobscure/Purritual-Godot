@@ -145,7 +145,7 @@ func _refresh() -> void:
 	else: stats.text = "No field marks yet"
 	art.key = entry.raw if discovered else ""
 	art.queue_redraw()
-	hint.text = Hints.text("Tab / Enter   Select     ·     {pause}   Return")
+	hint.text = tr("D-pad / LS · Move    A · Select    B / Start · Back") if Hints.using_pad() else Hints.text("Tab / Enter   Select     ·     {pause}   Return")
 	if not _regular: hint.text = "Preview only. Discoveries are saved in regular runs."
 	elif profile.read_only: hint.text = "Newer save format. This edition cannot write to it."
 	elif profile.last_error != OK: hint.text = "Progress is in memory only. Check local storage."
@@ -165,6 +165,7 @@ func _yes(flag: int) -> String:
 
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree(): return
+	if e is InputEventKey or e is InputEventMouseButton: GamepadControls.note_device(e)
 	if e is InputEventKey:
 		if e.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]: return
 		if (e.is_action_pressed("pause") or e.keycode == KEY_ESCAPE) and e.pressed and not e.echo: close()

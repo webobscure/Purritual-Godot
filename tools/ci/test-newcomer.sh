@@ -10,6 +10,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 driver=NewcomerJourneyTree
 [[ "${1:-}" != --input-hints ]] || driver=InputHintsJourneyTree
+[[ "${1:-}" != --gamepad-menu ]] || driver=GamepadMenuJourneyTree
+[[ "${1:-}" != --wayfinding-shapes ]] || driver=WayfindingShapesJourneyTree
 for lang in en ru; do
   export XDG_DATA_HOME="$tmp/$lang/data" XDG_CONFIG_HOME="$tmp/$lang/config" XDG_CACHE_HOME="$tmp/$lang/cache"
   export PURRITUAL_JOURNEY_USER="$XDG_DATA_HOME/godot/app_userdata/PURRITUAL 3D Slice" PURRITUAL_JOURNEY_LANGUAGE="$lang"

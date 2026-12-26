@@ -79,7 +79,12 @@ func tick(delta: float) -> void:
 	_time += delta
 	_figure.position.y = 0.12 + sin(_time * 2.5) * 0.045
 	# Guttering before it goes: on and off, faster as the end nears.
-	_figure.visible = left > WARN_S or int(_time * lerpf(18.0, 9.0, left / WARN_S)) % 2 == 0
+	if Accessibility.reduced:
+		# A continuous sinking silhouette replaces the end-of-life strobe.
+		_figure.visible = true
+		_figure.position.y -= 0.30 * (1.0 - clampf(left / WARN_S, 0.0, 1.0))
+	else:
+		_figure.visible = left > WARN_S or int(_time * lerpf(18.0, 9.0, left / WARN_S)) % 2 == 0
 	for i in _smoke.size():
 		var a := _time * 0.7 + i * TAU / 3.0
 		_smoke[i].position = Vector3(cos(a) * 0.36, 0.25 + fmod(_time * 0.5 + i * 0.35, 1.0), sin(a) * 0.36)

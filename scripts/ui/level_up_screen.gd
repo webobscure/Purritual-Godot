@@ -1,5 +1,6 @@
 class_name LevelUpScreen
 extends CanvasLayer
+const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 ## The choice at a level-up: the game pauses (Pause, reason "level_up"), three cards come
 ## up, the player takes one (click, 1 / 2 / 3, or the arrows / A / D and ENTER), it is
 ## applied, and the game goes on at once while the chosen card's afterglow fades (Stage
@@ -127,6 +128,7 @@ func _show(level: int) -> void:
 		card.visible = i < offers.size()
 		if card.visible:
 			_fill(card, offers[i], i)
+	if GamepadControls.pad_active and not offers.is_empty(): _set_selected(offers.size() / 2)
 	_layout()
 
 func _close() -> void:
@@ -154,9 +156,20 @@ func choose(index: int) -> void:
 	chosen.emit(d.id)
 	_next()
 
+func _refresh_pad_hint() -> void:
+	_hint.text = "D-pad / LS · Choose a card    A · Take" if GamepadControls.pad_active else "1 · 2 · 3      ←  →  then  ENTER      or click a card"
+
 func _input(event: InputEvent) -> void:
 	if not _open:
 		return
+	if PadMenu.is_pad(event):
+		get_viewport().set_input_as_handled() # spend the press before a synchronous handoff
+		var cmd := PadMenu.command(event)
+		if cmd == PadMenu.Command.LEFT: _navigate(-1)
+		elif cmd == PadMenu.Command.RIGHT: _navigate(1)
+		elif cmd == PadMenu.Command.ACCEPT: _navigate(2)
+		return
+	GamepadControls.note_device(event)
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
 		if k == KEY_1 or k == KEY_KP_1:
@@ -239,14 +252,16 @@ func _build() -> void:
 	_sub.text = "The ritual grows stronger."
 	_sub.add_theme_font_override("font", RitualCard.serif(true))
 	_hint = _head_label("Hint", 15, Color(RitualCard.INK_SOFT, 0.8), false)
-	_hint.text = "1 · 2 · 3      ←  →  then  ENTER      or click a card"
+	_refresh_pad_hint()
+	GamepadControls.device_changed.connect(_refresh_pad_hint)
 	for i in 3:
 		var card := RitualCard.new(RitualCard.Kind.UPGRADE, i)
 		card.name = "Card%d" % (i + 1)
 		card.pressed.connect(func() -> void: choose(i))
-		card.hovered.connect(func(idx: int) -> void: _set_selected(idx))
+		card.hovered.connect(func(idx: int) -> void:
+			if not GamepadControls.pad_active: _set_selected(idx))
 		card.unhovered.connect(func(idx: int) -> void:
-			if _selected == idx:
+			if _selected == idx and not GamepadControls.pad_active:
 				_set_selected(-1))
 		_root.add_child(card)
 		_cards.append(card)
@@ -286,7 +301,7 @@ func _draw_shade() -> void:
 	_shade.draw_circle(c, r * 1.25, Color(0.0, 0.0, 0.0, 0.18 * a))
 	_shade.draw_arc(c, r, 0.0, TAU, 96, gold, 2.0, true)
 	_shade.draw_arc(c, r * 0.93, 0.0, TAU, 96, Color(gold, gold.a * 0.7), 1.0, true)
-	var spin := _t * 0.05
+	var spin := 0.0 if Accessibility.reduced else _t * 0.05
 	var pts := PackedVector2Array()
 	for i in 6:
 		var ang := spin + TAU * float(i * 2 % 5) / 5.0 - PI * 0.5
