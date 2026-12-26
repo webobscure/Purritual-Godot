@@ -1,4 +1,5 @@
 extends Control
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## An insert within the pause menu, not a second pause owner. Direct keyboard shortcuts,
 ## native focus, chapter indices, textual stamps (never colour alone).
 signal closed
@@ -64,6 +65,8 @@ func _ready() -> void:
 	back.text = "RETURN TO PAUSE"
 	back.pressed.connect(close)
 	get_viewport().size_changed.connect(_layout)
+	Hints.watch_changes(func() -> void:
+		if visible and profile != null: _refresh())
 	Language.changed.connect(func() -> void:
 		if visible and profile != null: _refresh())
 	hide()
@@ -142,7 +145,7 @@ func _refresh() -> void:
 	else: stats.text = "No field marks yet"
 	art.key = entry.raw if discovered else ""
 	art.queue_redraw()
-	hint.text = "Tab / Enter   Select     ·     Esc   Return"
+	hint.text = Hints.text("Tab / Enter   Select     ·     {pause}   Return")
 	if not _regular: hint.text = "Preview only. Discoveries are saved in regular runs."
 	elif profile.read_only: hint.text = "Newer save format. This edition cannot write to it."
 	elif profile.last_error != OK: hint.text = "Progress is in memory only. Check local storage."
@@ -164,7 +167,7 @@ func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree(): return
 	if e is InputEventKey:
 		if e.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]: return
-		if e.keycode == KEY_ESCAPE and e.pressed and not e.echo: close()
+		if (e.is_action_pressed("pause") or e.keycode == KEY_ESCAPE) and e.pressed and not e.echo: close()
 		get_viewport().set_input_as_handled()
 	elif e is InputEventAction:
 		if e.is_action_pressed("pause"): close()

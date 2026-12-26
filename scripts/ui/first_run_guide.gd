@@ -1,5 +1,6 @@
 class_name FirstRunGuide
 extends CanvasLayer
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## A short, first-run grimoire. Presentation only: one named pause reason, no run data.
 ## Saved only after Skip / Finish; replay never consumes another modal's pause.
 ## Headless tests suppress it unless running the disposable first-launch journey.
@@ -12,21 +13,21 @@ const PAGES := [
 	{
 		"chapter": "I  /  THE CLEARING", "title": "A ritual, not a rescue.",
 		"body": "The altar is hungry. Offer cats to the central pit to awaken one of the cat gods.\n\nWant a second hunt? Offer your marked cat and reach the first blessing threshold.",
-		"key": "W A S D", "action": "Explore the four districts",
+		"key": "{move_spaced}", "action": "Explore the four districts",
 		"note": "Stand still on an omen seal to choose a hunt. Your last choice tips the odds of which god wakes.",
 		"caption": "THE PIT ANSWERS"
 	},
 	{
 		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
-		"body": "When E CATCH appears, press E and stay close. Carry the cat back to the central pit; the compass points home.\n\nFace the pit, line up the dotted arc and press E to throw. A miss lets the cat run free. Land the offering in the pit to feed the ritual and summon the boss.",
-		"key": "E", "action": "Catch nearby  /  throw at the pit",
+		"body": "When the catch prompt appears, press {interact} and stay close. Carry the cat to the central pit; the compass points home.\n\nFace the pit and line up the dotted arc. Press {interact} to throw. A miss frees the cat; land the offering to feed the ritual and summon the boss.",
+		"key": "{interact}", "action": "Catch nearby  /  throw at the pit",
 		"note": "Carrying slows you and shortens dashes. An amber ring warns a thief may knock your cat loose.",
 		"caption": "A SMALL PASSENGER. A LARGE RESPONSIBILITY."
 	},
 	{
 		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
-		"body": "In RUN, your dagger attacks automatically in reach. Left click aims the dagger at the cursor. Right click aims your staff's ritual cast with its own cooldown. Space / C attack forward.\n\nShift dashes. Step clear of marked attacks; keep an escape route.",
-		"key": "LMB / SPACE  ·  RMB / C", "action": "Dagger  ·  Ritual cast  ·  SHIFT dash",
+		"body": "In RUN, the dagger attacks nearby foes automatically. Aim at the cursor with {attack_mouse} (dagger) or {cast_mouse} (staff). Strike straight ahead with {attack_key} or {cast_key}.\n\nUse {dash} to dash clear of marked attacks.",
+		"key": "{attack_mouse} / {ATTACK_KEY}  ·  {cast_mouse} / {CAST_KEY}", "action": "Dagger  ·  Ritual cast  ·  {DASH} dash",
 		"note": "Districts draw different foes. Most retreat in a breather; some hunt cats instead of you.",
 		"caption": "BLADE AND RITE. KEEP MOVING."
 	},
@@ -41,7 +42,7 @@ const PAGES := [
 		"chapter": "V  /  THE AWAKENING", "title": "Face the awakened god.",
 		"body": "Read the mark on the ground. Step away from a paw, outside a filled circle, inside a hollow ring, or sideways out of a charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar.",
 		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
-		"note": "During a hunt, press Esc. Choose Practice Clearing to train or How to Play to reread the grimoire.",
+		"note": "During a hunt, press {pause}. Choose Practice Clearing to train or How to Play to reread the grimoire.",
 		"caption": "LET THE PURRITUAL BEGIN"
 	}
 ]
@@ -77,7 +78,8 @@ func _ready() -> void:
 	_build()
 	_root.hide()
 	get_viewport().size_changed.connect(_layout)
-	Language.changed.connect(_layout)
+	Language.changed.connect(_refresh_hints)
+	Hints.watch_changes(_refresh_hints)
 	_auto_open.call_deferred()
 
 func _exit_tree() -> void:
@@ -151,11 +153,18 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		if event.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER]:
 			return
-		if event.pressed and not event.echo:
+		if event.is_action_pressed("pause") and not event.echo:
+			finish()
+		elif event.pressed and not event.echo:
 			match event.keycode:
 				KEY_ESCAPE: finish()
 				KEY_LEFT: previous_page()
 				KEY_RIGHT: next_page()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.is_action("pause"):
+		# The book may own a second pause above the pause menu. Start belongs
+		# to the topmost owner, never to the menu hidden behind it.
+		if event.pressed: finish()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventAction:
 		if event.is_action_pressed("pause"):
@@ -166,10 +175,6 @@ func _show_page() -> void:
 	var p: Dictionary = PAGES[page_index]
 	_chapter.text = p.chapter
 	_title.text = p.title
-	_body.text = p.body
-	_key.text = p.key
-	_action.text = p.action
-	_note.text = p.note
 	_caption.text = p.caption
 	_counter.text = "%02d  /  %02d" % [page_index + 1, PAGES.size()]
 	_previous.disabled = page_index == 0
@@ -177,9 +182,21 @@ func _show_page() -> void:
 	_skip.text = "CLOSE" if page_index == PAGES.size() - 1 else "SKIP GUIDE"
 	_art.page = page_index
 	_art.queue_redraw()
-	_layout()
+	_refresh_hints()
 	if _previous.disabled and _previous.has_focus():
 		_next.grab_focus()
+
+func _refresh_hints() -> void:
+	var p: Dictionary = PAGES[page_index]
+	_body.text = Hints.text(p.body) if "{" in p.body else String(p.body)
+	_key.text = Hints.text(p.key)
+	_action.text = Hints.text(p.action) if "{" in p.action else String(p.action)
+	_note.text = Hints.text(p.note) if "{" in p.note else String(p.note)
+	if page_index == 2 and Hints.using_pad():
+		_body.text = Hints.text("In RUN, the dagger attacks nearby foes automatically. Aim with the right stick: {attack_mouse} strikes with the dagger, {cast_mouse} fires the staff. Keep moving with the left stick.\n\nUse {dash} to dash clear of marked attacks.")
+		_key.text = Hints.text("{attack_mouse}  ·  {cast_mouse}")
+	_help.text = Hints.text("GAME PAUSED   ·   ← →  pages   ·   {pause}  close   ·   Tab / Enter  select")
+	_layout()
 
 func _label(parent: Node, serif: bool = false) -> Label:
 	var label := Label.new()
@@ -236,6 +253,7 @@ func _build() -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_constant_override("line_spacing", 4)
 	_key = _label(_book, true)
+	_key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_key.add_theme_color_override("font_color", RitualCard.GOLD_BRIGHT)
 	_action = _label(_book)
 	_action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -250,7 +268,6 @@ func _build() -> void:
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_counter.add_theme_color_override("font_color", RitualCard.GOLD)
 	_help = _label(_book)
-	_help.text = "GAME PAUSED   ·   ← →  pages   ·   Esc  close   ·   Tab / Enter  select"
 	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_help.add_theme_color_override("font_color", RitualCard.INK_SOFT)
 	_art = Engraving.new()

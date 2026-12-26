@@ -117,7 +117,8 @@ func ground_point(mouse: Vector2) -> Vector3:
 
 func desired_point(mouse: Vector2 = Vector2.INF, direction: Vector3 = Vector3.ZERO) -> Vector3:
 	if mouse != Vector2.INF: return ground_point(mouse)
-	var facing: Vector3 = player.last_move_direction if direction == Vector3.ZERO else direction
+	var normal_facing: Vector3 = player.pad_attack_direction() if GamepadControls.pad_active else player.last_move_direction
+	var facing: Vector3 = normal_facing if direction == Vector3.ZERO else direction
 	facing.y = 0.0
 	if facing.length_squared() < 0.001: facing = Vector3.FORWARD
 	facing = facing.normalized()
@@ -206,7 +207,7 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_pressed("spectral_decoy")
 	if not pressed: _needs_release = false
 	if pressed and not _was_pressed and not _needs_release:
-		try_activate(get_viewport().get_mouse_position() if _mouse_active else Vector2.INF)
+		try_activate(get_viewport().get_mouse_position() if _mouse_active and not GamepadControls.pad_active else Vector2.INF)
 	_was_pressed = pressed
 	_refusal_left = maxf(0.0, _refusal_left - delta)
 	if _refusal_left <= 0.0: refusal = ""
@@ -216,7 +217,7 @@ func _physics_process(delta: float) -> void:
 	if decoy.is_active(): _search_targets()
 	_preview.visible = gameplay_reason() == ""
 	if _preview.visible:
-		var wanted := desired_point(get_viewport().get_mouse_position() if _mouse_active else Vector2.INF)
+		var wanted := desired_point(get_viewport().get_mouse_position() if _mouse_active and not GamepadControls.pad_active else Vector2.INF)
 		placement = find_placement(wanted)
 		_preview.visible = wanted != Vector3.INF
 		if _preview.visible:

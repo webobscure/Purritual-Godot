@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## The real HUD. Debug lives on F1 in a separate overlay.
 ##
 ## Everything here listens to Events; it holds no references to the player, the pit or the
@@ -78,13 +79,13 @@ const OFFERING_CARRY_TEXT := {
 	&"hidden": "CARRYING CAT",
 	&"distant": "CARRY CAT TO THE CENTRAL PIT",
 	&"adjust": "FACE THE PIT · LINE UP THE ARC",
-	&"lined_up": "E  THROW INTO PIT · FEED RITUAL",
+	&"lined_up": "{interact}  THROW INTO PIT · FEED RITUAL",
 }
 # D15-N: the same status line describes a real catch opportunity or result
 # when the hands are empty. Carrying always owns the line.
 const CATCH_TEXT := {
 	&"hidden": "",
-	&"ready": "E CATCH",
+	&"ready": "{interact} CATCH",
 	&"catching": "CATCHING...",
 	&"no_target": "NO CAT IN REACH",
 	&"escaped": "CAT SLIPPED AWAY",
@@ -156,8 +157,7 @@ func _ready() -> void:
 	banner.text = ""
 	# The grimoire is the tutorial. The existing short startup reminder is kept
 	# quiet, compact and transient, with no duplicate attack/ability tooltips.
-	hints.text = ("WASD MOVE  ·  E CATCH / OFFER  ·  LMB / SPACE ATTACK  ·  SHIFT DASH" if RunState.is_slice()
-		else "WASD MOVE  ·  E CATCH A CAT  ·  FEED THE PIT TO SUMMON THE BOSS")
+	# Populated after the ability plates exist.
 	Events.player_hp_changed.connect(_on_player_hp)
 	Events.ritual_energy_changed.connect(_on_energy)
 	Events.player_carry_changed.connect(_on_carry)
@@ -228,8 +228,23 @@ func _ready() -> void:
 	_fit_corners()
 	get_viewport().size_changed.connect(_fit_corners)
 	Language.changed.connect(_on_language_changed)
+	Hints.watch_changes(_refresh_hints)
+	_refresh_hints()
+
+func _refresh_hints() -> void:
+	if Hints.using_pad():
+		hints.text = Hints.text("{move} MOVE  ·  {interact} CATCH / OFFER  ·  RS AIM")
+	elif RunState.is_slice():
+		hints.text = Hints.text("{move} MOVE  ·  {interact} CATCH / OFFER  ·  {attack_mouse} / {ATTACK_KEY} ATTACK  ·  {DASH} DASH")
+	else:
+		hints.text = Hints.text("{move} MOVE  ·  {interact} CATCH A CAT  ·  FEED THE PIT TO SUMMON THE BOSS")
+	_cast_name.text = Hints.text("{cast_mouse}  CAST") if Hints.using_pad() else Hints.text("{cast_mouse} / {CAST_KEY}  CAST")
+	_dash_name.text = Hints.text("{DASH} DASH")
+	_refresh_carry_text()
+	_fit_corners.call_deferred()
 
 func _on_language_changed() -> void:
+	_refresh_hints()
 	if has_node("DefeatShade"): # Created only by the actual DEFEAT presentation.
 		banner.text = tr(DEFEAT_LINE) + "\n\n" + tr("R — restart")
 	hp_label.text = tr("HP  %d / %d") % [roundi(_hp_bar.value), roundi(_hp_bar.max_value)]
@@ -366,7 +381,7 @@ func _fit_carry_label(k: float) -> void:
 	var width := font.get_string_size(tr(MISSED_THROW_TEXT), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	for lines in [OFFERING_CARRY_TEXT, CATCH_TEXT]:
 		for text in lines.values():
-			width = maxf(width, font.get_string_size(tr(String(text)), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+			width = maxf(width, font.get_string_size(Hints.text(String(text)), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	carry_label.custom_minimum_size = Vector2(ceilf(width + 2.0 * outline), 0.0)
 
 ## The corner readouts' scale now. For tests.
@@ -760,7 +775,6 @@ func _build_cast_plate() -> void:
 	cast_header.add_child(_cast_sigil)
 	_cast_name = Label.new()
 	_cast_name.name = "CastKey"
-	_cast_name.text = "RMB / C  CAST"
 	_cast_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cast_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	HudStyle.label(_cast_name, CAST_COLOUR, 18)
@@ -807,7 +821,6 @@ func _build_dash_section(stack: VBoxContainer) -> void:
 	heading.add_child(_dash_sigil)
 	_dash_name = Label.new()
 	_dash_name.name = "DashKey"
-	_dash_name.text = "SHIFT DASH"
 	_dash_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dash_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	HudStyle.label(_dash_name, DASH_COLOUR, 17)
@@ -1113,6 +1126,7 @@ func _refresh_carry_text() -> void:
 		text = CATCH_TEXT[_catch_feedback_state]
 		if _miss_left > 0.0 and _catch_feedback_state in [&"hidden", &"ready", &"no_target"]:
 			text = MISSED_THROW_TEXT
+	if "{" in text: text = Hints.text(text)
 	if carry_label.text != text:
 		carry_label.text = text
 	carry_label.visible = not text.is_empty()

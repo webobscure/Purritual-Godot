@@ -8,6 +8,8 @@ godot="${GODOT:-godot}"
 [[ "$(uname -s)" == Linux ]] || { echo "Newcomer gate requires Linux/XDG profile isolation" >&2; exit 2; }
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
+driver=NewcomerJourneyTree
+[[ "${1:-}" != --input-hints ]] || driver=InputHintsJourneyTree
 for lang in en ru; do
   export XDG_DATA_HOME="$tmp/$lang/data" XDG_CONFIG_HOME="$tmp/$lang/config" XDG_CACHE_HOME="$tmp/$lang/cache"
   export PURRITUAL_JOURNEY_USER="$XDG_DATA_HOME/godot/app_userdata/PURRITUAL 3D Slice" PURRITUAL_JOURNEY_LANGUAGE="$lang"
@@ -15,7 +17,7 @@ for lang in en ru; do
   touch "$PURRITUAL_JOURNEY_USER/.disposable-journey"
   size=800x600
   [[ "$lang" != ru ]] || size=1280x720
-  "$godot" --headless --path "$root" --main-loop NewcomerJourneyTree --resolution "$size" --fixed-fps 60 --quit-after 20000 \
+  "$godot" --headless --path "$root" --main-loop "$driver" --resolution "$size" --fixed-fps 60 --quit-after 20000 \
     -- --run-seed=42 2>&1 | tee "$tmp/$lang.log"
   grep -Fqx "RESULT: ALL PASS ($lang)" "$tmp/$lang.log"
   if grep -Eq 'SCRIPT ERROR|ERROR:|WARNING:|\[FAIL\]' "$tmp/$lang.log"; then exit 1; fi

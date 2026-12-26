@@ -51,6 +51,8 @@ See [docs/BUILD.md](docs/BUILD.md) for export requirements and macOS launch note
 | **Replay this clearing** / **Повторить поляну** | in pause or the end recap: same paths and seal offers for this version, with fresh HP, equipment and progress. **REPLAY** / **ПОВТОР** on the hunt clock identifies this ordinary run; bestiary records still count. |
 | `F10` | switch RUN <-> SLICE and start a fresh run |
 
+**Gamepad (standard layout):** left stick moves; right stick aims independently, including the carried cat’s throw. A / south catches or throws, B / east dashes along your movement, RB / R1 swings the dagger, LB / L1 casts. X / west holds the unlocked leash, Y / north uses the unlocked decoy, and Start / Options pauses. Neutral aim uses your facing. Pause → Settings includes the same reference in English and Russian.
+
 ### Developer mode
 
 The debug readout and every shortcut that bends a run are off in normal play — a game

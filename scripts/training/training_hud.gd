@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## One line of coaching, not a stream of pop-ups. The menu owns only its own pause.
 const REASON := &"practice_menu"
 var instruction: Label
@@ -12,6 +13,7 @@ var _choices: VBoxContainer
 var _encounters: VBoxContainer
 var _pick: Button
 var _back: Button
+var _stage: StringName = &"start"
 
 func _ready() -> void:
 	layer = 12
@@ -40,7 +42,7 @@ func _ready() -> void:
 	show_stage(&"start")
 	_menu = Button.new()
 	_menu.name = "PracticeMenu"
-	_menu.text = "Esc · Practice menu"
+	_menu.text = Hints.text("{pause} · Practice menu")
 	_menu.focus_mode = Control.FOCUS_NONE # Space is a weapon here, not a menu accelerator.
 	_menu.add_theme_font_size_override("font_size", 23)
 	_menu.pressed.connect(_open)
@@ -84,6 +86,12 @@ func _ready() -> void:
 	center.add_child(_encounters)
 	_encounters.hide()
 	_shade.hide()
+	Language.changed.connect(_refresh_hints)
+	Hints.watch_changes(_refresh_hints)
+
+func _refresh_hints() -> void:
+	_menu.text = Hints.text("{pause} · Practice menu")
+	show_stage(_stage)
 
 func _show_encounters() -> void:
 	if not _shade.visible or _leaving or get_parent().is_rehearsal(): return
@@ -143,27 +151,28 @@ func _choice(parent: Control, id: String, caption: String, action: Callable) -> 
 	return button
 
 func show_stage(stage: StringName) -> void:
+	_stage = stage
 	match stage:
 		&"sealed":
 			instruction.text = "Meet a god in a run to rehearse its first attack here."
 		&"watch":
 			instruction.text = "Watch the ground. Leave the marked area before the strike lands."
 		&"hit":
-			instruction.text = "The strike hit you. Press Esc to try again from the same spot."
+			instruction.text = Hints.text("The strike hit you. Press {pause} to try again from the same spot.")
 		&"clear":
-			instruction.text = "The strike missed you. Press Esc to repeat or return to the clearing."
+			instruction.text = Hints.text("The strike missed you. Press {pause} to repeat or return to the clearing.")
 		&"interrupted":
-			instruction.text = "The encounter ended early. Press Esc to rehearse again."
+			instruction.text = Hints.text("The encounter ended early. Press {pause} to rehearse again.")
 		&"carry":
-			instruction.text = "Turn with WASD. Face the pit, then press E to throw along the dotted arc."
+			instruction.text = Hints.text("Aim at the pit with the right stick. Press {interact} to throw along the dotted arc.") if Hints.using_pad() else Hints.text("Turn with {move}. Face the pit, then press {interact} to throw along the dotted arc.")
 		&"flight":
 			instruction.text = "Watch where the cat lands."
 		&"miss":
-			instruction.text = "Miss! The cat is safe. Walk to where it landed and catch it again with E."
+			instruction.text = Hints.text("Miss! The cat is safe. Walk to where it landed and catch it again with {interact}.")
 		&"landed":
-			instruction.text = "In the pit! Another cat is waiting at the chalk line. Practise again or leave with Esc."
+			instruction.text = Hints.text("In the pit! Another cat is waiting at the chalk line. Practise again or leave with {pause}.")
 		_:
-			instruction.text = "Walk up to the cat by the chalk line. Press E to catch it."
+			instruction.text = Hints.text("Walk up to the cat by the chalk line. Press {interact} to catch it.")
 
 func _open() -> void:
 	if _shade.visible or get_tree().paused: return

@@ -124,6 +124,7 @@ suite "DASH FEEDBACK / HUD" dash_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT
 suite "DAGGER SWEEP INTEGRATION" dagger_sweep_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "RITUAL CAST INTEGRATION" ritual_cast_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "PRACTICE EFFIGY" practice_effigy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "GAMEPAD COMBAT" gamepad_combat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "ENCOUNTER REHEARSAL" encounter_rehearsal_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "RITUAL CAST VIEW" ritual_cast_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "SPELL MUZZLES" spell_muzzle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
@@ -171,21 +172,40 @@ suite "FERAL COMBAT DEV (D13-C)" feral_combat_test "\[PASS\]|\[FAIL\]|checks:|RE
 suite "SHADOW CREATURE AS FERAL (D13-C5)" feral_enemy_test "\[PASS\]|\[FAIL\]|STALE_SUPPORT|checks:|RESULT:" 40 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
+# Physical keyboard/mouse capture, cross-process persistence and malformed profiles.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "key_bindings_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== KEY BINDINGS FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	KEY_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-key-bindings.sh" >"$KEY_LOG" 2>&1; then
+		FAILED+=("KEY BINDINGS FROM F5")
+		tail -40 "$KEY_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$KEY_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$KEY_LOG")))
+	rm -f "$KEY_LOG"
+fi
+
 # Unlike a suite scene, this gate boots the default main twice. The runner isolates
 # the actual guide settings in separate Linux/XDG profiles; never run it on a real save.
-if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "newcomer_journey" =~ $ONLY ]]; then
+for journey in newcomer_journey input_hints_journey; do
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "$journey" =~ $ONLY ]]; then
+	args=()
+	[[ "$journey" != input_hints_journey ]] || args+=(--input-hints)
 	echo
-	echo "=== FIRST JOURNEY FROM F5 (EN + RU) ==="
+	echo "=== $journey FROM F5 (EN + RU) ==="
 	SUITES=$((SUITES + 1))
 	JOURNEY_LOG="$(mktemp)"
-	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" >"$JOURNEY_LOG" 2>&1; then
-		FAILED+=("FIRST JOURNEY FROM F5")
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" "${args[@]}" >"$JOURNEY_LOG" 2>&1; then
+		FAILED+=("$journey FROM F5")
 		tail -40 "$JOURNEY_LOG"
 	fi
 	grep -E '^checks:|^RESULT:' "$JOURNEY_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$JOURNEY_LOG")))
 	rm -f "$JOURNEY_LOG"
 fi
+done
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
 echo

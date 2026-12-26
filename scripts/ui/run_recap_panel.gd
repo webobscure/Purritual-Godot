@@ -54,7 +54,7 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_TAB or event.physical_keycode == KEY_TAB:
 			_set_open(not _card.visible)
 			get_viewport().set_input_as_handled()
-		elif _card.visible and event.is_action_pressed("ui_cancel"):
+		elif _card.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 			_set_open(false)
 			get_viewport().set_input_as_handled()
 

@@ -31,7 +31,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _input(_event: InputEvent) -> void:
-	if not DevMode.enabled() or (get_tree().paused and get_tree().get_first_node_in_group("open_field_bestiary") != null):
+	if not DevMode.enabled() or get_tree().get_first_node_in_group("open_key_bindings") != null or (get_tree().paused and get_tree().get_first_node_in_group("open_field_bestiary") != null):
 		return
 	if Input.is_action_just_pressed("view_simplified"):
 		simplified = not simplified

@@ -1424,3 +1424,188 @@ msgstr "Встреча закончилась раньше удара. Нажм�
 
 msgid "BACK"
 msgstr "НАЗАД"
+
+msgid "CONTROLS"
+msgstr "УПРАВЛЕНИЕ"
+
+msgid "Move up"
+msgstr "Движение вверх"
+
+msgid "Move down"
+msgstr "Движение вниз"
+
+msgid "Move left"
+msgstr "Движение влево"
+
+msgid "Move right"
+msgstr "Движение вправо"
+
+msgid "Catch / throw"
+msgstr "Поймать / бросить"
+
+msgid "Dagger"
+msgstr "Кинжал"
+
+msgid "Ritual cast"
+msgstr "Чары посоха"
+
+msgid "Dash"
+msgstr "Рывок"
+
+msgid "Spectral leash"
+msgstr "Призрачный поводок"
+
+msgid "Spectral decoy"
+msgstr "Призрачная приманка"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Esc always pauses or cancels."
+msgstr "Esc всегда ставит на паузу или отменяет ввод."
+
+msgid "Restore defaults"
+msgstr "Сбросить назначения"
+
+msgid "Back to settings"
+msgstr "К настройкам"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Restore all keyboard and mouse controls?"
+msgstr "Сбросить все назначения клавиш и кнопок мыши?"
+
+msgid "Keep my controls"
+msgstr "Оставить как есть"
+
+msgid "%s (aim)  ·  %s"
+msgstr "%s (с прицелом)  ·  %s"
+
+msgid "%s  ·  %s"
+msgstr "%s  ·  %s"
+
+msgid "Press a mouse button."
+msgstr "Нажми кнопку мыши."
+
+msgid "Press a physical key."
+msgstr "Нажми клавишу."
+
+msgid "Esc cancels without changing anything."
+msgstr "Esc отменит ввод без изменений."
+
+msgid "Default controls restored."
+msgstr "Исходное управление восстановлено."
+
+msgid "Could not save. Your controls are unchanged."
+msgstr "Сохранить не удалось. Назначения не изменились."
+
+msgid "Binding saved."
+msgstr "Назначение сохранено."
+
+msgid "Already in use. Choose another input or cancel."
+msgstr "Уже занято. Выбери другую кнопку или нажми «Отмена»."
+
+msgid "Reserved or unsupported. Choose another input or cancel."
+msgstr "Эта кнопка недоступна. Выбери другую или нажми «Отмена»."
+# Bindings are substituted AFTER translation. Never translate a physical key name.
+msgid "Dagger  ·  Ritual cast  ·  {DASH} dash"
+msgstr "Кинжал  ·  Заклинание  ·  {DASH} — рывок"
+
+msgid "During a hunt, press {pause}. Choose Practice Clearing to train or How to Play to reread the grimoire."
+msgstr "Во время охоты нажми {pause}: «Учебная поляна» для тренировки, «Как играть» для гримуара."
+
+msgid "GAME PAUSED   ·   ← →  pages   ·   {pause}  close   ·   Tab / Enter  select"
+msgstr "ПАУЗА   ·   ← →  страницы   ·   {pause}  закрыть   ·   Tab / Enter  выбрать"
+
+msgid "HOLD {leash}  LEASH   %d/%d\nManual %d/%d%s"
+msgstr "ЗАЖМИ {leash}  ПРИВЯЗЬ   %d/%d\nВручную %d/%d%s"
+
+msgid "In RUN, the dagger attacks nearby foes automatically. Aim at the cursor with {attack_mouse} (dagger) or {cast_mouse} (staff). Strike straight ahead with {attack_key} or {cast_key}.\n\nUse {dash} to dash clear of marked attacks."
+msgstr "В забеге кинжал сам бьёт врагов рядом. Атаки к курсору: {attack_mouse} — кинжал, {cast_mouse} — посох. Атаки прямо перед собой: {attack_key} и {cast_key}.\n\nНажми {dash}, чтобы рывком уйти из отмеченной зоны."
+
+msgid "In the pit! Another cat is waiting at the chalk line. Practise again or leave with {pause}."
+msgstr "Точно в яму! У меловой черты ждёт ещё один кот. Попробуй снова или нажми {pause} для выхода."
+
+msgid "Miss! The cat is safe. Walk to where it landed and catch it again with {interact}."
+msgstr "Мимо! Кот цел. Подойди к нему и снова нажми {interact}, чтобы его поймать."
+
+msgid "Tab / Enter   Select     ·     {pause}   Return"
+msgstr "Tab / Enter   Выбрать     ·     {pause}   Назад"
+
+msgid "The encounter ended early. Press {pause} to rehearse again."
+msgstr "Встреча закончилась раньше удара. Нажми {pause}, чтобы повторить."
+
+msgid "The strike hit you. Press {pause} to try again from the same spot."
+msgstr "Удар задел тебя. Нажми {pause}, чтобы попробовать ещё раз с того же места."
+
+msgid "The strike missed you. Press {pause} to repeat or return to the clearing."
+msgstr "Удар прошёл мимо. Нажми {pause}, чтобы повторить или вернуться на поляну."
+
+msgid "Turn with {move}. Face the pit, then press {interact} to throw along the dotted arc."
+msgstr "Повернись к яме клавишами {move}. Нажми {interact}, чтобы бросить кота по пунктирной дуге."
+
+msgid "Walk up to the cat by the chalk line. Press {interact} to catch it."
+msgstr "Подойди к коту у меловой черты. Нажми {interact}, чтобы его поймать."
+
+msgid "When the catch prompt appears, press {interact} and stay close. Carry the cat to the central pit; the compass points home.\n\nFace the pit and line up the dotted arc. Press {interact} to throw. A miss frees the cat; land the offering to feed the ritual and summon the boss."
+msgstr "Подойди к коту. Когда появится подсказка, нажми {interact} и оставайся рядом. Неси кота к яме, следуя за компасом.\n\nПовернись к яме, наведи пунктирную дугу и нажми {interact}. При промахе кот убежит. Попадание питает ритуал и приближает босса."
+
+msgid "{DASH} DASH"
+msgstr "{DASH}: рывок"
+
+msgid "{PAUSE} — resume"
+msgstr "{PAUSE} — продолжить"
+
+msgid "{attack_mouse} / {ATTACK_KEY}  ·  {cast_mouse} / {CAST_KEY}"
+msgstr "{attack_mouse} / {ATTACK_KEY}  ·  {cast_mouse} / {CAST_KEY}"
+
+msgid "{attack_mouse} · dagger up close\n{cast_mouse} · magic from afar"
+msgstr "{attack_mouse} · кинжал вблизи\n{cast_mouse} · магия издали"
+
+msgid "{cast_mouse} / {CAST_KEY}  CAST"
+msgstr "{cast_mouse} / {CAST_KEY}: магия"
+
+msgid "{decoy}  DECOY"
+msgstr "{decoy}  ПРИМАНКА"
+
+msgid "{interact}"
+msgstr "{interact}"
+
+msgid "{interact}  THROW INTO PIT · FEED RITUAL"
+msgstr "{interact}  БРОСИТЬ В ЯМУ · ДАТЬ ЭНЕРГИЮ"
+
+msgid "{interact} CATCH"
+msgstr "{interact}  ПОЙМАТЬ"
+
+msgid "{move_spaced}"
+msgstr "{move_spaced}"
+
+msgid "{move} MOVE  ·  {interact} CATCH / OFFER  ·  {attack_mouse} / {ATTACK_KEY} ATTACK  ·  {DASH} DASH"
+msgstr "{move}  ХОДЬБА  ·  {interact}  ЛОВИТЬ / БРОСИТЬ  ·  {attack_mouse} / {ATTACK_KEY}  УДАР  ·  {DASH}  РЫВОК"
+
+msgid "{move} MOVE  ·  {interact} CATCH A CAT  ·  FEED THE PIT TO SUMMON THE BOSS"
+msgstr "{move}  ХОДЬБА  ·  {interact}  ПОЙМАТЬ КОТА  ·  БРОСАЙ КОТОВ В ЯМУ, ЧТОБЫ ПРИЗВАТЬ БОССА"
+
+msgid "{pause} · Practice menu"
+msgstr "{pause} · Меню тренировки"
+
+msgid "•HAND  ∿{leash}"
+msgstr "•РУКИ  ∿{leash}"
+
+msgid "{cast_mouse}  CAST"
+msgstr "{cast_mouse}  ЗАКЛИНАНИЕ"
+
+msgid "{move} MOVE  ·  {interact} CATCH / OFFER  ·  RS AIM"
+msgstr "{move}  ХОДЬБА  ·  {interact}  ЛОВИТЬ / БРОСИТЬ  ·  RS  ПРИЦЕЛ"
+
+msgid "Aim at the pit with the right stick. Press {interact} to throw along the dotted arc."
+msgstr "Направь правый стик к яме. Нажми {interact}, чтобы бросить кота по пунктирной дуге."
+
+msgid "In RUN, the dagger attacks nearby foes automatically. Aim with the right stick: {attack_mouse} strikes with the dagger, {cast_mouse} fires the staff. Keep moving with the left stick.\n\nUse {dash} to dash clear of marked attacks."
+msgstr "В забеге кинжал сам бьёт врагов рядом. Целься правым стиком: {attack_mouse} — удар кинжалом, {cast_mouse} — заклинание посоха. Левый стик отвечает за движение.\n\nНажми {dash}, чтобы рывком уйти из отмеченной зоны."
+
+msgid "{attack_mouse}  ·  {cast_mouse}"
+msgstr "{attack_mouse}  ·  {cast_mouse}"
+msgid "Gamepad · Left stick: move · Right stick: aim\nA: catch / throw · B: dash · RB: dagger · LB: magic\nX: leash · Y: decoy · Start: pause"
+msgstr "Геймпад · Левый стик: ходьба · Правый: прицел\nA: поймать / бросить · B: рывок · RB: кинжал · LB: магия\nX: поводок · Y: приманка · Start: пауза"

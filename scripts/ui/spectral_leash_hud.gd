@@ -1,5 +1,6 @@
 class_name SpectralLeashHud
 extends PanelContainer
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## Contextual secondary tool. Actual charges/recharge/cooldown come exclusively
 ## from the controller; there is no HUD timer. Only temporary target/refusal
 ## advice creates a third line, and the Q key remains visible when locked.
@@ -87,7 +88,7 @@ func _process(delta: float) -> void:
 		if detail == "": detail = tr("Target: -%d") % s.config.cost(c.definition.id)
 	if not controller.flights.is_empty(): detail = "Spectral delivery"
 	var cooldown_text := tr(" · CD %.1fs") % maxf(s.cooldown, 0.1) if s.cooldown > 0.0 else ""
-	label.text = tr("HOLD Q  LEASH   %d/%d\nManual %d/%d%s") % [s.charges, s.config.maximum_charges, s.recharge_progress, s.config.recharge_requirement, cooldown_text]
+	label.text = Hints.text("HOLD {leash}  LEASH   %d/%d\nManual %d/%d%s") % [s.charges, s.config.maximum_charges, s.recharge_progress, s.config.recharge_requirement, cooldown_text]
 	if detail.begins_with("Need ") and (detail.ends_with(" charge") or detail.ends_with(" charges")):
 		var count := detail.get_slice(" ", 1)
 		if count.is_valid_int(): detail = tr("Required charges: %d") % int(count)

@@ -34,6 +34,17 @@ const ACTIONS := {
 	"debug_enemy_clear": [KEY_K],
 }
 
+## Only the primary physical key and the two aimed mouse buttons are editable.
+## Secondary arrows and Escape stay available; pad and editor-added events are never erased.
+signal bindings_changed
+const FILE := "user://controls_v1.json"
+const KEY_ACTIONS := [&"move_up", &"move_down", &"move_left", &"move_right", &"interact",
+	&"attack", &"ritual_cast", &"dash", &"spectral_leash", &"spectral_decoy", &"pause"]
+const MOUSE_DEFAULT := {&"attack": MOUSE_BUTTON_LEFT, &"ritual_cast": MOUSE_BUTTON_RIGHT}
+var _keys: Dictionary = {}
+var _mouse: Dictionary = {}
+var _read_only := false
+
 func _enter_tree() -> void:
 	for action_name in ACTIONS:
 		if not InputMap.has_action(action_name):
@@ -53,6 +64,9 @@ func _enter_tree() -> void:
 		var cast_click := InputEventMouseButton.new()
 		cast_click.button_index = MOUSE_BUTTON_RIGHT
 		InputMap.action_add_event("ritual_cast", cast_click)
+	_keys = _defaults()
+	_mouse = MOUSE_DEFAULT.duplicate()
+	_read_profile()
 
 func _has_mouse(action_name: String, button: int) -> bool:
 	for event in InputMap.action_get_events(action_name):
@@ -65,3 +79,147 @@ func _has_key(action_name: String, keycode: int) -> bool:
 		if event is InputEventKey and event.physical_keycode == keycode:
 			return true
 	return false
+
+func _defaults() -> Dictionary:
+	var out := {}
+	for action: StringName in KEY_ACTIONS:
+		out[action] = ACTIONS[action][0]
+	return out
+
+func key_name(action: StringName) -> String:
+	if not _keys.has(action): return ""
+	var code: Key = _keys[action]
+	var display: Key = code
+	# The headless display exposes no physical→layout lookup (and logs an error).
+	if DisplayServer.get_name() != "headless":
+		display = DisplayServer.keyboard_get_keycode_from_physical(code)
+	if display == KEY_NONE: display = code
+	return "Esc" if display == KEY_ESCAPE else OS.get_keycode_string(display)
+
+func mouse_name(action: StringName) -> String:
+	match int(_mouse.get(action, 0)):
+		MOUSE_BUTTON_LEFT: return "LMB"
+		MOUSE_BUTTON_RIGHT: return "RMB"
+		MOUSE_BUTTON_MIDDLE: return "MMB"
+		MOUSE_BUTTON_XBUTTON1: return "MB4"
+		MOUSE_BUTTON_XBUTTON2: return "MB5"
+	return ""
+
+func rebind_key(action: StringName, code: int) -> Error:
+	if not _keys.has(action): return ERR_INVALID_PARAMETER
+	var next := _keys.duplicate()
+	next[action] = code
+	return _commit(next, _mouse)
+
+func rebind_mouse(action: StringName, button: int) -> Error:
+	if not _mouse.has(action): return ERR_INVALID_PARAMETER
+	var next := _mouse.duplicate()
+	next[action] = button
+	return _commit(_keys, next)
+
+func reset_bindings() -> Error:
+	return _commit(_defaults(), MOUSE_DEFAULT.duplicate())
+
+func _key_allowed(code: int, action: StringName) -> bool:
+	# Leave UI navigation, number choices, OS accelerators and debug keys intact.
+	if code == KEY_ESCAPE: return action == &"pause"
+	if code == KEY_SPACE and action == &"pause": return false # ui_accept wins in focused menus.
+	if code in [KEY_R, KEY_N, KEY_J, KEY_K]: return false
+	return code in [KEY_SPACE, KEY_SHIFT] or (code >= KEY_A and code <= KEY_Z) or (code >= KEY_4 and code <= KEY_9)
+
+func _validate(keys: Dictionary, mice: Dictionary) -> Error:
+	var used := {}
+	for action: StringName in KEY_ACTIONS:
+		var code: int = keys[action]
+		if not _key_allowed(code, action): return ERR_INVALID_PARAMETER
+		if used.has(code): return ERR_ALREADY_IN_USE
+		used[code] = true
+	used.clear()
+	for action: StringName in MOUSE_DEFAULT:
+		var b: int = mice[action]
+		if b not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2]: return ERR_INVALID_PARAMETER
+		if used.has(b): return ERR_ALREADY_IN_USE
+		used[b] = true
+	return OK
+
+# Replace only the old editable slots. Apply removal for *all* old slots first,
+# so a persisted mapping that permutes two default keys also restores correctly.
+func _install(keys: Dictionary, mice: Dictionary) -> void:
+	for a: StringName in KEY_ACTIONS:
+		if keys[a] == _keys[a]: continue
+		Input.action_release(a)
+		for event in InputMap.action_get_events(a):
+			if event is InputEventKey and event.physical_keycode == _keys[a] and event.physical_keycode != KEY_ESCAPE:
+				InputMap.action_erase_event(a, event)
+	for a: StringName in MOUSE_DEFAULT:
+		if mice[a] == _mouse[a]: continue
+		Input.action_release(a)
+		for event in InputMap.action_get_events(a):
+			if event is InputEventMouseButton and event.button_index == _mouse[a]:
+				InputMap.action_erase_event(a, event)
+	for a: StringName in KEY_ACTIONS:
+		if not _has_key(a, keys[a]):
+			var event := InputEventKey.new()
+			event.physical_keycode = keys[a]
+			InputMap.action_add_event(a, event)
+	for a: StringName in MOUSE_DEFAULT:
+		if not _has_mouse(a, mice[a]):
+			var event := InputEventMouseButton.new()
+			event.button_index = mice[a]
+			InputMap.action_add_event(a, event)
+	_keys = keys.duplicate()
+	_mouse = mice.duplicate()
+	bindings_changed.emit()
+
+func _commit(keys: Dictionary, mice: Dictionary) -> Error:
+	if _read_only: return ERR_UNAVAILABLE
+	var validation := _validate(keys, mice)
+	if validation != OK: return validation
+	# Persist the complete validated candidate before touching InputMap. Failure
+	# (e.g. unwritable profile) leaves both playing controls and saved file alone.
+	var f := FileAccess.open(FILE + ".new", FileAccess.WRITE)
+	if f == null: return FileAccess.get_open_error()
+	f.store_string(JSON.stringify({"version": 1, "keys": keys, "mouse": mice}))
+	f.flush()
+	var error := f.get_error()
+	f.close()
+	if error == OK:
+		error = DirAccess.rename_absolute(FILE + ".new", FILE)
+	if error != OK:
+		DirAccess.remove_absolute(FILE + ".new")
+		return error
+	_install(keys, mice)
+	return OK
+
+func _read_profile() -> void:
+	if not FileAccess.file_exists(FILE): return
+	var f := FileAccess.open(FILE, FileAccess.READ)
+	if not f or f.get_length() > 8192:
+		# An unreadable or larger future format must never be replaced on rebind/reset.
+		_read_only = true
+		return
+	var parser := JSON.new()
+	if parser.parse(f.get_as_text()) != OK or not parser.data is Dictionary: return
+	var data: Dictionary = parser.data
+	var v: Variant = data.get("version")
+	if not _integer(v): return
+	if v > 1:
+		_read_only = true
+		return
+	if v != 1: return
+	var keys := _read_slots(data.get("keys"), _defaults())
+	var mice := _read_slots(data.get("mouse"), MOUSE_DEFAULT)
+	if keys.is_empty() or mice.is_empty() or _validate(keys, mice) != OK: return
+	_install(keys, mice)
+
+func _integer(v: Variant) -> bool:
+	return v is int or (v is float and is_finite(v) and v == floor(v))
+
+func _read_slots(raw: Variant, expected: Dictionary) -> Dictionary:
+	if not raw is Dictionary or raw.size() != expected.size(): return {}
+	var out := {}
+	for a: StringName in expected:
+		var v: Variant = raw.get(String(a))
+		if not _integer(v) or v < 1 or v > 0x7fffffff: return {}
+		out[a] = int(v)
+	return out

@@ -215,6 +215,7 @@ func _physics_process(delta: float) -> void:
 			Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
 			Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
 		)
+		input += GamepadControls.movement()
 		if input.length() > 1.0:
 			input = input.normalized()
 
@@ -260,8 +261,13 @@ func _physics_process(delta: float) -> void:
 	elif _dash_left <= 0.0 and is_instance_valid(_dash_trail) and _dash_trail.recording:
 		_dash_trail.end_dash()
 
+	var stick_aim := GamepadControls.aim(_camera_yaw) if control_enabled and health.is_alive() else Vector3.ZERO
 	if is_swinging():
 		model_root.rotation.y = attack_yaw
+	elif stick_aim != Vector3.ZERO:
+		# Strafe without changing the offered arc. Its dots and the throw both read
+		# this same model-facing; a committed dagger keeps its existing yaw lock.
+		model_root.rotation.y = atan2(-stick_aim.x, -stick_aim.z)
 	elif wish.length_squared() > 0.01:
 		var target_yaw := atan2(-wish.x, -wish.z)
 		model_root.rotation.y = lerp_angle(model_root.rotation.y, target_yaw, turn_speed * delta)
@@ -289,14 +295,21 @@ func _unhandled_input(_event: InputEvent) -> void:
 		var aim := ritual_cast_facing()
 		if _event is InputEventMouseButton:
 			aim = cursor_aim_direction(_event.position)
+		elif _event is InputEventJoypadButton:
+			aim = pad_attack_direction()
 		try_ritual_cast(aim)
 		get_viewport().set_input_as_handled()
 		return
-	if Input.is_action_just_pressed("dash"):
-		_try_dash()
+	if _event.is_action_pressed("dash") and not _event.is_echo():
+		# Dodge along a held movement stick independently of offensive aiming.
+		var v := GamepadControls.movement() if _event is InputEventJoypadButton else Vector2.ZERO
+		_try_dash(Vector3(v.x, 0.0, v.y).rotated(Vector3.UP, _camera_yaw))
 	# A quick key release or unrelated input in the same frame is not another interaction.
 	if _event.is_action_pressed("interact") and not _event.is_echo():
 		if is_carrying():
+			if _event is InputEventJoypadButton and not is_swinging():
+				var aim := GamepadControls.aim(_camera_yaw)
+				if aim != Vector3.ZERO: model_root.rotation.y = atan2(-aim.x, -aim.z)
 			_throw_cat()
 		else:
 			_try_catch()
@@ -306,12 +319,16 @@ func _unhandled_input(_event: InputEvent) -> void:
 		if _event is InputEventMouseButton:
 			var aim := cursor_aim_direction(_event.position)
 			var yaw := atan2(-aim.x, -aim.z)
-			if _event.button_index == MOUSE_BUTTON_LEFT:
-				_try_cursor_attack(yaw)
-			else:
-				_try_attack(yaw)
+			_try_cursor_attack(yaw)
+		elif _event is InputEventJoypadButton:
+			var aim := pad_attack_direction()
+			_try_cursor_attack(atan2(-aim.x, -aim.z))
 		else:
 			_try_attack()
+
+func pad_attack_direction() -> Vector3:
+	var stick := GamepadControls.aim(_camera_yaw)
+	return stick if stick != Vector3.ZERO else ritual_cast_facing()
 
 ## Public seam used by the manual inputs and deterministic tests. No other attack
 ## timer, cat interaction, movement or animation state is changed by a cast.
@@ -434,6 +451,7 @@ func _on_stat_changed(stat: StringName) -> void:
 
 ## A new run while this player exists (tests do this): every pushed value back to default.
 func _on_run_started() -> void:
+	GamepadControls.suspend_aim()
 	_clear_manual_aim()
 	_last_attack_was_auto = false
 	if ritual_cast != null:
@@ -591,10 +609,10 @@ func _dash_speed() -> float:
 	var base := RunState.value(RunState.DASH_DISTANCE) / (Balance.DASH_DURATION_MS / 1000.0)
 	return base * (Balance.DASH_CARRY_MULTIPLIER if is_carrying() else 1.0)
 
-func _try_dash() -> void:
+func _try_dash(travel := Vector3.ZERO) -> void:
 	if _dash_cooldown > 0.0 or _dash_left > 0.0:
 		return
-	var facing := -model_root.global_transform.basis.z
+	var facing := travel if travel != Vector3.ZERO else -model_root.global_transform.basis.z
 	facing.y = 0.0
 	if facing.length_squared() < 0.0001:
 		return
@@ -660,6 +678,7 @@ func _on_dash_carry_changed(_carrying: bool) -> void:
 	_refresh_catch_context()
 
 func _on_dash_pause_changed(_paused: bool) -> void:
+	GamepadControls.suspend_aim()
 	_publish_dash()
 	_refresh_offering_aim()
 	_refresh_catch_context()

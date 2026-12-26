@@ -17,6 +17,16 @@ Russian and all other system locales in English. A write failure changes only th
   separately. Use one template per sentence; avoid assembling phrases out of translated
   words. Preserve argument types/order, signs, numbers and units. Do not localize IDs,
   physical key bindings, save data, RNG inputs, state transitions or event payloads.
+* Gameplay shortcuts use `Hints.text("{interact} CATCH")` (preload
+  `res://scripts/ui/input_hints.gd`), not literal keys. Keep the same named tokens
+  in both languages; the Russian sentence can reorder them. Subscribe to
+  `Hints.watch_changes(callback)` and `Language.changed` for cached labels.
+  Physical key names come from the actual layout; only standard mouse abbreviations
+  have localized glyphs. With a controller, explain right-stick aim instead of
+  substituting a shoulder button into instructions about a cursor. Fixed UI navigation
+  like Tab/Enter is independent of gameplay bindings.
+  On Linux, run `GODOT=/path/to/godot bash tools/ci/test-newcomer.sh --input-hints`
+  for real settings capture, grimoire and practice input in EN and RU.
 * Redraw cached/composed text from its underlying values on `Language.changed`;
   keep any active selections or pause ownership intact. Measure translated strings at
   the actual font/size, including Cyrillic and compact windows.

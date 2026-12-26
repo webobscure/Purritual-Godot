@@ -134,7 +134,8 @@ func select_target(mouse: Vector2 = Vector2.INF, direction: Vector3 = Vector3.ZE
 	if player == null:
 		return null
 	var camera := get_viewport().get_camera_3d()
-	var facing: Vector3 = player.last_move_direction if direction == Vector3.ZERO else direction.normalized()
+	var normal_facing: Vector3 = player.pad_attack_direction() if GamepadControls.pad_active else player.last_move_direction
+	var facing: Vector3 = normal_facing if direction == Vector3.ZERO else direction.normalized()
 	var candidates: Array[Dictionary] = []
 	var broad_range := 2.0
 	for r in state.config.ranges.values():
@@ -205,7 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("spectral_leash") and not event.is_echo():
 		if not state.unlocked: return
 		if target == null:
-			selected = select_target(get_viewport().get_mouse_position() if _mouse_active else Vector2.INF)
+			selected = select_target(get_viewport().get_mouse_position() if _mouse_active and not GamepadControls.pad_active else Vector2.INF)
 			begin_binding()
 
 func _physics_process(delta: float) -> void:
@@ -224,7 +225,7 @@ func _physics_process(delta: float) -> void:
 	_search_left -= delta
 	if target == null and flights.is_empty() and _search_left <= 0.0:
 		_search_left = 0.1
-		selected = select_target(get_viewport().get_mouse_position() if _mouse_active else Vector2.INF)
+		selected = select_target(get_viewport().get_mouse_position() if _mouse_active and not GamepadControls.pad_active else Vector2.INF)
 	if target != null:
 		var reason := target_reason(target)
 		if reason != "":

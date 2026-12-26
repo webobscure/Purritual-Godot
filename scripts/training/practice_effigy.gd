@@ -1,4 +1,5 @@
 extends StaticBody3D
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## A non-hostile slate on a ritual lectern. Only the shipped dagger hitbox and ritual
 ## fan can light its engravings; aiming, cooldown and damage stay with the real player.
 ## No Enemy / boss groups, serial, death handler, reward, XP or persistent state.
@@ -71,9 +72,10 @@ func _build_sign() -> void:
 	add_child(sign)
 	_refresh_sign()
 	Language.changed.connect(_refresh_sign)
+	Hints.watch_changes(_refresh_sign)
 
 func _refresh_sign() -> void:
-	sign.text = tr("LMB · dagger up close\nRMB · magic from afar")
+	sign.text = Hints.text("{attack_mouse} · dagger up close\n{cast_mouse} · magic from afar")
 
 func _build_lectern() -> void:
 	# Broad stepped footing, a wrapped stem, and a slate tablet leaning toward the

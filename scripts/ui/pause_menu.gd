@@ -1,5 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
+const Hints := preload("res://scripts/ui/input_hints.gd")
 ## The player's pause (Stage D7-A): ESC during play stops the game under a small panel —
 ## PAUSED, RESUME, RESTART RUN — and ESC again, or RESUME, goes on.
 ##
@@ -15,6 +16,7 @@ extends CanvasLayer
 ## pause is held. While it is up, the ModalDirector waits (it opens nothing in a paused
 ## tree); a choice that came due opens once play resumes. RESTART RUN is the restart R does (RunState.restart_run()).
 
+const KeyBindings := preload("res://scripts/ui/key_bindings.gd")
 const Loadout := preload("res://scripts/ui/run_loadout.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
@@ -29,6 +31,8 @@ var _resume: Button
 var _guide: Button
 var _equipment: Button
 var _loadout: Loadout
+var _controls: Button
+var _bindings: KeyBindings
 var _settings: Button
 var _settings_page: VBoxContainer
 var _menu: VBoxContainer
@@ -77,6 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_open():
 		if _book.visible: _book.close()
 		elif _loadout.visible: _close_loadout()
+		elif _bindings.visible: _close_controls()
 		elif _settings_page.visible: _close_settings()
 		elif _practice_page.visible: _close_practice()
 		else: resume()
@@ -104,6 +109,7 @@ func resume() -> void:
 		return
 	if _book.visible: _book.close()
 	if _loadout.visible: _close_loadout()
+	if _bindings.visible: _close_controls()
 	if _settings_page.visible: _close_settings()
 	if _practice_page.visible: _close_practice()
 	_root.visible = false
@@ -189,7 +195,7 @@ func _build() -> void:
 	col.add_child(_replay)
 	_replay.hide()
 	_hint = Label.new()
-	_hint.text = "ESC — resume"
+	_hint.text = Hints.text("{PAUSE} — resume")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0, 0.7))
@@ -213,6 +219,7 @@ func _build() -> void:
 	_build_practice()
 	_build_settings()
 	Language.changed.connect(_sync_language)
+	Hints.watch_changes(_refresh_hint)
 	_book = Book.new()
 	_root.add_child(_book)
 	_book.closed.connect(_return_from_bestiary)
@@ -323,6 +330,15 @@ func _build_settings() -> void:
 	var group := ButtonGroup.new()
 	_english = _language_choice("English", "en", group)
 	_russian = _language_choice("Русский", "ru", group)
+	_controls = _button("CONTROLS")
+	_controls.name = "Controls"
+	_controls.custom_minimum_size.y = 54
+	_controls.add_theme_font_size_override("font_size", 24)
+	_controls.pressed.connect(_open_controls)
+	_settings_page.add_child(_controls)
+	_bindings = KeyBindings.new()
+	_centre.add_child(_bindings)
+	_bindings.closed.connect(_close_controls)
 	_storage_hint = Label.new()
 	_storage_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_storage_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -332,6 +348,14 @@ func _build_settings() -> void:
 		var report := ReportCard.new()
 		_settings_page.add_child(report)
 		report.setup(flow.report_line)
+	# A compact, optional reference, off the gameplay HUD. Standard face positions
+	# also apply to a pad with different symbols printed on its buttons.
+	var pad := Label.new()
+	pad.name = "GamepadReference"
+	pad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	HudStyle.label(pad, HudStyle.BONE, 22)
+	pad.text = "Gamepad · Left stick: move · Right stick: aim\nA: catch / throw · B: dash · RB: dagger · LB: magic\nX: leash · Y: decoy · Start: pause"
+	_settings_page.add_child(pad)
 	var back := _button("RETURN TO PAUSE")
 	back.custom_minimum_size.y = 56
 	back.pressed.connect(_close_settings)
@@ -350,7 +374,11 @@ func _language_choice(native_name: String, code: String, group: ButtonGroup) -> 
 	_settings_page.add_child(choice)
 	return choice
 
+func _refresh_hint() -> void:
+	_hint.text = Hints.text("{PAUSE} — resume")
+
 func _sync_language() -> void:
+	_refresh_hint()
 	_english.set_pressed_no_signal(Language.current == "en")
 	_russian.set_pressed_no_signal(Language.current == "ru")
 	_storage_hint.text = "Language changed for this session only." if Language.last_save_error != OK else ""
@@ -376,3 +404,12 @@ func _close_settings() -> void:
 	_settings_page.hide()
 	_menu.show()
 	_settings.grab_focus()
+
+func _open_controls() -> void:
+	_settings_page.hide()
+	_bindings.open()
+
+func _close_controls() -> void:
+	_bindings.dismiss()
+	_settings_page.show()
+	_controls.grab_focus()

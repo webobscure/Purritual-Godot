@@ -238,7 +238,7 @@ func _nearest_and_success() -> void:
 	_audio_restore()
 	await _ticks(28)
 	check("success flash expires in game time but carry offering advice remains",
-		not fb.is_flashing() and _status() == &"hidden" and hud.carry_label.text == hud.OFFERING_CARRY_TEXT[p.get_node("OfferingAim").state])
+		not fb.is_flashing() and _status() == &"hidden" and hud.carry_label.text == hud.Hints.text(hud.OFFERING_CARRY_TEXT[p.get_node("OfferingAim").state]))
 	far.queue_free()
 	await _clear_cats()
 	await _place()
@@ -622,7 +622,7 @@ func _lifecycle() -> void:
 	await _await_result(count + 1)
 	check("old committed catch still resolves as before, cue is carrying not stale catching or failure",
 		_result_is(&"caught", count) and p.is_carrying() and _status() == &"hidden"
-		and hud.carry_label.text == hud.OFFERING_CARRY_TEXT[p.get_node("OfferingAim").state])
+		and hud.carry_label.text == hud.Hints.text(hud.OFFERING_CARRY_TEXT[p.get_node("OfferingAim").state]))
 	await _clear_cats()
 	await _place()
 

@@ -8,6 +8,7 @@ import re
 import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LITERAL = r'"(?:\\.|[^"\\])*"'
+BINDING = re.compile(r'{[a-zA-Z_]+}')
 FORMAT = re.compile(r'%(?:\d+)?(?:\.\d+)?[dfs]|%%')
 ALLOWED = {'E', 'W A S D', 'English', 'Русский', 'English / Русский'}
 errors = []
@@ -17,7 +18,7 @@ def catalog():
     key = val = None
     field = ''
     def flush():
-        if key and (not val or key in entries or FORMAT.findall(key) != FORMAT.findall(val)):
+        if key and (not val or key in entries or FORMAT.findall(key) != FORMAT.findall(val) or sorted(BINDING.findall(key)) != sorted(BINDING.findall(val))):
             errors.append(f'invalid, duplicate, or changed format specifiers: {key!r}')
         if key:
             entries[key] = val
@@ -53,7 +54,7 @@ def check(tree, known):
             loc = f'{source}:{i}'
             if not code: continue
             for pattern in (
-                rf'\btr\(\s*({LITERAL})', rf'(?:\.text|^text|\.tooltip_text)\s*=\s*\(?({LITERAL})',
+                rf'\b(?:tr|Hints\.text)\(\s*({LITERAL})', rf'(?:\.text|^text|\.tooltip_text)\s*=\s*\(?({LITERAL})',
                 rf'\b(?:_button|_say|show_toast|show_banner|show_announcement)\(\s*({LITERAL})',
                 rf'"(?:display_name|announce_text|description|chapter|title|body|key|action|note|caption|lore|hint)"\s*:\s*({LITERAL})',
                 rf'\.display_name\s*=\s*({LITERAL})',

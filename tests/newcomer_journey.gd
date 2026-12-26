@@ -216,7 +216,7 @@ func _journey() -> void:
 	await ticks(90)
 	var instruction: Label = yard.find_child("Instruction", true, false)
 	if not expect(yard.landings == 1 and not is_instance_valid(first) and instruction.is_visible_in_tree() and
-			(requested_language == "en" or instruction.tr(instruction.text) != instruction.text), "real arc scores once in practice; success instruction localizes"): return
+			instruction.tr(instruction.text).begins_with("Точно в яму!" if requested_language == "ru" else "In the pit!"), "real arc scores once in practice; success instruction localizes"): return
 	if not expect(receipts.is_empty() and yard.get_node("RitualPit").energy == 0 and run_state.ledger.offerings == 0 and
 			run_state.experience.total_xp == 0, "practice is not a real offering or XP source"): return
 	await key(KEY_ESCAPE)

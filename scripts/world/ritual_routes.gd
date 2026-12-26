@@ -152,7 +152,8 @@ func _can_hold() -> bool:
 	# Require released movement as well as standing still; running into a thing
 	# must never count as a deliberate route choice. Auto-attack remains free.
 	return Vector2(_player.velocity.x, _player.velocity.z).length() <= STOP_SPEED \
-		and Input.get_vector("move_left", "move_right", "move_up", "move_down").length_squared() < 0.01
+		and Input.get_vector("move_left", "move_right", "move_up", "move_down").length_squared() < 0.01 \
+		and GamepadControls.movement() == Vector2.ZERO
 
 func _update_hold(delta: float) -> void:
 	# A remotely carried cat could arrive while the player stands on a gate
