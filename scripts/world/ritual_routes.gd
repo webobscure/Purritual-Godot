@@ -7,6 +7,7 @@ extends Node3D
 
 const Glyph := preload("res://scripts/presentation/wayfinding_glyphs.gd")
 const PLAN := preload("res://scripts/world/ritual_route_plan.gd")
+const ROUTE_FEATURES := preload("res://scripts/world/route_features.gd")
 const DISTRICT_SIGNS := preload("res://scripts/world/district_waymarks.gd")
 const HOLD_S := 0.65
 const HOLD_RADIUS := 1.05
@@ -305,7 +306,12 @@ func _distance_to(at: Vector3) -> float:
 func _colour(id: StringName) -> Color:
 	return HEARTH_INK if id == PLAN.HEARTH else WHISPER_INK
 
+## Only an available second preview can compare with the fulfilled first
+## commitment. Never treat a highlighted or partially-held seal as chosen.
 func _offer_text(option: Dictionary, near: bool) -> String:
+	if layout.expanded_run and near and chapter == 2 and route_state == AVAILABLE and \
+			_chosen_context.has("zone"):
+		return _second_offer_text(option)
 	var name := tr(String(option["id"]).to_upper())
 	if chapter == 2:
 		name = tr("SECOND FORK · %s") % name
@@ -317,8 +323,35 @@ func _offer_text(option: Dictionary, near: bool) -> String:
 	if layout.expanded_run:
 		destination += " · " + tr(DISTRICT_SIGNS.SHORT[option["zone"]])
 	var distance := roundi(float(option.get("trail_metres",0))) if layout.expanded_run else roundi((option["anchor"] as Vector3).length())
+	var advice := tr(option["tradeoff"])
+	var feature := ROUTE_FEATURES.feature_key(layout, option["zone"])
+	if not feature.is_empty():
+		advice += "\n" + tr(feature)
 	return tr("%s · %s\n%s ~%d M  ·  %d BASE ENERGY\n%s\n%s") % [name, cat, destination, distance,
-		option["base_energy"], tr(option["tradeoff"]), tr("STAND STILL TO CHOOSE")]
+		option["base_energy"], advice, tr("STAND STILL TO CHOOSE")]
+
+func _second_offer_text(option: Dictionary) -> String:
+	var previous: StringName = _chosen_context["zone"]
+	var destination: StringName = option["zone"]
+	var title := tr("SECOND FORK · %s") % tr(String(option["id"]).to_upper())
+	var family := tr("NEAR" if option["id"] == PLAN.HEARTH else "FAR")
+	var from_zone := tr(DISTRICT_SIGNS.SHORT[previous])
+	var to_zone := tr(DISTRICT_SIGNS.SHORT[destination])
+	var old_risk := tr(DISTRICT_SIGNS.RISK[previous])
+	var new_risk := tr(DISTRICT_SIGNS.RISK[destination])
+	var cat := tr(CatRegistry.get_species(option["species"]).display_name).to_upper()
+	var lines := PackedStringArray([
+		title,
+		tr("PREVIOUS: %s → %s") % [from_zone, to_zone],
+		"%s → %s" % [old_risk, new_risk],
+		tr("%s ~%d M  ·  %d BASE ENERGY") % [family, roundi(float(option["trail_metres"])), option["base_energy"]],
+		cat + " · " + tr(option["tradeoff"]),
+	])
+	var feature := ROUTE_FEATURES.feature_key(layout,destination)
+	if not feature.is_empty():
+		lines.append(tr(feature).to_upper())
+	lines.append(tr("STAND STILL TO CHOOSE"))
+	return "\n".join(lines)
 
 func _update_labels() -> void:
 	for i in _gates.size():
@@ -349,6 +382,97 @@ func _update_labels() -> void:
 				LOST: text = "OMEN LOST"
 		if label.text != text:
 			label.text = text
+	# Keep the original trial labels byte-for-byte unchanged. Only ordinary RUN
+	# can have these longer optional terrain previews and accessible type.
+	if layout.expanded_run:
+		_fit_route_signs()
+
+## Larger text raises the actual world billboard rather than letting extra
+## rows cover the engraved seal. A local projection clamp keeps long translated
+## lines in view when reading the seal from either side. It never changes
+## distance/holds/choice, only presentation of the actual nearby physical label.
+func _fit_route_signs() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return
+	var bounds := get_viewport().get_visible_rect().grow(-10.0)
+	var rects: Array[Rect2] = []
+	for i in _gates.size():
+		var label: Label3D = _gates[i]["label"]
+		label.position = Vector3(0,1.35,0)
+		var nearby := _distance_to(options[i]["gate"]) <= READ_RADIUS
+		label.font_size = Accessibility.type_px(FONT_SIZE) if nearby else FONT_SIZE
+		if not label.visible or cam.is_position_behind(label.global_position):
+			rects.append(Rect2())
+			continue
+		var gate := _gates[i]
+		var cache_key := "%s:%s" % [label.font_size,label.text]
+		if gate.get("measured_text","") != cache_key:
+			var measure := label.font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_CENTER,-1,label.font_size)
+			gate["measured_text"] = cache_key
+			gate["extent"] = (measure+Vector2.ONE*(2*label.outline_size))*label.pixel_size*.5
+		var extent: Vector2 = gate["extent"]
+		if nearby:
+			var anchor: Vector3 = (_gates[i]["root"] as Node3D).global_position + Vector3.UP*1.8
+			label.global_position = anchor + cam.global_basis.y*extent.y
+			var rect := _sign_rect(cam,label.global_position,extent)
+			# Preserve world depth and the label's relationship to its seal;
+			# shift only enough to avoid clipping at the edge of the view.
+			var player_space := _ward_rect(cam,_player.global_position,1.9,.60)
+			var gate_space := _ward_rect(cam,(_gates[i]["root"] as Node3D).global_position,.38,1.25)
+			var shift := _local_label_shift(rect,bounds,[player_space,gate_space])
+			var centre := cam.unproject_position(label.global_position)
+			var depth := -cam.to_local(label.global_position).z
+			label.global_position = cam.project_position(centre+shift,depth)
+		rects.append(_sign_rect(cam,label.global_position,extent))
+	# A behind-the-player compact sign must not obscure the detailed near
+	# preview. The other choice remains on its real seal and becomes readable
+	# again the moment the view or distance separates the labels.
+	if rects.size()==2 and rects[0].has_area() and rects[1].has_area() and rects[0].intersects(rects[1]):
+		var a := _distance_to(options[0]["gate"])
+		var b := _distance_to(options[1]["gate"])
+		if minf(a,b)<=READ_RADIUS:
+			(_gates[1 if a<=b else 0]["label"] as Label3D).hide()
+
+## Nearest feasible placement at the same camera depth. Candidate edges
+## are derived only from screen bounds and the two real projected bodies.
+## This preserves the familiar above-seal position whenever it fits.
+static func _local_label_shift(rect: Rect2, bounds: Rect2, occupied: Array[Rect2]) -> Vector2:
+	if rect.size.x>bounds.size.x or rect.size.y>bounds.size.y: return Vector2.ZERO
+	var low := bounds.position
+	var high := bounds.end-rect.size
+	var original := rect.position.clamp(low,high)
+	var initial := Rect2(original,rect.size)
+	if not occupied[0].intersects(initial) and not occupied[1].intersects(initial):
+		return original-rect.position
+	var xs := PackedFloat32Array([original.x])
+	var ys := PackedFloat32Array([original.y])
+	for area in occupied:
+		xs.append(clampf(area.position.x-rect.size.x-1,low.x,high.x))
+		xs.append(clampf(area.end.x+1,low.x,high.x))
+		ys.append(clampf(area.position.y-rect.size.y-1,low.y,high.y))
+		ys.append(clampf(area.end.y+1,low.y,high.y))
+	var best := original
+	var cost := INF
+	for x in xs:
+		for y in ys:
+			var at := Vector2(x,y)
+			var candidate := Rect2(at,rect.size)
+			if occupied[0].intersects(candidate) or occupied[1].intersects(candidate): continue
+			var distance := at.distance_squared_to(rect.position)
+			if distance<cost:
+				best=at
+				cost=distance
+	return best-rect.position
+
+static func _ward_rect(cam: Camera3D, at: Vector3, height: float, width: float) -> Rect2:
+	var upper := cam.unproject_position(at+Vector3.UP*height-cam.global_basis.x*width)
+	var lower := cam.unproject_position(at+cam.global_basis.x*width)
+	return Rect2(upper,lower-upper).abs().grow(12.0)
+
+static func _sign_rect(cam: Camera3D, centre: Vector3, extent: Vector2) -> Rect2:
+	var upper := cam.unproject_position(centre-cam.global_basis.x*extent.x+cam.global_basis.y*extent.y)
+	var lower := cam.unproject_position(centre+cam.global_basis.x*extent.x-cam.global_basis.y*extent.y)
+	return Rect2(upper,lower-upper).abs()
 
 # --- Fixed, original world presentation --------------------------------------------------
 

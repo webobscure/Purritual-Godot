@@ -40,7 +40,7 @@ func _ordinary(original_request: int, profile_path: String) -> void:
 	var seed0 := RunState.run_seed
 	var first := _map_data()
 	var base_count := 8 + int(not World.layout.forest_shortcut.is_empty())
-	var extra_count := int(not World.layout.swamp_crossing.is_empty()) + 2 * int(not World.layout.graveyard_watch.is_empty()) + int(not World.layout.ruins_gate.is_empty())
+	var extra_count := int(not World.layout.swamp_crossing.is_empty()) + 2 * int(not World.layout.graveyard_watch.is_empty()) + int(not World.layout.ruins_gate.is_empty()) + int(not World.layout.quiet_branch.is_empty())
 	check("initial map has 4 districts, 8 base paths, two lookouts, optional local branches, and 2 offers per chapter", first.zones.size() == 4 and first.paths.size() == base_count + 2 + extra_count
 		and (World.layout.forest_shortcut.is_empty() or first.paths[8].points==World.layout.forest_shortcut.long)
 		and first.paths[base_count].points==World.layout.rim_lookouts[0].points and first.paths[base_count+1].points==World.layout.rim_lookouts[1].points

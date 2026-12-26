@@ -167,6 +167,57 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "ruins_gate_journey" =~ $ONL
 	rm -f "$FORK_LOG"
 fi
 
+suite "ROUTE FEATURES (027)" route_features_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "route_features_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" RouteFeaturesJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("route_features FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "second_fork_comparison_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" SecondForkComparisonJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("second_fork_comparison FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
+suite "QUIET BRANCH (028)" quiet_branch_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "quiet_branch_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-quiet-branch.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("quiet_branch FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
+suite "ROUTE CONNECTIVITY (030)" connectivity_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "connectivity_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-connectivity.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("connectivity FROM F5")
+		tail -45 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no

@@ -83,7 +83,7 @@ func _layouts() -> void:
 		and trial.world_radius == 41.0 and trial.route_variant and not trial.expanded_run and trial.links.is_empty()
 		and baseline.paths.size() == 4 and trial.paths.size() == 4)
 	check("ordinary RUN is 188m diameter (3.03× previous map area), same 14m altar clearing", a.world_radius == 94.0 and a.expanded_run and a.route_variant
-		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 11 + int(not a.swamp_crossing.is_empty()) + 2 * int(not a.graveyard_watch.is_empty()) + int(not a.ruins_gate.is_empty()) and a.walkways()[8].points == a.forest_shortcut.long and a.rim_lookouts.size()==2,
+		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 11 + int(not a.swamp_crossing.is_empty()) + 2 * int(not a.graveyard_watch.is_empty()) + int(not a.ruins_gate.is_empty()) + int(not a.quiet_branch.is_empty()) and a.walkways()[8].points == a.forest_shortcut.long and a.rim_lookouts.size()==2,
 		"%.3f× old RUN; %.3f× legacy area" % [pow(a.world_radius/54.0,2),pow(a.world_radius/baseline.world_radius,2)])
 	check("same seed replays actual topology, four crossroads, exact offers and decor plan", a.paths == b.paths and a.links == b.links
 		and a.crossroads == b.crossroads and a.zones == b.zones and RitualRoutePlan.options(a) == RitualRoutePlan.options(b)

@@ -14,6 +14,7 @@ extends RefCounted
 ## running as arcs. Everything random about the world (borders, paths, every decoration)
 ## comes from this seed, so one seed is one world.
 
+const QUIET_BRANCH := preload("res://scripts/world/quiet_branch.gd")
 const SWAMP_CROSSING := preload("res://scripts/world/swamp_crossing.gd")
 const WINDFALL := preload("res://scripts/world/forest_windfall.gd")
 const GRAVE_WATCH := preload("res://scripts/world/graveyard_watch.gd")
@@ -57,6 +58,7 @@ var graveyard_watch: Dictionary = {}
 ## Two short outward branches from different wide radial loops. Their actual
 ## endpoints can be discovered/pinned after a player reaches the cairn.
 var ruins_gate: Dictionary = {}
+var quiet_branch: Dictionary = {}
 var rim_lookouts: Array[Dictionary] = []
 var _walkways: Array[Dictionary] = []
 var _path_cells: Dictionary = {} # expanded-only exact local segment index
@@ -162,6 +164,9 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 		ruins_gate = GATE_PLAN.plan(self)
 		if not ruins_gate.is_empty():
 			_walkways.append({"id":GATE_PLAN.TRACK_ID, "points":ruins_gate.short})
+		quiet_branch = QUIET_BRANCH.plan(self)
+		if not quiet_branch.is_empty():
+			_walkways.append({"id":QUIET_BRANCH.TRACK_ID,"points":quiet_branch.path})
 		_index_paths()
 
 static func near_zone(id: StringName) -> bool:
@@ -238,6 +243,7 @@ func map_junctions() -> Array[Dictionary]:
 	if not swamp_crossing.is_empty(): out.append_array(swamp_crossing.junctions)
 	if not graveyard_watch.is_empty(): out.append_array(graveyard_watch.junctions)
 	if not ruins_gate.is_empty(): out.append(ruins_gate.junction)
+	if not quiet_branch.is_empty(): out.append_array(quiet_branch.junctions)
 	return out
 
 ## All paths that are actually worn into the ground and protected from solids.
@@ -359,6 +365,11 @@ func path_distance_xz(p: Vector2) -> float:
 ## Movement surfaces are stateless: the player's actual ground position is
 ## the only input. No slowdown outside the small authored rectangle, even on
 ## the other (dry) path through this same biome.
+## Presence is derived from the actual local authored core, not a zone-wide
+## buff. The wave clock owns all temporary/single-use behaviour.
+func is_quiet_branch_at(p: Vector3) -> bool:
+	return QUIET_BRANCH.contains(quiet_branch,Vector2(p.x,p.z))
+
 func swamp_speed_factor(p: Vector3) -> float:
 	return SWAMP_CROSSING.movement_factor(swamp_crossing,Vector2(p.x,p.z))
 

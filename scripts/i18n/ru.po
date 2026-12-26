@@ -1765,3 +1765,39 @@ msgstr "КАЛИТКА РУИН · ОТКРЫТА"
 
 msgid "SHORT WAY HOME · FOLLOW THE CHEVRON TO THE RUNE"
 msgstr "КОРОТКИЙ ПУТЬ ДОМОЙ · ИДИ ПО СТРЕЛКЕ К РУНЕ"
+
+msgid "Windfall: cut / cover"
+msgstr "Бурелом: срез / укрытие"
+
+msgid "Muddy ford / dry bank"
+msgstr "Топкий брод / сухой берег"
+
+msgid "Watch aisle / detour"
+msgstr "Дозорный проход / обход"
+
+msgid "Postern from far side"
+msgstr "Ворота с дальней стороны"
+
+msgid "PREVIOUS: %s → %s"
+msgstr "БЫЛО: %s → %s"
+
+msgid "%s ~%d M  ·  %d BASE ENERGY"
+msgstr "%s ~%d М  ·  %d БАЗОВОЙ ЭНЕРГИИ"
+
+msgid "Quiet turn"
+msgstr "Тихий поворот"
+
+msgid "Quiet return"
+msgstr "Тихая развилка"
+
+msgid "QUIET WAY"
+msgstr "ТИХАЯ ТРОПА"
+
+msgid "FEWER NEW FOES · %d S"
+msgstr "МЕНЬШЕ НОВЫХ ВРАГОВ · %d С"
+
+msgid "RESPITE · %d S"
+msgstr "ПЕРЕДЫШКА · %d С"
+
+msgid "RESPITE ENDED"
+msgstr "ПЕРЕДЫШКА ОКОНЧЕНА"

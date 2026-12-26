@@ -39,6 +39,7 @@ const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
 const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
+const QUIET_BRANCH_VIEW := preload("res://scripts/world/quiet_branch_view.gd")
 const SWAMP_CROSSING_VIEW := preload("res://scripts/world/swamp_crossing_view.gd")
 const WINDFALL_VIEW := preload("res://scripts/world/forest_windfall_view.gd")
 const DISTRICT_WAYMARKS := preload("res://scripts/world/district_waymarks.gd")
@@ -93,6 +94,11 @@ func _ready() -> void:
 		crossing.name = "SwampCrossingGuide"
 		crossing.data = layout.swamp_crossing
 		add_child(crossing)
+	if not layout.quiet_branch.is_empty():
+		var quiet := QUIET_BRANCH_VIEW.new()
+		quiet.name = "QuietBranchGuide"
+		quiet.data = layout.quiet_branch
+		add_child(quiet)
 	ViewModes.props_changed.connect(func(on: bool) -> void: _decor_root.visible = on)
 	ViewModes.particles_changed.connect(func(on: bool) -> void:
 		for p in _particles:

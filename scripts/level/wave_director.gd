@@ -104,6 +104,14 @@ var repositioned: int = 0
 var despawned: int = 0
 var last_attempts: int = 0
 var max_spawned_in_a_tick: int = 0
+## Optional quiet road: scene/run-local HUNT clock and actual admission counts.
+## Spending time outside still spends the window; nothing is added to Health,
+## StatBlock, the ritual, the enemy roster, or the wave phase schedule.
+var quiet_used := false
+var quiet_remaining := 0.0
+var quiet_opportunities := 0
+var quiet_suppressed := 0
+var _quiet_run := -1
 ## Explicit diagnostic/balance-bot override. Empty uses the native district roster.
 ## A non-empty list uses the old eligibility/weights within that list, including
 ## original time gates and caps, so a scripted test can still request a sole kind.
@@ -185,10 +193,35 @@ func _progress_of_ritual() -> float:
 
 # --- each tick -----------------------------------------------------------------------------------
 
+func _tick_quiet(delta: float) -> void:
+	if _quiet_run != RunState.run_number:
+		_quiet_run = RunState.run_number
+		quiet_used = false
+		quiet_remaining = 0.0
+		quiet_opportunities = 0
+		quiet_suppressed = 0
+	if World.layout.quiet_branch.is_empty(): return
+	if quiet_used:
+		quiet_remaining = maxf(0.0,quiet_remaining-delta)
+		return
+	var walker:=_player()
+	if walker != null and World.layout.is_quiet_branch_at(walker.global_position):
+		quiet_used=true
+		quiet_remaining=WorldLayout.QUIET_BRANCH.WINDOW_S
+
+## Local protection means fewer *new* enemies, never frozen/released existing
+## actors. Leaving the actual core stops suppression on the next physics tick.
+func quiet_active() -> bool:
+	if not active or quiet_remaining<=0.0:return false
+	var walker:=_player()
+	return walker != null and World.layout.is_quiet_branch_at(walker.global_position)
+
 func _physics_process(delta: float) -> void:
 	if not active or _spawner == null:
 		return
 	run_time += delta
+	_tick_quiet(delta)
+	var quiet_here := quiet_active()
 	var at := phase_at(run_time)
 	if at[0] != phase or at[1] != cycle_index:
 		phase = at[0]
@@ -209,6 +242,14 @@ func _physics_process(delta: float) -> void:
 		var made := 0
 		for k in n:
 			_budget -= 1.0
+			# The attempt was already due on the ordinary clock and counts
+			# against this tick's original n. Consuming it prevents a deferred
+			# burst upon exit; no extra RNG rolls, actors, slots or rewards.
+			if quiet_here:
+				quiet_opportunities+=1
+				if quiet_opportunities%4!=0:
+					quiet_suppressed+=1
+					continue
 			if _spawn_one() != null:
 				made += 1
 		max_spawned_in_a_tick = maxi(max_spawned_in_a_tick, made)
