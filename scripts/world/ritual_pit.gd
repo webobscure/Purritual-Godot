@@ -462,6 +462,6 @@ func _make_particles(colour: Color, amount: int, life: float, radius: float,
 ## Events.cat_sacrificed once the offering is in (Stage D5-B; before, a new ring, particle
 ## system and light were made for every offering).
 func _sacrifice_effect(_at: Vector3) -> void:
-	AudioManager.play("cat_meow")
+	AudioManager.play_environment("cat_meow")
 	Events.camera_shake.emit(0.30)
 	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)

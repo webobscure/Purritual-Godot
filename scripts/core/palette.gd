@@ -105,3 +105,9 @@ const UI_ENERGY := RITUAL_WARM
 const UI_PANEL := Color(0.03, 0.03, 0.05, 0.72)
 const DAMAGE_PLAYER := Color(1.0, 0.45, 0.42)
 const DAMAGE_BOSS := Color(1.0, 0.88, 0.58)
+
+# Shared UI/cursor inks: the native pointer must not load cards or gameplay autoloads.
+const HUD_COPPER := Color(0.78, 0.50, 0.25)
+const HUD_BONE := Color(0.93, 0.88, 0.78)
+const HUD_VIOLET := Color(0.74, 0.56, 1.0)
+const HUD_OUTLINE := Color(0.03, 0.015, 0.02, 0.9)

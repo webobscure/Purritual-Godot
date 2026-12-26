@@ -207,7 +207,7 @@ func _process(delta: float) -> void:
 	if not _closing:
 		for i in _tablets.size():
 			var card: RitualCard = _tablets[i]
-			card.tilt_deg = _base_tilt(i) + sin(_t * 1.6 + i * 1.3) * 0.6
+			card.tilt_deg = 0.0 if Accessibility.large_text else _base_tilt(i) + sin(_t * 1.6 + i * 1.3) * 0.6
 	_glow.queue_redraw()
 
 # --- showing ---------------------------------------------------------------------------------
@@ -298,7 +298,9 @@ func _layout() -> void:
 	var n := offers.size()
 	var head_h := 170.0
 	var foot_h := 60.0
-	var fit_w := (vp.x - 80.0) / (TABLET_SIZE.x + SPACING * maxf(0.0, n - 1.0))
+	var card_size := RitualCard.base_size(RitualCard.Kind.BLESSING)
+	var spacing := card_size.x + 16.0 if Accessibility.large_text else SPACING
+	var fit_w := (vp.x - 80.0) / (card_size.x + spacing * maxf(0.0, n - 1.0))
 	var fit_h := (vp.y - 30.0) / (TABLET_SIZE.y + head_h + foot_h)
 	var fit := clampf(minf(wanted, minf(fit_w, fit_h)), 0.6, 1.5)
 	var block_h := (head_h + TABLET_SIZE.y + foot_h) * fit
@@ -307,16 +309,16 @@ func _layout() -> void:
 	for i in _tablets.size():
 		var card: RitualCard = _tablets[i]
 		card.set_layout_scale(fit)
-		var x := vp.x * 0.5 + (float(i) - float(n - 1) * 0.5) * SPACING * fit - card.size.x * 0.5
+		var x := vp.x * 0.5 + (float(i) - float(n - 1) * 0.5) * spacing * fit - card.size.x * 0.5
 		var lift := 26.0 if (n == 3 and i == 1) or n == 1 else 0.0
 		card.home = Vector2(x, row_y + (26.0 - lift) * fit)
 		card.set_meta("home", card.home)
 		card.set_meta("fit", fit)
-		card.tilt_deg = _base_tilt(i)
+		card.tilt_deg = 0.0 if Accessibility.large_text else _base_tilt(i)
 	_title.add_theme_font_size_override("font_size", int(54 * fit))
-	_subtitle.add_theme_font_size_override("font_size", int(22 * fit))
-	_flavor_line.add_theme_font_size_override("font_size", int(16 * fit))
-	_hint.add_theme_font_size_override("font_size", int(15 * fit))
+	_subtitle.add_theme_font_size_override("font_size", Accessibility.type_px(22 * fit))
+	_flavor_line.add_theme_font_size_override("font_size", Accessibility.type_px(16 * fit))
+	_hint.add_theme_font_size_override("font_size", Accessibility.type_px(15 * fit))
 	for l in [_title, _subtitle, _flavor_line, _hint]:
 		(l as Control).size = Vector2(vp.x, 0)
 	_title.position = Vector2(0, top)

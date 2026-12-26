@@ -17,6 +17,47 @@ extends Node
 
 const SAMPLE_RATE := 22050
 
+# Only routing and bus gains are settings. Never silence the event dispatcher
+# or change voice admission in response to a mute: warnings also have visuals.
+const BUS_NAMES := {&"master": &"Master", &"environment": &"Ritual Environment", &"effects": &"Ritual Effects"}
+signal volume_changed
+var _volume := {}
+var last_volume_save_error := OK
+
+func volume(id: StringName) -> int:
+	return int(_volume.get(id, 100))
+
+func choose_volume(id: StringName, percentage: int) -> Error:
+	if not BUS_NAMES.has(id) or percentage < 0 or percentage > 100: return ERR_INVALID_PARAMETER
+	if volume(id) == percentage: return last_volume_save_error
+	_volume[id] = percentage
+	_apply_volume(id)
+	last_volume_save_error = Accessibility.store_volume(id, percentage)
+	volume_changed.emit()
+	return last_volume_save_error
+
+func _init_mix() -> void:
+	for id: StringName in BUS_NAMES:
+		var bus: StringName = BUS_NAMES[id]
+		var i := AudioServer.get_bus_index(bus)
+		if i < 0:
+			AudioServer.add_bus()
+			i = AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, bus)
+		if id != &"master": AudioServer.set_bus_send(i, &"Master")
+		_volume[id] = Accessibility.stored_volume(id)
+		_apply_volume(id)
+
+func _apply_volume(id: StringName) -> void:
+	var i := AudioServer.get_bus_index(BUS_NAMES[id])
+	var value := volume(id)
+	# Exact silence, no -INF conversion and no replay when the player unmutes.
+	if value == 0:
+		AudioServer.set_bus_mute(i, true)
+	else:
+		AudioServer.set_bus_volume_db(i, linear_to_db(value / 100.0))
+		AudioServer.set_bus_mute(i, false)
+
 enum Priority { LOW, MEDIUM, HIGH, CRITICAL }
 
 ## How many sounds may play at once (the pool's size).
@@ -79,6 +120,7 @@ var dropped: int = 0
 var stolen: int = 0
 
 func _ready() -> void:
+	_init_mix()
 	# A small pool, reused. Cheaper than creating a player per sound and it caps how much
 	# can overlap.
 	for i in range(MAX_VOICES):
@@ -95,8 +137,8 @@ func _connect_events() -> void:
 	Events.cat_captured.connect(func(_c: Node3D) -> void: play("cat_meow"))
 	Events.cat_thrown.connect(func(_c: Node3D) -> void: play("cat_throw"))
 	Events.cat_sacrificed.connect(func(_c: Node3D, _e: int) -> void: play("ritual_accept"))
-	Events.ritual_stage_reached.connect(func(_s: int) -> void: play("ritual_pulse"))
-	Events.boss_summon_started.connect(func() -> void: play("boss_summon"))
+	Events.ritual_stage_reached.connect(func(_s: int) -> void: play_environment("ritual_pulse"))
+	Events.boss_summon_started.connect(func() -> void: play_environment("boss_summon"))
 	Events.boss_defeated.connect(func() -> void: play("boss_defeat"))
 
 ## Eight voices at -12 dB each can still sum past full scale; a limiter on the master
@@ -124,6 +166,14 @@ func _on_pause(paused: bool) -> void:
 
 ## Plays an event if the rules admit it. Returns whether it plays.
 func play(event_name: String) -> bool:
+	return _play_on(event_name, &"effects")
+
+## Ambient cues already in the game: the altar, summoning and the clearing's
+## sounds. The same meow or pulse used by a catch or attack stays on Effects.
+func play_environment(event_name: String) -> bool:
+	return _play_on(event_name, &"environment")
+
+func _play_on(event_name: String, group: StringName) -> bool:
 	if not _enabled or not _bank.has(event_name):
 		return false
 	var rule: Array = RULES.get(event_name, [Priority.MEDIUM, 0, 0])
@@ -144,6 +194,7 @@ func play(event_name: String) -> bool:
 		stolen += 1
 		p.stop()
 	var stream: AudioStreamWAV = _bank[event_name]
+	p.bus = BUS_NAMES[group]
 	p.stream = stream
 	p.volume_db = -12.0
 	p.play()

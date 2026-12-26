@@ -89,6 +89,13 @@ func _ready() -> void:
 	_shade.hide()
 	Language.changed.connect(_refresh_hints)
 	Hints.watch_changes(_refresh_hints)
+	Accessibility.text_size_changed.connect(_fit_text)
+	_fit_text()
+
+func _fit_text() -> void:
+	Accessibility.fit_static_text(self)
+	_panel.offset_top = -210 if Accessibility.large_text else -150
+	_menu.offset_left = -375 if Accessibility.large_text else -282
 
 func _refresh_hints() -> void:
 	_menu.text = Hints.text("{pause} · Practice menu")
@@ -115,6 +122,7 @@ func _show_encounters() -> void:
 		_choice(_encounters, "Boss_" + String(row.id), row.name, _launch.bind(row.id))
 	_back = _choice(_encounters, "RehearsalBack", "BACK", _hide_encounters)
 	_choices.hide()
+	Accessibility.fit_static_text(_encounters)
 	_encounters.show()
 	_back.grab_focus()
 

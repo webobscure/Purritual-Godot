@@ -262,7 +262,7 @@ func _reveal_kitten() -> void:
 		at.y = sin(u * PI) * VICTORY_HOP_HEIGHT
 		_kitten.global_position = at, 0.0, 1.0, VICTORY_HOP_S)
 	tween.tween_callback(func() -> void:
-		AudioManager.play("cat_meow")
+		AudioManager.play_environment("cat_meow")
 		Events.victory_beat.emit("kitten"))
 	tween.tween_interval(VICTORY_CLOSEUP_S)
 	tween.tween_callback(func() -> void:

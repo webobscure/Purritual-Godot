@@ -21,17 +21,22 @@ const KeyBindings := preload("res://scripts/ui/key_bindings.gd")
 const Loadout := preload("res://scripts/ui/run_loadout.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
+const AudioSettings := preload("res://scripts/ui/audio_settings.gd")
 const REASON := &"player_pause"
 const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
 const AMBER := Color(1.0, 0.64, 0.26)
 const STONE := Color(0.1, 0.06, 0.13, 0.97)
 
+var _sound: Button
+var _sound_page: AudioSettings
 var _state: String = ""
 var _root: Control
 var _resume: Button
 var _guide: Button
 var _equipment: Button
 var _loadout: Loadout
+var _large_text: CheckButton
+var _text_note: Label
 var _motion: CheckButton
 var _motion_note: Label
 var _controls: Button
@@ -66,6 +71,8 @@ func _ready() -> void:
 	_build()
 	_root.visible = false
 	get_viewport().size_changed.connect(_layout)
+	Accessibility.text_size_changed.connect(_sync_text)
+	_sync_text()
 
 func _exit_tree() -> void:
 	if is_open():
@@ -85,6 +92,7 @@ func _input(event: InputEvent) -> void:
 	if _book.visible: PadMenu.route(event, _book, _book.close)
 	elif _bindings.visible: PadMenu.route(event, _bindings, _bindings.pad_back)
 	elif _loadout.visible: PadMenu.route(event, _loadout, _close_loadout)
+	elif _sound_page.visible: PadMenu.route(event, _sound_page, _close_sound)
 	elif _settings_page.visible: PadMenu.route(event, _settings_page, _close_settings)
 	elif _practice_page.visible: PadMenu.route(event, _practice_page, _close_practice)
 	else: PadMenu.route(event, _menu, resume)
@@ -96,6 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _book.visible: _book.close()
 		elif _loadout.visible: _close_loadout()
 		elif _bindings.visible: _close_controls()
+		elif _sound_page.visible: _close_sound()
 		elif _settings_page.visible: _close_settings()
 		elif _practice_page.visible: _close_practice()
 		else: resume()
@@ -124,6 +133,7 @@ func resume() -> void:
 	if _book.visible: _book.close()
 	if _loadout.visible: _close_loadout()
 	if _bindings.visible: _close_controls()
+	if _sound_page.visible: _close_sound()
 	if _settings_page.visible: _close_settings()
 	if _practice_page.visible: _close_practice()
 	_root.visible = false
@@ -144,11 +154,11 @@ func _on_level_state(s: String) -> void:
 func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
-	_title.add_theme_font_size_override("font_size", int(46 * k))
+	_title.add_theme_font_size_override("font_size", Accessibility.type_px(46 * k))
 	for b in [_resume, _guide, _practice, _bestiary, _equipment, _settings, _restart, _replay]:
 		b.custom_minimum_size = Vector2(300, 53) * k
-		b.add_theme_font_size_override("font_size", int(22 * k))
-	_hint.add_theme_font_size_override("font_size", int(16 * k))
+		b.add_theme_font_size_override("font_size", Accessibility.type_px(22 * k))
+	_hint.add_theme_font_size_override("font_size", Accessibility.type_px(16 * k))
 
 func _build() -> void:
 	_root = Control.new()
@@ -328,7 +338,7 @@ func _button(text: String) -> Button:
 func _build_settings() -> void:
 	_settings_page = VBoxContainer.new()
 	_settings_page.name = "LanguageSettings"
-	_settings_page.add_theme_constant_override("separation", 14)
+	_settings_page.add_theme_constant_override("separation", 6)
 	_settings_page.custom_minimum_size.x = 360
 	_centre.add_child(_settings_page)
 	var title := Label.new()
@@ -351,6 +361,7 @@ func _build_settings() -> void:
 	_controls.pressed.connect(_open_controls)
 	_settings_page.add_child(_controls)
 	_build_motion_setting()
+	_build_large_text_setting()
 	_bindings = KeyBindings.new()
 	_centre.add_child(_bindings)
 	_bindings.closed.connect(_close_controls)
@@ -365,12 +376,22 @@ func _build_settings() -> void:
 		report.setup(flow.report_line)
 	# A compact, optional reference, off the gameplay HUD. Standard face positions
 	# also apply to a pad with different symbols printed on its buttons.
+	_sound = _button("Audio")
+	_sound.name = "AudioOptions"
+	_sound.custom_minimum_size.y = 48
+	_sound.add_theme_font_size_override("font_size", 24)
+	_sound.pressed.connect(_open_sound)
+	_settings_page.add_child(_sound)
+	_sound_page = AudioSettings.new()
+	_centre.add_child(_sound_page)
+	_sound_page.closed.connect(_close_sound)
 	var pad := Label.new()
 	pad.name = "GamepadReference"
 	pad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HudStyle.label(pad, HudStyle.BONE, 22)
 	pad.text = "Gamepad · Left stick: move · Right stick: aim\nA: catch / throw · B: dash · RB: dagger · LB: magic\nX: leash · Y: decoy · Start: pause"
 	_settings_page.add_child(pad)
+	_build_cursor_choice()
 	var back := _button("RETURN TO PAUSE")
 	back.custom_minimum_size.y = 56
 	back.pressed.connect(_close_settings)
@@ -429,6 +450,20 @@ func _close_controls() -> void:
 	_settings_page.show()
 	_controls.grab_focus()
 
+func _build_cursor_choice() -> void:
+	var choice := CheckButton.new()
+	choice.name = "LargeCursor"
+	choice.text = "Larger, high-contrast cursor"
+	choice.tooltip_text = "A larger black-and-white pointer. The tip still aims and clicks."
+	choice.custom_minimum_size.y = 48
+	choice.add_theme_font_size_override("font_size", 24)
+	choice.set_pressed_no_signal(Accessibility.large_cursor)
+	choice.toggled.connect(Accessibility.choose_large_cursor)
+	Accessibility.cursor_changed.connect(func() -> void:
+		choice.set_pressed_no_signal(Accessibility.large_cursor)
+		_sync_display_notice())
+	_settings_page.add_child(choice)
+
 func _build_motion_setting() -> void:
 	_motion = CheckButton.new()
 	_motion.name = "MotionEffects"
@@ -447,4 +482,42 @@ func _build_motion_setting() -> void:
 
 func _sync_motion() -> void:
 	_motion.set_pressed_no_signal(Accessibility.reduced)
-	_motion_note.visible = Accessibility.last_save_error != OK
+	_sync_display_notice()
+
+func _sync_display_notice() -> void:
+	var motion_failed := Accessibility.last_save_error != OK
+	var cursor_failed := Accessibility.cursor_save_error != OK
+	_motion_note.visible = motion_failed or cursor_failed
+	if motion_failed and cursor_failed: _motion_note.text = "Display settings changed for this session only."
+	elif cursor_failed: _motion_note.text = "Cursor changed for this session only."
+	else: _motion_note.text = "Effects changed for this session only."
+
+func _build_large_text_setting() -> void:
+	_large_text = CheckButton.new()
+	_large_text.name = "LargeText"
+	_large_text.text = "Large text"
+	_large_text.add_theme_font_size_override("font_size", 24)
+	_large_text.custom_minimum_size.y = 48
+	_large_text.toggled.connect(Accessibility.choose_large_text)
+	_settings_page.add_child(_large_text)
+	_text_note = Label.new()
+	_text_note.text = "Text size changed for this session only."
+	_text_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_page.add_child(_text_note)
+
+func _sync_text() -> void:
+	_large_text.set_pressed_no_signal(Accessibility.large_text)
+	_text_note.visible = Accessibility.text_save_error != OK
+	for panel in [_settings_page, _practice_page, _bindings, _loadout, _sound_page]:
+		Accessibility.fit_static_text(panel)
+	_layout()
+
+func _open_sound() -> void:
+	if not _settings_page.visible: return
+	_settings_page.hide()
+	_sound_page.open()
+
+func _close_sound() -> void:
+	_sound_page.hide()
+	_settings_page.show()
+	_sound.grab_focus()

@@ -160,6 +160,11 @@ func _build() -> void:
 	report.setup(func() -> String: return _result.report_line if _result != null else "")
 	_replay.focus_neighbor_bottom = report._button.get_path()
 	report._button.focus_neighbor_top = _replay.get_path()
+	_fit_text()
+	Accessibility.text_size_changed.connect(_fit_text)
+
+func _fit_text() -> void:
+	Accessibility.fit_static_text(_root)
 
 func _make_button(id: String) -> Button:
 	var button := Button.new()

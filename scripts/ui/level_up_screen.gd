@@ -320,15 +320,16 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var readable := clampf(0.9 / maxf(on_screen, 0.01), 1.0, 1.5)
 	var n := maxi(1, offers.size())
-	var gap_base := 36.0
+	var gap_base := 16.0 if Accessibility.large_text else 36.0
+	var base := RitualCard.base_size(RitualCard.Kind.UPGRADE)
 	var head_h := 150.0
 	var foot_h := 60.0
-	var fit_w := (vp.x - 80.0) / (RitualCard.UPGRADE_SIZE.x * n + gap_base * (n - 1))
-	var fit_h := (vp.y - 40.0) / (RitualCard.UPGRADE_SIZE.y + head_h + foot_h)
+	var fit_w := (vp.x - 80.0) / (base.x * n + gap_base * (n - 1))
+	var fit_h := (vp.y - 40.0) / (base.y + head_h + foot_h)
 	var kk := clampf(minf(readable, minf(fit_w, fit_h)), 0.6, 1.5)
-	var size := RitualCard.UPGRADE_SIZE * kk
+	var size := base * kk
 	var gap := gap_base * kk
-	var block_h := (head_h + RitualCard.UPGRADE_SIZE.y + foot_h) * kk
+	var block_h := (head_h + base.y + foot_h) * kk
 	var top := maxf(20.0, (vp.y - block_h) * 0.5)
 	var cards_y := top + head_h * kk
 	var row_w := size.x * n + gap * (n - 1)
@@ -338,7 +339,7 @@ func _layout() -> void:
 		card.home = Vector2((vp.x - row_w) * 0.5 + i * (size.x + gap), cards_y)
 	for l in [_level_badge, _heading, _sub, _hint]:
 		var lab: Label = l
-		lab.add_theme_font_size_override("font_size", int(float(lab.get_meta("base_size")) * kk))
+		lab.add_theme_font_size_override("font_size", Accessibility.type_px(float(lab.get_meta("base_size")) * kk) if lab in [_hint, _sub] else int(float(lab.get_meta("base_size")) * kk))
 		lab.size = Vector2(vp.x, 0)
 		lab.position.x = 0
 	_level_badge.position.y = top

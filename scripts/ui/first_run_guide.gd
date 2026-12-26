@@ -69,6 +69,7 @@ var _language: Button
 var _skip: Button
 var _art: Engraving
 var _rule: ColorRect
+var _body_source := ""
 var _return_focus: Control
 var _replay := false
 
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_build()
 	_root.hide()
 	get_viewport().size_changed.connect(_layout)
+	Accessibility.text_size_changed.connect(_layout)
 	Language.changed.connect(_refresh_hints)
 	Hints.watch_changes(_refresh_hints)
 	_auto_open.call_deferred()
@@ -196,6 +198,7 @@ func _refresh_hints() -> void:
 	if page_index == 2 and Hints.using_pad():
 		_body.text = Hints.text("In RUN, the dagger attacks nearby foes automatically. Aim with the right stick: {attack_mouse} strikes with the dagger, {cast_mouse} fires the staff. Keep moving with the left stick.\n\nUse {dash} to dash clear of marked attacks.")
 		_key.text = Hints.text("{attack_mouse}  ·  {cast_mouse}")
+	_body_source = _body.text
 	_help.text = tr("D-pad / LS · Move    A · Select    B / Start · Close") if Hints.using_pad() else Hints.text("GAME PAUSED   ·   ← →  pages   ·   {pause}  close   ·   Tab / Enter  select")
 	_layout()
 
@@ -323,32 +326,59 @@ func _arrange() -> void:
 	_book.size = Vector2(w, h) * k
 	var small := w < 850.0
 	var pad := 28.0 if small else 44.0
-	var left_w := w * 0.31
+	var left_w := w * (0.18 if Accessibility.large_text else 0.31)
 	var text_x := pad + left_w + 30.0
+	var compact_type := small and Accessibility.large_text
+	if compact_type: text_x = pad
 	var text_w := w - text_x - pad
+	# Keep both paragraphs, but omit a full empty line at the compact font size.
+	var displayed := tr(_body_source).replace("\n\n", "\n") if compact_type else _body_source
+	if _body.text != displayed: _body.text = displayed
 	for label in [_body, _action]:
-		label.add_theme_font_size_override("font_size", int((17 if small else 19) * k))
-	_title.add_theme_font_size_override("font_size", int((32 if small else 39) * k))
-	_chapter.add_theme_font_size_override("font_size", int(14 * k))
-	_key.add_theme_font_size_override("font_size", int(18 * k))
-	_note.add_theme_font_size_override("font_size", int((14 if small else 16) * k))
-	_caption.add_theme_font_size_override("font_size", int(12 * k))
-	_counter.add_theme_font_size_override("font_size", int(17 * k))
-	_help.add_theme_font_size_override("font_size", int(11 * k))
+		label.add_theme_font_size_override("font_size", Accessibility.type_px((17 if small else 19) * k))
+	_title.add_theme_font_size_override("font_size", Accessibility.type_px((32 if small else 39) * k))
+	_chapter.add_theme_font_size_override("font_size", Accessibility.type_px(14 * k))
+	_key.add_theme_font_size_override("font_size", Accessibility.type_px(18 * k))
+	_note.add_theme_font_size_override("font_size", Accessibility.type_px((14 if small else 16) * k))
+	_caption.add_theme_font_size_override("font_size", Accessibility.type_px(12 * k))
+	_counter.add_theme_font_size_override("font_size", Accessibility.type_px(17 * k))
+	_help.add_theme_font_size_override("font_size", Accessibility.type_px(11 * k))
 	for button in [_previous, _next]:
-		button.add_theme_font_size_override("font_size", int(15 * k))
-	_language.add_theme_font_size_override("font_size", int(13 * k))
-	_skip.add_theme_font_size_override("font_size", int(11 * k))
-	_place(_chapter, Rect2(pad, 24, w - 2 * pad - 275, 24), k)
+		button.add_theme_font_size_override("font_size", Accessibility.type_px(15 * k))
+	_language.add_theme_font_size_override("font_size", Accessibility.type_px(13 * k))
+	_skip.add_theme_font_size_override("font_size", Accessibility.type_px(11 * k))
+	var chapter_x := pad + 54 if compact_type else pad
+	_place(_chapter, Rect2(chapter_x, 24, w - chapter_x - pad - 275, 24), k)
 	_place(_language, Rect2(w - pad - 264, 19, 136, 32), k)
 	_place(_skip, Rect2(w - pad - 120, 19, 120, 32), k)
 	_place(_title, Rect2(pad, 62, w - pad * 2, 48), k)
-	_place(_art, Rect2(pad, 133, left_w, h - 300), k)
+	_place(_art, Rect2(pad, 13, 44, 44) if compact_type else Rect2(pad, 133, left_w, h - 300), k)
+	# In a narrow large-type book the engraving becomes a chapter seal.
+	# Its decorative motto yields the full column to actionable text.
+	_caption.visible = not compact_type
+	_key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact_type else TextServer.AUTOWRAP_OFF
 	_place(_caption, Rect2(pad, h - 157, left_w, 48), k)
 	_place(_body, Rect2(text_x, 133, text_w, h - 365), k)
 	_place(_key, Rect2(text_x, h - 224, text_w, 28), k)
-	_place(_action, Rect2(text_x, h - 192, text_w, 38), k)
-	_place(_note, Rect2(text_x, h - 149, text_w, 54), k)
+	_place(_action, Rect2(text_x, h - (196 if Accessibility.large_text else 192), text_w, 38), k)
+	_place(_note, Rect2(text_x, h - (143 if Accessibility.large_text else 149), text_w, 54), k)
+	if compact_type:
+		_place(_title, Rect2(pad, 57, text_w, 48), k)
+		var key_pixels := _key.get_theme_font("font").get_string_size(tr(_key.text), HORIZONTAL_ALIGNMENT_LEFT, -1, _key.get_theme_font_size("font_size")).x / k
+		var key_w := clampf(ceilf(key_pixels + 4), text_w * 0.23, text_w * 0.49)
+		_place(_key, Rect2(pad, h - 201, key_w, 42), k)
+		_place(_action, Rect2(pad + key_w + 12, h - 201, text_w - key_w - 12, 42), k)
+		_place(_note, Rect2(pad, h - 145, text_w, 42), k)
+		# Anchor the footer; shape each localized row at its final width, then
+		# allocate the remaining area to the body. The second pass handles wrap.
+		var note_h := ceilf(_note.get_combined_minimum_size().y / k)
+		var note_y := h - 88 - 5 - note_h
+		var row_h := ceilf(maxf(_key.get_combined_minimum_size().y, _action.get_combined_minimum_size().y) / k)
+		var row_y := note_y - 6 - row_h
+		_place(_key, Rect2(pad, row_y, key_w, row_h), k)
+		_place(_action, Rect2(pad + key_w + 12, row_y, text_w - key_w - 12, row_h), k)
+		_place(_note, Rect2(pad, note_y, text_w, note_h), k)
+		_place(_body, Rect2(pad, 119, text_w, maxf(1, row_y - 124)), k)
 	_place(_rule, Rect2(pad, h - 88, w - 2 * pad, 1), k)
 	_place(_previous, Rect2(pad, h - 72, 136, 42), k)
 	_place(_next, Rect2(w - pad - 205, h - 72, 205, 42), k)

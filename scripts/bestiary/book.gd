@@ -65,6 +65,7 @@ func _ready() -> void:
 	back.text = "RETURN TO PAUSE"
 	back.pressed.connect(close)
 	get_viewport().size_changed.connect(_layout)
+	Accessibility.text_size_changed.connect(_layout)
 	Hints.watch_changes(func() -> void:
 		if visible and profile != null: _refresh())
 	Language.changed.connect(func() -> void:
@@ -214,7 +215,13 @@ func _put(c: Control, x: float, y: float, w: float, h: float, k: float) -> void:
 	c.size = Vector2(w, h) * k
 
 func _layout() -> void:
-	if not visible or profile == null: return
+	_arrange()
+	# Wrapped labels can initially retain their narrow, pre-layout minimum height.
+	# Apply requested heights again once their final width has shaped the text.
+	_arrange.call_deferred()
+
+func _arrange() -> void:
+	if not is_inside_tree() or not visible or profile == null: return
 	var k := 1.0 / maxf(get_viewport().get_final_transform().get_scale().x, 0.01)
 	var screen := get_viewport().get_visible_rect().size / k
 	var w := minf(1050.0, screen.x - 26)
@@ -226,7 +233,7 @@ func _layout() -> void:
 	var left := floorf((w - p * 2.0) * 0.32)
 	var right := left + p + 26
 	var rw := w - right - p
-	var middle := 140.0
+	var middle := 130.0 if Accessibility.large_text else 140.0
 	var footer := h - 67.0
 	for control in [mast, collection, index_cap, chapter, title, tag, legend, caution, stats, hint, back] + tabs + rows:
 		var fs := 15.0
@@ -235,7 +242,7 @@ func _layout() -> void:
 		elif control == title: fs = 26 if compact else 32
 		elif control == legend: fs = 18 if compact else 21
 		elif control == caution or control == stats: fs = 16 if compact else 18
-		control.add_theme_font_size_override("font_size", maxi(1, roundi(fs * k)))
+		control.add_theme_font_size_override("font_size", maxi(1, roundi(fs * k * (1.18 if Accessibility.large_text else 1.0))))
 	_put(mast,p,14,w-2*p-230,51,k)
 	_put(collection,w-p-222,25,222,30,k)
 	var tw := (w - p * 2 - 16) / 3.0
@@ -253,5 +260,6 @@ func _layout() -> void:
 	_put(legend,right,middle+117,rw,first,k)
 	_put(caution,right,middle+124+first,rw,usable-first,k)
 	_put(stats,right,footer-38,rw,36,k)
-	_put(hint,p,footer+11,w-p*2-193,38,k)
-	_put(back,w-p-185,footer+6,185,42,k)
+	var back_w := 213.0 if Accessibility.large_text else 185.0
+	_put(hint,p,footer+11,w-p*2-back_w-8,38,k)
+	_put(back,w-p-back_w,footer+6,back_w,42,k)

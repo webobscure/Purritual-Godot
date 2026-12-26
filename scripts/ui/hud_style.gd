@@ -8,19 +8,19 @@ extends RefCounted
 
 const PLATE := Color(0.046, 0.034, 0.059, 0.91)
 const PLATE_INNER := Color(0.93, 0.71, 0.46, 0.08)
-const COPPER := Color(0.78, 0.50, 0.25)
+const COPPER := Palette.HUD_COPPER
 const COPPER_DIM := Color(0.40, 0.31, 0.27, 0.86)
 const EMBER := Color(1.0, 0.60, 0.24)
 const EMBER_HOT := Color(1.0, 0.80, 0.50)
-const BONE := Color(0.93, 0.88, 0.78)
+const BONE := Palette.HUD_BONE
 const BONE_DIM := Color(0.76, 0.70, 0.66)
-const VIOLET := Color(0.74, 0.56, 1.0)
+const VIOLET := Palette.HUD_VIOLET
 const VIOLET_DIM := Color(0.50, 0.38, 0.70)
 const SOUL := Color(0.42, 1.0, 0.72)          # the experience orbs' colour
 const SOUL_DEEP := Color(0.10, 0.36, 0.26)
 const BLOOD := Color(0.95, 0.40, 0.38)
 const TRACK := Color(0.11, 0.085, 0.13, 0.97)   # a shade lighter than the plate: an empty slot reads
-const OUTLINE := Color(0.03, 0.015, 0.02, 0.9)
+const OUTLINE := Palette.HUD_OUTLINE
 
 ## A plate: the fill with its corners cut, a copper edge, a faint inner line, and a small
 ## copper diamond on the top edge's middle (studs = false: none).

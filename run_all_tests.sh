@@ -172,6 +172,51 @@ suite "FERAL COMBAT DEV (D13-C)" feral_combat_test "\[PASS\]|\[FAIL\]|checks:|RE
 suite "SHADOW CREATURE AS FERAL (D13-C5)" feral_enemy_test "\[PASS\]|\[FAIL\]|STALE_SUPPORT|checks:|RESULT:" 40 yes
 suite "ENEMY LOAD (headless)" enemy_load_test "LOAD|\[PASS\]|\[FAIL\]|checks:|RESULT:" 12 no
 
+# Persistent large text and measured live UI geometry in both languages.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "large_text_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== LARGE_TEXT SETTINGS FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	LARGE_TEXT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-large-text.sh" >"$LARGE_TEXT_LOG" 2>&1; then
+		FAILED+=("LARGE_TEXT SETTINGS FROM F5")
+		tail -40 "$LARGE_TEXT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$LARGE_TEXT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$LARGE_TEXT_LOG")))
+	rm -f "$LARGE_TEXT_LOG"
+fi
+
+# Cross-process real mixer settings, group routing and silent warning parity.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "audio_mix_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== AUDIO MIX SETTINGS FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	MIX_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-audio-mix.sh" >"$MIX_LOG" 2>&1; then
+		FAILED+=("AUDIO MIX SETTINGS FROM F5")
+		tail -40 "$MIX_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$MIX_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$MIX_LOG")))
+	rm -f "$MIX_LOG"
+fi
+
+# Persistent large cursor uses native hotspots and unchanged real input coordinates.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cursor_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== CURSOR SETTINGS FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	CURSOR_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-cursor.sh" >"$CURSOR_LOG" 2>&1; then
+		FAILED+=("CURSOR SETTINGS FROM F5")
+		tail -40 "$CURSOR_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$CURSOR_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$CURSOR_LOG")))
+	rm -f "$CURSOR_LOG"
+fi
+
 # Cross-process visual-only accessibility setting and real boss window parity.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "motion_journey" =~ $ONLY ]]; then
 	echo
@@ -223,6 +268,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "$journey" =~ $ONLY ]]; 
 	rm -f "$JOURNEY_LOG"
 fi
 done
+
+# Accessibility journey: real keyboard and controller deliveries across two process launches.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "accessible_input_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== ACCESSIBLE INPUT FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	ACCESS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-accessible-input.sh" >"$ACCESS_LOG" 2>&1; then
+		FAILED+=("ACCESSIBLE INPUT FROM F5")
+		tail -40 "$ACCESS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$ACCESS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$ACCESS_LOG")))
+	rm -f "$ACCESS_LOG"
+fi
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
 echo

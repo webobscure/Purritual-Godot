@@ -1630,3 +1630,42 @@ msgstr "Камера не дрожит, эффекты приглушены. М�
 
 msgid "Effects changed for this session only."
 msgstr "Настройка эффектов действует только в этом сеансе."
+
+msgid "Large text"
+msgstr "Крупный текст"
+
+msgid "Text size changed for this session only."
+msgstr "Размер текста изменён только для этого сеанса."
+
+msgid "Audio"
+msgstr "Звук"
+
+msgid "Master volume"
+msgstr "Общая громкость"
+
+msgid "Environment"
+msgstr "Окружение"
+
+msgid "Sound effects"
+msgstr "Звуковые эффекты"
+
+msgid "Volume changed for this session only."
+msgstr "Громкость изменена только на этот сеанс."
+
+msgid "Decrease volume"
+msgstr "Убавить громкость"
+
+msgid "Increase volume"
+msgstr "Прибавить громкость"
+
+msgid "Larger, high-contrast cursor"
+msgstr "Крупный контрастный курсор"
+
+msgid "A larger black-and-white pointer. The tip still aims and clicks."
+msgstr "Крупный чёрно-белый указатель. Наконечник по-прежнему указывает точку прицеливания и нажатия."
+
+msgid "Display settings changed for this session only."
+msgstr "Настройки отображения действуют только в этом сеансе."
+
+msgid "Cursor changed for this session only."
+msgstr "Настройка курсора действует только в этом сеансе."

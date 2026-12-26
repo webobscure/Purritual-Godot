@@ -85,7 +85,8 @@ static func serif(italic: bool = false) -> Font:
 	return _serif
 
 static func base_size(card_kind: int) -> Vector2:
-	return BLESSING_SIZE if card_kind == Kind.BLESSING else UPGRADE_SIZE
+	var base := BLESSING_SIZE if card_kind == Kind.BLESSING else UPGRADE_SIZE
+	return Vector2(328, base.y) if Accessibility.large_text else base
 
 ## -1 previous card, +1 next card, 2 confirm, 0 anything else. SPACE is not a confirm: it
 ## is the player's attack, and attacking is tapped all through a fight.
@@ -119,6 +120,7 @@ func _ready() -> void:
 	mouse_exited.connect(func() -> void: unhovered.emit(index))
 	set_layout_scale(k)
 	Language.changed.connect(func() -> void: set_layout_scale(k))
+	Accessibility.text_size_changed.connect(func() -> void: set_layout_scale(k))
 
 # --- content ----------------------------------------------------------------------------------
 
@@ -219,23 +221,24 @@ func set_layout_scale(scale_k: float) -> void:
 	var blessing := kind == Kind.BLESSING
 	# Longer Cyrillic prose gets space from margins and decoration, never smaller type.
 	var ru := Language.current == "ru"
-	_col.offset_left = (20.0 if ru else 30.0) * k
+	var large := Accessibility.large_text
+	_col.offset_left = (13.0 if large else (20.0 if ru else 30.0)) * k
 	_col.offset_right = -_col.offset_left
-	_col.offset_top = (50.0 if blessing else 26.0) * k
-	_col.offset_bottom = -20.0 * k
-	_col.add_theme_constant_override("separation", int((4.0 if ru else 7.0) * k))
-	_icon_holder.custom_minimum_size = Vector2(0, (73.0 if ru else 92.0) * k)
-	var icon_size := Vector2.ONE * (63.0 if ru else 78.0) * k
+	_col.offset_top = ((38.0 if blessing else 15.0) if large else (50.0 if blessing else 26.0)) * k
+	_col.offset_bottom = (-10.0 if large else -20.0) * k
+	_col.add_theme_constant_override("separation", int((2.0 if large else (4.0 if ru else 7.0)) * k))
+	_icon_holder.custom_minimum_size = Vector2(0, (36.0 if large else (73.0 if ru else 92.0)) * k)
+	var icon_size := Vector2.ONE * (32.0 if large else (63.0 if ru else 78.0)) * k
 	_upgrade_icon.custom_minimum_size = icon_size
 	_upgrade_icon.size = icon_size
 	_rune.custom_minimum_size = icon_size
 	_rune.size = icon_size
-	_top.add_theme_font_size_override("font_size", int(13.0 * k))
-	_title.add_theme_font_size_override("font_size", int((24.0 if blessing else 25.0) * k))
-	_level.add_theme_font_size_override("font_size", int(14.0 * k))
-	_text.add_theme_font_size_override("font_size", int((17.0 if blessing else 20.0) * k))
-	_flavor.add_theme_font_size_override("font_size", int(14.0 * k))
-	_key.add_theme_font_size_override("font_size", int(17.0 * k))
+	_top.add_theme_font_size_override("font_size", Accessibility.type_px(13.0 * k))
+	_title.add_theme_font_size_override("font_size", Accessibility.type_px((24.0 if blessing else 25.0) * k))
+	_level.add_theme_font_size_override("font_size", Accessibility.type_px(14.0 * k))
+	_text.add_theme_font_size_override("font_size", Accessibility.type_px((17.0 if blessing else 20.0) * k))
+	_flavor.add_theme_font_size_override("font_size", Accessibility.type_px(14.0 * k))
+	_key.add_theme_font_size_override("font_size", Accessibility.type_px(17.0 * k))
 	_key.custom_minimum_size = Vector2(0, 30.0 * k)
 
 func _build() -> void:

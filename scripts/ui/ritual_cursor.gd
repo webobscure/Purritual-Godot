@@ -52,14 +52,14 @@ static func _sample(p: Vector2) -> Color:
 		d = minf(d, _segment_distance(p, SHAPE[i], SHAPE[(i + 1) % SHAPE.size()]))
 	var inside := Geometry2D.is_point_in_polygon(p, PackedVector2Array(SHAPE))
 	if not inside:
-		return HudStyle.OUTLINE if d <= OUTLINE_W * 0.5 else Color(0, 0, 0, 0)
+		return Palette.HUD_OUTLINE if d <= OUTLINE_W * 0.5 else Color(0, 0, 0, 0)
 	if d <= OUTLINE_W:
 		return Color(0.04, 0.02, 0.03, 1.0)
 	if p.distance_to(SPARK) <= SPARK_R:
-		return HudStyle.VIOLET
+		return Palette.HUD_VIOLET
 	if _segment_distance(p, SHAPE[0], SHAPE[1]) <= OUTLINE_W + EDGE_W:
-		return HudStyle.COPPER
-	return HudStyle.BONE
+		return Palette.HUD_COPPER
+	return Palette.HUD_BONE
 
 static func _segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
@@ -75,20 +75,114 @@ static func texture() -> ImageTexture:
 		_texture_scale = k
 	return _texture
 
-## The ritual pointer on (a choice is up) or the system's back (it closed).
+# The optional accessibility pointer is a platform cursor, not a second HUD or
+# synthetic reticle. Scale only its bitmap AND hotspot; never warp the mouse or
+# scale any input event. Neutral near-black and white remain distinct in grayscale.
+const LARGE_SIZE := 48
+const MAX_NATIVE_SIZE := 128
+const LARGE_TIP := Vector2(3, 3)
+const DARK := Color("#121212")
+const LIGHT := Color("#fafafa")
+const BLADE := [Vector2(0,0), Vector2(0,31), Vector2(8,24), Vector2(14,38),
+	Vector2(22,34), Vector2(15,21), Vector2(27,21)]
+const INSET := [Vector2(2,4.7), Vector2(2,26), Vector2(8.9,20.6), Vector2(15.3,34.9),
+	Vector2(18.6,33.2), Vector2(11.8,18.3), Vector2(21.4,18.3)]
+static var _large := false
+static var _large_textures: Dictionary = {}
+static var _applied_scale := 0
+
+static func _native_px(screen: int) -> int:
+	return mini(LARGE_SIZE * clampi(screen, 1, 4), MAX_NATIVE_SIZE)
+
+static func large_hotspot(screen: int = 1, text_pointer := false) -> Vector2i:
+	var px := _native_px(screen)
+	if text_pointer: return Vector2i(px / 2, px / 2)
+	return Vector2i((LARGE_TIP * (float(px) / LARGE_SIZE)).round())
+
+## Fill an ordered simple polygon in the supersampled image, one span per row.
+## With these two small shapes the CPU work is linear in height, even at 4x DPI.
+static func _fill_shape(dst: Image, vertices: Array, k: float, origin: Vector2, colour: Color) -> void:
+	for y in dst.get_height():
+		var at := (float(y) + 0.5 - origin.y) / k
+		var cuts := PackedFloat32Array()
+		for i in vertices.size():
+			var a: Vector2 = vertices[i]
+			var b: Vector2 = vertices[(i + 1) % vertices.size()]
+			if (a.y > at) == (b.y > at): continue
+			cuts.append(origin.x + k * (a.x + (b.x-a.x) * (at-a.y) / (b.y-a.y)))
+		cuts.sort()
+		for i in range(0, cuts.size()-1, 2):
+			var x0 := clampi(ceili(cuts[i] - 0.5), 0, dst.get_width())
+			var x1 := clampi(ceili(cuts[i+1] - 0.5), 0, dst.get_width())
+			if x1 > x0: dst.fill_rect(Rect2i(x0,y,x1-x0,1), colour)
+
+## Same texture generator used for real installation and contrast tests. The
+## I-beam preserves its insertion-point center rather than becoming an arrow.
+static func large_image(screen: int = 1, text_pointer := false) -> Image:
+	var px := _native_px(screen)
+	var hs := large_hotspot(screen, text_pointer)
+	var img := Image.create(px * 2, px * 2, false, Image.FORMAT_RGBA8)
+	var k := float(px * 2) / float(LARGE_SIZE)
+	if text_pointer:
+		var outer := [Vector2(-9,-18), Vector2(9,-18), Vector2(9,-12), Vector2(3,-12),
+			Vector2(3,12), Vector2(9,12), Vector2(9,18), Vector2(-9,18),
+			Vector2(-9,12), Vector2(-3,12), Vector2(-3,-12), Vector2(-9,-12)]
+		var inner := [Vector2(-7,-16), Vector2(7,-16), Vector2(7,-14), Vector2(1,-14),
+			Vector2(1,14), Vector2(7,14), Vector2(7,16), Vector2(-7,16),
+			Vector2(-7,14), Vector2(-1,14), Vector2(-1,-14), Vector2(-7,-14)]
+		_fill_shape(img, outer, k, Vector2(hs * 2), DARK)
+		_fill_shape(img, inner, k, Vector2(hs * 2), LIGHT)
+	else:
+		_fill_shape(img, BLADE, k, Vector2(hs * 2), DARK)
+		_fill_shape(img, INSET, k, Vector2(hs * 2), LIGHT)
+	img.resize(px, px, Image.INTERPOLATE_BILINEAR)
+	if not text_pointer: img.set_pixelv(hs, LIGHT) # The first marked pixel is the exact click.
+	return img
+
+static func _large_texture(screen: int, beam: bool) -> ImageTexture:
+	var key := _native_px(screen) * 2 + int(beam)
+	if not _large_textures.has(key):
+		_large_textures[key] = ImageTexture.create_from_image(large_image(screen, beam))
+	return _large_textures[key]
+
+static func uses_large_cursor() -> bool:
+	return _large
+
+static func set_large_cursor(on: bool) -> void:
+	if _large == on: return
+	_large = on
+	_apply()
+
+static func refresh_scale() -> void:
+	if (_active or _large) and _applied_scale != screen_scale(): _apply()
+
+static func _apply() -> void:
+	var k := screen_scale()
+	_applied_scale = k
+	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
+		if _large:
+			Input.set_custom_mouse_cursor(_large_texture(k, false), shape, Vector2(large_hotspot(k)))
+		elif _active:
+			Input.set_custom_mouse_cursor(texture(), shape, Vector2(hotspot(k)))
+		else:
+			Input.set_custom_mouse_cursor(null, shape)
+	if _large:
+		Input.set_custom_mouse_cursor(_large_texture(k, true), Input.CURSOR_IBEAM, Vector2(large_hotspot(k, true)))
+	else:
+		Input.set_custom_mouse_cursor(null, Input.CURSOR_IBEAM)
+
+## Card choices still own mouse visibility. The user preference only selects a
+## skin. In particular leaving a card, practice or a scene cannot clear the
+## preference, or force a gameplay mouse mode to visible or captured.
 static func set_active(on: bool) -> void:
-	if on == _active:
-		return
+	if on == _active: return
 	_active = on
 	if on:
 		_mode_before = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
-			Input.set_custom_mouse_cursor(texture(), shape, Vector2(hotspot(screen_scale())))
 	else:
-		for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
-			Input.set_custom_mouse_cursor(null, shape)
 		Input.mouse_mode = _mode_before
+	if not _large: _apply()
 
 static func is_active() -> bool:
 	return _active

@@ -227,6 +227,7 @@ func _ready() -> void:
 	_on_energy(0, RunState.ritual_target())
 	_fit_corners()
 	get_viewport().size_changed.connect(_fit_corners)
+	Accessibility.text_size_changed.connect(_fit_corners)
 	Language.changed.connect(_on_language_changed)
 	Hints.watch_changes(_refresh_hints)
 	_refresh_hints()
@@ -266,8 +267,8 @@ func _fit_corners() -> void:
 	var on_screen: float = get_viewport().get_final_transform().get_scale().x
 	_corner_k = clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	var k := _corner_k
-	hp_label.add_theme_font_size_override("font_size", int(22 * k))
-	_level_label.add_theme_font_size_override("font_size", int(19 * k))
+	hp_label.add_theme_font_size_override("font_size", Accessibility.type_px(22 * k))
+	_level_label.add_theme_font_size_override("font_size", Accessibility.type_px(19 * k))
 	_vitals_row.add_theme_constant_override("separation", int(18 * k))
 	_vitals_stack.add_theme_constant_override("separation", int(5 * k))
 	_hp_bar.custom_minimum_size = Vector2(196, 9) * k
@@ -277,8 +278,8 @@ func _fit_corners() -> void:
 	# on a later larger window. Explicitly fit the real minimum each resize.
 	_vitals.reset_size()
 	_clock_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(11, 5, 11, 6) * k, 6.0 * k, false))
-	_clock.add_theme_font_size_override("font_size", int(21 * k))
-	_wave_phase.add_theme_font_size_override("font_size", int(18 * k))
+	_clock.add_theme_font_size_override("font_size", Accessibility.type_px(21 * k))
+	_wave_phase.add_theme_font_size_override("font_size", Accessibility.type_px(18 * k))
 	_wave_phase.add_theme_constant_override("outline_size", int(3 * k))
 	# The phrase changes, not the corner's footprint.
 	var phase_font := _wave_phase.get_theme_font("font")
@@ -288,13 +289,14 @@ func _fit_corners() -> void:
 	_fit_altar(k)
 	_fit_cast_plate(k)
 	boss_panel.custom_minimum_size = Vector2(380 * k, 0)
-	boss_name.add_theme_font_size_override("font_size", int(21 * k))
+	boss_name.add_theme_font_size_override("font_size", Accessibility.type_px(21 * k))
 	boss_bar.custom_minimum_size = Vector2(0, 12 * k)
-	HudStyle.label(hints, HudStyle.BONE_DIM, int(17 * k))
+	HudStyle.label(hints, HudStyle.BONE_DIM, Accessibility.type_px(17 * k))
+	hints.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if Accessibility.large_text else TextServer.AUTOWRAP_OFF
 	hints.offset_left = -minf(get_viewport().get_visible_rect().size.x - 32, 800 * k) * 0.5
 	hints.offset_right = -hints.offset_left
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_announce.add_theme_font_size_override("font_size", int(28 * k))
+	_announce.add_theme_font_size_override("font_size", Accessibility.type_px(28 * k))
 	# Keep both notifications readable after resizing, without blocking the boss plate.
 	_announce.offset_left = -minf(get_viewport().get_visible_rect().size.x - 24, 820 * k) * 0.5
 	_announce.offset_right = -_announce.offset_left
@@ -303,17 +305,34 @@ func _fit_corners() -> void:
 
 func _layout_secondary() -> void:
 	# No dependency on gameplay state: each tool controls its own visibility.
-	var offset := 18.0
+	var unit := _corner_k * (Accessibility.LARGE_TYPE if Accessibility.large_text else 1.0)
+	var leash_hud := get_node_or_null("SpectralLeashHUD") as SpectralLeashHud
+	var right_width := 268.0 * unit
+	if leash_hud != null and leash_hud.visible:
+		right_width = maxf(right_width, leash_hud.get_combined_minimum_size().x)
+	var offset := _side_inset(false, right_width)
 	if is_instance_valid(_harmony_hud):
-		_harmony_hud.fit_corner(_corner_k, offset)
+		_harmony_hud.fit_corner(unit, offset)
 		if _harmony_hud.visible:
 			offset += _harmony_hud.size.y + 8.0
-	var leash_hud := get_node_or_null("SpectralLeashHUD") as SpectralLeashHud
 	if leash_hud != null:
-		leash_hud.fit_corner(_corner_k, offset)
+		leash_hud.fit_corner(unit, offset)
+
+# Only lift a side dock if its real width would intersect the centre stack.
+# The centre owns the current offering instruction, including long localized binds.
+func _side_inset(left: bool, side: float) -> float:
+	if not Accessibility.large_text: return 18.0
+	var width := get_viewport().get_visible_rect().size.x
+	var margin := 18.0
+	for c: Control in [_altar, _carry_plate, hints]:
+		if not c.is_visible_in_tree(): continue
+		var r := c.get_global_rect()
+		if (left and r.position.x < 26.0 + side) or (not left and r.end.x > width - 26.0 - side):
+			margin = maxf(margin, get_viewport().get_visible_rect().size.y - r.position.y + 8.0)
+	return margin
 
 func _fit_reward_toast(k: float) -> void:
-	var font_size := int(19 * k)
+	var font_size := Accessibility.type_px(19 * k)
 	var outline := maxi(3, int(font_size * 0.2))
 	_toast.add_theme_font_size_override("font_size", font_size)
 	_toast.add_theme_constant_override("outline_size", outline)
@@ -359,19 +378,19 @@ func _fit_altar(k: float) -> void:
 	_divider.custom_minimum_size = Vector2(2, RUNE_SIZE * k)
 	_energy_col.custom_minimum_size = Vector2(ENERGY_W * k, 0)
 	_energy_col.add_theme_constant_override("separation", int(7 * k))
-	energy_label.add_theme_font_size_override("font_size", int(20 * k))
+	energy_label.add_theme_font_size_override("font_size", Accessibility.type_px(20 * k))
 	energy_label.add_theme_constant_override("outline_size", int(4 * k))
 	energy_bar.custom_minimum_size = Vector2(0, 10 * k)
 	_rule.custom_minimum_size = Vector2(0, 3 * k)
 	_carry_plate.add_theme_stylebox_override("panel", HudStyle.Plate.new(Vector4(9, 3, 9, 3) * k, 5.0 * k, false))
 	_fit_receipt(k)
-	_xp.k = k
+	_xp.k = k * (Accessibility.LARGE_TYPE if Accessibility.large_text else 1.0)
 	_next_mark.size = Vector2(14, 10) * k
 	_fit_carry_label(k)
 	_place_ticks()
 
 func _fit_carry_label(k: float) -> void:
-	var font_size := int(17 * k)
+	var font_size := Accessibility.type_px(17 * k)
 	var outline := maxi(3, int(font_size * 0.2))
 	carry_label.add_theme_font_size_override("font_size", font_size)
 	carry_label.add_theme_constant_override("outline_size", outline)
@@ -395,6 +414,11 @@ func _process(delta: float) -> void:
 	bottom.offset_bottom = -14.0
 	bottom.offset_top = -14.0 - $BottomCentre/Rows.get_combined_minimum_size().y
 	hints.position.y = bottom.position.y - hints.size.y - 10.0
+	if Accessibility.large_text:
+		var margin := _side_inset(true, _cast_plate.size.x)
+		var h := _cast_plate.get_combined_minimum_size().y
+		_cast_plate.offset_top = -margin - h
+		_cast_plate.offset_bottom = -margin
 	_layout_secondary()
 	_refresh_clock_and_level()
 	if _hints_suppressed:
@@ -600,7 +624,7 @@ func _build_offering_receipt() -> void:
 func _fit_receipt(k: float) -> void:
 	if _receipt_label == null:
 		return
-	_receipt_label.add_theme_font_size_override("font_size", int(18 * k))
+	_receipt_label.add_theme_font_size_override("font_size", Accessibility.type_px(18 * k))
 	_receipt_label.add_theme_constant_override("outline_size", maxi(3, int(3 * k)))
 	_receipt_resized()
 
@@ -847,7 +871,7 @@ func _fit_cast_plate(k: float) -> void:
 	_dash_sigil.custom_minimum_size = Vector2(19, 19) * k
 	for l in [_cast_name, _cast_status, _dash_name, _dash_carry, _dash_status]:
 		var label: Label = l
-		var font_size := int(17 * k)
+		var font_size := Accessibility.type_px(17 * k)
 		label.add_theme_font_size_override("font_size", font_size)
 		label.add_theme_constant_override("outline_size", maxi(2, int(3 * k)))
 	for status in [_cast_status, _dash_status]:
