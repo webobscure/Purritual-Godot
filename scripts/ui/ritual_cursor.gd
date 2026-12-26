@@ -148,12 +148,20 @@ static func _large_texture(screen: int, beam: bool) -> ImageTexture:
 static func uses_large_cursor() -> bool:
 	return _large
 
+## Prepare the original ritual blade before an animated choice is opened. Its
+## exact supersampling is relatively expensive on a cold frame; changing mouse
+## appearance or visibility is not part of this warm-up.
+static func prepare_regular_cursor() -> void:
+	if not _large: texture()
+
 static func set_large_cursor(on: bool) -> void:
 	if _large == on: return
 	_large = on
+	prepare_regular_cursor()
 	_apply()
 
 static func refresh_scale() -> void:
+	prepare_regular_cursor()
 	if (_active or _large) and _applied_scale != screen_scale(): _apply()
 
 static func _apply() -> void:

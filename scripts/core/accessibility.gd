@@ -22,6 +22,7 @@ var _read_only := false
 func _ready() -> void:
 	_load_saved()
 	CursorAppearance.set_large_cursor(large_cursor)
+	CursorAppearance.prepare_regular_cursor()
 	get_window().dpi_changed.connect(CursorAppearance.refresh_scale)
 
 func _load_saved() -> void:
