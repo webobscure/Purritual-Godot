@@ -28,7 +28,8 @@ extends Node
 signal stat_changed(stat: StringName)
 signal run_started
 
-enum Mode { SLICE, RUN }
+# PRACTICE is scene-local. Never set requested_mode to it: R and F5 keep their ordinary meaning.
+enum Mode { SLICE, RUN, PRACTICE }
 
 const MAX_HP := &"max_hp"
 const MOVE_SPEED := &"move_speed"           # m/s
@@ -111,6 +112,11 @@ func restart_run() -> void:
 	get_tree().reload_current_scene()
 
 func can_replay_clearing() -> bool:
+	return is_ordinary_clearing()
+
+## Both replay and practice are optional actions on the released RUN, never on a
+## test/comparison scene, the dev sandbox or the practice yard itself.
+func is_ordinary_clearing() -> bool:
 	var scene := get_tree().current_scene
 	return mode == Mode.RUN and requested_mode == Mode.RUN and not DevMode.enabled() \
 		and not OS.get_cmdline_user_args().has("--route-trial") \

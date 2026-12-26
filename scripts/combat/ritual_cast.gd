@@ -22,6 +22,11 @@ signal gesture_cancelled
 ## deterministic damage order; used by Oathfang, not an additional hit.
 signal markable_hit(target: Node3D, cast_run: int)
 
+## An isolated practice scene may bind one inert receiver, never an Enemy or boss.
+## Ordinary runs leave this unset; no new group or candidate search is needed.
+var _practice_health: Health
+var _practice_radius := 0.0
+
 var player: Node3D
 var view: RitualCastViewScript
 ## All clocks in gameplay seconds. Cooldown begins at acceptance, even on a miss.
@@ -36,6 +41,13 @@ var _cast_phase: String = ""
 var _cast_run: int = -1
 var _published_remaining: float = -1.0
 var _published_available: bool = false
+
+func set_practice_receiver(h: Health, radius: float) -> void:
+	if RunState.mode != RunState.Mode.PRACTICE or not is_instance_valid(h) \
+			or not h.is_inside_tree() or not is_finite(radius) or radius <= 0.0:
+		return
+	_practice_health = h
+	_practice_radius = radius
 
 func _ready() -> void:
 	Pause.changed.connect(_on_pause_changed)
@@ -108,6 +120,8 @@ func cancel() -> void:
 	_publish(was_pending)
 
 func reset() -> void:
+	_practice_health = null
+	_practice_radius = 0.0
 	_clear_commitment()
 	remaining = 0.0
 	last_hit_count = 0
@@ -162,6 +176,10 @@ func _release() -> void:
 	AudioManager.play("ritual_cast")
 	if cast_phase == "BOSS_FIGHT":
 		_strike_boss(cast_origin, cast_direction, cast_run)
+	elif RunState.mode == RunState.Mode.PRACTICE and is_instance_valid(_practice_health):
+		var body := _practice_health.get_parent() as Node3D
+		if is_instance_valid(body) and body.is_inside_tree() and not body.is_queued_for_deletion():
+			_strike_single(body, _practice_health, _practice_radius, cast_origin, cast_direction, cast_run, cast_phase)
 	else:
 		_strike_enemies(cast_origin, cast_direction, cast_run, cast_phase)
 
@@ -228,19 +246,26 @@ func _strike_boss(at: Vector3, aim: Vector3, cast_run: int) -> void:
 		var h := boss.get_node_or_null("Health") as Health
 		if h == null or not h.is_alive():
 			continue
-		if _overlaps(boss.global_position, Balance.boss_radius_for(boss), at, aim):
-			var contact := ImpactContactScript.snapshot(boss, at, aim)
-			if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player) and RunState.run_number == cast_run:
-				last_hit_count += 1
-				# A lethal accepted hit may already have changed phase/control;
-				# only a different run invalidates its contact.
-				if contact.origin.is_finite():
-					Events.ritual_contact_landed.emit(contact.origin, -contact.basis.z, cast_run)
-				if markable_hit.has_connections() and is_instance_valid(boss) and is_instance_valid(h) \
-						and h.is_alive() and RunState.run_number == cast_run and _can_cast(true) \
-						and player._level_state == "BOSS_FIGHT":
-					markable_hit.emit(boss, cast_run)
+		_strike_single(boss, h, Balance.boss_radius_for(boss), at, aim, cast_run, "BOSS_FIGHT")
 		break # One boss in the fight, as in the other weapon target selectors.
+
+## Single receivers (boss or practice effigy) share the exact same fan, Health gate,
+## damage and accepted-hit publication. Neither the view nor the dummy simulates a cast.
+func _strike_single(target: Node3D, h: Health, radius: float, at: Vector3, aim: Vector3,
+		cast_run: int, phase: String) -> void:
+	if not h.is_alive() or not _overlaps(target.global_position, radius, at, aim):
+		return
+	var contact := ImpactContactScript.snapshot(target, at, aim)
+	if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player) and RunState.run_number == cast_run:
+		last_hit_count += 1
+		# A lethal accepted hit may already have changed phase/control;
+		# only a different run invalidates its contact.
+		if contact.origin.is_finite():
+			Events.ritual_contact_landed.emit(contact.origin, -contact.basis.z, cast_run)
+		if markable_hit.has_connections() and is_instance_valid(target) and is_instance_valid(h) \
+				and h.is_alive() and RunState.run_number == cast_run and _can_cast(true) \
+				and player._level_state == phase:
+			markable_hit.emit(target, cast_run)
 
 func _overlaps(center: Vector3, radius: float, at: Vector3, aim: Vector3) -> bool:
 	return circle_overlaps_fan(center, radius, at, aim, Balance.RITUAL_CAST_REACH_M, HALF_ANGLE)

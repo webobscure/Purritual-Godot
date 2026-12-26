@@ -587,6 +587,9 @@ msgstr "УРОВЕНЬ %d"
 msgid "LEVEL %d  →  %d"
 msgstr "УРОВЕНЬ %d  →  %d"
 
+msgid "LMB · dagger up close\nRMB · magic from afar"
+msgstr "ЛКМ · кинжал вблизи\nПКМ · магия издали"
+
 msgid "LMB / SPACE  ·  RMB / C"
 msgstr "ЛКМ / ПРОБЕЛ  ·  ПКМ / C"
 
@@ -1312,3 +1315,43 @@ msgstr "Выделите и скопируйте строку ниже"
 
 msgid "Copy only the game version, seed, mode, district and phase. Nothing is sent."
 msgstr "В отчёте только версия игры, seed, режим, район и фаза. Ничего не отправляется."
+
+# Optional practice clearing (roadmap 006)
+msgid "PRACTICE CLEARING"
+msgstr "УЧЕБНАЯ ПОЛЯНА"
+
+msgid "Esc · Practice menu"
+msgstr "Esc · Меню тренировки"
+
+msgid "KEEP PRACTISING"
+msgstr "ПРОДОЛЖИТЬ ТРЕНИРОВКУ"
+
+msgid "LEAVE · START A NEW RUN"
+msgstr "ВЫЙТИ И НАЧАТЬ НОВЫЙ ЗАБЕГ"
+
+msgid "The clearing could not be opened."
+msgstr "Не удалось открыть поляну."
+
+msgid "Turn with WASD. Face the pit, then press E to throw along the dotted arc."
+msgstr "Повернись к яме клавишами WASD. Нажми E, чтобы бросить кота по пунктирной дуге."
+
+msgid "Watch where the cat lands."
+msgstr "Смотри, куда приземлится кот."
+
+msgid "Miss! The cat is safe. Walk to where it landed and catch it again with E."
+msgstr "Мимо! Кот цел. Подойди к нему и снова нажми E, чтобы его поймать."
+
+msgid "In the pit! Another cat is waiting at the chalk line. Practise again or leave with Esc."
+msgstr "Точно в яму! У меловой черты ждёт ещё один кот. Попробуй снова или нажми Esc для выхода."
+
+msgid "Walk up to the cat by the chalk line. Press E to catch it."
+msgstr "Подойди к коту у меловой черты. Нажми E, чтобы его поймать."
+
+msgid "Entering practice ends this run. Train without enemies or rewards; your bestiary stays unchanged."
+msgstr "Если перейти на учебную поляну, текущий забег закончится. В тренировке нет врагов и наград, записи в бестиарии не меняются."
+
+msgid "STAY IN THIS RUN"
+msgstr "ОСТАТЬСЯ В ЗАБЕГЕ"
+
+msgid "END RUN · ENTER PRACTICE"
+msgstr "ЗАВЕРШИТЬ ЗАБЕГ И НАЧАТЬ ТРЕНИРОВКУ"

@@ -444,11 +444,15 @@ func hold_transform() -> Transform3D:
 	return Transform3D(basis, global_transform * (hands + hold_offset))
 
 func _place_held() -> void:
+	# A final skeleton update can arrive while a scene containing a carried cat
+	# is being detached. No world-space hand or cat transform exists then.
+	if not is_inside_tree() or not is_instance_valid(skeleton) or not skeleton.is_inside_tree():
+		return
 	if _held == null:
 		return
 	# Gone from the arms without a word (dropped on death, knocked loose, consumed): it is
 	# no longer under this player.
-	if not is_instance_valid(_held) or not get_parent().is_ancestor_of(_held):
+	if not is_instance_valid(_held) or not _held.is_inside_tree() or not get_parent().is_ancestor_of(_held):
 		_let_go()
 		return
 	var to := hold_transform()

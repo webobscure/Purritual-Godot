@@ -32,6 +32,11 @@ var _menu: VBoxContainer
 var _english: CheckBox
 var _russian: CheckBox
 var _storage_hint: Label
+const PRACTICE := "res://scenes/training/training_clearing.tscn"
+var _practice: Button
+var _practice_page: VBoxContainer
+var _practice_cancel: Button
+var _practice_error: Label
 var _bestiary: Button
 var _book: Book
 var _centre: CenterContainer
@@ -69,6 +74,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_open():
 		if _book.visible: _book.close()
 		elif _settings_page.visible: _close_settings()
+		elif _practice_page.visible: _close_practice()
 		else: resume()
 		get_viewport().set_input_as_handled()
 	elif can_pause():
@@ -82,6 +88,9 @@ func open() -> void:
 	Pause.request(REASON)
 	_root.visible = true
 	_replay.visible = RunState.can_replay_clearing()
+	_practice.visible = RunState.is_ordinary_clearing()
+	_guide.focus_neighbor_bottom = (_practice if _practice.visible else _bestiary).get_path()
+	_bestiary.focus_neighbor_top = (_practice if _practice.visible else _guide).get_path()
 	_restart.text = "NEW RUN" if _replay.visible else "RESTART RUN"
 	_layout()
 	_resume.grab_focus()
@@ -91,6 +100,7 @@ func resume() -> void:
 		return
 	if _book.visible: _book.close()
 	if _settings_page.visible: _close_settings()
+	if _practice_page.visible: _close_practice()
 	_root.visible = false
 	Pause.release(REASON)
 
@@ -110,7 +120,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", int(46 * k))
-	for b in [_resume, _guide, _bestiary, _settings, _restart, _replay]:
+	for b in [_resume, _guide, _practice, _bestiary, _settings, _restart, _replay]:
 		b.custom_minimum_size = Vector2(300, 58) * k
 		b.add_theme_font_size_override("font_size", int(22 * k))
 	_hint.add_theme_font_size_override("font_size", int(16 * k))
@@ -149,6 +159,10 @@ func _build() -> void:
 	_guide = _button("HOW TO PLAY")
 	_guide.pressed.connect(_open_guide)
 	col.add_child(_guide)
+	_practice = _button("PRACTICE CLEARING")
+	_practice.name = "PracticeClearing"
+	_practice.pressed.connect(_open_practice)
+	col.add_child(_practice)
 	_bestiary = _button("BESTIARY")
 	_bestiary.pressed.connect(_open_bestiary)
 	col.add_child(_bestiary)
@@ -175,16 +189,73 @@ func _build() -> void:
 	_guide.focus_neighbor_top = _resume.get_path()
 	_guide.focus_neighbor_bottom = _bestiary.get_path()
 	_bestiary.focus_neighbor_top = _guide.get_path()
+	_practice.focus_neighbor_top = _guide.get_path()
+	_practice.focus_neighbor_bottom = _bestiary.get_path()
 	_bestiary.focus_neighbor_bottom = _settings.get_path()
 	_settings.focus_neighbor_top = _bestiary.get_path()
 	_settings.focus_neighbor_bottom = _restart.get_path()
 	_restart.focus_neighbor_top = _settings.get_path()
 	_replay.focus_neighbor_top = _restart.get_path()
+	_build_practice()
 	_build_settings()
 	Language.changed.connect(_sync_language)
 	_book = Book.new()
 	_root.add_child(_book)
 	_book.closed.connect(_return_from_bestiary)
+
+# An explicit second action before throwing away a live hunt. Escape and initial
+# keyboard focus are the safe choice; this page never acquires another pause.
+func _build_practice() -> void:
+	_practice_page = VBoxContainer.new()
+	_practice_page.custom_minimum_size.x = 570
+	_practice_page.add_theme_constant_override("separation", 16)
+	_centre.add_child(_practice_page)
+	var title := Label.new()
+	title.text = "PRACTICE CLEARING"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	HudStyle.label(title, AMBER, 32)
+	_practice_page.add_child(title)
+	var note := Label.new()
+	note.text = "Entering practice ends this run. Train without enemies or rewards; your bestiary stays unchanged."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	HudStyle.label(note, HudStyle.BONE, 24)
+	_practice_page.add_child(note)
+	_practice_cancel = _button("STAY IN THIS RUN")
+	_practice_cancel.name = "PracticeCancel"
+	_practice_cancel.custom_minimum_size.y = 58
+	_practice_cancel.add_theme_font_size_override("font_size", 24)
+	_practice_cancel.pressed.connect(_close_practice)
+	_practice_page.add_child(_practice_cancel)
+	var start := _button("END RUN · ENTER PRACTICE")
+	start.name = "PracticeStart"
+	start.custom_minimum_size.y = 58
+	start.add_theme_font_size_override("font_size", 24)
+	start.pressed.connect(_start_practice)
+	_practice_page.add_child(start)
+	_practice_error = Label.new()
+	_practice_error.text = "The clearing could not be opened."
+	_practice_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_practice_page.add_child(_practice_error)
+	_practice_page.hide()
+
+func _open_practice() -> void:
+	if not is_open() or not RunState.is_ordinary_clearing(): return
+	_menu.hide()
+	_practice_error.hide()
+	_practice_page.show()
+	_practice_cancel.grab_focus()
+
+func _close_practice() -> void:
+	_practice_page.hide()
+	_menu.show()
+	_practice.grab_focus()
+
+func _start_practice() -> void:
+	if not is_open() or not _practice_page.visible or not RunState.is_ordinary_clearing() \
+			or Pause.reasons().size() != 1 or not Pause.holds(REASON): return
+	if get_tree().change_scene_to_file(PRACTICE) != OK:
+		_practice_error.show()
 
 func _open_bestiary() -> void:
 	var recorder := get_parent().get_node_or_null("BestiaryRecorder")

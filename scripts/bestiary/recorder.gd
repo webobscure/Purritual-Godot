@@ -38,7 +38,7 @@ func use_test_profile(path: String) -> bool:
 	return true
 
 func _genuine() -> bool:
-	return not _trial_launch and not DevMode.enabled() and not RunState.is_slice() and _run == RunState.run_number \
+	return not _trial_launch and not DevMode.enabled() and RunState.mode == RunState.Mode.RUN and _run == RunState.run_number \
 		and (_test_session or DisplayServer.get_name() != "headless") and get_tree().current_scene == get_parent() \
 		and get_parent().scene_file_path == MAIN and not get_parent().is_queued_for_deletion()
 
