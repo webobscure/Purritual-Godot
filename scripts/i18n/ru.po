@@ -761,6 +761,39 @@ msgstr "Прогресс пока не сохранён. Проверьте ло
 msgid "QUICK RECOVERY"
 msgstr "БЫСТРАЯ ПЕРЕДЫШКА"
 
+msgid "Active time"
+msgstr "Время без пауз"
+
+msgid "Last seal district"
+msgstr "Район последней печати"
+
+msgid "Cats offered"
+msgstr "Принесено котов"
+
+msgid "Delivered by hand"
+msgstr "Доставлено вручную"
+
+msgid "Boss encountered"
+msgstr "Босс"
+
+msgid "No seal chosen"
+msgstr "Печать не выбрана"
+
+msgid "Not summoned"
+msgstr "Не призван"
+
+msgid "Tab · Run recap"
+msgstr "Tab · Итог забега"
+
+msgid "Ritual fulfilled"
+msgstr "Ритуал завершён"
+
+msgid "Ritual broken"
+msgstr "Ритуал прерван"
+
+msgid "Tab · Back"
+msgstr "Tab · Назад"
+
 msgid "R — restart"
 msgstr "R — новый забег"
 

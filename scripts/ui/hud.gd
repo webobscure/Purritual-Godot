@@ -230,6 +230,8 @@ func _ready() -> void:
 	Language.changed.connect(_on_language_changed)
 
 func _on_language_changed() -> void:
+	if has_node("DefeatShade"): # Created only by the actual DEFEAT presentation.
+		banner.text = tr(DEFEAT_LINE) + "\n\n" + tr("R — restart")
 	hp_label.text = tr("HP  %d / %d") % [roundi(_hp_bar.value), roundi(_hp_bar.max_value)]
 	_refresh_clock_and_level()
 	if _receipt_left > 0.0:

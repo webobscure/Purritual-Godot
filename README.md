@@ -46,6 +46,7 @@ See [docs/BUILD.md](docs/BUILD.md) for export requirements and macOS launch note
 | right mouse / `C` | ritual cast toward cursor / facing (independent cooldown) |
 | `Shift` | dash |
 | `Esc` | pause (`RESUME` / `HOW TO PLAY` / `RESTART RUN`); again to resume |
+| `Tab` or the recap button | after defeat or the final victory beat, open/close the completed run’s recap |
 | `R` | restart |
 | `F10` | switch RUN <-> SLICE and start a fresh run |
 

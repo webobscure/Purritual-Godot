@@ -1,0 +1,153 @@
+extends CanvasLayer
+## Optional terminal-only view. Does not reload, pause, or take ownership of gameplay input.
+const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
+const Roster := preload("res://scripts/bosses/boss_roster.gd")
+const Signs := preload("res://scripts/world/district_waymarks.gd")
+
+var _result: RecapSnapshot
+var _root: Control
+var _open: Button
+var _card: PanelContainer
+var _title: Label
+var _restart_hint: Label
+var _close: Button
+var _language: Button
+var _rows: GridContainer
+var _values: Array[Label] = []
+const CAPTIONS := ["Active time", "Last seal district", "Cats offered", "Delivered by hand", "Boss encountered"]
+
+func _ready() -> void:
+	hide()
+	set_process_input(false)
+	get_node("../LevelFlow").run_finished.connect(_on_finished)
+	Events.victory_beat.connect(_on_victory_beat)
+	RunState.run_started.connect(_reset)
+	Language.changed.connect(_refresh)
+
+func _reset() -> void:
+	_result = null
+	hide()
+	set_process_input(false)
+	if _card != null: _card.hide()
+
+func _on_finished(result: RecapSnapshot) -> void:
+	_result = result
+	if result.outcome == &"DEFEAT": _reveal_link()
+
+func _on_victory_beat(beat: String) -> void:
+	# Leave the kitten and final reveal unobscured; the snapshot is already frozen.
+	if beat == "end" and _result != null and _result.outcome == &"VICTORY": _reveal_link()
+
+func _reveal_link() -> void:
+	if _root == null: _build()
+	_card.hide()
+	_open.show()
+	_refresh()
+	show()
+	set_process_input(true)
+
+func _input(event: InputEvent) -> void:
+	if not visible or _result == null: return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_TAB or event.physical_keycode == KEY_TAB:
+			_set_open(not _card.visible)
+			get_viewport().set_input_as_handled()
+		elif _card.visible and event.is_action_pressed("ui_cancel"):
+			_set_open(false)
+			get_viewport().set_input_as_handled()
+
+func _set_open(on: bool) -> void:
+	_card.visible = on
+	_open.visible = not on
+	if on: _close.grab_focus()
+	else: _open.grab_focus()
+
+func _build() -> void:
+	_root = Control.new()
+	add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_open = _make_button("OpenRecap")
+	_root.add_child(_open)
+	_open.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_open.offset_left = -192
+	_open.offset_right = 192
+	_open.offset_top = 96
+	_open.offset_bottom = 156
+	_open.pressed.connect(func() -> void: _set_open(true))
+	var center := CenterContainer.new()
+	_root.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card = PanelContainer.new()
+	_card.name = "RecapCard"
+	_card.custom_minimum_size.x = 560
+	var paper := HudStyle.Plate.new(Vector4(30, 20, 30, 20), 11)
+	paper.fill = Color("201a25") # The old centre banner should not bleed through the recap.
+	_card.add_theme_stylebox_override("panel", paper)
+	center.add_child(_card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 13)
+	_card.add_child(col)
+	_title = _label(32, HudStyle.BONE)
+	col.add_child(_title)
+	var line := HSeparator.new()
+	col.add_child(line)
+	_rows = GridContainer.new()
+	_rows.columns = 2
+	_rows.add_theme_constant_override("h_separation", 26)
+	_rows.add_theme_constant_override("v_separation", 7)
+	col.add_child(_rows)
+	for _caption: String in CAPTIONS:
+		var key := _label(24, HudStyle.COPPER)
+		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_rows.add_child(key)
+		var value := _label(25, HudStyle.BONE)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_rows.add_child(value)
+		_values.append(value)
+	_restart_hint = _label(22, HudStyle.BONE_DIM)
+	col.add_child(_restart_hint)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 16)
+	col.add_child(footer)
+	_close = _make_button("CloseRecap")
+	_close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(_close)
+	_close.pressed.connect(func() -> void: _set_open(false))
+	_language = _make_button("Language")
+	_language.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	footer.add_child(_language)
+	_language.pressed.connect(func() -> void: Language.choose("ru" if Language.current == "en" else "en"))
+	_close.focus_neighbor_right = _language.get_path()
+	_language.focus_neighbor_left = _close.get_path()
+
+func _make_button(id: String) -> Button:
+	var button := Button.new()
+	button.name = id
+	button.add_theme_font_size_override("font_size", 25)
+	button.custom_minimum_size.y = 56
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	return button
+
+func _label(point_size: int, colour: Color) -> Label:
+	var label := Label.new()
+	HudStyle.label(label, colour, point_size)
+	return label
+
+func _refresh() -> void:
+	if _result == null or _root == null: return
+	for i in CAPTIONS.size():
+		(_rows.get_child(2*i) as Label).text = tr(CAPTIONS[i])
+	_open.text = tr("Tab · Run recap")
+	_title.text = tr("Ritual fulfilled") if _result.outcome == &"VICTORY" else tr("Ritual broken")
+	var secs := floori(_result.elapsed_ms / 1000.0)
+	_values[0].text = "%d:%02d" % [floori(secs / 60.0), secs % 60]
+	_values[1].text = tr(Signs.SHORT.get(_result.district_id, "No seal chosen"))
+	_values[2].text = str(_result.offerings)
+	_values[3].text = str(_result.manual_deliveries)
+	var entry := Roster.definition(_result.boss_id)
+	_values[4].text = tr(entry.get("name", "Not summoned"))
+	_restart_hint.text = tr("R — restart")
+	_close.text = tr("Tab · Back")
+	_language.text = "Русский" if Language.current == "en" else "English"

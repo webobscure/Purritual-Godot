@@ -9,6 +9,14 @@ extends Node
 
 enum State { INTRO, HUNT, RITUAL_COMPLETE, BOSS_SUMMON, BOSS_FIGHT, VICTORY, DEFEAT }
 
+const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
+signal run_finished(result: RecapSnapshot)
+
+var _result: RecapSnapshot
+var _encountered_boss: StringName = &""
+var _active_ms := 0
+var _active_from_ms := -1
+
 const GREAT_ONE := preload("res://scenes/entities/great_one.tscn")
 
 const BOSS_ROSTER_PATH := "res://scripts/bosses/boss_roster.gd"
@@ -31,6 +39,7 @@ var _spawner: Node3D
 var _player: Node3D
 
 func _ready() -> void:
+	Pause.changed.connect(_on_recap_pause)
 	Events.ritual_complete.connect(_on_ritual_complete)
 	Events.boss_defeated.connect(_on_boss_defeated)
 	Events.player_died.connect(_on_player_died)
@@ -40,13 +49,50 @@ func bind(pit: Node3D, spawner: Node3D, player: Node3D) -> void:
 	_pit = pit
 	_spawner = spawner
 	_player = player
+	_result = null
+	_encountered_boss = &""
+	_active_ms = 0
+	_active_from_ms = -1 if get_tree().paused else Time.get_ticks_msec()
 	_enter(State.INTRO)
+
+## Monotonic active time includes the summon and the fight, unlike the HUD hunt clock.
+## A nested pause (guide, blessing, settings) is excluded until its final owner releases it.
+func _on_recap_pause(paused_now: bool) -> void:
+	if _result != null or not is_instance_valid(_player): return
+	var now := Time.get_ticks_msec()
+	if paused_now and _active_from_ms >= 0:
+		_active_ms += now - _active_from_ms
+		_active_from_ms = -1
+	elif not paused_now and _active_from_ms < 0:
+		_active_from_ms = now
+
+func terminal_snapshot() -> RecapSnapshot:
+	return _result
+
+func _finish_recap() -> void:
+	if _result != null: return
+	var result := RecapSnapshot.new()
+	result.outcome = StringName(state_name())
+	result.elapsed_ms = _active_ms + (Time.get_ticks_msec() - _active_from_ms if _active_from_ms >= 0 else 0)
+	result.offerings = RunState.ledger.offerings
+	result.manual_deliveries = RunState.ledger.deliveries
+	result.run_seed = RunState.run_seed
+	result.run_mode = RunState.mode
+	# selected_boss_id() has a default even when no boss has ever entered the world.
+	result.boss_id = _encountered_boss
+	var omens := get_parent().get_node_or_null("World/ForkedOmens") as RitualRoutes
+	if omens != null:
+		result.district_id = StringName(omens.last_chosen_omen().get("zone", &""))
+	_result = result
+	run_finished.emit(result)
 
 func state_name() -> String:
 	return State.keys()[state]
 
 func _enter(next: State) -> void:
 	state = next
+	if state in [State.DEFEAT, State.VICTORY]:
+		_finish_recap()
 	Events.level_state_changed.emit(state_name())
 	match state:
 		State.INTRO:
@@ -208,6 +254,7 @@ func _begin_summon() -> void:
 	boss.global_position = Vector3(0, -Balance.BOSS_RISE_HEIGHT, 0)
 	boss.set_fight_active(false)
 	boss.defeated.connect(func() -> void: Events.boss_defeated.emit())
+	_encountered_boss = _committed_boss_id
 	Events.boss_spawned.emit(boss)
 
 ## The summon, beat by beat, inside the existing 4.2 s window:
