@@ -246,6 +246,11 @@ func pick_kind(at: Vector3) -> EnemyDefinition:
 		var w := k.spawn_weight(run_time, _progress_of_ritual(), breather, zone)
 		if allowed_kinds.is_empty():
 			w *= DISTRICT_ROSTER.multiplier(zone, k.id)
+			# Claw-marked track: change proportions of eligible local spawns only.
+			# No additional monster, roll, hidden damage, cap change or forced fight.
+			if zone == WorldLayout.FOREST and k.id == &"fast_shadow" and not breather \
+					and WorldLayout.WINDFALL.on_game_trail(World.layout.forest_shortcut, Vector2(at.x, at.z)):
+				w *= 3.0
 		elif not allowed_kinds.has(k.id):
 			w = 0.0
 		if k.cap() > 0 and int(alive.get(k.id, 0)) >= k.cap():

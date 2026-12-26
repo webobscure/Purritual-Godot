@@ -75,6 +75,9 @@ func _ready() -> void:
 	blessing_screen = BlessingScreen.new()
 	blessing_screen.name = "BlessingScreen"
 	add_child(blessing_screen)
+	# SceneTree sets current_scene after the new root enters; use the ordinary-run
+	# predicate then, never a singleton carrying discovery into a replay or yard.
+	_bind_pilgrim_map.call_deferred()
 	var pause_menu := PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
@@ -107,6 +110,8 @@ func _ready() -> void:
 	Events.world_dim.connect(_apply_world_dim)
 	Accessibility.changed.connect(func() -> void: _apply_world_dim(_dim_requested))
 	ViewModes.simplified_changed.connect(_set_simplified)
+	# Bind after the scene-local discovery journal and its page are ready.
+	_mount_waypoint.call_deferred(pause_menu)
 
 	# Intro fade-in.
 	fade.color = Color(0, 0, 0, 1)
@@ -116,6 +121,13 @@ func _ready() -> void:
 	var guide := FirstRunGuide.new()
 	guide.name = "FirstRunGuide"
 	add_child(guide)
+
+func _bind_pilgrim_map() -> void:
+	if get_tree().current_scene != self or not RunState.is_ordinary_clearing(): return
+	var journal := PilgrimMapState.new()
+	journal.name = "PilgrimMapState"
+	add_child(journal)
+	journal.bind(World.layout, player, pit)
 
 ## Dims everything except the pit, so the summon can make the pit the only light source.
 func _apply_world_dim(factor: float) -> void:
@@ -370,3 +382,14 @@ func _segment_distance(a: Vector3, b: Vector3, p: Vector3) -> float:
 	var ab := b - a
 	var u := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
 	return p.distance_to(a + ab * u)
+
+func _mount_waypoint(pause_menu: Node) -> void:
+	if get_tree().current_scene != self or not RunState.is_ordinary_clearing() or not is_instance_valid(pause_menu): return
+	var state := get_node_or_null("PilgrimMapState")
+	if not state or not pause_menu.has_method("get_map_page"): return
+	var page: Control = pause_menu.get_map_page()
+	if not page: return
+	var row := preload("res://scripts/ui/pilgrim_waypoint.gd").new()
+	page.waypoint_host().add_child(row)
+	row.bind(state, page)
+	$HUD/PitCompass.bind_waypoint(row)

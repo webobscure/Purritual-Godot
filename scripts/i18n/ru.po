@@ -5,6 +5,21 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Choose a visited crossroads"
+msgstr "Выбрать посещённый перекрёсток"
+
+msgid "Place flag"
+msgstr "Поставить флажок"
+
+msgid "Move flag"
+msgstr "Перенести флажок"
+
+msgid "Remove flag"
+msgstr "Снять флажок"
+
+msgid "Empty hands: follow the flag. Carrying a cat: follow the altar."
+msgstr "С пустыми руками компас ведёт к флажку, с котом — к алтарю."
+
 msgid " · CD %.1fs"
 msgstr " · заряд %.1f с"
 
@@ -1669,3 +1684,27 @@ msgstr "Настройки отображения действуют тольк�
 
 msgid "Cursor changed for this session only."
 msgstr "Настройка курсора действует только в этом сеансе."
+
+msgid "PILGRIM MAP"
+msgstr "КАРТА ПАЛОМНИКА"
+
+msgid "Only paths you have walked appear here."
+msgstr "На карте проступают только пройденные тропы."
+
+msgid "Your position"
+msgstr "Вы здесь"
+
+msgid "Ritual pit"
+msgstr "Жертвенная яма"
+
+msgid "Visited junction"
+msgstr "Знакомая развилка"
+
+msgid "FOLD MAP"
+msgstr "СВЕРНУТЬ КАРТУ"
+
+msgid "Lower windfall"
+msgstr "Нижний бурелом"
+
+msgid "Windfall ridge"
+msgstr "Гряда бурелома"

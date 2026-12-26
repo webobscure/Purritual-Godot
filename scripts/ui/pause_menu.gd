@@ -18,6 +18,7 @@ const Hints := preload("res://scripts/ui/input_hints.gd")
 ## tree); a choice that came due opens once play resumes. RESTART RUN is the restart R does (RunState.restart_run()).
 
 const KeyBindings := preload("res://scripts/ui/key_bindings.gd")
+const PilgrimMapPage := preload("res://scripts/ui/pilgrim_map_page.gd")
 const Loadout := preload("res://scripts/ui/run_loadout.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
@@ -52,6 +53,8 @@ var _practice: Button
 var _practice_page: VBoxContainer
 var _practice_cancel: Button
 var _practice_error: Label
+var _map_button: Button
+var _map_page: PilgrimMapPage
 var _bestiary: Button
 var _book: Book
 var _centre: CenterContainer
@@ -89,7 +92,8 @@ func _input(event: InputEvent) -> void:
 	if not is_open() or not PadMenu.is_pad(event): return
 	# A replayed grimoire is a sibling above this layer with its own pause.
 	if Pause.holds(&"first_run_guide"): return
-	if _book.visible: PadMenu.route(event, _book, _book.close)
+	if _map_page.visible: PadMenu.route(event, _map_page, _close_map)
+	elif _book.visible: PadMenu.route(event, _book, _book.close)
 	elif _bindings.visible: PadMenu.route(event, _bindings, _bindings.pad_back)
 	elif _loadout.visible: PadMenu.route(event, _loadout, _close_loadout)
 	elif _sound_page.visible: PadMenu.route(event, _sound_page, _close_sound)
@@ -101,7 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause") or event.is_echo():
 		return
 	if is_open():
-		if _book.visible: _book.close()
+		if _map_page.visible: _close_map()
+		elif _book.visible: _book.close()
 		elif _loadout.visible: _close_loadout()
 		elif _bindings.visible: _close_controls()
 		elif _sound_page.visible: _close_sound()
@@ -121,6 +126,7 @@ func open() -> void:
 	_root.visible = true
 	_replay.visible = RunState.can_replay_clearing()
 	_practice.visible = RunState.is_ordinary_clearing()
+	_map_button.visible = _practice.visible and get_parent().has_node("PilgrimMapState")
 	_guide.focus_neighbor_bottom = (_practice if _practice.visible else _bestiary).get_path()
 	_bestiary.focus_neighbor_top = (_practice if _practice.visible else _guide).get_path()
 	_restart.text = "NEW RUN" if _replay.visible else "RESTART RUN"
@@ -130,6 +136,7 @@ func open() -> void:
 func resume() -> void:
 	if not is_open():
 		return
+	if _map_page.visible: _close_map()
 	if _book.visible: _book.close()
 	if _loadout.visible: _close_loadout()
 	if _bindings.visible: _close_controls()
@@ -155,7 +162,8 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", Accessibility.type_px(46 * k))
-	for b in [_resume, _guide, _practice, _bestiary, _equipment, _settings, _restart, _replay]:
+	for b in [_resume, _guide, _practice, _bestiary, _map_button, _equipment, _settings, _restart, _replay]:
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size = Vector2(300, 53) * k
 		b.add_theme_font_size_override("font_size", Accessibility.type_px(22 * k))
 	_hint.add_theme_font_size_override("font_size", Accessibility.type_px(16 * k))
@@ -200,7 +208,22 @@ func _build() -> void:
 	col.add_child(_practice)
 	_bestiary = _button("BESTIARY")
 	_bestiary.pressed.connect(_open_bestiary)
-	col.add_child(_bestiary)
+	var library := HBoxContainer.new()
+	library.alignment = BoxContainer.ALIGNMENT_CENTER
+	library.add_theme_constant_override("separation", 12)
+	col.add_child(library)
+	library.add_child(_bestiary)
+	_map_button = _button("PILGRIM MAP")
+	_map_button.name = "PilgrimMapButton"
+	_map_button.hide()
+	_map_button.pressed.connect(_open_map)
+	library.add_child(_map_button)
+	_map_button.focus_neighbor_left = _bestiary.get_path()
+	_map_button.focus_neighbor_top = _practice.get_path()
+	_bestiary.focus_neighbor_right = _map_button.get_path()
+	_map_page = PilgrimMapPage.new()
+	_centre.add_child(_map_page)
+	_map_page.closed.connect(_close_map)
 	_equipment = _button("EQUIPMENT")
 	_equipment.name = "Equipment"
 	_equipment.pressed.connect(_open_loadout)
@@ -231,6 +254,7 @@ func _build() -> void:
 	_practice.focus_neighbor_top = _guide.get_path()
 	_practice.focus_neighbor_bottom = _bestiary.get_path()
 	_bestiary.focus_neighbor_bottom = _equipment.get_path()
+	_map_button.focus_neighbor_bottom = _equipment.get_path()
 	_equipment.focus_neighbor_top = _bestiary.get_path()
 	_equipment.focus_neighbor_bottom = _settings.get_path()
 	_settings.focus_neighbor_top = _equipment.get_path()
@@ -301,6 +325,20 @@ func _start_practice() -> void:
 			or Pause.reasons().size() != 1 or not Pause.holds(REASON): return
 	if get_tree().change_scene_to_file(PRACTICE) != OK:
 		_practice_error.show()
+
+func get_map_page() -> PilgrimMapPage:
+	return _map_page
+
+func _open_map() -> void:
+	var state := get_parent().get_node_or_null("PilgrimMapState") as PilgrimMapState
+	if not is_open() or state == null: return
+	_menu.hide()
+	_map_page.open(state)
+
+func _close_map() -> void:
+	_map_page.hide()
+	_menu.show()
+	_map_button.grab_focus()
 
 func _open_bestiary() -> void:
 	var recorder := get_parent().get_node_or_null("BestiaryRecorder")
@@ -508,7 +546,7 @@ func _build_large_text_setting() -> void:
 func _sync_text() -> void:
 	_large_text.set_pressed_no_signal(Accessibility.large_text)
 	_text_note.visible = Accessibility.text_save_error != OK
-	for panel in [_settings_page, _practice_page, _bindings, _loadout, _sound_page]:
+	for panel in [_settings_page, _practice_page, _bindings, _loadout, _sound_page, _map_page]:
 		Accessibility.fit_static_text(panel)
 	_layout()
 

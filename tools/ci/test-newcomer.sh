@@ -9,14 +9,20 @@ godot="${GODOT:-godot}"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 driver=NewcomerJourneyTree
+[[ "${1:-}" != --pilgrim-waypoint ]] || driver=PilgrimWaypointJourneyTree
 [[ "${1:-}" != --input-hints ]] || driver=InputHintsJourneyTree
 [[ "${1:-}" != --gamepad-menu ]] || driver=GamepadMenuJourneyTree
 [[ "${1:-}" != --wayfinding-shapes ]] || driver=WayfindingShapesJourneyTree
+[[ "${1:-}" != --pilgrim-map ]] || driver=PilgrimMapJourneyTree
 for lang in en ru; do
   export XDG_DATA_HOME="$tmp/$lang/data" XDG_CONFIG_HOME="$tmp/$lang/config" XDG_CACHE_HOME="$tmp/$lang/cache"
   export PURRITUAL_JOURNEY_USER="$XDG_DATA_HOME/godot/app_userdata/PURRITUAL 3D Slice" PURRITUAL_JOURNEY_LANGUAGE="$lang"
   mkdir -p "$PURRITUAL_JOURNEY_USER" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
   touch "$PURRITUAL_JOURNEY_USER/.disposable-journey"
+  # A genuinely fresh process restores Large text for the Russian waypoint fixture.
+  if [[ "$driver" == PilgrimWaypointJourneyTree && "$lang" == ru ]]; then
+    printf '%s\n' '{"version":1,"large_text":true}' > "$PURRITUAL_JOURNEY_USER/accessibility_v1.json"
+  fi
   size=800x600
   [[ "$lang" != ru ]] || size=1280x720
   "$godot" --headless --path "$root" --main-loop "$driver" --resolution "$size" --fixed-fps 60 --quit-after 20000 \

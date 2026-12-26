@@ -33,6 +33,7 @@ const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
 const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
+const WINDFALL_VIEW := preload("res://scripts/world/forest_windfall_view.gd")
 const DISTRICT_WAYMARKS := preload("res://scripts/world/district_waymarks.gd")
 
 @export var world_seed: int = WorldLayout.DEFAULT_SEED
@@ -108,6 +109,20 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 		out.append(landmark)
 		if l.route_variant:
 			_trial_take(physical_taken, landmark)
+	if not l.forest_shortcut.is_empty():
+		var fork := l.forest_shortcut
+		var along: Vector2 = fork.forward
+		var yaw := atan2(along.x, along.y)
+		var timber := _entry(&"windfall_trunk", WorldLayout.FOREST, fork.timber, yaw, 1.0, _kind_spec(&"windfall_trunk"))
+		out.append(timber)
+		_take(solids, fork.timber, 3.8)
+		_trial_take(physical_taken, timber)
+		for pts: PackedVector2Array in [fork.short, fork.long]:
+			var kind := &"windfall_claw" if pts.size() == 2 else &"windfall_lantern"
+			for end in [0, -1]:
+				var heading := (pts[1 if end == 0 else -2]-pts[end]).normalized()
+				var sign_at := pts[end]+heading*3.0+heading.orthogonal()*.90
+				out.append(_entry(kind,WorldLayout.FOREST,sign_at,yaw,1.0,_kind_spec(kind)))
 	var steps := int(ceil(l.world_radius * 2.0 / CELL))
 	# Candidates on a jittered grid, then taken in a shuffled order: taken in raster order
 	# the spacing rule lined trees up in rows.
@@ -313,6 +328,8 @@ static func _kind_spec(kind: StringName) -> Dictionary:
 	var T := func(pos: Vector3, rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> Transform3D:
 		return Transform3D(Basis.from_euler(rot).scaled(scl), pos)
 	var spec := {"parts": [], "colliders": [], "footprint": 0.5, "scale": [0.85, 1.15], "shadow": true}
+	if kind in [&"windfall_trunk", &"windfall_claw", &"windfall_lantern"]:
+		return WINDFALL_VIEW.kind_spec(kind, T)
 	match kind:
 		&"pine", &"edge_pine":
 			var leaf := Palette.ZONE_FOREST_DECOR if kind == &"pine" else Palette.FAR_FOREST.lerp(Palette.ZONE_FOREST_DECOR, 0.4)

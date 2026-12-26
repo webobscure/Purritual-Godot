@@ -82,7 +82,7 @@ func _layouts() -> void:
 		and trial.world_radius == 41.0 and trial.route_variant and not trial.expanded_run and trial.links.is_empty()
 		and baseline.paths.size() == 4 and trial.paths.size() == 4)
 	check("expanded world is 108m diameter (+73% area), same 14m altar clearing", a.world_radius == 54.0 and a.expanded_run and a.route_variant
-		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 8,
+		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 9 and a.walkways()[-1].points == a.forest_shortcut.long,
 		"ratio %.3f" % pow(a.world_radius/baseline.world_radius,2))
 	check("same seed replays actual topology, four crossroads, exact offers and decor plan", a.paths == b.paths and a.links == b.links
 		and a.crossroads == b.crossroads and a.zones == b.zones and RitualRoutePlan.options(a) == RitualRoutePlan.options(b)

@@ -107,6 +107,18 @@ suite "LAST WOUND" last_wound_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN REPORT" run_report_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "FORKED OMENS (D16-A TRIAL)" ritual_routes_trial_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+suite "FOREST WINDFALL (023)" forest_windfall_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "forest_windfall_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("forest_windfall FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
@@ -249,12 +261,13 @@ fi
 
 # Unlike a suite scene, this gate boots the default main twice. The runner isolates
 # the actual guide settings in separate Linux/XDG profiles; never run it on a real save.
-for journey in newcomer_journey input_hints_journey gamepad_menu_journey wayfinding_shapes_journey; do
+for journey in newcomer_journey input_hints_journey gamepad_menu_journey wayfinding_shapes_journey pilgrim_map_journey; do
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "$journey" =~ $ONLY ]]; then
 	args=()
 	[[ "$journey" != input_hints_journey ]] || args+=(--input-hints)
 	[[ "$journey" != gamepad_menu_journey ]] || args+=(--gamepad-menu)
 	[[ "$journey" != wayfinding_shapes_journey ]] || args+=(--wayfinding-shapes)
+	[[ "$journey" != pilgrim_map_journey ]] || args+=(--pilgrim-map)
 	echo
 	echo "=== $journey FROM F5 (EN + RU) ==="
 	SUITES=$((SUITES + 1))
@@ -268,6 +281,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "$journey" =~ $ONLY ]]; 
 	rm -f "$JOURNEY_LOG"
 fi
 done
+
+# The waypoint gate boots F5 with native keyboard/mouse/pad events and disposable profiles.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "pilgrim_waypoint_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== PILGRIM WAYPOINT FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	WAYPOINT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --pilgrim-waypoint >"$WAYPOINT_LOG" 2>&1; then
+		FAILED+=("PILGRIM WAYPOINT FROM F5")
+		tail -40 "$WAYPOINT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$WAYPOINT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$WAYPOINT_LOG")))
+	rm -f "$WAYPOINT_LOG"
+fi
 
 # Accessibility journey: real keyboard and controller deliveries across two process launches.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "accessible_input_journey" =~ $ONLY ]]; then

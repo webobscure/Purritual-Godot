@@ -14,6 +14,7 @@ extends RefCounted
 ## running as arcs. Everything random about the world (borders, paths, every decoration)
 ## comes from this seed, so one seed is one world.
 
+const WINDFALL := preload("res://scripts/world/forest_windfall.gd")
 const DEFAULT_SEED := 20261009
 const LEGACY_RADIUS := 41.0
 const EXPANDED_RADIUS := 54.0
@@ -45,6 +46,7 @@ var paths: Array[Dictionary] = []
 ## endpoints. Keep primary paths separate for the omens and arena entrances.
 var links: Array[Dictionary] = []
 var crossroads: Array[Dictionary] = []
+var forest_shortcut: Dictionary = {}
 var _walkways: Array[Dictionary] = []
 
 var _noise := FastNoiseLite.new()
@@ -118,6 +120,18 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 	if expanded_run:
 		_build_outer_links()
 		_walkways.append_array(links)
+		var windfall := WINDFALL.plan(paths, links, rng_for("forest_windfall"))
+		# The straight side is already part of a connector. Add only its bypass.
+		if WINDFALL.fits(self,windfall):
+			forest_shortcut = windfall
+			_walkways.append({"id": &"windfall_bank", "points": forest_shortcut.long})
+
+## Floor inlays and district nameplates remain exactly four; the travel map can
+## additionally discover each physical windfall choice, never merely by seed.
+func map_junctions() -> Array[Dictionary]:
+	var out: Array[Dictionary] = crossroads.duplicate()
+	if not forest_shortcut.is_empty(): out.append_array(forest_shortcut.junctions)
+	return out
 
 ## All paths that are actually worn into the ground and protected from solids.
 ## Only primary `paths` have their start inside the ritual clearing.
