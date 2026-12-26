@@ -146,7 +146,10 @@ func _current_levels() -> void:
 	await _start()
 	_unlock()
 	_speed_checks(0)
-	var c := _cat(CatRegistry.NORMAL, Vector3(0, 0, 38))
+	# For this seed, the south 38 m station is inside generated scenery.
+	# Its northern counterpart retains the exact 38 m flight measurement.
+	var start := Vector3.FORWARD * 38.0
+	var c := _cat(CatRegistry.NORMAL, start)
 	check("launch before Current", await _launch(c))
 	var duration: float = main.leash.flights[0]["duration"]
 	check("base flight duration", is_equal_approx(duration, 0.25 + 38.0 / 12.0))
@@ -154,7 +157,7 @@ func _current_levels() -> void:
 	_speed_checks(1)
 	check("active base flight duration unchanged", main.leash.flights[0]["duration"] == duration)
 	main.leash.cancel_all()
-	c = _cat(CatRegistry.NORMAL, Vector3(0, 0, 38))
+	c = _cat(CatRegistry.NORMAL, start)
 	check("new flight uses Current I", await _launch(c))
 	duration = main.leash.flights[0]["duration"]
 	check("Current I duration", is_equal_approx(duration, 0.25 + 38.0 / 16.2))
@@ -165,7 +168,7 @@ func _current_levels() -> void:
 	check("repeated refresh remains +70 percent from base", is_equal_approx(RunState.leash.config.flight_speed(CatRegistry.NORMAL), 20.4))
 	check("Current III denied", not _take(BlessingRegistry.PHANTOM_CURRENT))
 	main.leash.cancel_all()
-	c = _cat(CatRegistry.FAT, Vector3(0, 0, 38))
+	c = _cat(CatRegistry.FAT, start)
 	check("Fat new flight uses Current II", await _launch(c))
 	check("Fat Current II duration", is_equal_approx(main.leash.flights[0]["duration"], 0.25 + 38.0 / 13.6))
 	await _arrive()
