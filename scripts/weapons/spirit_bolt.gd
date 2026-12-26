@@ -139,13 +139,15 @@ func _fly(delta: float) -> void:
 		if target != null:
 			var aim: Vector3 = (target.global_position + Vector3.UP * 0.6 - b["pos"]).normalized()
 			b["vel"] = (b["vel"] as Vector3).lerp(aim * SPEED, minf(1.0, TURN * delta)).normalized() * SPEED
+		var previous: Vector3 = b["pos"]
 		b["pos"] += b["vel"] * delta
 		var struck := _struck(b["pos"], target)
 		if struck != null:
 			var h: Health = struck.get_node_or_null("Health")
-			if h != null and h.apply_damage(b["damage"], player):
+			var actual := h.apply_damage_amount(b["damage"], player, previous) if h != null else 0
+			if actual > 0:
 				hits += 1
-				_spark(b["pos"], b["vel"], int(b["damage"]))
+				_spark(b["pos"], b["vel"], actual)
 			_drop(i)
 		elif b["life"] <= 0.0:
 			var fx := _fx()

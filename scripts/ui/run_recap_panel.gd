@@ -214,8 +214,10 @@ func _wound_text(attacker: StringName, kind: StringName) -> String:
 	var move: String
 	match kind:
 		&"melee": move = tr("Melee strike")
+		&"root_snare": move = tr("Root snare")
 		&"lunge": move = tr("Lunge")
 		&"bolt": move = tr("Magic bolt")
+		&"marsh_island": move = tr("Marsh ember")
 		&"paw": move = tr("Paw swipe")
 		&"disc": move = tr("Disc pulse")
 		&"ring": move = tr("Ring pulse")

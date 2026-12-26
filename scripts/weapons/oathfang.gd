@@ -107,13 +107,14 @@ func _on_dagger_hit(raw: Node, _damage: int) -> void:
 	clear_context() # before the bonus: reentrant observers cannot consume it twice
 	if not _legal() or not Targets.valid(target, phase) or loadout.level_state != phase or not h.is_alive():
 		return
-	if h.apply_damage(bonus, player) and RunState.run_number == _run:
+	var actual := h.apply_damage_amount(bonus, player, player.global_position)
+	if actual > 0 and RunState.run_number == _run:
 		hits += 1
 		if not is_instance_valid(_effects):
 			_effects = get_tree().get_first_node_in_group("effects")
 		if is_instance_valid(_effects) and contact.origin.is_finite():
-			_effects.spark(contact.origin, INK, -contact.basis.z, 0.66 if bonus >= CombatFeedback.STRONG_AT else 0.48,
-				CombatFeedback.FX_MID if bonus >= CombatFeedback.STRONG_AT else CombatFeedback.FX_LOW)
+			_effects.spark(contact.origin, INK, -contact.basis.z, 0.66 if actual >= CombatFeedback.STRONG_AT else 0.48,
+				CombatFeedback.FX_MID if actual >= CombatFeedback.STRONG_AT else CombatFeedback.FX_LOW)
 
 func _physics_process(delta: float) -> void:
 	if mark_remaining <= 0.0:

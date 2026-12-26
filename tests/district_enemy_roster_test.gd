@@ -39,6 +39,7 @@ func _run() -> void:
 	await _start(RunState.Mode.RUN, 642)
 	_distribution()
 	_rng_contract()
+	_staged_roster()
 	await _live_roaming()
 	await _live_caps()
 	await _dispose()
@@ -143,7 +144,7 @@ func _distribution() -> void:
 	for zone in points:
 		geography_ok = geography_ok and World.zone_at(points[zone]) == zone
 	check("all sampled district centres belong to their actual world zone", geography_ok)
-	check("only the original four implemented enemy archetypes; original cap and cat-theft mechanics unchanged", EnemyRegistry.all().size() == 4 \
+	check("only the original four released enemy archetypes; original cap and cat-theft mechanics unchanged", EnemyRegistry.all().size() == 4 \
 		and EnemyRegistry.get_enemy(F).cap() == 0 and EnemyRegistry.get_enemy(L).cap() == 20 \
 		and EnemyRegistry.get_enemy(S).cap() == 6 and EnemyRegistry.get_enemy(D).cap() == 3 \
 		and EnemyRegistry.get_enemy(D).steals_cats and EnemyRegistry.get_enemy(D).weight_of(EnemyDefinition.Target.CARRIED_CAT) == 80.0 \
@@ -195,6 +196,40 @@ func _distribution() -> void:
 		breath_ok = breath_ok and _matches(calm,_expected(zone,180,true)) \
 			and (N-int(calm[F])) < (N-int(mid3[zone][F])) * 0.70
 	check("same local identities during breather but every special share thinned, no pacing buff", breath_ok)
+
+# Staged gameplay is explicitly opt-in until the district rollout (037). The four
+# existing roster entries, seeded choice stream and frozen archive stay unchanged.
+func _staged_roster() -> void:
+	var ids: Array[StringName] = [&"forest_rootsnarer", &"marsh_lantern", &"graveyard_bellringer", &"ruins_sentinel"]
+	var staged := true
+	var archive := preload("res://scripts/bestiary/catalog.gd").new()
+	var released := EnemyRegistry.all().map(func(d: EnemyDefinition) -> StringName: return d.id)
+	for id in ids:
+		var d := EnemyRegistry.get_enemy(id)
+		staged = staged and d != null and d.spawn.get("staged", false) and not released.has(id) \
+			and not archive.pages.has("enemy/" + String(id))
+	check("all four staged enemy IDs resolve without entering released roster or archive", staged \
+		and EnemyRegistry.all_registered().size()==8 and released.size()==4 and archive.shelves[1].size()==4)
+	var rng := RunState.rng(RunState.STREAM_WAVE_KINDS)
+	var saved_rng := rng.state
+	var saved_t := waves.run_time
+	var saved_phase := waves.phase
+	waves.run_time = 900.0
+	waves.phase = WaveDirector.Phase.PEAK
+	for id in ids:
+		waves.allowed_kinds.assign([id])
+		var picked := waves.pick_kind(points[&"clearing"])
+		check("explicit diagnostic picks staged %s through real director" % id, picked != null and picked.id == id)
+	waves.allowed_kinds.clear()
+	var old_only := true
+	for zone in points:
+		for k in 128:
+			var picked := waves.pick_kind(points[zone])
+			old_only = old_only and picked != null and released.has(picked.id)
+	check("640 late-game native picks cannot reveal staged types before rollout", old_only)
+	rng.state = saved_rng
+	waves.run_time = saved_t
+	waves.phase = saved_phase
 
 func _legacy_pick(at: Vector3, rng: RandomNumberGenerator) -> StringName:
 	var kinds := EnemyRegistry.all()

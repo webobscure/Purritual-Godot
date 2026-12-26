@@ -112,10 +112,11 @@ func _physics_process(delta: float) -> void:
 			if _clock - float(_last_hit.get(en.serial, -INF)) < cooldown:
 				continue
 			_last_hit[en.serial] = _clock
-			if en.health.apply_damage(int(s["damage"]), player):
+			var actual := en.health.apply_damage_amount(int(s["damage"]), player, at)
+			if actual > 0:
 				hits += 1
 				_bite[k] = BITE_S
-				_spark(en, a, int(s["damage"]))
+				_spark(en, a, actual)
 	_forget(enemies)
 
 ## Ember sparks off a cut enemy, thrown along the sigil's sweep (tangent to its orbit).

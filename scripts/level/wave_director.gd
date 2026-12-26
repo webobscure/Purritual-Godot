@@ -36,7 +36,7 @@ extends Node
 ## kill: no Events.enemy_died, no reward.
 ##
 ## Kinds (Stage C2): each spawn's spot is found first, then its kind is drawn from every
-## registered EnemyDefinition by its spawn weights (EnemyDefinition.spawn_weight: run time,
+## released EnemyDefinition by its spawn weights (EnemyDefinition.spawn_weight: run time,
 ## ritual progress, breather or not, the zone of the spot), skipping kinds at their own cap.
 ## The Shadow Creature weighs 1 from the start; Fast Shadows come in from 1:00, Tiny
 ## Demons from 1:30 rising with the ritual, Skeleton Cultists from 2:30 — none of it a
@@ -91,6 +91,12 @@ const STUCK_PROGRESS_M := 0.5
 ## without immediately becoming eligible for off-screen removal.
 const RETREAT_DESPAWN_M := 23.0
 
+# Per-caster weak run-local tickets reserve parts of the same ordinary target;
+# they are not extra population slots and are never carried between runs.
+var _bell_slots: Dictionary = {}
+var bell_admitted := 0
+var _birth_frame := -1
+var _births := 0
 var active: bool = false
 ## Seconds of HUNT in this run (paused time and other states do not count).
 var run_time: float = 0.0
@@ -139,6 +145,7 @@ func bind(spawner: EnemySpawner, pit: Node3D) -> void:
 func _on_level_state(state_name: String) -> void:
 	var was := active
 	active = state_name == "HUNT" and not RunState.is_slice()
+	if not active: _bell_slots.clear()
 	if active and not was:
 		_budget = 0.0
 		_upkeep = 0.0
@@ -209,6 +216,105 @@ func _tick_quiet(delta: float) -> void:
 		quiet_used=true
 		quiet_remaining=WorldLayout.QUIET_BRANCH.WINDOW_S
 
+func _prune_bell_slots() -> void:
+	for key in _bell_slots.keys():
+		var entry: Dictionary = _bell_slots[key]
+		var e: Node = entry["owner"].get_ref()
+		if not is_instance_valid(e) or e.is_queued_for_deletion() or not e.is_in_group("enemies") \
+				or entry["run"] != RunState.run_number:
+			_bell_slots.erase(key)
+
+func bell_pending_count() -> int:
+	_prune_bell_slots()
+	return _bell_slots.size()
+
+func _births_this_tick() -> int:
+	var frame := Engine.get_physics_frames()
+	if _birth_frame != frame:
+		_birth_frame = frame
+		_births = 0
+	return _births
+
+func _record_birth() -> void:
+	_births_this_tick()
+	_births += 1
+	max_spawned_in_a_tick = maxi(max_spawned_in_a_tick,_births)
+
+func _can_bell(owner: Enemy) -> bool:
+	var scene := get_tree().current_scene
+	if scene==null or not scene.has_node("LevelFlow") or scene.get_node("LevelFlow").state_name()!="HUNT": return false
+	var player := _player()
+	return active and not get_tree().paused and not RunState.is_slice() and World.layout.expanded_run \
+		and is_instance_valid(_spawner) and is_instance_valid(owner) and owner.is_in_group("enemies") \
+		and not owner.is_queued_for_deletion() and owner.active and not owner.is_dead() \
+		and owner.definition.attack_kind == &"bell_summon" and owner._attack_run == RunState.run_number \
+		and is_instance_valid(player) and player.health.is_alive() and not quiet_active()
+
+func reserve_bell_slot(owner: Enemy,ticket: int) -> bool:
+	_prune_bell_slots()
+	if ticket < 0 or not _can_bell(owner) or owner.state != owner.State.CHASE: return false
+	var key := owner.get_instance_id()
+	if _bell_slots.has(key) or owner.bell_summon == null or owner.bell_summon.live_echo()!=null: return false
+	if _spawner.alive_count()+_bell_slots.size()>=mini(current_target(),HARD_CAP): return false
+	_bell_slots[key] = {"owner":weakref(owner),"ticket":ticket,"run":RunState.run_number}
+	return true
+
+func cancel_bell_slot(owner: Enemy,ticket: int) -> void:
+	var key := owner.get_instance_id()
+	if _bell_slots.has(key) and _bell_slots[key]["ticket"]==ticket:
+		_bell_slots.erase(key)
+
+## Consume before spawn or signal callbacks. An expired/contested slot or a
+## failed ground check simply fizzles, never queues another attempt.
+func release_bell_slot(owner: Enemy,ticket: int) -> Enemy:
+	var key := owner.get_instance_id()
+	if not _bell_slots.has(key) or _bell_slots[key]["ticket"]!=ticket: return null
+	var run: int = _bell_slots[key]["run"]
+	_bell_slots.erase(key)
+	if run != RunState.run_number or not _can_bell(owner) or owner.windup_kind()!=&"bell_summon": return null
+	if _spawner.alive_count()>=mini(current_target(),HARD_CAP) or _births_this_tick()>=MAX_PER_TICK: return null
+	var player := _player()
+	var def := EnemyRegistry.get_enemy(EnemyRegistry.SHADOW_CREATURE)
+	var point := _bell_spawn_point(owner,player,def.body_radius())
+	if point==Vector3.INF: return null
+	# Exactly one ordinary opportunity, including its budget. A negative
+	# balance simply delays the next regular wave; a full target resets it
+	# by the existing rule. Canceled reservations never touch that balance.
+	_budget -= 1.0
+	_record_birth()
+	bell_admitted += 1
+	spawned += 1
+	spawned_by_kind[def.id] = int(spawned_by_kind.get(def.id,0))+1
+	return _spawner.spawn(def,point,0)
+
+## A visible arriving shadow belongs behind the bell, not on the player,
+## inside masonry, a cat, another enemy, or across a sealed postern.
+## No fallback point and no unrelated random stream.
+func _bell_spawn_point(owner: Enemy, player: Node3D, radius: float) -> Vector3:
+	var away := owner.global_position-player.global_position
+	away.y=0.0
+	if away.length_squared()<.01: return Vector3.INF
+	away=away.normalized()
+	for distance in [2.4,3.2,4.0]:
+		for angle in [0.0,.62,-.62,1.15,-1.15]:
+			var p: Vector3 = owner.global_position+away.rotated(Vector3.UP,float(angle))*float(distance)
+			p.y=0.0
+			if p.distance_to(player.global_position)<3.8 or not World.is_inside(p,radius+.4) or not World.is_free(p,radius+.22): continue
+			if _pit!=null and p.distance_to(_pit.global_position)<PIT_CLEARANCE+radius: continue
+			if not World.segment_clear(owner.global_position,p,radius+.07): continue
+			var occupied := false
+			for other in _spawner.alive():
+				if p.distance_to(other.global_position)<radius+other.definition.body_radius()+.38:
+					occupied=true
+					break
+			if occupied: continue
+			for cat in get_tree().get_nodes_in_group("cats"):
+				if is_instance_valid(cat) and p.distance_to(cat.global_position)<radius+.72:
+					occupied=true
+					break
+			if not occupied: return p
+	return Vector3.INF
+
 ## Local protection means fewer *new* enemies, never frozen/released existing
 ## actors. Leaving the actual core stops suppression on the next physics tick.
 func quiet_active() -> bool:
@@ -230,17 +336,20 @@ func _physics_process(delta: float) -> void:
 		Events.wave_phase_changed.emit(phase_name(phase), cycle_index)
 	var alive := _spawner.alive_count()
 	var target := target_alive(run_time, _progress_of_ritual(), phase, at[2])
-	var missing := target - alive
+	var missing := target - alive - bell_pending_count()
 	if missing <= 0:
+		# A reserved vacancy is not available to the regular schedule. Do
+		# not bank spawn opportunities through that full-reservation period.
 		_budget = 0.0
 	else:
 		var rate := clampf(missing * RATE_PER_MISSING, RATE_MIN, RATE_MAX)
 		if phase == Phase.BREATHER:
 			rate *= BREATHER_RATE
 		_budget += rate * delta
-		var n := mini(mini(floori(_budget), MAX_PER_TICK), mini(missing, HARD_CAP - alive))
+		var n := maxi(0,mini(mini(floori(_budget), MAX_PER_TICK-_births_this_tick()), mini(missing, HARD_CAP - alive)))
 		var made := 0
 		for k in n:
+			if _births_this_tick()>=MAX_PER_TICK: break
 			_budget -= 1.0
 			# The attempt was already due on the ordinary clock and counts
 			# against this tick's original n. Consuming it prevents a deferred
@@ -267,6 +376,7 @@ func _spawn_one() -> Enemy:
 	if definition == null:
 		spawn_failures += 1
 		return null
+	_record_birth()
 	spawned += 1
 	spawned_by_kind[definition.id] = int(spawned_by_kind.get(definition.id, 0)) + 1
 	var e := _spawner.spawn(definition, at)
@@ -278,7 +388,7 @@ func _spawn_one() -> Enemy:
 ## cap left out. One draw from the kinds stream either way, so the sequence of draws does
 ## not depend on which kinds happened to be capped.
 func pick_kind(at: Vector3) -> EnemyDefinition:
-	var kinds := EnemyRegistry.all()
+	var kinds := EnemyRegistry.all() if allowed_kinds.is_empty() else EnemyRegistry.all_registered()
 	kinds.sort_custom(func(a: EnemyDefinition, b: EnemyDefinition) -> bool: return String(a.id) < String(b.id))
 	var alive := {}
 	for e in _spawner.alive():

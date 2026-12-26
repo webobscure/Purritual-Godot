@@ -80,18 +80,18 @@ func _try_hit(node: Node) -> void:
 	var observe_contact := hit_contact_landed.has_connections()
 	var contact := Transform3D(Basis.IDENTITY, Vector3.INF)
 	var contact_run := RunState.run_number
-	var contact_amount := damage
+	var source_body := owner as Node3D
+	var at := source_body.global_position if is_instance_valid(source_body) else global_position
 	if observe_contact:
 		var target_body := health.get_parent() as Node3D
 		if target_body == null:
 			target_body = node as Node3D
-		var source_body := owner as Node3D
-		var at := source_body.global_position if is_instance_valid(source_body) else global_position
 		contact = ImpactContactScript.snapshot(target_body, at, -global_transform.basis.z)
-	if health.apply_described_damage(damage, owner, attacker_id, wound_kind, attack_run):
-		hit_landed.emit(node, damage)
+	var actual := health.apply_described_damage_amount(damage, owner, attacker_id, wound_kind, attack_run, at)
+	if actual > 0:
+		hit_landed.emit(node, actual)
 		if observe_contact and contact.origin.is_finite() and RunState.run_number == contact_run:
-			hit_contact_landed.emit(contact.origin, -contact.basis.z, contact_amount, contact_run)
+			hit_contact_landed.emit(contact.origin, -contact.basis.z, actual, contact_run)
 
 func _find_health(node: Node) -> Health:
 	var probe: Node = node

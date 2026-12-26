@@ -214,7 +214,7 @@ func _trigger(slot: Dictionary, target: Node3D, phase: String) -> void:
 	var at: Vector3 = slot["at"]
 	var contact := ImpactContact.snapshot(target, at, Vector3.FORWARD)
 	_hide(slot) # consume before synchronous Health and XP callbacks
-	if h != null and h.apply_damage(amount, player) and RunState.run_number == _run:
+	if h != null and h.apply_damage(amount, player, at) and RunState.run_number == _run:
 		hits += 1
 		if not is_instance_valid(_effects):
 			_effects = get_tree().get_first_node_in_group("effects")

@@ -47,11 +47,23 @@ const DECIDE_S := 1.4
 const GRAB_REACH_M := 0.95
 ## The Feral view (D13-C4; the Shadow Creature's since D13-C5), loaded when first needed: it
 ## extends the approved candidate, which itself refers to Enemy.
+const ROOT_SNARE_SCRIPT := preload("res://scripts/enemy/forest_root_snare.gd")
+const ROOTSNARER_VIEW_PATH := "res://scripts/enemy/forest_rootsnarer_view.gd"
+const BELL_VIEW_PATH := "res://scripts/enemy/bellringer_view.gd"
+const BELL_SUMMON_SCRIPT := preload("res://scripts/enemy/bell_summon.gd")
 const FERAL_VIEW_PATH := "res://scripts/enemy/feral_view.gd"
+const RuinsGuard := preload("res://scripts/enemy/ruins_guard.gd")
 const FAR_FROM_PLAYER_M := 30.0
 
 ## Set before the enemy enters the tree; null means a Shadow Creature.
 var definition: EnemyDefinition
+## Per-instance only: a called Shadow uses ordinary HP and behaviour, but
+## emits zero XP without touching the shared registry definition.
+var xp_value_override := -1
+var bell_summon: BELL_SUMMON_SCRIPT
+var bell_casts := 0
+var bell_interruptions := 0
+var bell_summons := 0
 ## Its place in the run's order of enemies (RunState.next_serial); its random numbers
 ## follow from it, so one enemy's luck is not another's.
 var serial: int = -1
@@ -85,6 +97,7 @@ var _stun_left: float = 0.0
 var _slow_left: float = 0.0
 var _slow_mult: float = 1.0
 var _view: EnemyView
+var _root_snare: Node3D
 var _died: bool = false
 var _strikes: int = 0
 ## How the last strike ended: "hit", "blocked" (i-frames), "out_of_reach", "out_of_arc",
@@ -145,15 +158,36 @@ func _ready() -> void:
 	health.invulnerable_ms = 0.0
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
-	if definition.look.get("shape") == &"feral":
+	if definition.look.get("shape") == &"bellringer":
+		_view = load(BELL_VIEW_PATH).new()
+	elif definition.look.get("shape") == &"feral":
 		var feral = load(FERAL_VIEW_PATH).new()
 		feral.actor = self
 		_view = feral
+	elif definition.look.get("shape") == &"forest_rootsnarer":
+		_view = load(ROOTSNARER_VIEW_PATH).new()
+	elif definition.look.get("shape")==&"marsh_lantern":
+		_view=load("res://scripts/enemy/marsh_lantern_view.gd").new()
+	elif definition.id == &"ruins_sentinel":
+		_view = load("res://scripts/enemy/ruins_sentinel_view.gd").new()
+		var hull := CapsuleShape3D.new()
+		hull.radius = definition.body_radius()
+		hull.height = 1.8
+		$Collision.shape = hull
+		$Collision.position.y = hull.height * .5
+		health.damage_modifier = _ruins_guard_damage
+		health.damage_mitigated.connect(Callable(_view, &"guard_flash"))
 	else:
 		_view = EnemyView.new()
+	if definition.attack_kind == &"bell_summon":
+		bell_summon = BELL_SUMMON_SCRIPT.new()
 	_view.name = "View"
 	_view.look = definition.look
 	model_root.add_child(_view)
+	if definition.attack_kind == &"root_snare":
+		_root_snare = ROOT_SNARE_SCRIPT.new()
+		_root_snare.name = "RootSnare"
+		add_child(_root_snare)
 	if definition.steals_cats:
 		_carry_anchor = Node3D.new()
 		_carry_anchor.name = "CarryAnchor"
@@ -176,6 +210,7 @@ func stun(seconds: float) -> void:
 	if _died or state == State.PULLED or seconds <= 0.0:
 		return
 	_stun_left = maxf(_stun_left, seconds)
+	if is_instance_valid(_root_snare): _root_snare.cancel()
 	if state == State.WINDUP or state == State.DASH:
 		_end_attack()
 		state = State.RECOVER
@@ -330,6 +365,10 @@ func strike_count() -> int:
 func set_active(on: bool) -> void:
 	active = on
 	if not on:
+		if is_instance_valid(_root_snare): _root_snare.cancel()
+		if definition!=null and definition.attack_kind==&"marsh_lantern":
+			var islands := _marsh_islands()
+			if islands!=null: islands.clear_owner(self)
 		velocity = Vector3.ZERO
 		release_cat()
 		if state == State.WINDUP or state == State.DASH:
@@ -369,6 +408,7 @@ func may_be_moved() -> bool:
 
 ## Elsewhere at once (the WaveDirector moving a straggler somewhere the camera cannot see).
 func teleport_to(at: Vector3) -> void:
+	if is_instance_valid(_root_snare): _root_snare.cancel()
 	release_cat()
 	if is_instance_valid(_view):
 		_view.clear_attack_tell()
@@ -392,6 +432,9 @@ func pull_into(at: Vector3, seconds: float) -> void:
 	release_cat()
 	_end_attack()
 	state = State.PULLED
+	if definition.attack_kind==&"marsh_lantern":
+		var islands := _marsh_islands()
+		if islands!=null: islands.clear_owner(self)
 	velocity = Vector3.ZERO
 	_knockback = Vector3.ZERO
 	collision_layer = 0
@@ -451,11 +494,29 @@ static func reset_totals() -> void:
 static func _tally(key: String) -> void:
 	totals[key] = int(totals.get(key, 0)) + 1
 
+## Scene-local world islands are independent of this moving model.
+func _marsh_islands(create: bool=false) -> Node3D:
+	if not is_inside_tree() or get_tree().current_scene==null: return null
+	var manager := get_tree().get_first_node_in_group("marsh_islands") as Node3D
+	if manager==null and create:
+		manager=load("res://scripts/enemy/marsh_islands.gd").new()
+		manager.name="MarshIslands"
+		get_tree().current_scene.add_child(manager)
+	return manager
+
 func _end_attack() -> void:
+	if is_instance_valid(_root_snare): _root_snare.cancel()
+	if definition!=null and definition.attack_kind==&"marsh_lantern":
+		var islands := _marsh_islands()
+		if is_instance_valid(islands):
+			if _died or not active: islands.clear_owner(self)
+			else: islands.cancel_warning(self)
 	# An interruption (including defeat or stun between physics ticks) must
 	# not leave a cosmetic warning behind. The existing attack state is untouched.
 	if is_instance_valid(_view):
 		_view.clear_attack_tell()
+	if bell_summon != null:
+		bell_summon.cancel(self)
 	_aiming.erase(serial)
 	_lunging.erase(serial)
 	_dash_left = 0.0
@@ -636,6 +697,35 @@ func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) 
 			return Vector3.ZERO
 		return _pursue(to, delta) * definition.chase_speed()
 	match definition.attack_kind:
+		&"root_snare":
+			if dist <= definition.attack_range() and _cooldown <= 0.0 and is_instance_valid(_root_snare) \
+					and _root_snare.try_mark(self,_player,definition.attack_range(),_attack_run):
+				_begin(&"root_snare",to)
+				return Vector3.ZERO
+			if _cooldown>0.0 and dist<definition.attack_range()*.78:return Vector3.ZERO
+			return _pursue(to,delta)*definition.chase_speed()
+		&"marsh_lantern":
+			# The spirit seeds its own path, not an unavoidable spot under the
+			# player. A rim/obstacle/other island rejects the cast.
+			if dist<=definition.attack_range() and _cooldown<=0.0 and World.segment_clear(global_position,_player.global_position,.18):
+				var islands := _marsh_islands(true)
+				if islands!=null and islands.reserve(self):
+					_begin(&"marsh_lantern",to)
+					return Vector3.ZERO
+			# While the previous embers burn, drift to a genuinely different
+			# patch of free ground. The annulus and shared cap are authoritative.
+			var drift := Vector3(-to.z,0,to.x).normalized()*(1.0 if serial%2==0 else -1.0)
+			var heading: Vector3=to.normalized() if dist>definition.attack_range() else (drift+to.normalized()*(.40 if dist>3 else -.6)).normalized()
+			return _pursue(heading,delta)*definition.chase_speed()
+		&"bell_summon":
+			if dist >= 2.5 and dist <= definition.preferred_range() and _cooldown <= 0.0 \
+					and World.segment_clear(global_position,_player.global_position,.18) and bell_summon.start(self):
+				bell_casts += 1
+				_begin(&"bell_summon",to)
+				return Vector3.ZERO
+			# A full roster, active echo or obstructed casting lane still leaves
+			# this actor a normal melee attacker, not a harmless stationary prop.
+			# The original melee path below shares cooldown and collision.
 		&"lunge":
 			if dist <= definition.lunge_trigger_m and _cooldown <= 0.0 and _lunging.size() < MAX_LUNGING:
 				_lunging[serial] = true
@@ -659,7 +749,14 @@ func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) 
 				return _pursue(-to, delta) * definition.chase_speed() * 0.8
 			return Vector3.ZERO
 	# melee
+	if definition.id == &"ruins_sentinel" and not World.segment_clear(global_position, _player.global_position, .12):
+		return _pursue(to, delta) * definition.chase_speed()
 	if dist <= definition.attack_range() and _cooldown <= 0.0:
+		# The Sentinel must visibly turn its plate into position before striking.
+		# Once it commits, the attack and its shield hold this same bearing.
+		if definition.id == &"ruins_sentinel" and to.length_squared() > .0001 \
+				and (-model_root.global_transform.basis.z).dot(to.normalized()) < .97:
+			return Vector3.ZERO
 		_begin(&"melee", to)
 		return Vector3.ZERO
 	if dist <= definition.attack_range() * 0.9:
@@ -683,6 +780,8 @@ func _begin(kind: StringName, toward: Vector3) -> void:
 	state = State.WINDUP
 	_timer = _windup_length()
 	_strike_dir = toward.normalized() if toward.length_squared() > 1e-4 else -model_root.global_transform.basis.z
+	if definition.id == &"ruins_sentinel":
+		model_root.rotation.y = atan2(-_strike_dir.x,-_strike_dir.z)
 
 ## The end of the wind-up.
 func _release() -> void:
@@ -691,6 +790,23 @@ func _release() -> void:
 	if is_instance_valid(_view):
 		_view.clear_attack_tell()
 	match _windup_kind:
+		&"root_snare":
+			_strikes+=1
+			last_strike = _root_snare.release(self,_player,_player_health,definition.damage,definition.id,_attack_run) if is_instance_valid(_root_snare) else "no_mark"
+		&"marsh_lantern":
+			var islands := _marsh_islands()
+			if islands!=null and islands.activate(self):
+				_strikes+=1
+				_tally("marsh_islands")
+		&"bell_summon":
+			_strikes += 1
+			if bell_summon != null and bell_summon.release(self):
+				bell_summons += 1
+				_tally("bell_summons")
+			# enemy_spawned listeners run synchronously. A lethal hit, defeat
+			# or ritual pull during that signal owns the final state.
+			if _died or not active or state == State.PULLED:
+				return
 		&"lunge":
 			lunges += 1
 			_tally("lunges")
@@ -823,6 +939,9 @@ func _strike() -> void:
 	if to.length() > 0.05 and _strike_dir.angle_to(to.normalized()) > deg_to_rad(definition.strike_arc_deg) * 0.5:
 		last_strike = "out_of_arc"
 		return
+	if definition.id == &"ruins_sentinel" and not World.segment_clear(global_position, _player.global_position, .12):
+		last_strike = "obstructed"
+		return
 	last_strike = "hit" if _player_health.apply_described_damage(definition.damage, self, definition.id, &"melee", _attack_run) else "blocked"
 
 func _strike_spectral_decoy() -> void:
@@ -908,11 +1027,29 @@ func _face(dir: Vector3, delta: float) -> void:
 	if dir.length_squared() < 1e-4:
 		return
 	var yaw := atan2(-dir.x, -dir.z)
+	if definition.id == &"ruins_sentinel":
+		if is_stunned(): return
+		if state in [State.WINDUP, State.RECOVER]:
+			# _begin aligns once within 14°, then retains the actual strike aim.
+			return
+		model_root.rotation.y = rotate_toward(model_root.rotation.y, yaw, RuinsGuard.TURN_SPEED * delta)
+		return
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, 10.0 * delta)
+
+func _ruins_guard_damage(amount: int, origin: Vector3) -> int:
+	return RuinsGuard.resolve(amount, global_position, -model_root.global_transform.basis.z, origin)
 
 # --- getting hurt -----------------------------------------------------------------------------
 
 func _on_damaged(amount: int, _remaining: int, source: Node) -> void:
+	# Health.damaged only runs for a real accepted hit, never a rejected
+	# i-frame, zero damage or already dead actor.
+	if state == State.WINDUP and _windup_kind == &"bell_summon" and bell_summon != null and bell_summon.pending >= 0:
+		bell_interruptions += 1
+		_end_attack()
+		state = State.RECOVER
+		_timer = definition.recovery_ms
+		_cooldown = definition.attack_cooldown_ms
 	Events.enemy_hit_number.emit(self, amount)
 	# A thief's grab or swipe is broken by any hit; a held cat is let go after enough.
 	if state == State.WINDUP and _windup_kind in [&"grab", &"snatch"]:
@@ -952,7 +1089,7 @@ func _on_died() -> void:
 	collision_mask = 0
 	remove_from_group("enemies")
 	Events.hit_stop_minor.emit(Balance.HIT_STOP_ENEMY_KILL_MS)
-	Events.enemy_died.emit(self, definition.xp_value)
+	Events.enemy_died.emit(self, xp_value_override if xp_value_override >= 0 else definition.xp_value)
 	_view.die()
 	var fx := get_tree().get_first_node_in_group("effects")
 	if fx != null and fx.has_method("puff"):

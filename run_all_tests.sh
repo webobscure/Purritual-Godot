@@ -218,6 +218,42 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "connectivity_journey" =~ $O
 	rm -f "$FORK_LOG"
 fi
 
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "forest_rootsnarer_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-forest-rootsnarer.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("forest_rootsnarer FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "bellringer_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" BellringerJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("bellringer FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
+suite "MARSH LANTERN (032)" marsh_lantern_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "marsh_lantern_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" MarshLanternJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("marsh_lantern FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
@@ -227,6 +263,19 @@ suite "PRACTICE CLEARING" training_clearing_test "\[PASS\]|\[FAIL\]|checks:|RESU
 suite "REPLAY CLEARING" replay_clearing_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN FOUNDATION (seed, streams, pause)" run_foundation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 suite "SHADOW CREATURE" enemy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+# Independent mixed staged-enemy journey, with all four in a live main scene.
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "staged_enemy_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	STAGED_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-staged-enemies.sh" >"$STAGED_LOG" 2>&1; then
+		FAILED+=("STAGED ENEMIES MIXED FROM F5")
+		tail -55 "$STAGED_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$STAGED_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$STAGED_LOG")))
+	rm -f "$STAGED_LOG"
+fi
+
 suite "ENEMY ATTACK TELLS" enemy_attack_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "PLAYER DEATH WITH A CAT" player_death_carry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
 suite "PLAYER VIEW / RIGGED CULTIST (D12-B3)" player_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
@@ -394,6 +443,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "pilgrim_waypoint_journe
 	grep -E '^checks:|^RESULT:' "$WAYPOINT_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$WAYPOINT_LOG")))
 	rm -f "$WAYPOINT_LOG"
+fi
+
+# D34: staged sentinel through the ordinary F5 scene and native input.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "ruins_sentinel_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== RUINS SENTINEL FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	SENTINEL_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --ruins-sentinel >"$SENTINEL_LOG" 2>&1; then
+		FAILED+=("RUINS SENTINEL FROM F5")
+		tail -45 "$SENTINEL_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$SENTINEL_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$SENTINEL_LOG")))
+	rm -f "$SENTINEL_LOG"
 fi
 
 # Accessibility journey: real keyboard and controller deliveries across two process launches.

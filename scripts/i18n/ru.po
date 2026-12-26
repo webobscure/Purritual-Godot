@@ -1801,3 +1801,21 @@ msgstr "ПЕРЕДЫШКА · %d С"
 
 msgid "RESPITE ENDED"
 msgstr "ПЕРЕДЫШКА ОКОНЧЕНА"
+
+msgid "Forest Rootsnarer"
+msgstr "Лесной корнелов"
+
+msgid "Root snare"
+msgstr "Корневая ловушка"
+
+msgid "Marsh Lantern"
+msgstr "Болотный фонарь"
+
+msgid "Marsh ember"
+msgstr "Болотный уголёк"
+
+msgid "Graveyard Bellringer"
+msgstr "Кладбищенский звонарь"
+
+msgid "Ruins Sentinel"
+msgstr "Страж руин"

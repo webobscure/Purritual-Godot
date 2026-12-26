@@ -7,12 +7,17 @@ extends Node
 ## A generic, unannotated hit is still a real wound, not the previous attacker's hit.
 signal wound_accepted(attacker_id: StringName, kind: StringName, attack_run: int)
 signal damaged(amount: int, remaining: int, source: Node)
+## Amount stopped by an accepted hit's target-side modifier, not a rejected hit.
+signal damage_mitigated(saved: int)
 signal healed(amount: int, remaining: int)
 signal died
 
 @export var max_hp: int = 10
 @export var invulnerable_ms: float = 0.0
 
+## Optional target-owned pure rule (amount, world impact origin) -> damage.
+## Untouched on rejected hits; all other Health users keep the same gate.
+var damage_modifier: Callable
 var hp: int
 var _invuln_left: float = 0.0
 
@@ -37,20 +42,35 @@ func fraction() -> float:
 
 ## Returns true when the hit actually landed. Callers use the return value rather than
 ## assuming, so i-frames cannot be bypassed by an attack that forgot to check.
-func apply_damage(amount: int, source: Node = null) -> bool:
-	return apply_described_damage(amount, source, &"", &"unattributed", -1)
+func apply_damage(amount: int, source: Node = null, origin: Vector3 = Vector3.INF) -> bool:
+	return apply_damage_amount(amount, source, origin) > 0
 
 ## Same health gate and signal contract; attack sites supply stable, untranslated values.
-func apply_described_damage(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int) -> bool:
+func apply_described_damage(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int, origin: Vector3 = Vector3.INF) -> bool:
+	return apply_described_damage_amount(amount, source, attacker_id, kind, attack_run, origin) > 0
+
+## The accepted amount is returned as a value, not mutable "last damage" state
+## which could be overwritten by a synchronous secondary wound.
+func apply_damage_amount(amount: int, source: Node = null, origin: Vector3 = Vector3.INF) -> int:
+	return apply_described_damage_amount(amount, source, &"", &"unattributed", -1, origin)
+
+func apply_described_damage_amount(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int, origin: Vector3 = Vector3.INF) -> int:
 	if not is_alive() or is_invulnerable() or amount <= 0:
-		return false
-	hp = maxi(0, hp - amount)
+		return 0
+	var actual := amount
+	if damage_modifier.is_valid():
+		if not origin.is_finite() and is_instance_valid(source) and source is Node3D:
+			origin = (source as Node3D).global_position
+		actual = clampi(int(damage_modifier.call(amount, origin)), 1, amount)
+	hp = maxi(0, hp - actual)
 	_invuln_left = invulnerable_ms
 	wound_accepted.emit(attacker_id, kind, attack_run)
-	damaged.emit(amount, hp, source)
+	if actual < amount:
+		damage_mitigated.emit(amount - actual)
+	damaged.emit(actual, hp, source)
 	if hp == 0:
 		died.emit()
-	return true
+	return actual
 
 ## Grant i-frames without taking damage — used by the dash.
 func grant_invulnerability(milliseconds: float) -> void:
