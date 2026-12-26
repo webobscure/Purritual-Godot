@@ -116,6 +116,7 @@ var _pit: Node3D
 var _cycles: Array[Dictionary] = []
 var _budget: float = 0.0
 var _upkeep: float = 0.0
+var _watch_assigned := false
 var _progress := {}           # serial -> [best distance, seconds without getting closer]
 var _view: Camera3D           # never current: only asked where things would be on screen
 
@@ -227,7 +228,10 @@ func _spawn_one() -> Enemy:
 		return null
 	spawned += 1
 	spawned_by_kind[definition.id] = int(spawned_by_kind.get(definition.id, 0)) + 1
-	return _spawner.spawn(definition, at)
+	var e := _spawner.spawn(definition, at)
+	e.watch_candidate = not _watch_assigned and allowed_kinds.is_empty() and not World.layout.graveyard_watch.is_empty() \
+		and definition.id == EnemyRegistry.SHADOW_CREATURE
+	return e
 
 ## Which kind a spawn at `at` is: by every registered kind's spawn weight now, kinds at their
 ## cap left out. One draw from the kinds stream either way, so the sequence of draws does
@@ -339,6 +343,24 @@ func _seen_by(cam: Camera3D, p: Vector3) -> bool:
 			return true
 	return false
 
+## Designate an already-budgeted offscreen shadow, not a second spawner.
+## A dead/removed sentry is never replaced; ordinary exit/reward rules apply.
+## Keep all standard ring spawns and kind draws. Only this authored reassignment
+## is outside the ring, when both ends are unseen and the body is uncommitted.
+func _post_watch(enemies: Array, player: Node3D) -> void:
+	if _watch_assigned or not allowed_kinds.is_empty() or phase == Phase.BREATHER: return
+	var post := World.layout.graveyard_watch
+	if post.is_empty(): return
+	var p: Vector2 = post.mid
+	var dest := Vector3(p.x,0,p.y)
+	if player.global_position.distance_squared_to(dest) < SPAWN_RING.x*SPAWN_RING.x or is_visible(dest) or not World.is_free(dest,SPAWN_CLEARANCE): return
+	for e: Enemy in enemies:
+		if e.can_take_watch() and e.global_position.distance_squared_to(player.global_position) > SPAWN_RING.x*SPAWN_RING.x and not is_visible(e.global_position):
+			_watch_assigned = true
+			e.assign_watch(post)
+			repositioned += 1
+			break
+
 ## Breather disengagement, repositioning and culling (see the header).
 func _tend(target: int) -> void:
 	var player := _player()
@@ -346,18 +368,25 @@ func _tend(target: int) -> void:
 		return
 	var enemies: Array = _spawner.alive()
 	enemies.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.serial < b.serial)
+	_post_watch(enemies,player)
 	var by_distance := enemies.duplicate()
 	var pp := player.global_position
 	by_distance.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return a.global_position.distance_squared_to(pp) < b.global_position.distance_squared_to(pp))
 	var engaged_slots := BREATHER_ENGAGED if phase == Phase.BREATHER else HARD_CAP
-	for i in by_distance.size():
-		by_distance[i].set_engaged(i < engaged_slots)
+	for e: Enemy in by_distance:
+		# The local watch also eases during a breather. Its off-duty patrol
+		# stays at the plot, without spending one of the four pursuit slots.
+		if phase == Phase.BREATHER and not e.watch_post.is_empty():
+			e.set_engaged(false)
+			continue
+		e.set_engaged(engaged_slots > 0)
+		engaged_slots -= 1
 	var alive := enemies.size()
 	var seen := {}
 	for e: Enemy in enemies:
 		seen[e.serial] = true
-		if e.is_dead() or not e.may_be_moved():
+		if not e.watch_post.is_empty() or e.is_dead() or not e.may_be_moved():
 			continue
 		var dist := Vector2(e.global_position.x - pp.x, e.global_position.z - pp.z).length()
 		var track: Array = _progress.get(e.serial, [dist, 0.0])

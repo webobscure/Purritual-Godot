@@ -92,7 +92,20 @@ func _journey() -> void:
 			for v: Vector2 in journal.visited_segments():
 				if not expect(v.distance_to(trail[-1]) > 4.0, "unvisited end stays blank"): return
 	var id: StringName = chosen["zone"]
-	if not expect(journal.discovered_junctions().keys() == [id] and not journal.junction_label(id).is_empty() and journal.junction_label(&"not_discovered") == "", "exactly the physically reached fork is named; unknowns have no labels"): return
+	# A new optional junction may now lie right on the chosen primary road.
+	# Require all of those physically reached sites, but not any distant fork.
+	var reached: Dictionary = journal.discovered_junctions()
+	var nearby: Array[StringName] = []
+	var on_road: Array[StringName] = []
+	for site in layout.map_junctions():
+		var site_id: StringName = site.get("id", site["zone"])
+		var site_at: Vector2 = site["at"]
+		var distance := INF
+		for leg in range(1, trail.size()):
+			distance = minf(distance, Geometry2D.get_closest_point_to_segment(site_at, trail[leg-1], trail[leg]).distance_to(site_at))
+		if distance < 4.0: nearby.append(site_id)
+		if distance < 0.1: on_road.append(site_id)
+	if not expect(reached.has(id) and on_road.all(func(k: StringName) -> bool: return reached.has(k)) and reached.keys().all(func(k: StringName) -> bool: return nearby.has(k) and not journal.junction_label(k).is_empty()) and journal.junction_label(&"not_discovered") == "", "exactly the reached primary and local junctions are named; distant or unknown sites remain hidden"): return
 	var copy: Dictionary = journal.discovered_junctions()
 	copy.clear()
 	if not expect(journal.discovered_junctions().has(id), "waypoint caller cannot mutate exploration"): return

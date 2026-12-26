@@ -83,7 +83,7 @@ func _layouts() -> void:
 		and trial.world_radius == 41.0 and trial.route_variant and not trial.expanded_run and trial.links.is_empty()
 		and baseline.paths.size() == 4 and trial.paths.size() == 4)
 	check("ordinary RUN is 188m diameter (3.03× previous map area), same 14m altar clearing", a.world_radius == 94.0 and a.expanded_run and a.route_variant
-		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 11 and a.walkways()[8].points == a.forest_shortcut.long and a.rim_lookouts.size()==2,
+		and a.clearing_radius == baseline.clearing_radius and a.paths.size() == 4 and a.links.size() == 4 and a.walkways().size() == 11 + int(not a.swamp_crossing.is_empty()) + 2 * int(not a.graveyard_watch.is_empty()) + int(not a.ruins_gate.is_empty()) and a.walkways()[8].points == a.forest_shortcut.long and a.rim_lookouts.size()==2,
 		"%.3f× old RUN; %.3f× legacy area" % [pow(a.world_radius/54.0,2),pow(a.world_radius/baseline.world_radius,2)])
 	check("same seed replays actual topology, four crossroads, exact offers and decor plan", a.paths == b.paths and a.links == b.links
 		and a.crossroads == b.crossroads and a.zones == b.zones and RitualRoutePlan.options(a) == RitualRoutePlan.options(b)
@@ -287,9 +287,20 @@ func _traverse_and_offer() -> void:
 	var labels := builder.get_node_or_null("DistrictWaymarks")
 	var shapes := 0
 	for body in builder.find_children("Solids_*","StaticBody3D",false,false): shapes += body.get_child_count()
+	# The new return gate deliberately owns two separately changeable bodies;
+	# account for their currently registered physical circles, not meshes or
+	# arbitrary offsets in the steering total. The gate starts closed.
+	var gate_node := builder.get_node_or_null("RuinsGate")
+	var gate_ok := l.ruins_gate.is_empty() == (gate_node == null)
+	if gate_node != null:
+		var door: StaticBody3D = gate_node.get_node("Portcullis")
+		var fixed: StaticBody3D = gate_node.get_node("Buttresses")
+		gate_ok = gate_ok and not gate_node.opened and door.collision_layer == 1 and fixed.collision_layer == 1 \
+			and door.get_child_count() == l.ruins_gate.moving.size() and fixed.get_child_count() == l.ruins_gate.fixed.size()
+		shapes += door.get_child_count() + fixed.get_child_count()
 	var mmis := builder.get_node("Decor").find_children("*","MultiMeshInstance3D",true,false)
 	var direct := main.find_children("*","MeshInstance3D",true,false).size()
-	check("actual decor still batched and steering count matches physical solids",shapes==World.obstacle_count() and
+	check("actual decor still batched and steering count matches all physical solids including gate",gate_ok and shapes==World.obstacle_count() and
 		mmis.size()>100 and mmis.all(func(m: Node) -> bool: return (m as VisualInstance3D).layers==WorldBuilder.DECOR_LAYER),
 		"%d colliders, %d decor multimeshes, %d separate scene meshes" % [shapes,mmis.size(),direct])
 	check("four retained world-space crossroads labels; no HUD overlay",labels!=null and labels.labels.size()==4 and labels is Node3D)

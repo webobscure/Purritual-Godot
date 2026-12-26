@@ -21,6 +21,7 @@ extends Node3D
 ## Everything placed is planned first by plan(), a pure function of the layout, so the
 ## same seed always gives the same world and tests can check the plan without a window.
 
+const RUINS_GATE := preload("res://scripts/world/ruins_gate.gd")
 const CHUNK := 14.0
 ## World decoration's render layer. The camera and the moon see it; the pit light's
 ## shadow does not take casters from it.
@@ -38,6 +39,7 @@ const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
 const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
+const SWAMP_CROSSING_VIEW := preload("res://scripts/world/swamp_crossing_view.gd")
 const WINDFALL_VIEW := preload("res://scripts/world/forest_windfall_view.gd")
 const DISTRICT_WAYMARKS := preload("res://scripts/world/district_waymarks.gd")
 
@@ -66,6 +68,11 @@ func _ready() -> void:
 	_decor_root = Node3D.new()
 	_decor_root.name = "Decor"
 	add_child(_decor_root)
+	if not layout.ruins_gate.is_empty():
+		var gate := RUINS_GATE.new()
+		gate.name = "RuinsGate"
+		gate.site = layout.ruins_gate
+		add_child(gate)
 	_build_decor(plan(layout))
 	_build_edge()
 	_build_far_forest()
@@ -81,6 +88,11 @@ func _ready() -> void:
 		waymarks.name = "DistrictWaymarks"
 		waymarks.layout = layout
 		add_child(waymarks)
+	if not layout.swamp_crossing.is_empty():
+		var crossing := SWAMP_CROSSING_VIEW.new()
+		crossing.name = "SwampCrossingGuide"
+		crossing.data = layout.swamp_crossing
+		add_child(crossing)
 	ViewModes.props_changed.connect(func(on: bool) -> void: _decor_root.visible = on)
 	ViewModes.particles_changed.connect(func(on: bool) -> void:
 		for p in _particles:
@@ -129,6 +141,31 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 				var heading := (pts[1 if end == 0 else -2]-pts[end]).normalized()
 				var sign_at := pts[end]+heading*3.0+heading.orthogonal()*.90
 				out.append(_entry(kind,WorldLayout.FOREST,sign_at,yaw,1.0,_cached_spec(specs, kind)))
+	if not l.graveyard_watch.is_empty():
+		var watch := l.graveyard_watch
+		for c: Vector2 in watch.vaults:
+			var door := (watch.mid as Vector2)-c
+			var crypt := _entry(&"crypt",WorldLayout.GRAVEYARD,c,atan2(door.x,door.y),.65,_cached_spec(specs,&"crypt"))
+			out.append(crypt)
+			_take(solids,c,1.70)
+			_trial_take(physical_taken,crypt)
+		# Two raised gate markers at the aisle's actual watch thresholds. On
+		# the bypass, groups of votive candles mark a procession instead.
+		for sgn in [-1,1]:
+			var gate: Vector2 = watch.mid+watch.forward*sgn*WorldLayout.GRAVE_WATCH.WATCH_HALF
+			for lateral in [-1,1]:
+				var stake: Vector2 = gate+watch.side*WorldLayout.GRAVE_WATCH.WATCH_WIDTH*lateral
+				_take(solids,stake,.22)
+				out.append(_entry(&"grave_watch_pike",WorldLayout.GRAVEYARD,stake,0,1,_cached_spec(specs,&"grave_watch_pike")))
+		for i in [1,2]:
+			var candle: Vector2 = watch.long[i]+watch.side*.9
+			out.append(_entry(&"candles",WorldLayout.GRAVEYARD,candle,0,1.4,_cached_spec(specs,&"candles")))
+	# The gate is real, changeable terrain, not static decoration. Reserve its
+	# fixed walls both visually and physically before scattering scenic props.
+	if not l.ruins_gate.is_empty():
+		for at: Vector2 in l.ruins_gate.fixed:
+			_take(solids,at,l.GATE_PLAN.RADIUS)
+			_take(physical_taken,at,l.GATE_PLAN.RADIUS)
 	var grid_step := RUN_DECOR_CELL if l.expanded_run else CELL
 	var steps := int(ceil(l.world_radius * 2.0 / grid_step))
 	# Candidates on a jittered grid, then taken in a shuffled order: taken in raster order
@@ -153,6 +190,10 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 			var bleed: float = cand[5]
 			var r := p.length()
 			if r < l.clearing_radius + CLEARING_APRON or r > l.world_radius - 0.6:
+				continue
+			# Leave the exact wet rectangle and its visible edge free of
+			# random ground cover/trees; the authored surface supplies its art.
+			if WorldLayout.SWAMP_CROSSING.muck_distance(l.swamp_crossing,p)<.6:
 				continue
 			var zone := l.zone_at_xz(p)
 			if zone == WorldLayout.CLEARING:
@@ -213,7 +254,7 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 				q += Vector2(-seg.y, seg.x).normalized() * path_rng.randf_range(-0.5, 0.5)
 				var sspec := _cached_spec(specs, &"path_stone")
 				var entry := _entry(&"path_stone", &"path", q, path_rng.randf() * TAU, path_rng.randf_range(0.8, 1.2), sspec)
-				if not l.expanded_run or not _near_crossroad(l, q):
+				if (not l.expanded_run or not _near_crossroad(l, q)) and WorldLayout.SWAMP_CROSSING.muck_distance(l.swamp_crossing,q)>.4:
 					out.append(entry)
 		if not primary:
 			continue
@@ -329,6 +370,10 @@ static func _trial_clear(l: WorldLayout, taken: Dictionary, entry: Dictionary) -
 		if at.length() - col.z < l.clearing_radius + CLEARING_APRON \
 				or at.length() + col.z > l.world_radius - 0.2:
 			return false
+		# Muck extends slightly beyond the normal protected path width.
+		# Test actual collider extents, not a decoration's centroid.
+		if WorldLayout.SWAMP_CROSSING.muck_distance(l.swamp_crossing,at) < col.z+.35:
+			return false
 		if l.local_path_distance(at) < l.path_width * 0.5 + col.z + 0.5:
 			return false
 		if not _room(taken, at, col.z):
@@ -384,6 +429,14 @@ static func _kind_spec(kind: StringName) -> Dictionary:
 			]
 			spec["colliders"] = [Vector3(0, 0, 0.55)]
 			spec["footprint"] = 0.9
+		&"grave_watch_pike":
+			# Consecrated iron tooth, a ribbed warden's post; visual only.
+			spec.parts = [
+				[Resources.cylinder(.12,.22,.25,5),T.call(Vector3(0,.125,0)),Palette.STONE,false],
+				[Resources.cylinder(.055,.085,.68,5),T.call(Vector3(0,.55,0)),Palette.BONE,false],
+				[Resources.cylinder(.001,.13,.23,4),T.call(Vector3(0,1.0,0)),Palette.CANDLE,true],
+				[Resources.box(Vector3(.38,.09,.09)),T.call(Vector3(0,.73,0)),Palette.BONE,false]]
+			spec.shadow = false
 		&"crypt":
 			var cr := Palette.ZONE_GRAVEYARD_DECOR
 			spec["parts"] = [

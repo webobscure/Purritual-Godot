@@ -1729,3 +1729,39 @@ msgstr "Ваш след"
 
 msgid "North"
 msgstr "Север"
+
+msgid "Lower ford"
+msgstr "Нижняя переправа"
+
+msgid "Upper ford"
+msgstr "Верхняя переправа"
+
+msgid "MUD · SLOW"
+msgstr "ТОПЬ · МЕДЛЕННО"
+
+msgid "DRY BANK"
+msgstr "СУХАЯ КРОМКА"
+
+msgid "Watch aisle"
+msgstr "Дозорный проход"
+
+msgid "Pallbearers' turn"
+msgstr "Поворот погребальной тропы"
+
+msgid "Ruins postern"
+msgstr "Калитка руин"
+
+msgid "SEALED · STAND STILL ON THE BRASS RUNE"
+msgstr "ЗАПЕРТО · ЗАМРИ НА ЛАТУННОЙ РУНЕ"
+
+msgid "POSTERN SEALED · FOLLOW THE BENT ROAD"
+msgstr "КАЛИТКА ЗАПЕРТА · ИДИ ПО ИЗВИЛИСТОЙ ТРОПЕ"
+
+msgid "POSTERN OPEN · WAY HOME"
+msgstr "КАЛИТКА ОТКРЫТА · ПУТЬ ДОМОЙ"
+
+msgid "RUINS POSTERN · OPEN"
+msgstr "КАЛИТКА РУИН · ОТКРЫТА"
+
+msgid "SHORT WAY HOME · FOLLOW THE CHEVRON TO THE RUNE"
+msgstr "КОРОТКИЙ ПУТЬ ДОМОЙ · ИДИ ПО СТРЕЛКЕ К РУНЕ"

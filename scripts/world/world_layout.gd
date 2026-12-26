@@ -14,7 +14,10 @@ extends RefCounted
 ## running as arcs. Everything random about the world (borders, paths, every decoration)
 ## comes from this seed, so one seed is one world.
 
+const SWAMP_CROSSING := preload("res://scripts/world/swamp_crossing.gd")
 const WINDFALL := preload("res://scripts/world/forest_windfall.gd")
+const GRAVE_WATCH := preload("res://scripts/world/graveyard_watch.gd")
+const GATE_PLAN := preload("res://scripts/world/ruins_gate_plan.gd")
 const DEFAULT_SEED := 20261009
 const LEGACY_RADIUS := 41.0
 const EXPANDED_RADIUS := 94.0
@@ -49,8 +52,11 @@ var paths: Array[Dictionary] = []
 var links: Array[Dictionary] = []
 var crossroads: Array[Dictionary] = []
 var forest_shortcut: Dictionary = {}
+var swamp_crossing: Dictionary = {}
+var graveyard_watch: Dictionary = {}
 ## Two short outward branches from different wide radial loops. Their actual
 ## endpoints can be discovered/pinned after a player reaches the cairn.
+var ruins_gate: Dictionary = {}
 var rim_lookouts: Array[Dictionary] = []
 var _walkways: Array[Dictionary] = []
 var _path_cells: Dictionary = {} # expanded-only exact local segment index
@@ -146,6 +152,16 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 			forest_shortcut = windfall
 			_walkways.append({"id": &"windfall_bank", "points": forest_shortcut.long})
 		_build_rim_lookouts()
+		swamp_crossing = SWAMP_CROSSING.plan(self, rng_for("swamp_crossing"))
+		if not swamp_crossing.is_empty():
+			_walkways.append({"id": &"swamp_dry_bank", "points": swamp_crossing.long})
+		graveyard_watch = GRAVE_WATCH.plan(self)
+		if not graveyard_watch.is_empty():
+			_walkways.append({"id": &"graveyard_watch_aisle", "points": graveyard_watch.aisle})
+			_walkways.append({"id": &"graveyard_pall_path", "points": graveyard_watch.long})
+		ruins_gate = GATE_PLAN.plan(self)
+		if not ruins_gate.is_empty():
+			_walkways.append({"id":GATE_PLAN.TRACK_ID, "points":ruins_gate.short})
 		_index_paths()
 
 static func near_zone(id: StringName) -> bool:
@@ -219,6 +235,9 @@ func map_junctions() -> Array[Dictionary]:
 	var out: Array[Dictionary] = crossroads.duplicate()
 	if not forest_shortcut.is_empty(): out.append_array(forest_shortcut.junctions)
 	out.append_array(rim_lookouts)
+	if not swamp_crossing.is_empty(): out.append_array(swamp_crossing.junctions)
+	if not graveyard_watch.is_empty(): out.append_array(graveyard_watch.junctions)
+	if not ruins_gate.is_empty(): out.append(ruins_gate.junction)
 	return out
 
 ## All paths that are actually worn into the ground and protected from solids.
@@ -336,6 +355,12 @@ func path_distance_xz(p: Vector2) -> float:
 		for i in pts.size() - 1:
 			best = minf(best, _segment_distance(p, pts[i], pts[i + 1]))
 	return best
+
+## Movement surfaces are stateless: the player's actual ground position is
+## the only input. No slowdown outside the small authored rectangle, even on
+## the other (dry) path through this same biome.
+func swamp_speed_factor(p: Vector3) -> float:
+	return SWAMP_CROSSING.movement_factor(swamp_crossing,Vector2(p.x,p.z))
 
 func is_inside(p: Vector3, margin: float = 0.0) -> bool:
 	return Vector2(p.x, p.z).length() <= world_radius - margin

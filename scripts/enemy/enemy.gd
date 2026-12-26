@@ -60,6 +60,12 @@ var active: bool = true
 ## False sends it off in a breather (WaveDirector): it backs away and does not strike
 ## until it is engaged again.
 var engaged: bool = true
+## A director-born melee shadow may take one graveyard post per ordinary run.
+## Not a new enemy kind: same body, damage, telegraph, health and death reward.
+var watch_candidate := false
+var watch_post: Dictionary = {}
+var watch_alerted := false
+var _patrol_end := 0
 
 @onready var health: Health = $Health
 @onready var model_root: Node3D = $ModelRoot
@@ -215,6 +221,32 @@ func speed_factor() -> float:
 
 # --- public ---------------------------------------------------------------------------------
 
+func can_take_watch() -> bool:
+	return watch_candidate and active and may_be_moved() and health.hp == health.max_hp and not is_stunned() \
+		and not is_slowed() and _knockback.length_squared() < .001 and decoy_target() == null and strike_count() == 0
+
+func assign_watch(post: Dictionary) -> void:
+	watch_post = post
+	watch_candidate = false
+	add_to_group("graveyard_sentry")
+	var at: Vector2 = post.mid
+	teleport_to(Vector3(at.x,0,at.y))
+	state = State.IDLE
+
+func _on_watch_lane(at: Vector3) -> bool:
+	return WorldLayout.GRAVE_WATCH.covers(watch_post,Vector2(at.x,at.z))
+
+func _patrol_wish(delta: float) -> Vector3:
+	var pt: Vector2 = watch_post.patrol[_patrol_end]
+	var to := Vector3(pt.x,0,pt.y)-global_position
+	to.y = 0.0
+	if to.length_squared() < .18*.18:
+		_patrol_end = 1-_patrol_end
+		_steer_dir = Vector3.ZERO
+		return Vector3.ZERO
+	return _pursue(to,delta)*definition.move_speed()
+
+
 func is_dead() -> bool:
 	return _died
 
@@ -262,6 +294,7 @@ func may_target_decoy() -> bool:
 
 func target_decoy(d: Node3D) -> bool:
 	if not may_target_decoy() or not is_instance_valid(d) or not d.is_active(): return false
+	if not watch_post.is_empty() and not _on_watch_lane(d.global_position): return false
 	_decoy = d
 	_steer_dir = Vector3.ZERO
 	return true
@@ -463,6 +496,18 @@ func _physics_process(delta: float) -> void:
 		to.y = 0.0
 		dist = to.length()
 
+	var patrolling := false
+	if not watch_post.is_empty():
+		# A carried cat does not override the local watch. No through-wall
+		# sight, global attraction or ranged damage on the pallbearers' road.
+		var sensed := decoy if decoy != null else _player
+		watch_alerted = hunting and engaged and sensed != null and _on_watch_lane(sensed.global_position) \
+			and global_position.distance_squared_to(sensed.global_position) <= pow(definition.detection_radius(),2) \
+			and World.segment_clear(global_position,sensed.global_position,.18)
+		patrolling = not watch_alerted and state in [State.NOTICE,State.IDLE,State.CHASE,State.RETREAT]
+		if patrolling:
+			state = State.IDLE
+			_decoy = null
 	if definition.steals_cats:
 		_decide(delta)
 	# What it is closing on: the player, or (a cat thief) the loose cat it has claimed.
@@ -478,7 +523,9 @@ func _physics_process(delta: float) -> void:
 	var stunned := _stun_left > 0.0
 	if stunned:
 		_stun_left = maxf(0.0, _stun_left - delta)
-	match state if not stunned else -1:
+	if patrolling and not stunned:
+		wish = _patrol_wish(delta)
+	match state if not stunned and not patrolling else -1:
 		State.SPAWNING:
 			_timer -= ms
 			if _timer <= 0.0:
@@ -571,7 +618,7 @@ func _physics_process(delta: float) -> void:
 	var look := _strike_dir
 	if state in [State.CHASE, State.NOTICE]:
 		look = gto
-	elif state in [State.RETREAT, State.HOLDING]:
+	elif patrolling or state in [State.RETREAT, State.HOLDING]:
 		look = velocity
 	_face(look, delta)
 	_view.update(self, delta)

@@ -225,12 +225,16 @@ func _physics_process(delta: float) -> void:
 	var wish_dir := (Vector3(input.x, 0.0, input.y)).rotated(Vector3.UP, _camera_yaw)
 	if wish_dir.length_squared() > 0.01:
 		last_move_direction = wish_dir.normalized()
-	var top_speed := move_speed() * (_carry_factor() if is_carrying() else 1.0)
+	# The mud is an actual ground rectangle, not a retained stat/perk or
+	# an Area enter/exit event. Walking and dashing both use the same local
+	# traction; your ordinary carrying slowdown and dash timers still apply.
+	var terrain_factor := World.layout.swamp_speed_factor(global_position)
+	var top_speed := move_speed() * (_carry_factor() if is_carrying() else 1.0) * terrain_factor
 	var wish := wish_dir * top_speed
 
 	if _dash_left > 0.0:
-		velocity.x = _dash_dir.x * _dash_speed()
-		velocity.z = _dash_dir.z * _dash_speed()
+		velocity.x = _dash_dir.x * _dash_speed() * terrain_factor
+		velocity.z = _dash_dir.z * _dash_speed() * terrain_factor
 	else:
 		var rate := acceleration if wish.length_squared() > 0.001 else deceleration
 		velocity.x = move_toward(velocity.x, wish.x + _knockback.x, rate * delta)

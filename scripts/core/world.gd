@@ -49,6 +49,17 @@ func add_obstacle(at: Vector3, radius: float) -> void:
 	_grid[key].append(Vector3(at.x, at.z, radius))
 	_count += 1
 
+## Remove only an exact registered circle; neighbouring solids and counts remain intact.
+func remove_obstacle(at: Vector3, radius: float) -> void:
+	var key := _cell(Vector2(at.x, at.z))
+	if not _grid.has(key): return
+	var bucket: Array = _grid[key]
+	var idx := bucket.find(Vector3(at.x, at.z, radius))
+	if idx < 0: return
+	bucket.remove_at(idx)
+	if bucket.is_empty(): _grid.erase(key)
+	_count -= 1
+
 func obstacle_count() -> int:
 	return _count
 

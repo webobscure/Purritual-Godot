@@ -130,6 +130,43 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "grand_pilgrimage_journey" =
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
 	rm -f "$FORK_LOG"
 fi
+suite "SWAMP CROSSING (024)" swamp_crossing_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "swamp_crossing_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" SwampCrossingJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("swamp_crossing FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+suite "GRAVEYARD WATCH (025)" graveyard_watch_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "graveyard_watch_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" GraveyardWatchJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("graveyard_watch FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+suite "RUINS RETURN GATE (026)" ruins_gate_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "ruins_gate_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" RuinsGateJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("ruins_gate FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no

@@ -64,7 +64,7 @@ func _run() -> void:
 			for cell_z in range(-10,11):
 				var sample := Vector2(cell_x,cell_z)*9.4+Vector2(grid_rng.randf_range(-4.6,4.6),grid_rng.randf_range(-4.6,4.6))
 				destinations_ok=destinations_ok and absf(l.local_path_distance(sample)-minf(WorldLayout.PATH_LOCAL_REACH,l.path_distance_xz(sample)))<.001
-		var ok := exterior_ok and destinations_ok and timber.size() >= 5 and not f.is_empty() and l.map_junctions().size() == 8 and l.rim_lookouts.size()==2
+		var ok := exterior_ok and destinations_ok and timber.size() >= 5 and not f.is_empty() and l.map_junctions().size() == 8 + 2 * int(not l.swamp_crossing.is_empty()) + 2 * int(not l.graveyard_watch.is_empty()) + int(not l.ruins_gate.is_empty()) and l.rim_lookouts.size()==2
 		for c: Vector3 in timber:
 			var at := Vector2(c.x,c.y)
 			min_room = minf(min_room,l.path_distance_xz(at)-c.z)
