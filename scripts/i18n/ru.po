@@ -1355,3 +1355,72 @@ msgstr "ОСТАТЬСЯ В ЗАБЕГЕ"
 
 msgid "END RUN · ENTER PRACTICE"
 msgstr "ЗАВЕРШИТЬ ЗАБЕГ И НАЧАТЬ ТРЕНИРОВКУ"
+
+msgid "EQUIPMENT"
+msgstr "ЭКИПИРОВКА"
+
+msgid "Weapons"
+msgstr "Оружие"
+
+msgid "Upgrades"
+msgstr "Улучшения"
+
+msgid "Blessings"
+msgstr "Благословения"
+
+msgid "Ritual dagger"
+msgstr "Ритуальный кинжал"
+
+msgid "Ritual staff"
+msgstr "Ритуальный посох"
+
+msgid "%d damage"
+msgstr "Урон: %d"
+
+msgid "Rank %d/%d"
+msgstr "Ранг %d/%d"
+
+msgid "No blessings chosen yet."
+msgstr "Благословения пока не выбраны."
+
+msgid "No upgrades chosen yet."
+msgstr "Улучшения пока не выбраны."
+
+msgid "Previous"
+msgstr "Назад"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "ENCOUNTER REHEARSAL"
+msgstr "РЕПЕТИЦИЯ ВСТРЕЧИ"
+
+msgid "REHEARSE AGAIN"
+msgstr "ПОВТОРИТЬ РЕПЕТИЦИЮ"
+
+msgid "BACK TO PRACTICE CLEARING"
+msgstr "НА УЧЕБНУЮ ПОЛЯНУ"
+
+msgid "REHEARSE AN ENCOUNTER"
+msgstr "РЕПЕТИЦИЯ ВСТРЕЧИ"
+
+msgid "Choose a god you have seen in a run."
+msgstr "Выбери бога, которого уже встречал в забеге."
+
+msgid "Meet a god in a run to rehearse its first attack here."
+msgstr "Встреть бога в забеге, и здесь можно будет потренироваться уклоняться от его первой атаки."
+
+msgid "Watch the ground. Leave the marked area before the strike lands."
+msgstr "Следи за меткой на земле. Выйди за её край до удара."
+
+msgid "The strike hit you. Press Esc to try again from the same spot."
+msgstr "Удар задел тебя. Нажми Esc, чтобы попробовать ещё раз с того же места."
+
+msgid "The strike missed you. Press Esc to repeat or return to the clearing."
+msgstr "Удар прошёл мимо. Нажми Esc, чтобы повторить или вернуться на поляну."
+
+msgid "The encounter ended early. Press Esc to rehearse again."
+msgstr "Встреча закончилась раньше удара. Нажми Esc, чтобы повторить."
+
+msgid "BACK"
+msgstr "НАЗАД"

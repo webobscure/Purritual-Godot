@@ -124,6 +124,7 @@ suite "DASH FEEDBACK / HUD" dash_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT
 suite "DAGGER SWEEP INTEGRATION" dagger_sweep_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "RITUAL CAST INTEGRATION" ritual_cast_integration_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "PRACTICE EFFIGY" practice_effigy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "ENCOUNTER REHEARSAL" encounter_rehearsal_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "RITUAL CAST VIEW" ritual_cast_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "SPELL MUZZLES" spell_muzzle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL GESTURE" ritual_gesture_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
@@ -159,6 +160,7 @@ suite "ENGLISH / РУССКИЙ" localization_test "\[PASS\]|\[FAIL\]|checks:|RE
 suite "FIELD BESTIARY" field_bestiary_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "HUD AND CHOICE POINTER (D14-A)" hud_d14_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "CURRENT RUN EQUIPMENT" run_loadout_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "HUD READABLE HIERARCHY" hud_redesign_test "\[PASS\]|\[FAIL\]|LAYOUT|checks:|RESULT:" 30 yes
 suite "FERAL ANIMATION PROTOTYPE (D13-B)" feral_animation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "FERAL READABILITY POLISH (D13-B2)" feral_readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes

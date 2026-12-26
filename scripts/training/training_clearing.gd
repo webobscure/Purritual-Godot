@@ -1,22 +1,11 @@
-extends Node3D
+extends "res://scripts/training/practice_stage.gd"
 ## A small, disposable court, not a live hunt with a few systems turned off.
 const CAT := preload("res://scenes/entities/cat.tscn")
-const SPAWN := Vector3(0.9, 0, 7.5)
-const RADIUS := 13.0
-const SIDES := 40
-const CHALK := Color("a6c1ba")
 
 var cat: Node3D
 var misses := 0
 var landings := 0
 var _airborne := false
-
-func _enter_tree() -> void:
-	RunState.begin_run(RunState.Mode.PRACTICE, WorldLayout.DEFAULT_SEED)
-	var yard := WorldLayout.new(WorldLayout.DEFAULT_SEED)
-	yard.world_radius = RADIUS
-	yard.clearing_radius = RADIUS
-	World.use_layout(yard)
 
 func _ready() -> void:
 	_build_court()
@@ -62,28 +51,3 @@ func _on_landed(who: Node3D) -> void:
 	landings += 1
 	$TrainingHUD.show_stage(&"landed")
 	_place_cat.call_deferred()
-
-func _build_court() -> void:
-	var court: StaticBody3D = $Court
-	Stylized.place(court, Stylized.cylinder(RADIUS + 0.5, RADIUS + 0.8, 0.28, Color("343441"), SIDES), Vector3.DOWN * 0.15)
-	# The visible low stone edging is the actual physics wall. Keep its narrow
-	# segments tangent to the disc, with overlapping ends so dash cannot slip through.
-	var width := 2.0 * RADIUS * tan(PI / SIDES) + 0.11
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(width, 2.0, 0.36)
-	for i in SIDES:
-		var a := TAU * i / SIDES
-		var p := Vector3(sin(a), 0, cos(a)) * RADIUS
-		Stylized.place(court, Stylized.box(Vector3(width - 0.10, 0.26, 0.36), Color("555264")), p + Vector3.UP * 0.12, Vector3.ONE, Vector3(0, a, 0))
-		var block := CollisionShape3D.new()
-		block.shape = shape
-		Stylized.place(court, block, p + Vector3.UP * 0.5, Vector3.ONE, Vector3(0, a, 0))
-		if i % 5 == 0:
-			Stylized.place(court, Stylized.cylinder(0.16, 0.26, 0.82, Color("46414e"), 8), p + Vector3.UP * 0.4)
-			var lamp := Stylized.sphere(0.16, CHALK, 5, 8)
-			lamp.material_override = Stylized.emissive(CHALK, 1.2)
-			Stylized.place(court, lamp, p + Vector3.UP * 0.88)
-	# A hand-drawn looking launch line and three ticks lead from cat to pit.
-	Stylized.place(court, Stylized.box(Vector3(2.6, 0.018, 0.075), CHALK), Vector3(0, 0.025, SPAWN.z - 0.5))
-	for i in 3:
-		Stylized.place(court, Stylized.box(Vector3(0.08, 0.018, 0.26), CHALK), Vector3(0, 0.025, 5.9 - i * 0.65))

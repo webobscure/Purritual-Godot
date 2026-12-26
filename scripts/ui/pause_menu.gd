@@ -15,6 +15,7 @@ extends CanvasLayer
 ## pause is held. While it is up, the ModalDirector waits (it opens nothing in a paused
 ## tree); a choice that came due opens once play resumes. RESTART RUN is the restart R does (RunState.restart_run()).
 
+const Loadout := preload("res://scripts/ui/run_loadout.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
 const REASON := &"player_pause"
@@ -26,6 +27,8 @@ var _state: String = ""
 var _root: Control
 var _resume: Button
 var _guide: Button
+var _equipment: Button
+var _loadout: Loadout
 var _settings: Button
 var _settings_page: VBoxContainer
 var _menu: VBoxContainer
@@ -73,6 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_open():
 		if _book.visible: _book.close()
+		elif _loadout.visible: _close_loadout()
 		elif _settings_page.visible: _close_settings()
 		elif _practice_page.visible: _close_practice()
 		else: resume()
@@ -99,6 +103,7 @@ func resume() -> void:
 	if not is_open():
 		return
 	if _book.visible: _book.close()
+	if _loadout.visible: _close_loadout()
 	if _settings_page.visible: _close_settings()
 	if _practice_page.visible: _close_practice()
 	_root.visible = false
@@ -120,8 +125,8 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", int(46 * k))
-	for b in [_resume, _guide, _practice, _bestiary, _settings, _restart, _replay]:
-		b.custom_minimum_size = Vector2(300, 58) * k
+	for b in [_resume, _guide, _practice, _bestiary, _equipment, _settings, _restart, _replay]:
+		b.custom_minimum_size = Vector2(300, 53) * k
 		b.add_theme_font_size_override("font_size", int(22 * k))
 	_hint.add_theme_font_size_override("font_size", int(16 * k))
 
@@ -144,7 +149,7 @@ func _build() -> void:
 	var col := VBoxContainer.new()
 	_menu = col
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 18)
+	col.add_theme_constant_override("separation", 12)
 	centre.add_child(col)
 	_title = Label.new()
 	_title.text = "PAUSED"
@@ -166,6 +171,10 @@ func _build() -> void:
 	_bestiary = _button("BESTIARY")
 	_bestiary.pressed.connect(_open_bestiary)
 	col.add_child(_bestiary)
+	_equipment = _button("EQUIPMENT")
+	_equipment.name = "Equipment"
+	_equipment.pressed.connect(_open_loadout)
+	col.add_child(_equipment)
 	_settings = _button("SETTINGS")
 	_settings.name = "Settings"
 	_settings.pressed.connect(_open_settings)
@@ -191,11 +200,16 @@ func _build() -> void:
 	_bestiary.focus_neighbor_top = _guide.get_path()
 	_practice.focus_neighbor_top = _guide.get_path()
 	_practice.focus_neighbor_bottom = _bestiary.get_path()
-	_bestiary.focus_neighbor_bottom = _settings.get_path()
-	_settings.focus_neighbor_top = _bestiary.get_path()
+	_bestiary.focus_neighbor_bottom = _equipment.get_path()
+	_equipment.focus_neighbor_top = _bestiary.get_path()
+	_equipment.focus_neighbor_bottom = _settings.get_path()
+	_settings.focus_neighbor_top = _equipment.get_path()
 	_settings.focus_neighbor_bottom = _restart.get_path()
 	_restart.focus_neighbor_top = _settings.get_path()
 	_replay.focus_neighbor_top = _restart.get_path()
+	_loadout = Loadout.new()
+	_centre.add_child(_loadout)
+	_loadout.closed.connect(_close_loadout)
 	_build_practice()
 	_build_settings()
 	Language.changed.connect(_sync_language)
@@ -341,6 +355,16 @@ func _sync_language() -> void:
 	_russian.set_pressed_no_signal(Language.current == "ru")
 	_storage_hint.text = "Language changed for this session only." if Language.last_save_error != OK else ""
 	_storage_hint.visible = Language.last_save_error != OK
+
+func _open_loadout() -> void:
+	if not is_open(): return
+	_menu.hide()
+	_loadout.open()
+
+func _close_loadout() -> void:
+	_loadout.hide()
+	_menu.show()
+	_equipment.grab_focus()
 
 func _open_settings() -> void:
 	_menu.hide()

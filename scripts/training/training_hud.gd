@@ -8,6 +8,10 @@ var _shade: ColorRect
 var _resume: Button
 var _error: Label
 var _leaving := false
+var _choices: VBoxContainer
+var _encounters: VBoxContainer
+var _pick: Button
+var _back: Button
 
 func _ready() -> void:
 	layer = 12
@@ -25,7 +29,7 @@ func _ready() -> void:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(words)
 	var title := Label.new()
-	title.text = "PRACTICE CLEARING"
+	title.text = "ENCOUNTER REHEARSAL" if get_parent().is_rehearsal() else "PRACTICE CLEARING"
 	HudStyle.label(title, HudStyle.EMBER_HOT, 23)
 	words.add_child(title)
 	instruction = Label.new()
@@ -53,23 +57,80 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	_shade.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var choices := VBoxContainer.new()
-	choices.custom_minimum_size.x = 440
-	choices.add_theme_constant_override("separation", 14)
-	center.add_child(choices)
+	_choices = VBoxContainer.new()
+	_choices.custom_minimum_size.x = 440
+	_choices.add_theme_constant_override("separation", 14)
+	center.add_child(_choices)
 	var header := Label.new()
-	header.text = "PRACTICE CLEARING"
+	header.text = title.text
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HudStyle.label(header, HudStyle.EMBER_HOT, 30)
-	choices.add_child(header)
-	_resume = _choice(choices, "PracticeResume", "KEEP PRACTISING", _close)
-	_choice(choices, "PracticeExit", "LEAVE · START A NEW RUN", _exit_to_run)
+	_choices.add_child(header)
+	_resume = _choice(_choices, "PracticeResume", "KEEP PRACTISING", _close)
+	if get_parent().is_rehearsal():
+		_choice(_choices, "RepeatEncounter", "REHEARSE AGAIN", _repeat)
+		_choice(_choices, "BackToPractice", "BACK TO PRACTICE CLEARING", _back_to_practice)
+	else:
+		_pick = _choice(_choices, "RehearseEncounter", "REHEARSE AN ENCOUNTER", _show_encounters)
+	_choice(_choices, "PracticeExit", "LEAVE · START A NEW RUN", _exit_to_run)
 	_error = Label.new()
 	_error.text = "The clearing could not be opened."
 	_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	choices.add_child(_error)
+	_choices.add_child(_error)
 	_error.hide()
+	_encounters = VBoxContainer.new()
+	_encounters.custom_minimum_size.x = 500
+	_encounters.add_theme_constant_override("separation", 12)
+	center.add_child(_encounters)
+	_encounters.hide()
 	_shade.hide()
+
+func _show_encounters() -> void:
+	if not _shade.visible or _leaving or get_parent().is_rehearsal(): return
+	for child in _encounters.get_children():
+		_encounters.remove_child(child)
+		child.queue_free()
+	var known: Array[Dictionary] = get_parent().seen_encounters()
+	var heading := Label.new()
+	heading.text = "ENCOUNTER REHEARSAL"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	HudStyle.label(heading, HudStyle.EMBER_HOT, 30)
+	_encounters.add_child(heading)
+	var note := Label.new()
+	note.text = "Choose a god you have seen in a run." if not known.is_empty() else "Meet a god in a run to rehearse its first attack here."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	HudStyle.label(note, HudStyle.BONE, 23)
+	_encounters.add_child(note)
+	for row in known:
+		_choice(_encounters, "Boss_" + String(row.id), row.name, _launch.bind(row.id))
+	_back = _choice(_encounters, "RehearsalBack", "BACK", _hide_encounters)
+	_choices.hide()
+	_encounters.show()
+	_back.grab_focus()
+
+func _hide_encounters() -> void:
+	_encounters.hide()
+	_choices.show()
+	_pick.grab_focus()
+
+func _repeat() -> void:
+	_launch(get_parent().selection)
+
+func _launch(id: StringName) -> void:
+	if not _shade.visible or _leaving: return
+	_leaving = true
+	if not get_parent().change_practice(get_parent().REHEARSAL, id):
+		_leaving = false
+		if _encounters.visible: _hide_encounters()
+		_error.show()
+
+func _back_to_practice() -> void:
+	if not _shade.visible or _leaving: return
+	_leaving = true
+	if not get_parent().change_practice(get_parent().YARD):
+		_leaving = false
+		_error.show()
 
 func _choice(parent: Control, id: String, caption: String, action: Callable) -> Button:
 	var button := Button.new()
@@ -83,6 +144,16 @@ func _choice(parent: Control, id: String, caption: String, action: Callable) -> 
 
 func show_stage(stage: StringName) -> void:
 	match stage:
+		&"sealed":
+			instruction.text = "Meet a god in a run to rehearse its first attack here."
+		&"watch":
+			instruction.text = "Watch the ground. Leave the marked area before the strike lands."
+		&"hit":
+			instruction.text = "The strike hit you. Press Esc to try again from the same spot."
+		&"clear":
+			instruction.text = "The strike missed you. Press Esc to repeat or return to the clearing."
+		&"interrupted":
+			instruction.text = "The encounter ended early. Press Esc to rehearse again."
 		&"carry":
 			instruction.text = "Turn with WASD. Face the pit, then press E to throw along the dotted arc."
 		&"flight":
@@ -113,7 +184,8 @@ func _close() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		if _shade.visible: _close()
+		if _shade.visible and _encounters.visible: _hide_encounters()
+		elif _shade.visible: _close()
 		else: _open()
 
 func _exit_to_run() -> void:
