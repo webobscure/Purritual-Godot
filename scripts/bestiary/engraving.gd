@@ -48,6 +48,17 @@ func _draw() -> void:
 		draw_arc(Vector2(50,43), 4, 0, TAU, 22, DUST, 1, true)
 		draw_arc(c, 31, 0.63, PI-0.63, 24, INK, 1.5, true)
 		draw_arc(c, 36, 0.63, PI-0.63, 24, DUST, 1, true)
+	elif key == "briar_regent":
+		# Tufted ears over a square muzzle; a jagged Maine Coon ruff echoes the thorn crown.
+		for d in [-1, 1]:
+			line([c+Vector2(2*d,-16), c+Vector2(12*d,-15), c+Vector2(24*d,-28),
+				c+Vector2(22*d,-16), c+Vector2(24*d,-20), c+Vector2(22*d,-3),
+				c+Vector2(28*d,4), c+Vector2(22*d,6), c+Vector2(26*d,15),
+				c+Vector2(16*d,12), c+Vector2(18*d,24), c+Vector2(7*d,19), c+Vector2(0,30)])
+			line([c+Vector2(5*d,0), c+Vector2(15*d,-3), c+Vector2(10*d,2)])
+			line([c+Vector2(0,12), c+Vector2(8*d,12), c+Vector2(9*d,7), c+Vector2(5*d,5)], DUST, 1.4)
+		line([Vector2(35,33),Vector2(32,23),Vector2(42,27),Vector2(43,18),
+			Vector2(50,25),Vector2(57,18),Vector2(58,27),Vector2(68,23),Vector2(65,33)], INK, 1.8)
 	elif key == "skeleton_cultist":
 		line([Vector2(21,66),Vector2(31,40),Vector2(50,19),Vector2(69,40),Vector2(79,66),Vector2(50,78),Vector2(21,66)])
 		draw_arc(c, 16, -PI, 0, 28, INK, 2, true)

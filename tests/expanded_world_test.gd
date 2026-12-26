@@ -3,6 +3,7 @@ extends Node3D
 ## real Input actions and Player.move_and_slide; the chosen cat is made tired
 ## at its real spawn point only to isolate map traversal from catch RNG.
 const MAIN := preload("res://scenes/world/ritual_clearing.tscn")
+const ROSTER := preload("res://scripts/bosses/boss_roster.gd")
 const MOVE := ["move_left", "move_right", "move_up", "move_down"]
 
 var checks := 0
@@ -464,4 +465,4 @@ func _boundary() -> void:
 	check("actual original boss barrier draws outer player back, not an expanded boss arena",main.flow.state_name()=="BOSS_SUMMON"
 		and main.get_node("World").is_barrier_on() and player.global_position.length()<14.6
 		and is_instance_valid(main.flow.boss) and main.flow.selected_boss_id()==main.flow.boss.boss_id()
-		and main.flow._boss_route==&"hearth" and main.flow.selected_boss_id() in [&"great_one", &"veiled_oracle"])
+		and main.flow._boss_route==&"hearth" and main.flow.selected_boss_id() == ROSTER.select(false, &"hearth", main.flow._boss_zone))

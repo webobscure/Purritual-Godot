@@ -6,9 +6,9 @@ HUD pings and owns no additional pause reason.
 
 ## Which creatures and what counts
 The catalog indexes CatRegistry.spawnable(), EnemyRegistry.all() and the actual
-RUN boss scenes. Today's 11 entries are five familiars (normal, fat, black,
+RUN boss scenes. The 12 entries are five familiars (normal, fat, black,
 ghost, golden), four hunt adversaries (shadow creature / Ash Feral, fast
-shadow, skeleton cultist, tiny demon) and two divinities (Great One and Veiled Oracle). A prototype model, the
+shadow, skeleton cultist, tiny demon) and three divinities (Great One, Veiled Oracle and Briar Regent). A prototype model, the
 victory kitten or an unimplemented 2D species is not a new collectible.
 Undiscovered pages reveal chapter/folio number only. Captures/offerings are
 independent: a spectral offering need not be a hand-capture.
@@ -32,7 +32,7 @@ unconfigured headless runs do not read/write the real archive.
 
 ## Save and future achievements
 Local file: `user://field_bestiary.json`, version 1. Keys are stable
-`cat/<registry-id>`, `enemy/<registry-id>`, `boss/great_one`, and `boss/veiled_oracle`. Each integer
+`cat/<registry-id>`, `enemy/<registry-id>`, `boss/great_one`, `boss/veiled_oracle`, and `boss/briar_regent`. Each integer
 has bit 1 encountered, 2 caught, 4 offered, 8 defeated; only category-legal
 bits are accepted. Names, UI positions, translations and cosmetics are not
 identifiers. The writer validates staged JSON, keeps the previous good save
@@ -47,12 +47,12 @@ These explicit API names are reserved locally, not registered with Steam:
 
 | Stable API name | Required facts (frozen v1 cohort) |
 | --- | --- |
-| FIELD_ARCHIVIST_V1 | Encounter all 10 original entries (not the new Oracle) |
+| FIELD_ARCHIVIST_V1 | Encounter all 10 original entries (no Oracle or Regent required) |
 | FIELD_FIVE_OFFERINGS_V1 | Offer each of the five current cat species |
 | FIELD_FOUR_ADVERSARIES_V1 | Defeat each of the four current hunt enemies |
 | FIELD_GODFALL_V1 | Defeat The Great One |
 
-The new Oracle is tracked separately: defeating it cannot stamp the Great One or grant Godfall v1. Adding future species does not revoke the v1 milestones. No Steamworks SDK,
+The Oracle and the Regent each have their own folio. Defeating either cannot stamp the Great One or grant Godfall v1. Adding future species does not revoke the v1 milestones. No Steamworks SDK,
 App ID, cloud save, account, network or analytics integration is included.
 
 ## Regression

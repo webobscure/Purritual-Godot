@@ -1,8 +1,9 @@
 extends RefCounted
 ## Stable, value-only boss catalog. Nothing here spawns a boss or consumes another
-## system's RNG. Both released encounters are live in RUN; SLICE keeps its original boss.
+## system's RNG. All released encounters are live in RUN; SLICE keeps its original boss.
 const GREAT_ONE := &"great_one"
 const ORACLE := &"veiled_oracle"
+const REGENT := &"briar_regent"
 const STREAM := &"boss_roster"
 const CATALOG := [
 	{"id": GREAT_ONE, "name": "The Great One", "breed": "Scottish Fold",
@@ -13,6 +14,10 @@ const CATALOG := [
 		"description": "A hairless keeper of seals. Alternates a marked inner blast with a marked outer ring. Move to the unmarked ground.",
 		"scene": "res://scenes/entities/bosses/veiled_oracle.tscn", "trial_only": false,
 		"routes": [&"whisper"], "zones": [&"graveyard", &"ruins"]},
+	{"id": REGENT, "name": "The Briar Regent", "breed": "Maine Coon",
+		"description": "A forest sovereign crowned with thorns. Step out of the lit lane before it charges.",
+		"scene": "res://scenes/entities/bosses/briar_regent.tscn", "trial_only": false,
+		"routes": [], "zones": [&"forest"]},
 ]
 
 static func definition(id: StringName) -> Dictionary:

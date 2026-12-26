@@ -64,6 +64,7 @@ suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is 
 suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "BOSS PAW TELL" boss_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 100 yes
 suite "BOSS ROSTER TRIAL" boss_roster_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 120 yes
+suite "BRIAR REGENT" briar_regent_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "CAMERA FRAMING" camera_framing_test "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" 16 no
 
 NEEDS_IMPORT=""
@@ -94,6 +95,7 @@ suite "C2 CAT MODEL / SPECIES" c2_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 5
 suite "CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
 suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
+suite "BRIAR REGENT MODEL" briar_regent_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "GREAT ONE PRESENTATION" boss_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 suite "GREAT ONE PHASES / HIT (D10-T)" boss_phase_hit_test "\[PASS\]|\[FAIL\]|\[KNOWN\]|checks:|RESULT:" 60 yes
 suite "RITUAL PIT PRESENTATION" ritual_pit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no

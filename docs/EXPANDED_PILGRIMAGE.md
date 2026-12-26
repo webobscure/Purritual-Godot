@@ -32,8 +32,9 @@ The explicit D16 comparison launch remains reproducible:
 godot --path . -- --route-trial --run-seed=42
 ```
 That flag and the old F6 trial scene deliberately keep radius41 geometry,
-whereas an ordinary run with `-- --run-seed=42` is radius54. As of D23, ordinary RUN draws from the same two released
-bosses; only explicit trials permit a boss override. See [Boss roster](BOSS_ROSTER_TRIAL.md).
+whereas an ordinary run with `-- --run-seed=42` is radius54. Ordinary RUN draws from three released
+bosses. Forest doubles the Briar Regent’s weight, but a forest boss is not guaranteed.
+Only explicit trials permit a boss override. See [Boss roster](BOSS_ROSTER_TRIAL.md).
 SLICE remains the old compact 41m world with its original target, cap and
 default geography; direct legacy `WorldLayout.new(seed[,variant])` fixtures
 remain stable.

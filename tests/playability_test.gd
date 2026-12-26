@@ -283,6 +283,7 @@ func _expected_boss_max(boss: Node) -> int:
 	match boss.boss_id():
 		&"great_one": return Balance.BOSS_MAX_HP
 		&"veiled_oracle": return Balance.ORACLE_HP
+		&"briar_regent": return Balance.BRIAR_HP
 	return -1
 
 func _boss_bar_and_victory() -> void:
@@ -333,8 +334,8 @@ func _boss_bar_and_victory() -> void:
 	await _restart()
 	check("SLICE's last line is the slice's", _hud().victory_end_line() == "VERTICAL SLICE COMPLETE\n\nR — restart")
 	RunState.requested_mode = RunState.Mode.RUN
-	# With no route choice, 11 and 0 naturally draw different bosses; do not override the roster.
-	RunState.requested_seed = 0
+	# With no route choice, 11 and 2 naturally draw different bosses; do not override the roster.
+	RunState.requested_seed = 2
 	await _restart()
 	main.flow.debug_force_summon()
 	for i in 600:

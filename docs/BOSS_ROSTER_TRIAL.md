@@ -1,6 +1,6 @@
-# Boss roster — The Great One and The Veiled Oracle
+# Boss roster — three gods of the clearing
 
-D23: ordinary F5/desktop RUN chooses between both released bosses. No flag is needed.
+Ordinary F5/desktop RUN chooses among three released bosses. No flag is needed.
 SLICE keeps the original Great One. The explicit route trial still uses its comparison
 map and permits a test-only override:
 
@@ -12,7 +12,7 @@ godot --path . -- --route-trial --run-seed=642 --boss=veiled_oracle
 The optional editor scene `res://scenes/dev/boss_roster_trial.tscn` enables the
 same roster for development. Desktop exports omit dev scenes but include the
 runtime boss scenes/scripts, so the route flag does not depend on a dev scene.
-Only a trial can force `--boss=great_one` or `--boss=veiled_oracle`; an unknown
+Only a trial can force `--boss=great_one`, `--boss=veiled_oracle` or `--boss=briar_regent`; an unknown
 override warns and safely uses Great One. SLICE ignores the roster.
 
 ## Selection
@@ -26,10 +26,21 @@ LevelFlow may be explicitly given context before summon. No chosen omen leaves
 equal weights. Fresh seeds may legitimately repeat a boss. No other world, cat,
 wave, blessing or upgrade RNG stream is consumed.
 
-The current normal roster is Great One (Scottish Fold) and Veiled Oracle (Sphynx).
-The future roster may add other breeds as original, distinct encounters (Maine
-Coon charge-lane guardian, Bengal locked pounce hunter, Russian Blue crescent
-caster), only after each has a real scene, fair counter, QA and measured balance.
+| Ordinary encounter | Affinity (double weight, not a guarantee) |
+| --- | --- |
+| The Great One · Scottish Fold | Hearth route, forest or swamp |
+| The Veiled Oracle · Sphynx | Whisper route, graveyard or ruins |
+| The Briar Regent · Maine Coon | Forest only |
+
+For a reproducible ordinary Regent, launch `godot --path . -- --run-seed=2`, **skip
+both route seals** and fill the altar normally. With no gate selected, seed 0 gives
+the Great One and seed 1 the Oracle. To compare a forced Regent on the trial map,
+use `godot --path . -- --route-trial --run-seed=42 --boss=briar_regent`.
+Instead of leaving a circular blast area, move **sideways** out of the lit strip;
+the Regent commits to that lane. Close in after it stops.
+
+A future breed should enter the normal roster only after it has a real scene,
+a fair counter, QA and measured balance.
 No additional XP, loot or achievement economy is introduced by the roster.
 
 ## Oracle encounter
@@ -86,7 +97,7 @@ Oracle's real body radius and Oathfang's marker height.
 
 The runtime-route smoke exercises the ordinary packed main scene, not a dev
 inherited scene. It covers actual standing gate selection, context retention at
-summon, the forced Oracle and the experimental bestiary persistence guard:
+summon, a forced boss and the experimental bestiary persistence guard:
 
 ```sh
 godot --headless --fixed-fps 60 --path . --scene res://tests/boss_roster_test.tscn -- --route-trial --run-seed=642 --boss=veiled_oracle
@@ -94,4 +105,4 @@ godot --headless --fixed-fps 60 --path . --scene res://tests/boss_roster_test.ts
 
 The explicit trial is excluded from Field Bestiary recording. Ordinary RUN records
 each real encounter and defeat under its own stable ID. The original ten-entry v1
-achievement cohort is unchanged; the Oracle cannot grant Great One Godfall.
+achievement cohort is unchanged; neither the Regent nor the Oracle can grant Great One Godfall.

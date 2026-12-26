@@ -60,6 +60,11 @@ def check(tree, known):
             ):
                 for raw in re.findall(pattern, code):
                     require(loc, ast.literal_eval(raw))
+            # Stable gameplay IDs must never be translated, but their published boss
+            # titles, breeds and phase labels reach the roster, folios and live HUD.
+            if source in ('scripts/bosses/boss_roster.gd', 'scripts/core/balance.gd'):
+                for raw in re.findall(rf'"(?:name|breed)"\s*:\s*({LITERAL})', code):
+                    require(loc, ast.literal_eval(raw))
             if p.name in ('blessing_registry.gd','upgrade_registry.gd') and (code.startswith(('_add(', '_stat(', '_weapon(', '"'))):
                 for match in re.finditer(LITERAL,code):
                     raw = ast.literal_eval(match.group(0))

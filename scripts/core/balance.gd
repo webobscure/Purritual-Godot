@@ -103,6 +103,25 @@ const ORACLE_PHASES: Array[Dictionary] = [
 		"inner_windup": 1.00, "outer_windup": 0.72, "recovery": 0.55, "aura": Color(0.78, 0.49, 1.0)},
 ]
 
+# Briar Regent: telegraphed lane is the sweep of the *front paw*, not the whole torso.
+const BRIAR_HP := 3200
+const BRIAR_RADIUS := 2.55
+const BRIAR_HEIGHT := 4.35
+const BRIAR_DAMAGE := 1
+const BRIAR_PREFERRED := 3.65
+const BRIAR_CHASE_AT := 4.35
+const BRIAR_CHARGE_M := 7.0
+const BRIAR_PAW_OFFSET := 1.10
+const BRIAR_LANE_RADIUS := 1.35
+const BRIAR_PHASES: Array[Dictionary] = [
+	{"name": "THE BRIAR REGENT", "hp_fraction": 1.0, "speed": 2.15, "interval": 1.65,
+		"windup": 1.10, "charge_speed": 10.0, "recovery": 1.25, "aura": Color(0.94, 0.59, 0.29)},
+	{"name": "THORNBOUND", "hp_fraction": 0.65, "speed": 2.65, "interval": 1.45,
+		"windup": 1.03, "charge_speed": 11.5, "recovery": 1.18, "aura": Color(0.96, 0.44, 0.28)},
+	{"name": "CROWN OF THORNS", "hp_fraction": 0.30, "speed": 3.05, "interval": 1.25,
+		"windup": 0.98, "charge_speed": 13.0, "recovery": 1.10, "aura": Color(0.88, 0.38, 0.49)},
+]
+
 # PawSwipe, from Boss.ts: reach = bodyRadius + 210, PAW_SPREAD = 0.62 rad
 const PAW_SWIPE_REACH_PX: float = 150.0 + 210.0
 const PAW_SWIPE_SPREAD_RAD: float = 0.62

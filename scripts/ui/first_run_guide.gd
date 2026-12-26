@@ -39,7 +39,7 @@ const PAGES := [
 	},
 	{
 		"chapter": "V  /  THE AWAKENING", "title": "Face the awakened god.",
-		"body": "A great paw sweeps the marked ground. An oracle draws a burning disc or ring. Watch what wakes: each god warns you in its own way.\n\nLeave the mark, then close in with your dagger or cast magic from afar.",
+		"body": "Dodge the Great One’s paw. Leave the Oracle’s disc, or step inside its ring. Sidestep the Briar Regent’s charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar.",
 		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
 		"note": "Need a reminder? Open the pause menu with Esc and choose HOW TO PLAY. This guide will be waiting.",
 		"caption": "LET THE PURRITUAL BEGIN"

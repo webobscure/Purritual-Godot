@@ -19,6 +19,8 @@ var boss: CharacterBody3D
 var hud: Node
 var _oracle_seed := -1
 var _great_seed := -1
+var _regent_seed := -1
+var _neutral_oracle_seed := -1
 var _fresh_count := 0
 
 func check(label: String, yes: bool, detail := "") -> void:
@@ -94,8 +96,9 @@ func _packaged_route_entry() -> void:
 		if arg.begins_with("--boss="): override_id = StringName(arg.get_slice("=", 1))
 	var expected := ROSTER.select(true, route, zone, override_id)
 	var journal := main.get_node("BestiaryRecorder")
-	check("experimental route launch cannot write even an explicitly offered isolated profile", journal.use_test_profile("user://bestiary_test_oracle.json") \
-		and not journal.prepare() and journal.profile.catalog.pages.size() == 11)
+	var path := "user://bestiary_test_trial_%d.json" % OS.get_process_id()
+	check("experimental route launch cannot write even an explicitly offered isolated profile", journal.use_test_profile(path) \
+		and not journal.prepare() and journal.profile.catalog.pages.size() == 12)
 	main.pit.add_energy(main.pit.target_energy)
 	for i in 600:
 		if main.flow.state_name() == "BOSS_FIGHT": break
@@ -104,14 +107,19 @@ func _packaged_route_entry() -> void:
 	check("actual summon retains selected closed omen and uses real run-seed roster", omens.route_state == omens.CLOSED \
 		and main.flow._boss_route == route and main.flow._boss_zone == zone and main.flow.selected_boss_id() == expected \
 		and is_instance_valid(boss) and boss.boss_id() == expected and main.flow.state_name() == "BOSS_FIGHT")
-	if is_instance_valid(boss) and boss.boss_id() == &"veiled_oracle":
-		check("Oracle has its own folio, but an explicit trial cannot record it", journal._boss_id() == "boss/veiled_oracle" \
-			and not journal.prepare() and journal.profile.bits("boss/veiled_oracle") == 0 and journal.profile.bits("boss/great_one") == 0)
+	if is_instance_valid(boss):
+		var key := "boss/" + String(expected)
+		boss.health.apply_damage(boss.health.hp, player)
+		await _frames(3)
+		check("forced trial resolves a real victory for %s but writes no stamps or save" % key,
+			journal._boss_id() == key and main.flow.state_name() == "VICTORY" and not journal.prepare()
+			and journal.profile.seen_count() == 0 and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"))
 
 func _seed_roster() -> void:
-	var no_route := {&"great_one": 0, &"veiled_oracle": 0}
-	var hearth := {&"great_one": 0, &"veiled_oracle": 0}
-	var whisper := {&"great_one": 0, &"veiled_oracle": 0}
+	var no_route := {ROSTER.GREAT_ONE: 0, ROSTER.ORACLE: 0, ROSTER.REGENT: 0}
+	var hearth := no_route.duplicate()
+	var whisper := no_route.duplicate()
+	var swamp := no_route.duplicate()
 	var stable := true
 	var independent := true
 	for seed in range(192):
@@ -122,7 +130,10 @@ func _seed_roster() -> void:
 		independent = independent and other.state == before
 		other.randi()
 		stable = stable and ROSTER.select(false) == first and ROSTER.select(true) == first
+		if first == ROSTER.ORACLE and _neutral_oracle_seed < 0:
+			_neutral_oracle_seed = seed
 		no_route[first] += 1
+		swamp[ROSTER.select(false, &"hearth", &"swamp")] += 1
 		hearth[ROSTER.select(false, &"hearth", &"forest")] += 1
 		var chosen := ROSTER.select(false, &"whisper", &"ruins")
 		whisper[chosen] += 1
@@ -130,15 +141,24 @@ func _seed_roster() -> void:
 			_oracle_seed = seed
 		elif chosen == &"great_one" and _great_seed < 0:
 			_great_seed = seed
-	check("same seed replays a stable boss despite unrelated RNG draws; both released bosses occur",
-		stable and no_route[&"great_one"] > 30 and no_route[&"veiled_oracle"] > 30, str(no_route))
+		elif chosen == ROSTER.REGENT and _regent_seed < 0:
+			_regent_seed = seed
+	check("same seed replays despite other draws; all three occur without route affinity",
+		stable and no_route.values().all(func(n: int) -> bool: return n > 30), str(no_route))
 	check("selector leaves the existing cat stream untouched", independent)
-	check("actual affinity is a weight, not a forced result; both routes retain both bosses",
-		hearth[&"great_one"] > no_route[&"great_one"] and whisper[&"veiled_oracle"] > no_route[&"veiled_oracle"] \
-		and hearth[&"veiled_oracle"] > 20 and whisper[&"great_one"] > 20, "%s / %s" % [hearth, whisper])
-	check("trial override pins Oracle, production override can't leak", ROSTER.select(true, &"", &"", &"veiled_oracle") == &"veiled_oracle" \
-		and ROSTER.select(false, &"", &"", &"veiled_oracle") == ROSTER.select(false) \
-		and ROSTER.select(false, &"", &"", &"great_one") == ROSTER.select(false))
+	check("forest alone boosts Regent relative to swamp on same Hearth route; all bosses stay possible",
+		ROSTER.definition(ROSTER.REGENT).routes.is_empty() and ROSTER.definition(ROSTER.REGENT).zones == [&"forest"]
+		and hearth[ROSTER.REGENT] > swamp[ROSTER.REGENT] and hearth[ROSTER.GREAT_ONE] > no_route[ROSTER.GREAT_ONE]
+		and whisper[ROSTER.ORACLE] > no_route[ROSTER.ORACLE] and hearth.values().min() > 0
+		and swamp.values().min() > 0 and whisper.values().min() > 0, "%s / %s / %s" % [hearth, swamp, whisper])
+	var overrides_ok := true
+	for candidate in no_route.keys():
+		overrides_ok = overrides_ok and ROSTER.select(true, &"", &"", candidate) == candidate \
+			and ROSTER.select(false, &"", &"", candidate) == ROSTER.select(false)
+	check("trial override pins each released boss, production override cannot leak", overrides_ok)
+	for exemplar in [[0, ROSTER.GREAT_ONE], [1, ROSTER.ORACLE], [2, ROSTER.REGENT]]:
+		RunState.begin_run(RunState.Mode.RUN, int(exemplar[0]))
+		check("ordinary no-gate seed %d selects %s" % exemplar, ROSTER.select(false) == exemplar[1])
 	check("unknown explicit trial boss falls back to Great One", ROSTER.select(true, &"", &"", &"unavailable") == &"great_one")
 	RunState.begin_run(RunState.Mode.SLICE, 12)
 	check("SLICE retains its one Great One even with a trial override", ROSTER.select(true, &"", &"", &"veiled_oracle") == &"great_one")
@@ -147,7 +167,7 @@ func _seed_roster() -> void:
 	flow.boss_trial_override = &"veiled_oracle"
 	check("ordinary scene's LevelFlow still chooses original scene in SLICE", flow._choose_boss_scene() == load("res://scenes/entities/great_one.tscn"))
 	normal.free()
-	for case in [[_oracle_seed, &"veiled_oracle"], [_great_seed, &"great_one"]]:
+	for case in [[_oracle_seed, ROSTER.ORACLE], [_great_seed, ROSTER.GREAT_ONE], [_regent_seed, ROSTER.REGENT]]:
 		RunState.begin_run(RunState.Mode.RUN, int(case[0]))
 		var trial := TRIAL.instantiate()
 		var trial_flow := trial.get_node("LevelFlow")
@@ -158,7 +178,7 @@ func _seed_roster() -> void:
 		trial.free()
 
 ## Use the true main scene, actual omen gate and pit transition; no trial flag,
-## boss id injection or simulated archive calls. First defeat is the new Oracle.
+## boss id injection or simulated archive calls. The original Great One is fought last.
 func _ordinary_journal() -> void:
 	const PROFILE := preload("res://scripts/bestiary/profile.gd")
 	var path := "user://bestiary_test_pantheon_%d.json" % OS.get_process_id()
@@ -167,7 +187,8 @@ func _ordinary_journal() -> void:
 	legacy.close()
 	var previous := DevMode.override
 	DevMode.override = 0
-	for sample in [[_oracle_seed, &"veiled_oracle"], [_great_seed, &"great_one"]]:
+	var defeated: Array[String] = []
+	for sample in [[_regent_seed, ROSTER.REGENT], [_oracle_seed, ROSTER.ORACLE], [_great_seed, ROSTER.GREAT_ONE]]:
 		await _dispose()
 		RunState.requested_mode = RunState.Mode.RUN
 		RunState.requested_seed = sample[0]
@@ -212,19 +233,66 @@ func _ordinary_journal() -> void:
 		check("committed summon stays frozen; exactly one boss and only its seen stamp", boss.get_instance_id() == id
 			and main.flow._boss_zone == zone and main.flow._boss_route == &"whisper"
 			and get_tree().get_nodes_in_group("boss").size() == 1 and journal.profile.bits(key) == 1)
+		if sample[1] == ROSTER.REGENT:
+			await _regent_folio(journal)
 		boss.health.apply_damage(boss.health.hp, player)
 		await _frames(3)
+		defeated.append(key)
 		var disk := PROFILE.new(path)
 		disk.load_local()
 		var fold: bool = sample[1] == &"great_one"
 		check("real victory persists %s only; v1 Godfall still requires Great One" % key,
-			main.flow.state_name() == "VICTORY" and disk.bits(key) == 9 and disk.bits("boss/veiled_oracle") == 9
+			main.flow.state_name() == "VICTORY" and disk.bits(key) == 9 and disk.bits("boss/veiled_oracle") == (9 if "boss/veiled_oracle" in defeated else 0)
+			and disk.bits("boss/briar_regent") == (9 if "boss/briar_regent" in defeated else 0)
 			and disk.bits("boss/great_one") == (9 if fold else 0) and disk.milestones().has("FIELD_GODFALL_V1") == fold
 			and disk.bits("cat/fat_cat") == 7 and disk.bits("cat/future") == 1)
 	await _dispose()
 	DevMode.override = previous
 	for suffix in ["", ".bak", ".tmp", ".next", ".corrupt"]:
 		if FileAccess.file_exists(path + suffix): DirAccess.remove_absolute(path + suffix)
+
+func _regent_folio(journal: Node) -> void:
+	var menu := main.get_node("PauseMenu")
+	var esc := InputEventAction.new()
+	esc.action = &"pause"
+	esc.pressed = true
+	get_viewport().push_input(esc)
+	await _frames(2)
+	menu._bestiary.pressed.emit()
+	await _frames(2)
+	var book: Control = menu._book
+	var folio: int = journal.profile.catalog.shelves[2].find("boss/briar_regent")
+	check("the real pause book contains the encountered Regent", menu.is_open() and book.visible and folio >= 0)
+	if folio >= 0:
+		book.tabs[2].pressed.emit()
+		book.rows[folio].pressed.emit()
+		var original := Language.current
+		for locale in ["en", "ru"]:
+			Language._apply(locale) # No writes to language settings.
+			await _frames(2)
+			var page_title: String = book.title.tr(book.title.text)
+			var ru: bool = locale == "ru"
+			check("%s: unique Regent engraving, tactical hint and lore" % locale,
+				book.art.key == "briar_regent" and page_title == ("Терновый владыка" if ru else "The Briar Regent")
+				and (book.caution.tr(book.caution.text) != book.caution.text) == ru
+				and (book.legend.tr(book.legend.text) != book.legend.text) == ru)
+		Language._apply(original)
+	if book.visible: book.close()
+	if menu.is_open(): menu.resume()
+	# Cross real Health thresholds and verify the actual HUD, not just the PO catalog.
+	var source_locale := Language.current
+	var name_label: Label = main.get_node("HUD").boss_name
+	var phases := [[1.0, "THE BRIAR REGENT", "ТЕРНОВЫЙ ВЛАДЫКА"],
+		[0.60, "THORNBOUND", "В ТЕРНОВОМ ПЛЕНУ"], [0.25, "CROWN OF THORNS", "ТЕРНОВЫЙ ВЕНЕЦ"]]
+	for phase in phases:
+		var target := int(boss.health.max_hp * float(phase[0]))
+		if boss.health.hp > target: boss.health.apply_damage(boss.health.hp - target, player)
+		for loc in ["en", "ru"]:
+			Language._apply(loc)
+			await _frames(1)
+			check("%s: actual Health and HUD report %s" % [loc, phase[1]],
+				boss.phase_name() == phase[1] and name_label.tr(name_label.text) == (phase[2] if loc == "ru" else phase[1]))
+	Language._apply(source_locale)
 
 func _geometry() -> void:
 	var r := Balance.player_radius()
@@ -273,7 +341,7 @@ func _dispose() -> void:
 func _fresh() -> void:
 	await _dispose()
 	RunState.requested_mode = RunState.Mode.RUN
-	RunState.requested_seed = _oracle_seed if _fresh_count == 0 else 642
+	RunState.requested_seed = _neutral_oracle_seed if _fresh_count == 0 else 642
 	main = TRIAL.instantiate()
 	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_tree().root.add_child(main)
@@ -294,7 +362,6 @@ func _fresh() -> void:
 	if _fresh_count > 0:
 		main.flow.boss_trial_override = &"veiled_oracle"
 	_fresh_count += 1
-	main.flow.set_boss_route_context(&"whisper", &"ruins")
 	main.pit.add_energy(main.pit.target_energy)
 	for i in 600:
 		if main.flow.state_name() == "BOSS_FIGHT": break
