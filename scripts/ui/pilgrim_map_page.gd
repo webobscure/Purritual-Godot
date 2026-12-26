@@ -2,6 +2,8 @@ extends PanelContainer
 ## Optional folio inside the existing pause. No separate pause token or reserved input.
 signal closed
 signal page_opened
+# Resolve locally: Project Manager Run can reuse a pre-update class cache.
+const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const Sheet := preload("res://scripts/ui/pilgrim_map_drawing.gd")
 const CAPTION := "Only paths you have walked appear here."
 
@@ -79,7 +81,7 @@ func _legend_item(row: HBoxContainer, symbol: int, key: String) -> void:
 func _paint_icon(icon: Control, symbol: int) -> void:
 	Sheet.glyph(icon, icon.size * 0.5, symbol, 10.0)
 
-func open(state: PilgrimMapState) -> void:
+func open(state: PilgrimJournal) -> void:
 	_chart.state = state
 	show()
 	Accessibility.fit_static_text(self)

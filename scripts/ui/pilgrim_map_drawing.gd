@@ -1,10 +1,12 @@
 extends Control
 ## North is -Z (up on the sheet); the game camera faces that same way.
+# Resolve locally: Project Manager Run can reuse a pre-update class cache.
+const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const BONE := Color("#e6d9bb")
 const GOLD := Color("#e9b86c")
 const MINT := Color("#a8e7d8")
 const SLATE := Color("#18161e")
-var state: PilgrimMapState
+var state: PilgrimJournal
 var marked: StringName
 
 func _draw() -> void:

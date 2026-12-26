@@ -4,6 +4,8 @@ extends Node3D
 ## The level's sequencing lives in LevelFlow, scoring in RitualPit, population in
 ## CatSpawner. This script only creates them, hands them to each other once, and fades in.
 
+# Resolve locally: Project Manager Run can reuse a pre-update class cache.
+const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const PLAYER := preload("res://scenes/entities/player.tscn")
 
 @export var arena_radius: float = 14.0
@@ -124,7 +126,7 @@ func _ready() -> void:
 
 func _bind_pilgrim_map() -> void:
 	if get_tree().current_scene != self or not RunState.is_ordinary_clearing(): return
-	var journal := PilgrimMapState.new()
+	var journal := PilgrimJournal.new()
 	journal.name = "PilgrimMapState"
 	add_child(journal)
 	journal.bind(World.layout, player, pit)

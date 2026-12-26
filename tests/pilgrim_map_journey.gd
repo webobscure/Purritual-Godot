@@ -14,6 +14,8 @@ func _journey() -> void:
 	if not expect(main.get_node("FirstRunGuide").is_open(), "ordinary F5 begins with guide"): return
 	for i in 5: await key(KEY_RIGHT)
 	if not await hunt(main): return
+	await ticks(120)
+	if not expect(main.fade.color.a < 0.01 and is_instance_valid(main.player) and main.player.is_inside_tree(), "startup fade clears and the real cultist exists"): return
 	var journal: Node = main.get_node("PilgrimMapState")
 	var menu: Node = main.get_node("PauseMenu")
 	if not expect(journal.discovered_junctions().is_empty() and journal.visited_segments().is_empty(), "new parchment has no trails, unseen sites or targets"): return

@@ -54,6 +54,24 @@ for f in files:
 if bad: sys.exit("Missing runtime resource(s); update tools/ci/runtime.sparse:\n" + "\n".join(sorted(bad)))
 PY
 checked import "$godot" --headless --path "$root" --import
+# Project Manager Run does not necessarily rescan scripts after a Git pull.
+# Exercise a copy of the imported source against the pre-pilgrim-map class index.
+# Keep the real import cache and the player's profile untouched.
+mkdir -p "$work/stale-project"
+cp -a "$root"/{project.godot,scripts,scenes,shaders,assets,.godot} "$work/stale-project/"
+python3 - "$work/stale-project/.godot/global_script_class_cache.cfg" <<'PY_CACHE'
+from pathlib import Path
+import re, sys
+p = Path(sys.argv[1])
+raw = p.read_text()
+raw, count = re.subn(r'\{[^{}]*"class": &"PilgrimMapState"[^{}]*\},?\s*', '', raw)
+if count != 1:
+    sys.exit("Expected exactly one PilgrimMapState cache entry")
+p.write_text(raw)
+PY_CACHE
+checked stale-cache timeout 90s env XDG_DATA_HOME="$work/stale-profile/data" \
+  XDG_CONFIG_HOME="$work/stale-profile/config" XDG_CACHE_HOME="$work/stale-profile/cache" \
+  "$godot" --headless --path "$work/stale-project" --fixed-fps 60 --quit-after 600 -- --run-seed=42
 checked linux "$godot" --headless --path "$root" --export-release Linux "$work/linux/PURRITUAL"
 checked windows "$godot" --headless --path "$root" --export-release 'Windows Desktop' "$work/windows/PURRITUAL.exe"
 checked macos "$godot" --headless --path "$root" --export-release macOS "$work/packages/$mac"

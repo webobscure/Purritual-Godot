@@ -1,5 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
+# Resolve locally: Project Manager Run can reuse a pre-update class cache.
+const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 const Hints := preload("res://scripts/ui/input_hints.gd")
 ## The player's pause (Stage D7-A): ESC during play stops the game under a small panel —
@@ -330,7 +332,7 @@ func get_map_page() -> PilgrimMapPage:
 	return _map_page
 
 func _open_map() -> void:
-	var state := get_parent().get_node_or_null("PilgrimMapState") as PilgrimMapState
+	var state := get_parent().get_node_or_null("PilgrimMapState") as PilgrimJournal
 	if not is_open() or state == null: return
 	_menu.hide()
 	_map_page.open(state)
