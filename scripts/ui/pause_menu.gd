@@ -34,6 +34,7 @@ var _storage_hint: Label
 var _bestiary: Button
 var _book: Book
 var _centre: CenterContainer
+var _replay: Button
 var _restart: Button
 var _title: Label
 var _hint: Label
@@ -79,6 +80,8 @@ func open() -> void:
 	opened += 1
 	Pause.request(REASON)
 	_root.visible = true
+	_replay.visible = RunState.can_replay_clearing()
+	_restart.text = "NEW RUN" if _replay.visible else "RESTART RUN"
 	_layout()
 	_resume.grab_focus()
 
@@ -106,7 +109,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", int(46 * k))
-	for b in [_resume, _guide, _bestiary, _settings, _restart]:
+	for b in [_resume, _guide, _bestiary, _settings, _restart, _replay]:
 		b.custom_minimum_size = Vector2(300, 58) * k
 		b.add_theme_font_size_override("font_size", int(22 * k))
 	_hint.add_theme_font_size_override("font_size", int(16 * k))
@@ -155,6 +158,12 @@ func _build() -> void:
 	_restart = _button("RESTART RUN")
 	_restart.pressed.connect(restart_run)
 	col.add_child(_restart)
+	_replay = _button("REPLAY THIS CLEARING")
+	_replay.name = "ReplayClearing"
+	_replay.tooltip_text = "Same paths and seals. Start again with full health and no upgrades."
+	_replay.pressed.connect(func() -> void: RunState.replay_clearing(RunState.run_seed))
+	col.add_child(_replay)
+	_replay.hide()
 	_hint = Label.new()
 	_hint.text = "ESC — resume"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -169,6 +178,7 @@ func _build() -> void:
 	_settings.focus_neighbor_top = _bestiary.get_path()
 	_settings.focus_neighbor_bottom = _restart.get_path()
 	_restart.focus_neighbor_top = _settings.get_path()
+	_replay.focus_neighbor_top = _restart.get_path()
 	_build_settings()
 	Language.changed.connect(_sync_language)
 	_book = Book.new()

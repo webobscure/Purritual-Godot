@@ -21,6 +21,9 @@ var _life := PackedFloat32Array()
 var _radius := PackedFloat32Array()
 var _damage := PackedInt32Array()
 var _source: Array = []
+## Fired-shot facts survive the shooter's death and move with their packed slot.
+var _attacker: Array[StringName] = []
+var _attack_run := PackedInt64Array()
 var _mm: MultiMesh
 var _t: float = 0.0
 
@@ -55,7 +58,7 @@ func has_room() -> bool:
 	return _pos.size() < MAX_SHOTS
 
 ## A shot from `from` along `dir` (flat). False if the cap is reached.
-func fire(from: Vector3, dir: Vector3, speed: float, life: float, radius: float, damage: int, source: Node3D) -> bool:
+func fire(from: Vector3, dir: Vector3, speed: float, life: float, radius: float, damage: int, source: Node3D, attacker_id: StringName = &"", attack_run: int = -1) -> bool:
 	if not has_room():
 		return false
 	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
@@ -65,11 +68,14 @@ func fire(from: Vector3, dir: Vector3, speed: float, life: float, radius: float,
 	_radius.append(radius)
 	_damage.append(damage)
 	_source.append(source)
+	_attacker.append(attacker_id)
+	_attack_run.append(RunState.run_number if attack_run < 0 else attack_run)
 	fired += 1
 	return true
 
 func clear() -> void:
 	_pos.clear(); _vel.clear(); _life.clear(); _radius.clear(); _damage.clear(); _source.clear()
+	_attacker.clear(); _attack_run.clear()
 	_mm.visible_instance_count = 0
 
 func _physics_process(delta: float) -> void:
@@ -85,7 +91,7 @@ func _physics_process(delta: float) -> void:
 			var d := Vector2(_pos[i].x - player.global_position.x, _pos[i].z - player.global_position.z).length()
 			if d <= PLAYER_HIT_RADIUS + _radius[i]:
 				var src: Node3D = _source[i] if is_instance_valid(_source[i]) else self
-				if ph.apply_damage(_damage[i], src):
+				if ph.apply_described_damage(_damage[i], src, _attacker[i], &"bolt", _attack_run[i]):
 					hits += 1
 				# A killing shot ends the run, and DEFEAT clears every shot from inside that call.
 				if i >= _pos.size():
@@ -105,5 +111,6 @@ func _remove(i: int) -> void:
 	if i != last:
 		_pos[i] = _pos[last]; _vel[i] = _vel[last]; _life[i] = _life[last]
 		_radius[i] = _radius[last]; _damage[i] = _damage[last]; _source[i] = _source[last]
+		_attacker[i] = _attacker[last]; _attack_run[i] = _attack_run[last]
 	_pos.resize(last); _vel.resize(last); _life.resize(last); _radius.resize(last); _damage.resize(last)
-	_source.resize(last)
+	_source.resize(last); _attacker.resize(last); _attack_run.resize(last)

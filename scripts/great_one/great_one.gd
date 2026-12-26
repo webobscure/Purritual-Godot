@@ -48,6 +48,9 @@ func _ready() -> void:
 
 	_model = _find_model()
 	hitbox.damage = Balance.BOSS_CONTACT_DAMAGE
+	hitbox.attacker_id = &"great_one"
+	hitbox.wound_kind = &"paw"
+	hitbox.attack_run = RunState.run_number
 	_configure_hitbox()
 	_collect_states()
 	_apply_phase(0)

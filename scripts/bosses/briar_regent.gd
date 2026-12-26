@@ -276,7 +276,7 @@ func _try_trample(from: Vector3, to: Vector3) -> void:
 		return
 	_charge_attempted = true
 	charge_attempts += 1
-	if h.apply_damage(Balance.BRIAR_DAMAGE, self) and RunState.run_number == _spawn_run:
+	if h.apply_described_damage(Balance.BRIAR_DAMAGE, self, &"briar_regent", &"trample", _spawn_run) and RunState.run_number == _spawn_run:
 		charge_accepted_hits += 1
 
 func _apply_phase(index: int) -> void:

@@ -73,6 +73,11 @@ var mode: Mode = Mode.RUN
 var requested_seed: int = -1
 ## This run's seed.
 var run_seed: int = 0
+## Same-clearing replay is a *new* ordinary RUN, not a loaded save or a training session.
+## This one-shot request never changes requested_seed (including a pinned CLI seed).
+const MAIN_CLEARING := "res://scenes/world/ritual_clearing.tscn"
+var is_clearing_replay := false
+var _next_replay_seed := -1
 var _streams: Dictionary = {}
 var _serials: Dictionary = {}
 ## Unique species already out in this run.
@@ -100,15 +105,44 @@ func _ready() -> void:
 ## whatever reloads the scene), then the level scene reloaded — a fresh run in the mode
 ## `requested_mode` says.
 func restart_run() -> void:
+	_next_replay_seed = -1
 	Pause.clear_all()
 	HitStop.reset()
 	get_tree().reload_current_scene()
+
+func can_replay_clearing() -> bool:
+	var scene := get_tree().current_scene
+	return mode == Mode.RUN and requested_mode == Mode.RUN and not DevMode.enabled() \
+		and not OS.get_cmdline_user_args().has("--route-trial") \
+		and is_instance_valid(scene) and not scene.is_queued_for_deletion() and scene.scene_file_path == MAIN_CLEARING
+
+## Accept only this scene's live (or frozen terminal) seed. A stale card cannot queue a replay.
+func replay_clearing(seed: int) -> bool:
+	if not can_replay_clearing() or seed != run_seed or seed < 0: return false
+	_next_replay_seed = seed
+	if get_tree().reload_current_scene() != OK:
+		_next_replay_seed = -1
+		return false
+	Pause.clear_all()
+	HitStop.reset()
+	return true
+
+## Called *only* by the clearing before its children enter. Never consume a replay in an
+## autoload startup, direct test begin_run(), comparison scene, or different game mode.
+func begin_clearing(scene_path: String) -> void:
+	var replay := _next_replay_seed
+	if replay >= 0 and requested_mode == Mode.RUN and scene_path == MAIN_CLEARING:
+		begin_run(Mode.RUN, replay, true)
+	else:
+		begin_run()
 
 ## Fresh stats at their defaults, a seed, and every random stream back at its start.
 ## Listeners hear run_started, then nothing else: a new block has no modifiers, so every
 ## value is its default. A run also starts unpaused and at full speed, whatever the last
 ## one was doing when it ended.
-func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed) -> void:
+func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed, same_clearing := false) -> void:
+	_next_replay_seed = -1
+	is_clearing_replay = same_clearing and run_mode == Mode.RUN
 	mode = run_mode
 	run_seed = seed if seed >= 0 else _fresh_seed()
 	_streams.clear()

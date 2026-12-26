@@ -101,6 +101,7 @@ var _goal_cat: Node3D = null
 var _decoy: Node3D = null
 var _strike_decoy: Node3D = null
 var _strike_at_decoy := false
+var _attack_run := -1
 var _decide_left: float = 0.0
 var _held_cat: Node3D = null
 var _hold_s: float = 0.0
@@ -125,6 +126,7 @@ static var _crowd_frame: int = -1
 
 func _ready() -> void:
 	add_to_group("enemies")
+	_attack_run = RunState.run_number
 	if definition == null:
 		definition = EnemyRegistry.get_enemy(EnemyRegistry.SHADOW_CREATURE)
 	if serial < 0:
@@ -514,7 +516,7 @@ func _physics_process(delta: float) -> void:
 				var reach := definition.lunge_hit_radius_m + Balance.player_radius()
 				if dist <= reach:
 					_dash_hit = true
-					last_strike = "hit" if _player_health.apply_damage(definition.damage, self) else "blocked"
+					last_strike = "hit" if _player_health.apply_described_damage(definition.damage, self, definition.id, &"lunge", _attack_run) else "blocked"
 					_tally("lunge_hits" if last_strike == "hit" else "lunge_blocked")
 			if _dash_left <= 0.0 or _hit_a_wall():
 				if not _dash_hit:
@@ -656,7 +658,7 @@ func _release() -> void:
 			if _player != null and _player_health != null and _player_health.is_alive():
 				var at := _player.global_position - global_position
 				if EnemyProjectiles.of(get_tree()).fire(global_position + _strike_dir * 0.4, at, definition.projectile_speed(),
-						definition.projectile_life_s, definition.projectile_radius_m, definition.damage, self):
+						definition.projectile_life_s, definition.projectile_radius_m, definition.damage, self, definition.id, _attack_run):
 					shots += 1
 					_tally("shots")
 		&"grab":
@@ -774,7 +776,7 @@ func _strike() -> void:
 	if to.length() > 0.05 and _strike_dir.angle_to(to.normalized()) > deg_to_rad(definition.strike_arc_deg) * 0.5:
 		last_strike = "out_of_arc"
 		return
-	last_strike = "hit" if _player_health.apply_damage(definition.damage, self) else "blocked"
+	last_strike = "hit" if _player_health.apply_described_damage(definition.damage, self, definition.id, &"melee", _attack_run) else "blocked"
 
 func _strike_spectral_decoy() -> void:
 	if not is_instance_valid(_strike_decoy) or not _strike_decoy.is_inside_tree() or not _strike_decoy.is_active():

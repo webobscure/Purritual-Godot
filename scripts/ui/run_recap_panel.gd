@@ -4,6 +4,7 @@ const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
 const Roster := preload("res://scripts/bosses/boss_roster.gd")
 const Signs := preload("res://scripts/world/district_waymarks.gd")
 
+var _replay: Button
 var _result: RecapSnapshot
 var _root: Control
 var _open: Button
@@ -14,7 +15,7 @@ var _close: Button
 var _language: Button
 var _rows: GridContainer
 var _values: Array[Label] = []
-const CAPTIONS := ["Active time", "Last seal district", "Cats offered", "Delivered by hand", "Boss encountered"]
+const CAPTIONS := ["Active time", "Last seal district", "Cats offered", "Delivered by hand", "Boss encountered", "Last hit"]
 
 func _ready() -> void:
 	hide()
@@ -121,6 +122,13 @@ func _build() -> void:
 	_language.pressed.connect(func() -> void: Language.choose("ru" if Language.current == "en" else "en"))
 	_close.focus_neighbor_right = _language.get_path()
 	_language.focus_neighbor_left = _close.get_path()
+	_replay = _make_button("ReplayClearing")
+	col.add_child(_replay)
+	_replay.pressed.connect(func() -> void:
+		if _result != null: RunState.replay_clearing(_result.run_seed))
+	_close.focus_neighbor_bottom = _replay.get_path()
+	_language.focus_neighbor_bottom = _replay.get_path()
+	_replay.focus_neighbor_top = _close.get_path()
 
 func _make_button(id: String) -> Button:
 	var button := Button.new()
@@ -137,6 +145,10 @@ func _label(point_size: int, colour: Color) -> Label:
 
 func _refresh() -> void:
 	if _result == null or _root == null: return
+	_replay.visible = _result.run_mode == RunState.Mode.RUN and RunState.can_replay_clearing()
+	if _replay.visible:
+		_replay.text = tr("REPLAY THIS CLEARING")
+		_replay.tooltip_text = tr("Same paths and seals. Start again with full health and no upgrades.")
 	for i in CAPTIONS.size():
 		(_rows.get_child(2*i) as Label).text = tr(CAPTIONS[i])
 	_open.text = tr("Tab · Run recap")
@@ -148,6 +160,29 @@ func _refresh() -> void:
 	_values[3].text = str(_result.manual_deliveries)
 	var entry := Roster.definition(_result.boss_id)
 	_values[4].text = tr(entry.get("name", "Not summoned"))
+	_values[5].text = _wound_text(_result.last_attacker, _result.last_wound)
 	_restart_hint.text = tr("R — restart")
 	_close.text = tr("Tab · Back")
 	_language.text = "Русский" if Language.current == "en" else "English"
+
+## Keep the source and the actual move on separate lines so even the longest Russian
+## enemy and move names fit the compact card. No translated strings in the frozen result.
+func _wound_text(attacker: StringName, kind: StringName) -> String:
+	if kind == &"": return tr("No hits taken")
+	var enemy := EnemyRegistry.get_enemy(attacker)
+	var boss := Roster.definition(attacker)
+	var who := tr("Unknown source")
+	if enemy != null: who = tr(enemy.display_name)
+	elif not boss.is_empty(): who = tr(boss["name"])
+	var move: String
+	match kind:
+		&"melee": move = tr("Melee strike")
+		&"lunge": move = tr("Lunge")
+		&"bolt": move = tr("Magic bolt")
+		&"paw": move = tr("Paw swipe")
+		&"disc": move = tr("Disc pulse")
+		&"ring": move = tr("Ring pulse")
+		&"trample": move = tr("Trampling charge")
+		_: move = tr("Unknown attack")
+	if kind == &"unattributed" and attacker == &"": return tr("Unidentified hit")
+	return who + "\n" + move

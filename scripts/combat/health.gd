@@ -3,6 +3,9 @@ extends Node
 ## Hit points plus invulnerability window. Deliberately a plain Node with no knowledge of
 ## meshes, animations or who is attacking — so a model swap can never affect survivability.
 
+## Value-only provenance at acceptance, before a damaged/died listener can end the run.
+## A generic, unannotated hit is still a real wound, not the previous attacker's hit.
+signal wound_accepted(attacker_id: StringName, kind: StringName, attack_run: int)
 signal damaged(amount: int, remaining: int, source: Node)
 signal healed(amount: int, remaining: int)
 signal died
@@ -35,10 +38,15 @@ func fraction() -> float:
 ## Returns true when the hit actually landed. Callers use the return value rather than
 ## assuming, so i-frames cannot be bypassed by an attack that forgot to check.
 func apply_damage(amount: int, source: Node = null) -> bool:
+	return apply_described_damage(amount, source, &"", &"unattributed", -1)
+
+## Same health gate and signal contract; attack sites supply stable, untranslated values.
+func apply_described_damage(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int) -> bool:
 	if not is_alive() or is_invulnerable() or amount <= 0:
 		return false
 	hp = maxi(0, hp - amount)
 	_invuln_left = invulnerable_ms
+	wound_accepted.emit(attacker_id, kind, attack_run)
 	damaged.emit(amount, hp, source)
 	if hp == 0:
 		died.emit()

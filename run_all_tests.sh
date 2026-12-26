@@ -103,6 +103,7 @@ suite "VICTORY PRESENTATION" victory_presentation_test "\[PASS\]|\[FAIL\]|checks
 suite "RUN STATE / STAT BLOCK" run_state_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 no
 suite "DEFEAT" defeat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "RUN RECAP" run_recap_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "LAST WOUND" last_wound_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "FORKED OMENS (D16-A TRIAL)" ritual_routes_trial_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
@@ -110,6 +111,7 @@ suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|check
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 # These run on the shipped scene, so their logs are held to the main scene's bar.
 suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "REPLAY CLEARING" replay_clearing_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN FOUNDATION (seed, streams, pause)" run_foundation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 suite "SHADOW CREATURE" enemy_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 suite "ENEMY ATTACK TELLS" enemy_attack_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes

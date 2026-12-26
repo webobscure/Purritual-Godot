@@ -14,6 +14,9 @@ signal hit_contact_landed(at: Vector3, away: Vector3, amount: int, run_number: i
 const ImpactContactScript := preload("res://scripts/presentation/impact_contact.gd")
 
 @export var damage: int = 1
+var attacker_id: StringName = &""
+var wound_kind: StringName = &"unattributed"
+var attack_run := -1
 ## Each target may be hit at most once per open window.
 var _already_hit: Array[int] = []
 var _open: bool = false
@@ -85,7 +88,7 @@ func _try_hit(node: Node) -> void:
 		var source_body := owner as Node3D
 		var at := source_body.global_position if is_instance_valid(source_body) else global_position
 		contact = ImpactContactScript.snapshot(target_body, at, -global_transform.basis.z)
-	if health.apply_damage(damage, owner):
+	if health.apply_described_damage(damage, owner, attacker_id, wound_kind, attack_run):
 		hit_landed.emit(node, damage)
 		if observe_contact and contact.origin.is_finite() and RunState.run_number == contact_run:
 			hit_contact_landed.emit(contact.origin, -contact.basis.z, contact_amount, contact_run)

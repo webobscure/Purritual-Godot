@@ -38,7 +38,7 @@ var _ambient_energy: float = 0.55
 ## In _enter_tree, which runs before any child is ready, so the pit, the spawner and the
 ## player all see this run's mode from their first frame.
 func _enter_tree() -> void:
-	RunState.begin_run()
+	RunState.begin_clearing(scene_file_path)
 
 func _ready() -> void:
 	randomize()

@@ -512,6 +512,18 @@ msgstr "ОХОТА"
 msgid "HUNT  %02d:%02d"
 msgstr "ОХОТА  %02d:%02d"
 
+msgid "REPLAY  %02d:%02d"
+msgstr "ПОВТОР  %02d:%02d"
+
+msgid "NEW RUN"
+msgstr "НОВЫЙ ЗАБЕГ"
+
+msgid "REPLAY THIS CLEARING"
+msgstr "ПОВТОРИТЬ ПОЛЯНУ"
+
+msgid "Same paths and seals. Start again with full health and no upgrades."
+msgstr "Те же тропы и печати. Начни заново с полным здоровьем и без улучшений."
+
 msgid "HUNT  00:00"
 msgstr "ОХОТА  00:00"
 
@@ -1252,3 +1264,39 @@ msgstr "Вспыхнула полоса? Шагни в сторону. Бей в
 
 msgid "Its crown takes root wherever its paws break the earth."
 msgstr "Где его лапы вспарывают землю, там пускает корни его венец."
+
+msgid "Last hit"
+msgstr "Последнее ранение"
+
+msgid "No hits taken"
+msgstr "Без ранений"
+
+msgid "Unknown source"
+msgstr "Источник неизвестен"
+
+msgid "Unknown attack"
+msgstr "Тип атаки неизвестен"
+
+msgid "Unidentified hit"
+msgstr "Причина неизвестна"
+
+msgid "Melee strike"
+msgstr "Ближний удар"
+
+msgid "Lunge"
+msgstr "Выпад"
+
+msgid "Magic bolt"
+msgstr "Магический заряд"
+
+msgid "Paw swipe"
+msgstr "Удар лапой"
+
+msgid "Disc pulse"
+msgstr "Импульс по кругу"
+
+msgid "Ring pulse"
+msgstr "Кольцевой импульс"
+
+msgid "Trampling charge"
+msgstr "Таран"

@@ -241,7 +241,7 @@ func _try_pulse_hit() -> void:
 	# refuse the hit. It cannot be hit again if it leaves and re-enters that pulse.
 	_pulse_attempted = true
 	pulse_attempts += 1
-	if h.apply_damage(Balance.ORACLE_DAMAGE, self) and RunState.run_number == _spawn_run:
+	if h.apply_described_damage(Balance.ORACLE_DAMAGE, self, &"veiled_oracle", &"ring" if _committed_annulus else &"disc", _spawn_run) and RunState.run_number == _spawn_run:
 		pulse_accepted_hits += 1
 
 func _apply_phase(index: int) -> void:

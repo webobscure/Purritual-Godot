@@ -246,6 +246,8 @@ func _on_language_changed() -> void:
 var _corner_k: float = 1.0
 
 func _fit_corners() -> void:
+	# A live language switch may queue this just before the old clearing is detached.
+	if not is_inside_tree(): return
 	var on_screen: float = get_viewport().get_final_transform().get_scale().x
 	_corner_k = clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	var k := _corner_k
@@ -400,7 +402,8 @@ func _refresh_clock_and_level() -> void:
 	if _clock.visible:
 		var director := get_tree().get_first_node_in_group("wave_director")
 		var t: float = director.run_time if director != null else 0.0
-		_clock.text = tr("HUNT  %02d:%02d") % [int(t) / 60, int(t) % 60]
+		var clock_format := tr("REPLAY  %02d:%02d") if RunState.is_clearing_replay else tr("HUNT  %02d:%02d")
+		_clock.text = clock_format % [int(t) / 60, int(t) % 60]
 
 ## The Ritual Blessing screen hides the control hints while it is up (they showed through
 ## behind its tablets), and gives them back — if they have not run out — when it goes.

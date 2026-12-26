@@ -14,6 +14,10 @@ signal run_finished(result: RecapSnapshot)
 
 var _result: RecapSnapshot
 var _encountered_boss: StringName = &""
+var _wound_health: Health
+var _wound_run := -1
+var _last_attacker: StringName = &""
+var _last_wound: StringName = &"" # No accepted hit yet; distinct from an unattributed hit.
 var _active_ms := 0
 var _active_from_ms := -1
 
@@ -49,6 +53,14 @@ func bind(pit: Node3D, spawner: Node3D, player: Node3D) -> void:
 	_pit = pit
 	_spawner = spawner
 	_player = player
+	if is_instance_valid(_wound_health) and _wound_health.wound_accepted.is_connected(_observe_wound):
+		_wound_health.wound_accepted.disconnect(_observe_wound)
+	_wound_health = player.get_node_or_null("Health") as Health if player != null else null
+	if _wound_health != null:
+		_wound_health.wound_accepted.connect(_observe_wound)
+	_wound_run = RunState.run_number
+	_last_attacker = &""
+	_last_wound = &""
 	_result = null
 	_encountered_boss = &""
 	_active_ms = 0
@@ -66,6 +78,14 @@ func _on_recap_pause(paused_now: bool) -> void:
 	elif not paused_now and _active_from_ms < 0:
 		_active_from_ms = now
 
+func _observe_wound(attacker_id: StringName, kind: StringName, attack_run: int) -> void:
+	if _result != null or get_tree().paused or _wound_run != RunState.run_number:
+		return
+	if attack_run >= 0 and attack_run != _wound_run:
+		return
+	_last_attacker = attacker_id
+	_last_wound = kind
+
 func terminal_snapshot() -> RecapSnapshot:
 	return _result
 
@@ -73,6 +93,8 @@ func _finish_recap() -> void:
 	if _result != null: return
 	var result := RecapSnapshot.new()
 	result.outcome = StringName(state_name())
+	result.last_attacker = _last_attacker
+	result.last_wound = _last_wound
 	result.elapsed_ms = _active_ms + (Time.get_ticks_msec() - _active_from_ms if _active_from_ms >= 0 else 0)
 	result.offerings = RunState.ledger.offerings
 	result.manual_deliveries = RunState.ledger.deliveries
