@@ -409,9 +409,10 @@ fi
 
 # Unlike a suite scene, this gate boots the default main twice. The runner isolates
 # the actual guide settings in separate Linux/XDG profiles; never run it on a real save.
-for journey in newcomer_journey input_hints_journey gamepad_menu_journey wayfinding_shapes_journey pilgrim_map_journey; do
+for journey in newcomer_journey input_hints_journey gamepad_menu_journey wayfinding_shapes_journey pilgrim_map_journey enemy_intent_journey; do
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "$journey" =~ $ONLY ]]; then
 	args=()
+	[[ "$journey" != enemy_intent_journey ]] || args+=(--enemy-intent)
 	[[ "$journey" != input_hints_journey ]] || args+=(--input-hints)
 	[[ "$journey" != gamepad_menu_journey ]] || args+=(--gamepad-menu)
 	[[ "$journey" != wayfinding_shapes_journey ]] || args+=(--wayfinding-shapes)
@@ -458,6 +459,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "ruins_sentinel_journey"
 	grep -E '^checks:|^RESULT:' "$SENTINEL_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$SENTINEL_LOG")))
 	rm -f "$SENTINEL_LOG"
+fi
+
+# 036: actual cursor rescue and real recapture/throw at 850x480, both languages.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cat_rescue_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== CAT RESCUE FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	RESCUE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --cat-rescue >"$RESCUE_LOG" 2>&1; then
+		FAILED+=("CAT RESCUE FROM F5")
+		tail -45 "$RESCUE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$RESCUE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$RESCUE_LOG")))
+	rm -f "$RESCUE_LOG"
 fi
 
 # Accessibility journey: real keyboard and controller deliveries across two process launches.

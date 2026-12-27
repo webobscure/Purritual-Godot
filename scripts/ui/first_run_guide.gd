@@ -29,7 +29,7 @@ const PAGES := [
 		"chapter": "III  /  THE HUNT", "title": "Keep moving. Strike back.",
 		"body": "In RUN, the dagger attacks nearby foes automatically. Aim at the cursor with {attack_mouse} (dagger) or {cast_mouse} (staff). Strike straight ahead with {attack_key} or {cast_key}.\n\nUse {dash} to dash clear of marked attacks.",
 		"key": "{attack_mouse} / {ATTACK_KEY}  ·  {cast_mouse} / {CAST_KEY}", "action": "Dagger  ·  Ritual cast  ·  {DASH} dash",
-		"note": "Districts draw different foes. Most retreat in a breather; some hunt cats instead of you.",
+		"note": "District foes differ. Pale chevrons: retreat. Amber ears: hunting your carried cat.",
 		"caption": "BLADE AND RITE. KEEP MOVING."
 	},
 	{
@@ -361,7 +361,10 @@ func _arrange() -> void:
 	_place(_body, Rect2(text_x, 133, text_w, h - 365), k)
 	_place(_key, Rect2(text_x, h - 224, text_w, 28), k)
 	_place(_action, Rect2(text_x, h - (196 if Accessibility.large_text else 192), text_w, 38), k)
-	_place(_note, Rect2(text_x, h - (143 if Accessibility.large_text else 149), text_w, 54), k)
+	# The two-line hunt legend needs a few extra physical pixels above the footer.
+	var note_offset := 143 if Accessibility.large_text else 149
+	if page_index == 2 and Accessibility.large_text and not compact_type: note_offset = 152
+	_place(_note, Rect2(text_x, h - note_offset, text_w, 54), k)
 	if compact_type:
 		_place(_title, Rect2(pad, 57, text_w, 48), k)
 		var key_pixels := _key.get_theme_font("font").get_string_size(tr(_key.text), HORIZONTAL_ALIGNMENT_LEFT, -1, _key.get_theme_font_size("font_size")).x / k

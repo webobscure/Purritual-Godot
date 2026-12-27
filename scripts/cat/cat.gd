@@ -48,6 +48,8 @@ var _wander_dir := Vector3.FORWARD
 var _stamina_ms: float = 0.0
 var _stamina_full_ms: float = 0.0
 var _tired_ms: float = 0.0
+## A successfully rescued cat is still catchable, but not immediately stealable.
+var _rescue_ms := 0.0
 var _player: Node3D
 var _player_health: Health
 var _view: CatPresentation
@@ -119,6 +121,7 @@ func reserve_leash(token: Dictionary) -> bool:
 	_leash_controller = weakref(controller)
 	_leash_layer = collision_layer
 	_leash_mask = collision_mask
+	_rescue_ms = 0.0 # The player secured this cat; no protection after a cancelled leash.
 	state = State.LEASHED
 	holder = null
 	velocity = Vector3.ZERO
@@ -171,7 +174,7 @@ func is_stolen() -> bool:
 ## Taken by an enemy (Stage C2): off the ground and onto `anchor`, out of everyone else's
 ## reach. False (and nothing changes) unless it could be caught right now.
 func steal_by(by: Node3D, anchor: Node3D) -> bool:
-	if not can_be_caught():
+	if is_rescue_protected() or not can_be_caught():
 		return false
 	state = State.STOLEN
 	holder = by
@@ -190,7 +193,7 @@ func steal_by(by: Node3D, anchor: Node3D) -> bool:
 
 ## Let go by whoever held it: back on safe ground, winded (TIRED) for a moment so the player
 ## who freed it can catch it. Worth nothing until it is caught and thrown in.
-func release_from_holder(at: Vector3) -> void:
+func release_from_holder(at: Vector3, rescued := false) -> void:
 	if state != State.STOLEN:
 		return
 	var by := holder
@@ -202,14 +205,17 @@ func release_from_holder(at: Vector3) -> void:
 	world.add_child(self)
 	var spot := World.contain(Vector3(at.x, 0.0, at.z), 1.0)
 	if not World.is_free(spot, 0.35):
-		spot = _free_spot_near(spot)
-	global_position = spot
+		# The preferred place ahead may be across a solid wall.
+		var fallback := World.contain(by.global_position, 1.0) if is_instance_valid(by) and by.is_inside_tree() else spot
+		spot = fallback if World.is_free(fallback, 0.35) else _free_spot_near(spot)
+	global_position = Vector3(spot.x, 0.0, spot.z)
 	rotation = Vector3.ZERO
 	model_root.rotation = Vector3.ZERO
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, true)
 	state = State.TIRED
 	_tired_ms = BlessingRules.tired_ms()     # PURRING SNARE II lengthens it
+	_rescue_ms = _tired_ms if rescued else 0.0
 	for a in abilities:
 		a.on_landed()
 	Events.cat_freed.emit(self, by)
@@ -221,6 +227,9 @@ func _free_spot_near(p: Vector3) -> Vector3:
 			if World.is_free(q, 0.35):
 				return q
 	return p
+
+func is_rescue_protected() -> bool:
+	return _rescue_ms > 0.0 and is_available()
 
 func is_tired() -> bool:
 	return state == State.TIRED
@@ -257,6 +266,7 @@ func presentation() -> CatPresentation:
 func capture() -> bool:
 	if not can_be_caught():
 		return false
+	_rescue_ms = 0.0 # A later throw/drop is a new pursuit.
 	state = State.CAPTURED
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, false)   # stop colliding while held
@@ -342,6 +352,7 @@ func away_from_player() -> Vector3:
 # --- simulation -------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_rescue_ms = maxf(0.0, _rescue_ms - delta*1000.0)
 	match state:
 		State.CAPTURED, State.CARRIED, State.GONE:
 			return

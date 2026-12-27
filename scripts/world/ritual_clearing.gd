@@ -68,6 +68,10 @@ func _ready() -> void:
 	var threats := CatThreats.new()
 	threats.name = "CatThreats"
 	add_child(threats)
+	var intents := preload("res://scripts/presentation/enemy_intent_marks.gd").new()
+	intents.name = "EnemyIntentMarks"
+	add_child(intents)
+	intents.bind(player)
 	level_up = LevelUpScreen.new()
 	level_up.name = "LevelUpScreen"
 	add_child(level_up)

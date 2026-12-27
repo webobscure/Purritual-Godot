@@ -341,8 +341,8 @@ msgstr "Кот ещё летит"
 msgid "Died. Got bored of it. Came back with fewer opinions and no skin."
 msgstr "Умер. Заскучал. Вернулся без кожи и с меньшим числом претензий."
 
-msgid "Districts draw different foes. Most retreat in a breather; some hunt cats instead of you."
-msgstr "В каждом районе свои враги. В передышку многие отступают. Некоторые охотятся не на тебя, а на котов."
+msgid "District foes differ. Pale chevrons: retreat. Amber ears: hunting your carried cat."
+msgstr "В районах разные враги. Светлые шевроны: отход. Янтарные уши: охота на кота в руках."
 
 msgid "Divinities"
 msgstr "Божества"
@@ -1819,3 +1819,6 @@ msgstr "Кладбищенский звонарь"
 
 msgid "Ruins Sentinel"
 msgstr "Страж руин"
+
+msgid "Hit thief · %d damage"
+msgstr "Ударь вора · %d урона"

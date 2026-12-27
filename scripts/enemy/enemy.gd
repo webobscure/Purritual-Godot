@@ -311,6 +311,12 @@ func is_holding() -> bool:
 func held_cat() -> Node3D:
 	return _held_cat if is_holding() else null
 
+## Accepted damage still needed to free the actual cat. A lethal hit also
+## releases it; resisted/blocked strikes never count.
+func rescue_damage_remaining() -> int:
+	if not active or not is_holding() or not health.is_alive(): return 0
+	return maxi(0, mini(health.hp, definition.drop_damage - _hold_damage))
+
 func goal_cat() -> Node3D:
 	return _goal_cat if _goal_cat != null and is_instance_valid(_goal_cat) else null
 
@@ -468,15 +474,15 @@ func current_target() -> EnemyDefinition.Target:
 	return EnemyDefinition.Target.PLAYER
 
 ## Lets go of a stolen cat where it stands (death, the ritual, DEFEAT, being moved,
-## enough damage, holding too long). The cat is never lost with its thief. `why` is only
-## counted (Enemy.totals "freed_<why>").
+## enough damage, holding too long). Only a real damaging interruption or kill protects
+## the released cat against re-theft for its existing tired interval.
 func release_cat(why: String = "other") -> void:
 	if is_holding():
 		_tally("freed_" + why)
 		var c := _held_cat
 		_held_cat = null
 		var ahead := -model_root.global_transform.basis.z
-		c.release_from_holder(global_position + Vector3(ahead.x, 0.0, ahead.z) * 0.6)
+		c.release_from_holder(global_position + Vector3(ahead.x, 0.0, ahead.z) * 0.6, why in ["hit", "killed"])
 	_held_cat = null
 	_hold_s = 0.0
 	_hold_damage = 0

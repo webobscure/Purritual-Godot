@@ -10,6 +10,7 @@ extends Node3D
 ## demons' hands at once. A cat under threat — claimed by a demon close to it, being grabbed,
 ## or held — shows a warning mark above it; nothing else does.
 
+const RescuePrompt := preload("res://scripts/presentation/rescue_prompt.gd")
 const Glyph := preload("res://scripts/presentation/wayfinding_glyphs.gd")
 const REFRESH_S := 0.4
 const PIT_CLEARANCE := 3.0
@@ -23,6 +24,8 @@ var _claimed_by: Dictionary = {}    # demon instance id -> cat
 var _left: float = 0.0
 var _marks: Dictionary = {}         # cat instance id -> MeshInstance3D
 
+var _prompt: RescuePrompt
+
 static func of(tree: SceneTree) -> CatThreats:
 	var found := tree.get_first_node_in_group("cat_threats") as CatThreats
 	if found == null:
@@ -32,6 +35,16 @@ static func of(tree: SceneTree) -> CatThreats:
 
 func _ready() -> void:
 	add_to_group("cat_threats")
+	Events.cat_freed.connect(_on_freed)
+
+func _on_freed(cat: Node3D, _by: Node3D) -> void:
+	var id := cat.get_instance_id()
+	var mark: MeshInstance3D = _marks.get(id)
+	if is_instance_valid(mark):
+		mark.hide()
+		mark.queue_free()
+		_marks.erase(id)
+	if is_instance_valid(_prompt) and _prompt.cat_id == id: _prompt.dismiss()
 
 func stolen_count() -> int:
 	var n := 0
@@ -43,7 +56,7 @@ func stolen_count() -> int:
 func may_steal(cat: Node3D, max_rarity: int) -> bool:
 	if cat == null or not is_instance_valid(cat) or not cat.is_inside_tree():
 		return false
-	if not cat.can_be_caught() or cat.definition.rarity > max_rarity:
+	if not cat.can_be_caught() or cat.is_rescue_protected() or cat.definition.rarity > max_rarity:
 		return false
 	var pit := get_tree().get_first_node_in_group("ritual_pit") as Node3D
 	if pit != null:
@@ -171,6 +184,32 @@ func _update_marks() -> void:
 			mark.mesh = glyph
 		mark.scale = Vector3.ONE * (.50 if urgent else .42)
 		mark.global_position = c.global_position + Vector3.UP * 2.30
+
+	_update_rescue_prompt(want)
+
+func _update_rescue_prompt(want: Dictionary) -> void:
+	var held := []
+	for id in want:
+		if want[id][1] == "held": held.append(want[id][0])
+	if held.is_empty():
+		if is_instance_valid(_prompt): _prompt.dismiss()
+		return
+	var cam := get_viewport().get_camera_3d()
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if cam == null or player == null:
+		if is_instance_valid(_prompt): _prompt.dismiss()
+		return
+	# Both cats retain their theft triangles; only one gets words.
+	held.sort_custom(func(a: Node3D,b: Node3D) -> bool:
+		var da := a.global_position.distance_squared_to(player.global_position)
+		var db := b.global_position.distance_squared_to(player.global_position)
+		return da < db if not is_equal_approx(da,db) else a.serial < b.serial)
+	if not is_instance_valid(_prompt):
+		_prompt = RescuePrompt.new()
+		add_child(_prompt)
+	for cat: Node3D in held:
+		if _prompt.present(cat, _marks[cat.get_instance_id()], cam): return
+	_prompt.dismiss()
 
 func mark_count() -> int:
 	return _marks.size()

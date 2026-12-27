@@ -9,6 +9,8 @@ godot="${GODOT:-godot}"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 driver=NewcomerJourneyTree
+[[ "${1:-}" != --enemy-intent ]] || driver=EnemyIntentJourneyTree
+[[ "${1:-}" != --cat-rescue ]] || driver=CatRescueJourneyTree
 [[ "${1:-}" != --ruins-sentinel ]] || driver=RuinsSentinelJourneyTree
 [[ "${1:-}" != --pilgrim-waypoint ]] || driver=PilgrimWaypointJourneyTree
 [[ "${1:-}" != --input-hints ]] || driver=InputHintsJourneyTree
