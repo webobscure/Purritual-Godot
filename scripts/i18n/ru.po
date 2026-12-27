@@ -2065,3 +2065,34 @@ msgstr "КОШАЧЬЕ УКРЫТИЕ"
 
 msgid "CAT REFUGE · WAIT OR GO AROUND"
 msgstr "УКРЫТИЕ · ПОДОЖДИ ИЛИ ОБОЙДИ"
+
+msgid "LAST OFFERINGS"
+msgstr "ПОСЛЕДНИЕ ДАРЫ"
+
+msgid "Latest accepted gifts in this run"
+msgstr "Последние принятые дары в этом забеге"
+
+msgid "No offerings accepted yet."
+msgstr "Пока ни одного принятого дара."
+
+msgid "Hand throw"
+msgstr "Бросок из рук"
+
+msgid "Unknown cat"
+msgstr "Неизвестный кот"
+
+msgid "Energy %d → %d / %d"
+msgstr "Энергия %d → %d / %d"
+
+msgid "Capped at ritual limit"
+msgstr "Ограничено вместимостью ритуала"
+
+# Roadmap 059 - Patient Pilgrim
+msgid "PATIENT PILGRIM"
+msgstr "ТЕРПЕЛИВЫЙ ПАЛОМНИК"
+
+msgid "A quiet breath before the chase."
+msgstr "Тихий вдох перед погоней."
+
+msgid "After taking: each cat's first alarm on noticing you lasts 0.6 s instead of 0.18 s. A catch may still fail."
+msgstr "После выбора: когда кот впервые заметит вас, он медлит 0,6 с вместо 0,18 с. Поимка не гарантирована."

@@ -1,0 +1,9 @@
+# Recent offerings (058)
+
+Pause → **Last offerings / Последние дары** opens a three-row folio for the current ordinary run. It is not a permanent archive or a HUD overlay: it starts empty in each run, uses the original pause token, and returns to the invoking control on Escape/B/Return to pause.
+
+Each row is a newest-first scalar snapshot made by the ritual ledger only after its existing offering-ID deduplication accepts the pit's actual receipt. It names the cat species, actual hand-throw or spectral-leash source, credited energy (`after − before`), and the before/after/target meter interval. When the rolled energy exceeds the remaining capacity, the row explicitly marks the cap and shows only what was credited. Misses, meter-only adjustments, repeated public offering events or duplicate offering IDs do not create a row. The displayed copies cannot mutate the underlying progression ledger, energy, rewards or RNG.
+
+The folio deliberately does not claim that a nominal cat effect healed, damaged a target or restored another resource; the receipt's existing meter endpoints are the verifiable scope. Existing SLICE mode has no ordinary-run history. EN/RU uses the existing runtime localization and accessibility sizing. Keyboard, mouse and controller use the normal pause menu navigation.
+
+`tests/offering_history_journey.gd` begins a genuine headless ordinary F5 run using two fresh Linux profiles. It covers real input navigation, empty and rolling-three history, real missed throw, three manual deliveries, a spectral flight, a full-meter clipped delivery and restart, alongside duplicate/copy isolation and label/plate layout bounds at standard and large text. The quiet tired-cat fixture controls encounter noise, and the meter-only fixture leaves two units available to make the final clipped transaction deterministic. It does not synthesize accepted offerings. The headless layout checks are not a native GPU screenshot review.

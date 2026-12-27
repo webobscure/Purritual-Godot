@@ -9,6 +9,7 @@ godot="${GODOT:-godot}"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 driver=NewcomerJourneyTree
+[[ "${1:-}" != --patient-pilgrim ]] || driver=PatientPilgrimJourneyTree
 [[ "${1:-}" != --orange-cat ]] || driver=OrangeCatJourneyTree
 [[ "${1:-}" != --armament-ranks ]] || driver=ArmamentRanksJourneyTree
 [[ "${1:-}" != --lunar-sickle ]] || driver=LunarSickleJourneyTree
@@ -29,7 +30,7 @@ for lang in en ru; do
   mkdir -p "$PURRITUAL_JOURNEY_USER" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
   touch "$PURRITUAL_JOURNEY_USER/.disposable-journey"
   # A genuinely fresh process restores Large text for the Russian waypoint fixture.
-  if [[ "$driver" == PilgrimWaypointJourneyTree && "$lang" == ru ]]; then
+  if [[ ( "$driver" == PilgrimWaypointJourneyTree || "$driver" == PatientPilgrimJourneyTree ) && "$lang" == ru ]]; then
     printf '%s\n' '{"version":1,"large_text":true}' > "$PURRITUAL_JOURNEY_USER/accessibility_v1.json"
   fi
   size=800x600

@@ -14,11 +14,23 @@ const TAG_COLOURS := {
 var blessing: StringName = &"":
 	set(v):
 		blessing = v
+		_refresh_tooltip()
 		queue_redraw()
 var level: int = 0:
 	set(v):
 		level = v
+		_refresh_tooltip()
 		queue_redraw()
+
+func _ready() -> void:
+	Language.changed.connect(_refresh_tooltip)
+	_refresh_tooltip()
+
+## Keep the gameplay socket mouse-ignoring; the same wording is also present
+## in the interactive paused equipment list and the actual blessing tablet.
+func _refresh_tooltip() -> void:
+	var d := BlessingRegistry.get_blessing(blessing)
+	tooltip_text = "" if d == null or level <= 0 else tr(d.title) + "\n" + tr(d.level_text[mini(level, d.max_level)])
 
 static func colour_of(id: StringName) -> Color:
 	var d := BlessingRegistry.get_blessing(id)
@@ -83,6 +95,13 @@ func _draw() -> void:
 				c + Vector2(r * 0.28, -r * 0.25), c + Vector2(r * 0.4, r * 0.3), c + Vector2(-r * 0.4, r * 0.3)])
 			draw_polyline(bell, col, w)
 			draw_circle(c + Vector2(0, r * 0.42), r * 0.09, col)
+		BlessingRegistry.PATIENT_PILGRIM:
+			# An hourglass opening with one remaining grain, distinct from snare / scent.
+			var hour := PackedVector2Array([c + r * Vector2(-0.43, -0.5), c + r * Vector2(0.43, -0.5),
+				c + r * Vector2(0.30, -0.23), c, c + r * Vector2(-0.30, 0.23), c + r * Vector2(-0.43, 0.5),
+				c + r * Vector2(0.43, 0.5), c + r * Vector2(0.30, 0.23), c, c + r * Vector2(-0.30, -0.23), c + r * Vector2(-0.43, -0.5)])
+			draw_polyline(hour, col, w)
+			draw_circle(c + r * Vector2(0, 0.31), r * 0.09, col)
 		BlessingRegistry.SPECTRAL_REACH:
 			# An open loop reaching between two ends.
 			draw_arc(c, r * 0.35, PI * 0.2, PI * 1.8, 20, col, w)

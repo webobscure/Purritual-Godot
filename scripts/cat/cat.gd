@@ -42,6 +42,9 @@ var state: State = State.IDLE
 var personality: CatPersonality
 var abilities: Array[CatAbility] = []
 var _timer: float = 0.0
+## Patient Pilgrim's single natural-alert opening belongs to this cat, not a
+## capture, throw, ownership transition, pilgrimage, or the player's position.
+var _patient_notice_used := false
 var _decide: float = 0.0
 var _jitter_angle: float = 0.0
 var _wander_dir := Vector3.FORWARD
@@ -441,7 +444,7 @@ func _tick_ai(delta: float) -> void:
 				state = State.WANDER
 				_pick_wander()
 			if dist < notice:
-				_alert()
+				_alert(true)
 		State.WANDER:
 			_timer -= delta
 			_steer(_wander_dir, wander_speed, delta)
@@ -453,7 +456,7 @@ func _tick_ai(delta: float) -> void:
 				else:
 					_pick_wander()
 			if dist < notice:
-				_alert()
+				_alert(true)
 		State.ALERT:
 			# A beat of alarm before bolting — the tell that makes the chase readable.
 			_timer -= delta
@@ -502,11 +505,16 @@ func _tick_ai(delta: float) -> void:
 	_face_motion(delta)
 	_animate(delta)
 
-func _alert() -> void:
+## Only the two AI notice checks pass true. An explicit catch attempt may
+## start an ordinary alarm, but never consumes the blessing or extends it.
+func _alert(natural_notice := false) -> void:
 	if is_alarmed():
 		return
 	state = State.ALERT
-	_timer = 0.18
+	_timer = BlessingRules.CAT_ALERT_S
+	if natural_notice and not _patient_notice_used and BlessingRules.patient_alert_enabled():
+		_patient_notice_used = true
+		_timer = BlessingRules.PATIENT_ALERT_S
 
 ## After the alarm: run, or (sometimes, for some personalities) come closer.
 func _choose_reaction(dist: float) -> void:

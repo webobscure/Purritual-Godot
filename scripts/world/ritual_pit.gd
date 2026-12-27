@@ -181,6 +181,12 @@ func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
 		"source": source, "run": RunState.run_number,
 	}
 	var result := RunState.ledger.record(offering)
+	# Direct hand-off of the accepted identity, BEFORE the echo and public
+	# signal callbacks. The presentation never interprets an echo as another
+	# donated cat, even if its stat effect is genuinely repeated.
+	if not result["duplicate"] and presentation != null:
+		presentation.accept_gift_receipt(RunState.run_number, offering_id,
+			offering["species"], offering["effect"], source, RunState.ledger.offerings)
 	if result["echo"] != &"":
 		reward_labels.append_array(_echo(result["echo"]))
 	# The ledger and legacy signals retain their original ordering and values.

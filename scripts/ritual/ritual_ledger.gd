@@ -17,6 +17,7 @@ extends RefCounted
 const RUN_THRESHOLDS: Array[int] = [19, 52, 86, 121]
 const FIRST_AFTER_DELIVERIES := 3
 const ECHO_EVERY := 5
+const RECEIPT_LIMIT := 3
 
 var thresholds: Array[int] = []
 var target: int = 0
@@ -33,9 +34,14 @@ var harmony: RitualHarmony
 var journal: Array = []
 var _seen: Dictionary = {}
 var _last_effect: StringName = &""
+# Bounded scalar snapshots of actual accepted offers (newest first). These
+# are not the public mutable offering event, nor another progression counter.
+var _recent_receipts: Array[Dictionary] = []
+var _history_enabled := false
 
 func _init(slice: bool = false, ritual_target: int = 155) -> void:
 	target = ritual_target
+	_history_enabled = not slice
 	harmony = RitualHarmony.new(not slice)
 	if not slice:
 		thresholds = RUN_THRESHOLDS.duplicate()
@@ -65,6 +71,7 @@ func record(o: Dictionary) -> Dictionary:
 		return out
 	_seen[id] = true
 	offerings += 1
+	_remember_receipt(o)
 	if o.get("manual", true):
 		deliveries += 1
 	# THE PIT REMEMBERS: every ECHO_EVERY-th offering repeats the one before it.
@@ -99,6 +106,36 @@ func record(o: Dictionary) -> Dictionary:
 		out["award"] = true
 		journal.append(["granted", granted])
 	return out
+
+## Only the accepted record() path calls this. Keep the final meter endpoints
+## and actual clipped credit, never recompute a cat's nominal species reward.
+func _remember_receipt(o: Dictionary) -> void:
+	if not _history_enabled or typeof(o.get("id")) != TYPE_INT or o.get("run", -1) != RunState.run_number \
+			or typeof(o.get("before")) != TYPE_INT or typeof(o.get("after")) != TYPE_INT \
+			or typeof(o.get("energy")) != TYPE_INT or typeof(o.get("run")) != TYPE_INT \
+			or typeof(o.get("species")) not in [TYPE_STRING, TYPE_STRING_NAME] \
+			or typeof(o.get("source")) not in [TYPE_STRING, TYPE_STRING_NAME]:
+		return # older unit fixtures have no actual receipt context
+	var before: int = o["before"]
+	var after: int = o["after"]
+	if before < 0 or after < before or after > target:
+		return
+	var credit := after - before
+	var receipt := {"id": int(o["id"]), "run": int(o["run"]), "species": StringName(o["species"]),
+		"source": StringName(o["source"]), "before": before, "after": after, "target": target,
+		"credit": credit, "clipped": after == target and int(o["energy"]) > credit}
+	receipt.make_read_only()
+	_recent_receipts.push_front(receipt)
+	if _recent_receipts.size() > RECEIPT_LIMIT:
+		_recent_receipts.pop_back()
+
+## Copy-only current-run history. A caller may clear/reorder/modify its copy;
+## it cannot change the remembered receipt or the actual progression state.
+func recent_offerings() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for receipt in _recent_receipts:
+		result.append(receipt.duplicate())
+	return result
 
 ## The screen takes one granted blessing; false if there is none.
 func take_ready() -> bool:

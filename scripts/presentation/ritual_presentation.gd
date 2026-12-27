@@ -27,6 +27,7 @@ extends Node3D
 ## the energy it actually gave against the ritual's target — a restrained square root, so a
 ## Golden reads larger than a Normal without being eight times anything.
 
+const GiftResponse := preload("res://scripts/presentation/altar_gift_response.gd")
 const SLOTS := 3
 const BLESSING_PRIORITY := 4
 const HARMONY_PRIORITY := 3
@@ -49,6 +50,7 @@ var _collapse: float = 0.0
 var _next_serial: int = 0
 var _emphasis: float = 0.0
 var _slots: Array[Dictionary] = []
+var _gift_response: GiftResponse
 var _pending_blessing: bool = false
 var _harmony_was_ready: bool = false
 var _harmony_seen: bool = false
@@ -67,6 +69,10 @@ func _ready() -> void:
 	# A new run builds a new clearing, pit and presentation: nothing here carries over.
 	for i in SLOTS:
 		_slots.append(_make_slot(i))
+	_gift_response = GiftResponse.new()
+	_gift_response.name = "AltarGiftResponse"
+	_gift_response.pit = pit
+	add_child(_gift_response)
 	Events.cat_sacrificed.connect(_on_sacrificed)
 	Events.blessing_taken.connect(func(_id: StringName, _lv: int) -> void: _pending_blessing = true)
 	Events.ritual_complete.connect(_on_complete)
@@ -79,6 +85,12 @@ func _sync_active_moments() -> void:
 			_update_slot(slot, 0.0)
 			# Old particles may already be frozen at their former brightness.
 			if Accessibility.reduced: (slot["motes"] as GPUParticles3D).hide()
+
+## Only the pit's post-ledger accepted transaction calls this. Keep legacy
+## event-driven ring/pillar choreography, sound and HUD completely unchanged.
+func accept_gift_receipt(run_id: int, id: int, species: StringName, effect: StringName,
+		source: StringName, sequence: int) -> void:
+	_gift_response.accept_receipt(run_id, id, species, effect, source, sequence)
 
 # --- moments ------------------------------------------------------------------------------
 

@@ -26,6 +26,8 @@ func owned() -> Dictionary:
 func is_eligible(d: BlessingDefinition) -> bool:
 	if d == null or level_of(d.id) >= d.max_level:
 		return false
+	if d.requires_prior_blessing and (RunState.mode != RunState.Mode.RUN or order.is_empty()):
+		return false
 	if d.requires_leash:
 		return not RunState.is_slice() and not order.is_empty() and RunState.leash != null and RunState.leash.unlocked
 	return true

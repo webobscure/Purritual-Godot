@@ -201,8 +201,9 @@ func _manager() -> void:
 	var cards_before := UpgradeRegistry.all()
 	var legacy_cards := cards_before.filter(func(d: UpgradeDefinition) -> bool: return not d.run_only)
 	var run_only_ids := cards_before.filter(func(d: UpgradeDefinition) -> bool: return d.run_only).map(func(d: UpgradeDefinition) -> StringName: return d.id)
-	check("the XP upgrade pool retains thirteen SLICE cards (including WARDING PULSE) plus two RUN armaments", cards_before.size() == 15
-		and legacy_cards.size() == 13 and run_only_ids == [UpgradeRegistry.GRAVE_SEAL, UpgradeRegistry.OATHFANG]
+	check("the XP upgrade pool retains thirteen SLICE cards (including WARDING PULSE) plus five RUN armaments", cards_before.size() == 18
+		and legacy_cards.size() == 13 and run_only_ids == [UpgradeRegistry.BELL_OF_THE_VOW, UpgradeRegistry.GRAVE_SEAL,
+			UpgradeRegistry.LUNAR_SICKLE, UpgradeRegistry.OATHFANG, UpgradeRegistry.PILGRIM_CENSER]
 		and UpgradeRegistry.get_upgrade(UpgradeRegistry.WARDING_PULSE) != null
 		and UpgradeRegistry.get_upgrade(&"cat_whisperer") != null and UpgradeRegistry.get_upgrade(&"gentle_hands") != null
 		and UpgradeRegistry.get_upgrade(&"strong_arms") != null)

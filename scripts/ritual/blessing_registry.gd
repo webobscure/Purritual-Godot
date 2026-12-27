@@ -1,6 +1,6 @@
 class_name BlessingRegistry
 extends RefCounted
-## The eight Ritual Blessings of Stage D1 and three Leash cards (D3). None moves Ritual
+## The eight Ritual Blessings of Stage D1, three Leash cards (D3) and later hunting vows. None moves Ritual
 ## Energy (DR-7) or a combat stat, and none touches the XP cards' hunting stats (catch
 ## range, catch time, carry slow-down — DR-2): they change rules, not numbers.
 
@@ -15,6 +15,11 @@ const WARDING_BELL := &"warding_bell"
 const SPECTRAL_REACH := &"spectral_reach"
 const SOUL_RESERVOIR := &"soul_reservoir"
 const PHANTOM_CURRENT := &"phantom_current"
+const PATIENT_PILGRIM := &"patient_pilgrim"
+
+## Explicit historical cohort, independent of all later non-Leash cards.
+const ORIGINAL_IDS := [SCENT_OF_THE_OFFERED, PURRING_SNARE, GHOST_WHISPERER, HEAVY_DEVOTION,
+	THE_PIT_REMEMBERS, CONSECRATED_GROUND, SALT_CIRCLE, WARDING_BELL]
 
 const T := BlessingDefinition.Tag
 
@@ -35,9 +40,9 @@ static func get_blessing(id: StringName) -> BlessingDefinition:
 
 ## The original eight remain identifiable independently of the expanded registry.
 static func original() -> Array:
-	return all().filter(func(d: BlessingDefinition) -> bool: return not d.requires_leash)
+	return all().filter(func(d: BlessingDefinition) -> bool: return d.id in ORIGINAL_IDS)
 
-static func _add(id: StringName, title: String, flavor: String, tags: Array, max_level: int, texts: Array, requires_leash: bool = false) -> void:
+static func _add(id: StringName, title: String, flavor: String, tags: Array, max_level: int, texts: Array, requires_leash: bool = false, requires_prior_blessing: bool = false) -> void:
 	var d := BlessingDefinition.new()
 	d.id = id
 	d.title = title
@@ -48,6 +53,7 @@ static func _add(id: StringName, title: String, flavor: String, tags: Array, max
 	d.tags = typed_tags
 	d.max_level = max_level
 	d.requires_leash = requires_leash
+	d.requires_prior_blessing = requires_prior_blessing
 	var typed: Array[String] = [""]
 	for x in texts:
 		typed.append(x)
@@ -98,3 +104,6 @@ static func _build() -> void:
 		"Flight speed: +35% from base\nNormal / Black / Ghost: 12 -> 16.2 m/s\nFat: 8 -> 10.8 m/s",
 		"Flight speed: +70% from base\nNormal / Black / Ghost: 16.2 -> 20.4 m/s\nFat: 10.8 -> 13.6 m/s",
 	], true)
+	_add(PATIENT_PILGRIM, "PATIENT PILGRIM", "A quiet breath before the chase.", [T.HUNT], 1, [
+		"After taking: each cat's first alarm on noticing you lasts 0.6 s instead of 0.18 s. A catch may still fail.",
+	], false, true)

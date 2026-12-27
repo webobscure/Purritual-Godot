@@ -19,6 +19,8 @@ enum Tag { HUNT, CARRY, RITUAL, PROTECT, LEASH }
 @export var max_level: int = 1
 ## These cards join the ritual pool only after its first choice and Leash unlock.
 @export var requires_leash: bool = false
+## Joins the ordinary RUN pool after the first original blessing; never in SLICE/practice.
+@export var requires_prior_blessing: bool = false
 ## Relative chance among the eligible blessings.
 @export var weight: float = 1.0
 ## Which effect the game runs for it (the blessing's own id for all eight of D1).

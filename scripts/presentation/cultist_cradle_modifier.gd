@@ -41,8 +41,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 	valid = false
 	var sk := get_skeleton()
 	if sk == null or not is_instance_valid(holder) or not holder.is_inside_tree() or not holder.carrying or holder.dead:return
-	var cat := holder.held() as CatPresentation
-	if not is_instance_valid(cat) or not cat.is_inside_tree() or not holder.get_parent().is_ancestor_of(cat):return
+	# A cat can be freed between the visual handoff and this deferred
+	# Skeleton3D update. Test instance identity before any typed cast.
+	var held = holder.held()
+	if not is_instance_valid(held) or not held is CatPresentation:return
+	var cat: CatPresentation = held
+	if not cat.is_inside_tree() or not holder.get_parent().is_ancestor_of(cat):return
 	if _arms.is_empty():
 		for i in 2:
 			var bone := sk.find_bone("arm_L" if i == 0 else "arm_R")

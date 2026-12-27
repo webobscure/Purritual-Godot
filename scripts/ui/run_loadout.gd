@@ -102,7 +102,7 @@ func _turn(offset: int) -> void:
 	if _next.disabled and _next.has_focus(): _prev.grab_focus()
 	elif _prev.disabled and _prev.has_focus(): _next.grab_focus()
 
-# Each entry is [translated title, value]. The dagger and ritual cast have
+# Each entry is [translated title, value, optional tooltip]. The dagger and ritual cast have
 # damage, not invented item levels. Other entries correspond to actual cards.
 func _entries() -> Array:
 	var entries := []
@@ -110,7 +110,8 @@ func _entries() -> Array:
 		for id in RunState.blessings.order:
 			var d := BlessingRegistry.get_blessing(id)
 			if d != null:
-				entries.append([tr(d.title), _level(RunState.blessings.level_of(id), d.max_level)])
+				var level := RunState.blessings.level_of(id)
+				entries.append([tr(d.title), _level(level, d.max_level), tr(d.level_text[mini(level, d.max_level)])])
 		return entries
 	if _section == Section.WEAPONS:
 		var player := get_tree().get_first_node_in_group("player")
@@ -137,7 +138,9 @@ func _refresh() -> void:
 	for i in PAGE_SIZE:
 		var index := _page * PAGE_SIZE + i
 		var used := index < entries.size()
-		_names[i].get_parent().visible = used
+		var row := _names[i].get_parent() as Control
+		row.visible = used
+		row.tooltip_text = entries[index][2] if used and entries[index].size() > 2 else ""
 		_names[i].text = entries[index][0] if used else ""
 		_values[i].text = entries[index][1] if used else ""
 	_empty.text = "No blessings chosen yet." if _section == Section.BLESSINGS else "No upgrades chosen yet."

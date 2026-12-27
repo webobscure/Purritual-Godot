@@ -39,7 +39,7 @@ func _registry_and_gating() -> void:
 	var ids := _ids(BlessingRegistry.all())
 	var unique := {}
 	for id in ids: unique[id] = true
-	check("11 unique definitions, sorted by ID", ids.size() == 11 and unique.size() == 11 and ids == (func() -> Array:
+	check("12 unique definitions, sorted by ID, including Patient Pilgrim", ids.has(BlessingRegistry.PATIENT_PILGRIM) and ids.size() == 12 and unique.size() == 12 and ids == (func() -> Array:
 		var sorted := ids.duplicate()
 		sorted.sort()
 		return sorted).call())

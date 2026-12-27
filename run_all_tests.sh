@@ -342,6 +342,20 @@ fi
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
+suite "CAT RARITY BALANCE (060)" cat_rarity_balance_test "\[PASS\]|\[FAIL\]|BALANCE MATRIX|checks:|RESULT:" 50 yes
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "normal_ritual_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== NORMAL-ONLY RITUAL FROM F5 (060) ==="
+	SUITES=$((SUITES + 1))
+	NORMAL_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-normal-ritual.sh" >"$NORMAL_LOG" 2>&1; then
+		FAILED+=("NORMAL-ONLY RITUAL FROM F5")
+		tail -55 "$NORMAL_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^NORMAL BALANCE seed=|^NORMAL BALANCE OFFER' "$NORMAL_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$NORMAL_LOG")))
+	rm -f "$NORMAL_LOG"
+fi
 # These run on the shipped scene, so their logs are held to the main scene's bar.
 suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 suite "ORANGE BURST (051)" orange_burst_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
@@ -380,6 +394,17 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "living_cradle_journey" =~ $
 	FORK_LOG="$(mktemp)"
 	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" LivingCradleJourneyTree >"$FORK_LOG" 2>&1; then
 		FAILED+=("living_cradle FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "offering_history_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" OfferingHistoryJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("offering_history FROM F5")
 		tail -50 "$FORK_LOG"
 	fi
 	grep -E '^checks:|^RESULT:' "$FORK_LOG"
@@ -447,6 +472,7 @@ suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:
 suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "RITUAL BLESSINGS (D1)" ritual_blessing_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 80 yes
+suite "PATIENT PILGRIM (059)" patient_pilgrim_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "BLESSING SCREEN / MODALS (D1)" blessing_modal_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 30 yes
 suite "SPECTRAL LEASH (D2)" spectral_leash_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
 suite "SPECTRAL LEASH UPGRADES (D3)" spectral_leash_upgrade_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 200 yes
@@ -633,6 +659,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cat_rescue_journey" =~ 
 	rm -f "$RESCUE_LOG"
 fi
 
+# 059: real delivery thresholds, chosen hunting blessing, no repeat for same actor.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "patient_pilgrim_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== PATIENT PILGRIM FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	PATIENT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --patient-pilgrim >"$PATIENT_LOG" 2>&1; then
+		FAILED+=("PATIENT PILGRIM FROM F5")
+		tail -50 "$PATIENT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$PATIENT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s +0 }' "$PATIENT_LOG")))
+	rm -f "$PATIENT_LOG"
+fi
+
 # 051: real timed Orange birth, pursuit, catch, manual offering and gift, both locales.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "orange_cat_journey" =~ $ONLY ]]; then
 	echo
@@ -754,6 +795,21 @@ if [ -n "$MAIN_WHY" ]; then
 	FAILED+=("MAIN SCENE")
 fi
 rm -rf "$MAIN_DIR"
+fi
+
+# 057: actual accepted species gift responses, both locales, real F5.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "altar_gifts_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== ALTAR GIFTS FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	GIFT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" AltarGiftsJourneyTree >"$GIFT_LOG" 2>&1; then
+		FAILED+=("ALTAR GIFTS FROM F5")
+		tail -45 "$GIFT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$GIFT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$GIFT_LOG")))
+	rm -f "$GIFT_LOG"
 fi
 
 echo
