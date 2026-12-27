@@ -93,6 +93,17 @@ fi
 suite "COMMON CAT RIG (rollback model)" rig_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 suite "C2 CAT MODEL / SPECIES" c2_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
 suite "CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "cat_temperament_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" CatTemperamentJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("cat_temperament FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
 suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
 suite "BRIAR REGENT MODEL" briar_regent_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
@@ -205,6 +216,21 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "quiet_branch_journey" =~ $O
 	rm -f "$FORK_LOG"
 fi
 
+suite "CAT REFUGE PLAN (056)" cat_refuge_plan_test "\[PASS\]|\[FAIL\]|SITE |SITE SKIPPED|checks:|RESULT:" 100 yes
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cat_refuge_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== NATURAL CAT REFUGE FROM F5 (056) ==="
+	SUITES=$((SUITES + 1))
+	REFUGE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-cat-refuge.sh" >"$REFUGE_LOG" 2>&1; then
+		FAILED+=("CAT REFUGE FROM F5")
+		tail -50 "$REFUGE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^REFUGE_SUMMARY|^REFUGE MOVEMENT' "$REFUGE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$REFUGE_LOG")))
+	rm -f "$REFUGE_LOG"
+fi
+
 suite "ROUTE CONNECTIVITY (030)" connectivity_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "connectivity_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
@@ -247,6 +273,18 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "upgrade_guidance_journey" =
 	FORK_LOG="$(mktemp)"
 	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" UpgradeGuidanceJourneyTree >"$FORK_LOG" 2>&1; then
 		FAILED+=("upgrade guidance FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "cat_folio_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" CatFolioJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("cat facts FROM F5")
 		tail -40 "$FORK_LOG"
 	fi
 	grep -E '^checks:|^RESULT:' "$FORK_LOG"
@@ -306,6 +344,18 @@ suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|check
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 # These run on the shipped scene, so their logs are held to the main scene's bar.
 suite "CAT SPECIES (RUN)" cat_species_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+suite "ORANGE BURST (051)" orange_burst_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "mushroom_cat_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-mushroom-cat.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("mushroom cat FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "PRACTICE CLEARING" training_clearing_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 65 yes
 suite "REPLAY CLEARING" replay_clearing_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN FOUNDATION (seed, streams, pause)" run_foundation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
@@ -325,6 +375,17 @@ fi
 
 suite "ENEMY ATTACK TELLS" enemy_attack_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "PLAYER DEATH WITH A CAT" player_death_carry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "living_cradle_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" LivingCradleJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("living_cradle FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "PLAYER VIEW / RIGGED CULTIST (D12-B3)" player_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
 suite "AUTO ATTACK" auto_attack_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "DASH FEEDBACK / HUD" dash_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
@@ -352,6 +413,7 @@ suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:
 suite "NATIVE DISTRICT ENEMIES (D20-C)" district_enemy_roster_test "\[PASS\]|\[FAIL\]|DISTRICT_SAMPLE|NATIVE_LIVE|checks:|RESULT:" 80 yes
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "CAT FOLIO FACTS (055)" cat_folio_facts_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "DECK FAIRNESS (050)" deck_fairness_test "\[PASS\]|\[FAIL\]|DECK_SAMPLE|DECK_TAGS|checks:|RESULT:" 60 yes
 suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "BELL OF THE VOW (043)" vow_bell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
@@ -569,6 +631,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cat_rescue_journey" =~ 
 	grep -E '^checks:|^RESULT:' "$RESCUE_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$RESCUE_LOG")))
 	rm -f "$RESCUE_LOG"
+fi
+
+# 051: real timed Orange birth, pursuit, catch, manual offering and gift, both locales.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "orange_cat_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== ORANGE CAT FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	ORANGE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --orange-cat >"$ORANGE_LOG" 2>&1; then
+		FAILED+=("ORANGE CAT FROM F5")
+		tail -45 "$ORANGE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$ORANGE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$ORANGE_LOG")))
+	rm -f "$ORANGE_LOG"
 fi
 
 # 041: Lunar Sickle, real staged choice/ritual in ordinary F5 EN + RU.

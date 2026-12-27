@@ -8,7 +8,7 @@ extends RefCounted
 ## socks / muzzle / chest from the mesh's "Zones" vertex colour. A species is a palette of
 ## those parameters.
 ##
-## The five implemented species use the palettes approved in D5-M3A / D5-M3A.1. Any other
+## The implemented species use the palettes approved in D5-M3A / D5-M3A.1. Any other
 ## species gets a palette derived from its registry look, so a species implemented later
 ## is never drawn untextured. Nothing here is gameplay: CatDefinition keeps its look, its
 ## scale and its anim_speed, and CatPresentation keeps applying the scale.
@@ -29,6 +29,12 @@ const PALETTE := {
 	&"normal_cat": {"fur": Color(0.84, 0.80, 0.74), "marking": Color(0.86, 0.50, 0.22), "patch": Color(0.20, 0.19, 0.21),
 		"belly": Color(0.92, 0.89, 0.84), "socks": [Color(0.93, 0.91, 0.86), 0.75], "muzzle": [Color(0.94, 0.92, 0.88), 0.6],
 		"chest": [Color(0.93, 0.91, 0.86), 0.5], "iris": Color(0.56, 0.74, 0.24), "iris_inner": Color(0.86, 0.86, 0.38)},
+	# Orange's own UV-baked broad flank bars and forehead marks, rather than
+	# recolouring the Common Cat's irregular calico patches. Same rig and scale.
+	&"orange_cat": {"fur": Color("f08a3c"), "marking": Color("c25c1b"), "patch": Color("8e3b13"),
+		"mask": "res://assets/models/cats/c2_cat/export/orange_tabby_mask.png", "belly": Color("ffd0a1"),
+		"socks": [Color("ffcb91"), 0.35], "muzzle": [Color("ffe0b6"), 0.6], "chest": [Color("ffd6a8"), 0.35],
+		"iris": Color("2ecf8f"), "iris_inner": Color("a0f4be")},
 	&"fat_cat": {"fur": Color("9d8fd6"), "marking": Color("6b5ba8"), "patch": Color("4f4380"), "belly": Color("dcd3ff"),
 		"socks": [Color("dcd3ff"), 0.5], "muzzle": [Color("e4dcff"), 0.45], "chest": [Color("d6cbff"), 0.4],
 		"iris": Color("ffd166"), "iris_inner": Color("fff0b8"), "fat": 1.0},
@@ -40,6 +46,12 @@ const PALETTE := {
 		"rim_boost": 0.33, "rim_tint": 0.15, "roughness": 0.7, "specular": 0.35,
 		"iris": Color("ffe066"), "iris_inner": Color("fff6c0"), "eye_glow": 1.0,
 		"glow": Color("4a3d80"), "glow_energy": 0.14},
+	# Moss-dark coat, dry lichen paws and pale medicinal eyes. The actual
+	# shelf fungus silhouette is the bone-mounted MushroomMantle, not a decal.
+	&"mushroom_cat": {"fur": Color("718272"), "marking": Color("4d5550"), "patch": Color("3b4240"),
+		"belly": Color("b8b29a"), "socks": [Color("c8c0a3"), 0.6], "muzzle": [Color("c1bc9e"), 0.5],
+		"chest": [Color("adae91"), 0.45], "iris": Color("cedd86"), "iris_inner": Color("ebdfac"),
+		"roughness": 0.90, "rim_boost": 0.14, "eye_glow": 0.16},
 	# See-through in the middle, solid at the edge; hovers a little (the visual child only).
 	&"ghost_cat": {"fur": Color("8fd8ff"), "marking": Color("4aa8d8"), "patch": Color("3b88b8"), "belly": Color("dff4ff"),
 		"socks": [Color("dff4ff"), 0.3], "muzzle": [Color("eefaff"), 0.3],
@@ -96,7 +108,7 @@ static func derive(look: Dictionary) -> Dictionary:
 static func make_coat(p: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(COAT_ALPHA_SHADER if p.has("alpha_center") else COAT_SHADER)
-	m.set_shader_parameter("coat_mask", load(COAT_MASK))
+	m.set_shader_parameter("coat_mask", load(String(p.get("mask", COAT_MASK))))
 	m.set_shader_parameter("fur_color", p["fur"])
 	m.set_shader_parameter("marking_color", p["marking"])
 	m.set_shader_parameter("patch_color", p["patch"])

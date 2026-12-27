@@ -114,7 +114,7 @@ func _journey() -> void:
 	walker.health.grant_invulnerability(999999.)
 	for c in get_nodes_in_group("cats"): c.queue_free()
 	await ticks(3)
-	if not expect(w.layout.expanded_run and lang.current==wanted and archive.catalog.pages.size()==16 and archive.catalog.shelves[1].size()==8 and _stamp_exact(0,0),"16 field folios / 8 adversaries / four new pages still sealed"): return
+	if not expect(w.layout.expanded_run and lang.current==wanted and archive.catalog.pages.size()==18 and archive.catalog.shelves[1].size()==8 and _stamp_exact(0,0),"18 field folios / 8 adversaries / four new pages still sealed"): return
 	if not await _open_book(): return
 	if not await click(book.tabs[1]): return
 	for j in IDS.size():

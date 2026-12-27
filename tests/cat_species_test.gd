@@ -133,7 +133,7 @@ func _flight() -> void:
 
 func _catching_and_carrying() -> void:
 	var windups := {}
-	for id in [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.GOLDEN]:
+	for id in [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.MUSHROOM, CatRegistry.GOLDEN]:
 		var cat := _cat(id, Vector3(0.9, 0, 0), CatPersonality.LAZY if id == CatRegistry.FAT else CatPersonality.COWARD)
 		_player.global_position = Vector3.ZERO
 		await _frames(1)
@@ -326,7 +326,7 @@ func _rewards() -> void:
 	var on_effect := func(l: Array) -> void: labels.append_array(l)
 	Events.sacrifice_effect.connect(on_effect)
 	var hp: Health = _player.get_node("Health")
-	for id in [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.GOLDEN]:
+	for id in [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.MUSHROOM, CatRegistry.GOLDEN]:
 		var before: int = pit.energy
 		var cat := _cat(id, Vector3(0, 0, 30))
 		await _frames(1)
@@ -339,7 +339,7 @@ func _rewards() -> void:
 	Events.sacrifice_effect.disconnect(on_effect)
 	check("each species is worth its 2D energy (Ghost and Golden may add a little through their roll)",
 		energies[CatRegistry.NORMAL] == 3 and energies[CatRegistry.FAT] == 6 and energies[CatRegistry.BLACK] == 9
-		and energies[CatRegistry.GHOST] in [14, 17] and energies[CatRegistry.GOLDEN] in [24, 30],
+		and energies[CatRegistry.GHOST] in [14, 17] and energies[CatRegistry.MUSHROOM] == 5 and energies[CatRegistry.GOLDEN] in [24, 30],
 		str(energies))
 	check("and the HUD hears what each special one did", labels.size() >= 4, str(labels))
 	RunState.begin_run()
@@ -374,7 +374,7 @@ func _full_cycles() -> void:
 	var announced := []
 	var on_announce := func(c: Node3D, text: String) -> void: announced.append(text)
 	Events.cat_announced.connect(on_announce)
-	for id in [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.GOLDEN]:
+	for id in [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.MUSHROOM, CatRegistry.GOLDEN]:
 		var before: int = pit.energy
 		player.global_position = Vector3(0, 0, 18)
 		var cat: CharacterBody3D = main.spawner.spawn_one(CatRegistry.get_species(id))

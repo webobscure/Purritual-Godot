@@ -225,6 +225,12 @@ func _held_over(p: Node3D, view: PlayerView, cat: Node3D, ticks: int, ref: Array
 		for bone in ["arm_L", "arm_R"]:
 			var g: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone))
 			hands.append(to_local * (g.origin + g.basis.y.normalized() * PlayerView.ARM_LENGTH))
+		# SkeletonModifier3D's final pose is transient; ordinary pose getters
+		# expose the animation's pre-modifier bones outside skeleton_updated.
+		# Observe the real rendered mitten centres recorded at that callback.
+		var fitted := view.cradle.valid and view.cradle.local_wrists.size()==2 and view.cradle.local_surface.size()==2
+		if fitted:
+			hands = [view.cradle.local_wrists[0],view.cradle.local_wrists[1]]
 		r["hands"] = hands
 		var near := [INF, INF]
 		for b in csk.get_bone_count():
@@ -232,6 +238,8 @@ func _held_over(p: Node3D, view: PlayerView, cat: Node3D, ticks: int, ref: Array
 			r["top"] = maxf(r["top"], q.y)
 			for h in 2:
 				near[h] = minf(near[h], q.distance_to(hands[h]))
+		if fitted:
+			near = [hands[0].distance_to(view.cradle.local_surface[0]),hands[1].distance_to(view.cradle.local_surface[1])]
 		r["touch"] = maxf(r["touch"], maxf(near[0], near[1]))
 		if not ref.is_empty():
 			for h in 2:
@@ -304,7 +312,7 @@ func _in_game() -> void:
 	var still := await _held_over(p, view, cat, 10)
 	var ref: Array = still["hands"]
 	check("carrying, standing: the dagger is folded away", still["dagger"] < 0.05, "scale %.3f" % still["dagger"])
-	check("…both hands on the cat (each within 9 cm of a cat bone)", still["touch"] < 0.09, "%.3f m" % still["touch"])
+	check("…both hands on the cat (final supported skin surface; fallback old bone probe)", still["touch"] < 0.09, "%.3f m" % still["touch"])
 	_hold("move_left", true)
 	var hold := await _held_over(p, view, cat, 30, ref)
 	check("the cat's picture is held in the hands on every frame of the run", view.held() == cat.presentation()

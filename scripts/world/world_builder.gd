@@ -22,6 +22,7 @@ extends Node3D
 ## same seed always gives the same world and tests can check the plan without a window.
 
 const RUINS_GATE := preload("res://scripts/world/ruins_gate.gd")
+const CAT_REFUGE := preload("res://scripts/world/cat_refuge.gd")
 const CHUNK := 14.0
 ## World decoration's render layer. The camera and the moon see it; the pit light's
 ## shadow does not take casters from it.
@@ -75,6 +76,15 @@ func _ready() -> void:
 		gate.site = layout.ruins_gate
 		add_child(gate)
 	_build_decor(plan(layout))
+	# Plan after every ordinary decor/gate circle has registered; no existing
+	# path, prop or random stream is regenerated to force a shelter.
+	if layout.expanded_run:
+		layout.cat_refuge=CAT_REFUGE.plan(layout)
+		if not layout.cat_refuge.is_empty():
+			var refuge:=CAT_REFUGE.new()
+			refuge.name="CatRefuge"
+			refuge.site=layout.cat_refuge
+			add_child(refuge)
 	_build_edge()
 	_build_far_forest()
 	_build_atmosphere()

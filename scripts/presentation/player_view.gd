@@ -55,6 +55,7 @@ const MODEL := "res://assets/models/cultist/export/cultist.glb"
 const RitualStaffScript := preload("res://scripts/presentation/ritual_staff_view.gd")
 const WeaponGrip := preload("res://scripts/presentation/cultist_weapon_grip.gd")
 const FieldMounts := preload("res://scripts/presentation/field_armament_mounts.gd")
+const CradleRig := preload("res://scripts/presentation/cultist_cradle_modifier.gd")
 const LOOPS := ["idle", "walk", "run", "dash", "carry"]
 const SKEL := "CultistProto_Rig/Skeleton3D"
 ## Bones by role, for the tree's filters.
@@ -86,7 +87,7 @@ const FLASH_PULSE_HZ := 7.0
 ## -z front; the cat's origin is at its feet), its turn across the arms, and how long it
 ## takes to return to its own node when let go.
 const HOLD_OFFSET := Vector3(0.0, -0.17, -0.02)
-const HOLD_YAW := deg_to_rad(-55.0)
+const HOLD_YAW := deg_to_rad(-63.0)
 const HOLD_RELEASE_S := 0.12
 ## The arm bones run shoulder to hand (tools/build_cultist_proto.py, SH_* -> HAND_*).
 const ARM_LENGTH := 0.2776
@@ -95,6 +96,7 @@ var tree: AnimationTree
 var anim_player: AnimationPlayer
 var skeleton: Skeleton3D
 var lag: CultistLagModifier
+var cradle: CradleRig
 var ritual_staff: RitualStaffScript
 var staff_hand: MeshInstance3D
 var dagger_hand: MeshInstance3D
@@ -179,6 +181,10 @@ func _ready() -> void:
 	staff_hand = WeaponGrip.left()
 	ritual_staff.add_child(staff_hand)
 	dagger_hand = WeaponGrip.attach_right(self,skeleton)
+	cradle = CradleRig.new()
+	cradle.name = "Cradle"
+	cradle.holder = self
+	skeleton.add_child(cradle)
 	skeleton.skeleton_updated.connect(_place_staff)
 	_place_staff()
 
@@ -476,7 +482,9 @@ func hold(visual: Node3D) -> void:
 			visual.remove_meta(&"hold_release")
 		_held = visual
 		# Its own place under the cat is the origin, at its own scale (a species' size).
-		_held_rest = Transform3D(Basis.from_scale(visual.transform.basis.get_scale()), Vector3.ZERO)
+		var size := visual.transform.basis.get_scale()
+		if visual is CatPresentation:size = visual.look.get("scale",Vector3.ONE)
+		_held_rest = Transform3D(Basis.from_scale(size), Vector3.ZERO)
 		_held_placed = false
 	_sync_ritual_filter()
 	_place_staff()
@@ -487,6 +495,7 @@ func held() -> Node3D:
 
 ## Where the held cat's visual goes now, in world space: across the forearms at the hands.
 func hold_transform() -> Transform3D:
+	if is_instance_valid(cradle) and cradle.valid and is_instance_valid(_held):return global_transform*cradle.pose
 	var between := Vector3.ZERO
 	for bone in ["arm_L", "arm_R"]:
 		var arm: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))
@@ -508,13 +517,16 @@ func _place_held() -> void:
 		_let_go()
 		return
 	var to := hold_transform()
-	_held.global_transform = Transform3D(to.basis.scaled(_held_rest.basis.get_scale()), to.origin)
+	# Species scale stays along CAT-local axes, not the rotated world axes.
+	_held.global_transform = Transform3D(to.basis*Basis.from_scale(_held_rest.basis.get_scale()), to.origin)
+	if is_instance_valid(cradle) and _held is CatPresentation:cradle.observe_final(_held)
 	_held_last = _held.global_transform
 	_held_placed = true
 
 func _let_go() -> void:
 	var visual := _held
 	_held = null
+	if is_instance_valid(cradle):cradle.release()
 	if visual == null or not is_instance_valid(visual):
 		return
 	if not _held_placed or not visual.is_inside_tree():

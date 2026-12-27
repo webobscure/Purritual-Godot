@@ -1,5 +1,5 @@
 extends Node3D
-## C2 EXPRESSIVE HYBRID — model contract and the five species (D5-M3B).
+## C2 EXPRESSIVE HYBRID — model contract and the seven species (D5-M3B).
 ##
 ## Like rig_test.gd for the Common Cat, this checks what Godot actually imported, not what
 ## Blender believed it exported: the 47-bone skeleton, the skins, the nine clips at 24 fps
@@ -50,7 +50,7 @@ const WIDTH_M := 0.205
 const SIZE_TOLERANCE_M := 0.006
 const TRIANGLES := 6900
 
-const SPECIES: Array[StringName] = [&"normal_cat", &"fat_cat", &"black_cat", &"ghost_cat", &"golden_cat"]
+const SPECIES: Array[StringName] = [&"normal_cat", &"fat_cat", &"black_cat", &"ghost_cat", &"golden_cat", &"orange_cat", &"mushroom_cat"]
 
 var checks: int = 0
 var failures: int = 0
@@ -258,7 +258,7 @@ func _check_species() -> void:
 		"CAT_VISUAL_MODEL=%s" % CatVisualModel.CAT_VISUAL_MODEL)
 	wired.queue_free()
 
-	# The C2 views of the five species, built exactly as CatPresentation builds them.
+	# The C2 views of the seven species, built exactly as CatPresentation builds them.
 	var views := {}
 	for id in SPECIES:
 		var def := CatRegistry.get_species(id)
@@ -267,11 +267,17 @@ func _check_species() -> void:
 	await get_tree().process_frame
 
 	var untextured: Array[String] = []
+	var attached:=0
 	for id in SPECIES:
-		for n in (views[id] as Node).find_children("*", "MeshInstance3D", true, false):
-			if not ((n as MeshInstance3D).get_surface_override_material(0) is ShaderMaterial):
+		for n:MeshInstance3D in (views[id] as Node).find_children("*", "MeshInstance3D", true, false):
+			if id==&"mushroom_cat" and n.name.begins_with("MushroomMantle"):
+				var mat:=n.mesh.surface_get_material(0) as StandardMaterial3D
+				if mat!=null and mat.vertex_color_use_as_albedo and n.get_parent() is BoneAttachment3D:
+					attached+=1
+				else:untextured.append("bad attached fungus %s"%n.name)
+			elif not (n.get_surface_override_material(0) is ShaderMaterial):
 				untextured.append("%s/%s" % [id, n.name])
-	check("all five species render C2 with its coat and eye shaders", untextured.is_empty(), str(untextured))
+	check("all seven species retain the C2 coat/eye shaders; Mushroom adds two separate materialled bone attachments", untextured.is_empty() and attached==2, str(untextured))
 
 	var normal := _body(views[&"normal_cat"])
 	var twin := _body(normal_twin)
@@ -281,10 +287,10 @@ func _check_species() -> void:
 	check("Fat: animation plays at the species rate",
 		is_equal_approx((views[&"fat_cat"] as CatModelView)._rate_multiplier, 0.78))
 	var lean := 0
-	for id in [&"normal_cat", &"black_cat", &"ghost_cat", &"golden_cat"]:
+	for id in [&"normal_cat", &"black_cat", &"ghost_cat", &"golden_cat", &"orange_cat", &"mushroom_cat"]:
 		if is_zero_approx(_fat(views[id])):
 			lean += 1
-	check("the other four species have no Fat morph", lean == 4)
+	check("the other six species have no Fat morph", lean == 6)
 	# Species scale and motes belong to CatPresentation, above whichever model is shown.
 	var fat_host := _presentation(&"fat_cat")
 	var gold_host := _presentation(&"golden_cat")
@@ -294,6 +300,10 @@ func _check_species() -> void:
 		gold_host.find_child("Sparkle", true, false) != null and gold_host.find_child("Trail", true, false) != null)
 	fat_host.queue_free()
 	gold_host.queue_free()
+
+	var orange := _body(views[&"orange_cat"]).get_surface_override_material(0) as ShaderMaterial
+	var tabby: Texture2D = orange.get_shader_parameter("coat_mask")
+	check("Orange: its own UV-baked tabby bars, not the Common Cat patch mask", tabby != null and tabby.resource_path.ends_with("orange_tabby_mask.png") and orange.get_shader_parameter("fur_color") == Color("f08a3c") and orange.get_shader_parameter("marking_color") == Color("c25c1b") and tabby != normal.get_surface_override_material(0).get_shader_parameter("coat_mask"))
 
 	var black := _body(views[&"black_cat"]).get_surface_override_material(0) as ShaderMaterial
 	check("Black: graphite coat with its rim and glow",

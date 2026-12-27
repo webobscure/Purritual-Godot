@@ -119,6 +119,12 @@ const CAT_TIRED_MS: float = 1900.0            # tiredMs 1900
 const CAT_TIRED_MULTIPLIER: float = 0.45      # tiredFleeMultiplier 0.45
 const CAT_FLEE_MEMORY_MS: float = 2600.0      # fleeMemoryMs 2600
 
+# 051 — Orange Cat's own short running rhythm; original species stats unchanged.
+const ORANGE_BURST_WAIT_S := Vector2(0.7, 1.2)
+const ORANGE_BURST_S := 0.34
+const ORANGE_BURST_SPEED_MULTIPLIER := 1.38
+const ORANGE_REST_S := 1.15
+
 # --- THE GREAT ONE (BossRegistry + GameConfig.finalBoss) ------------------------------
 const BOSS_MAX_HP: int = 4000                 # GameConfig.boss.maxHp
 const BOSS_BODY_RADIUS_PX: float = 150.0      # bodyRadius 150 px

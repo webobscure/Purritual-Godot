@@ -210,7 +210,7 @@ func _released_roster() -> void:
 	var archive := preload("res://scripts/bestiary/catalog.gd").new()
 	var released := EnemyRegistry.all().map(func(d:EnemyDefinition)->StringName:return d.id)
 	var frozen := EnemyRegistry.archive_v1().map(func(d:EnemyDefinition)->StringName:return d.id)
-	check("four natives released and now archived without expanding frozen v1 cohort", released.size()==8 and EnemyRegistry.all_registered().size()==8 and frozen==LEGACY and archive.pages.size()==16 and archive.shelves[1].size()==8 and SPECIAL.all(func(id:StringName)->bool:return released.has(id) and archive.pages.has("enemy/"+String(id))))
+	check("four natives released and now archived without expanding frozen v1 cohort", released.size()==8 and EnemyRegistry.all_registered().size()==8 and frozen==LEGACY and archive.pages.size()==18 and archive.shelves[1].size()==8 and SPECIAL.all(func(id:StringName)->bool:return released.has(id) and archive.pages.has("enemy/"+String(id))))
 	var rng:=RunState.rng(RunState.STREAM_WAVE_KINDS)
 	var state:=rng.state
 	var prev_t:=waves.run_time

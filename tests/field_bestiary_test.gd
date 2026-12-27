@@ -34,7 +34,7 @@ func _run() -> void:
 	# Ignore random seed cats in this isolated sightline fixture.
 	recorder.set_process(false)
 	check("new game has no pre-discovered entries and makes no file", p.seen_count()==0 and not FileAccess.file_exists(path))
-	check("registry parity: five spawnable cats, all eight released adversaries, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[1].size()==8 and EnemyRegistry.archive_v1().size()==4 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==16 and not p.catalog.pages.has("cat/gregory"))
+	check("registry parity: seven spawnable cats including Orange and Mushroom, all eight released adversaries, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==7 and p.catalog.pages.has("cat/mushroom_cat") and p.catalog.pages.has("cat/orange_cat") and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[1].size()==8 and EnemyRegistry.archive_v1().size()==4 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==18 and not p.catalog.pages.has("cat/gregory"))
 	recorder._trial_launch = true
 	check("experimental route launch in the main scene remains ineligible", not recorder._genuine())
 	recorder._trial_launch = false

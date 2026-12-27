@@ -6,6 +6,7 @@ signal closed
 const Catalog := preload("res://scripts/bestiary/catalog.gd")
 const Profile := preload("res://scripts/bestiary/profile.gd")
 const Emblem := preload("res://scripts/bestiary/engraving.gd")
+const CatFacts := preload("res://scripts/bestiary/cat_folio_facts.gd")
 const BONE := Color("f1e7d3")
 const GOLD := Color("eccb8e")
 const MUTED := Color("d0c0af")
@@ -22,6 +23,8 @@ var index_cap := Label.new()
 var chapter := Label.new()
 var title := Label.new()
 var tag := Label.new()
+var cat_handling := Label.new()
+var cat_gift := Label.new()
 var legend := Label.new()
 var caution := Label.new()
 var stats := Label.new()
@@ -47,6 +50,12 @@ func _ready() -> void:
 	_label(chapter, "", false, GOLD)
 	_label(title, "", true)
 	_label(tag, "", false, MUTED)
+	cat_handling.name = "CatHandling"
+	cat_gift.name = "CatGift"
+	_label(cat_handling, "", false, MUTED)
+	_label(cat_gift, "", false, GOLD)
+	cat_handling.hide()
+	cat_gift.hide()
 	_label(legend, "", true)
 	_label(caution, "", false)
 	_label(stats, "", false, GOLD)
@@ -133,9 +142,20 @@ func _refresh() -> void:
 	chapter.text = tr("%s   /   FOLIO %02d") % [tr(Catalog.SHELVES[shelf]).to_upper(), folio + 1]
 	title.text = entry.title if discovered else "A sealed folio"
 	tag.text = entry.tag if discovered else "Unrecorded"
+	# Clear even hidden contents on every selection: neither a sealed folio
+	# nor an adversary can retain the previously discovered cat's values.
+	cat_handling.text = ""
+	cat_gift.text = ""
+	cat_handling.hide()
+	cat_gift.hide()
 	if discovered and shelf == 0:
 		var species := CatRegistry.get_species(StringName(entry.raw))
-		tag.text = tr("%s   ·   %d base energy") % [tr(String(CatDefinition.Rarity.keys()[species.rarity]).capitalize()), species.ritual_energy]
+		var facts := CatFacts.from_species(species)
+		tag.text = tr("%s · RUN base energy: %d (no bonuses)") % [tr(String(CatDefinition.Rarity.keys()[species.rarity]).capitalize()), facts.base_energy]
+		cat_handling.text = tr("Base speeds vs normal cat: carry walk %d%% · throw %d%%") % [facts.carry_walk_percent, facts.throw_speed_percent]
+		cat_gift.text = tr("Gift: %s") % facts.gift
+		cat_handling.show()
+		cat_gift.show()
 	legend.text = entry.lore if discovered else "Pressed between these leaves is a blank slip. There is room for a name."
 	caution.text = entry.hint if discovered else "Encounter this creature during a regular run to make its entry legible."
 	if discovered:
@@ -224,8 +244,9 @@ func _arrange() -> void:
 	if not is_inside_tree() or not visible or profile == null: return
 	var k := 1.0 / maxf(get_viewport().get_final_transform().get_scale().x, 0.01)
 	var screen := get_viewport().get_visible_rect().size / k
-	var w := minf(1050.0, screen.x - 26)
-	var h := minf(626.0, screen.y - 24)
+	var cat_page := cat_handling.visible
+	var w := minf(1050.0, screen.x - (18 if cat_page else 26))
+	var h := minf(626.0, screen.y - (16 if cat_page else 24))
 	var short := h < 520
 	var compact := w < 850 or h < 570
 	var p := 18.0 if short else (21.0 if compact else 36.0)
@@ -233,18 +254,19 @@ func _arrange() -> void:
 	panel.size = Vector2(w, h) * k
 	# Eight adversaries share the index. On smaller displays, give their longer
 	# names more width and use the vertical space won above and below the tabs.
-	var left := floorf((w - p * 2.0) * (0.36 if compact else 0.32))
+	var left := floorf((w - p * 2.0) * ((0.31 if compact else 0.30) if cat_page else (0.36 if compact else 0.32)))
 	var right := left + p + (22.0 if short else 26.0)
 	var rw := w - right - p
-	var middle := 112.0 if short else (130.0 if Accessibility.large_text else 140.0)
+	var middle := (100.0 if cat_page else 112.0) if short else (130.0 if Accessibility.large_text else 140.0)
 	var footer := h - (50.0 if short else 67.0)
-	for control in [mast, collection, index_cap, chapter, title, tag, legend, caution, stats, hint, back] + tabs + rows:
+	for control in [mast, collection, index_cap, chapter, title, tag, cat_handling, cat_gift, legend, caution, stats, hint, back] + tabs + rows:
 		var fs := 15.0
 		if control in [collection,index_cap,chapter,tag,hint]: fs = 13
 		elif control == mast: fs = 29 if short else (31 if compact else 37)
 		elif control == title: fs = 25 if compact else 32
-		elif control == legend: fs = 18 if compact else 21
-		elif control == caution or control == stats: fs = 16 if compact else 18
+		elif control == legend: fs = (15 if compact else 18) if cat_page else (18 if compact else 21)
+		elif control in [cat_handling, cat_gift]: fs = 14 if compact else 16
+		elif control == caution or control == stats: fs = (14 if compact else 17) if cat_page else (16 if compact else 18)
 		control.add_theme_font_size_override("font_size", maxi(1, roundi(fs * k * (1.18 if Accessibility.large_text else 1.0))))
 	_put(mast,p,8 if short else 14,w-2*p-230,45 if short else 51,k)
 	_put(collection,w-p-222,18 if short else 25,222,30,k)
@@ -265,24 +287,40 @@ func _arrange() -> void:
 	# Only the title is single-line: retain room for the emblem, then keep the
 	# whole translated title visible. The actual lore/hint remain wrapped.
 	_fit_line(title, title_width * k)
-	_put(title,right,middle+24,title_width,39.0 if short else 54.0,k)
-	_put(tag,right,middle+(66.0 if short else 79.0),rw,28,k)
 	_put(art,w-p-seal,middle+6,seal,seal,k)
-	var prose_top := middle + (95.0 if short else 117.0)
-	var stats_top := footer-(36.0 if short else 38.0)
-	var usable := stats_top-prose_top-12.0
-	var first := floorf(usable * 0.49)
-	# First arrange with the final widths so the label's minimum height can
-	# report its true wrapped extent. The deferred arrangement also settles a
-	# locale change or text-size change while the opened book remains visible.
-	_put(legend,right,prose_top,rw,first,k)
-	_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
-	var need_legend := ceilf(legend.get_minimum_size().y / k)
-	var need_caution := ceilf(caution.get_minimum_size().y / k)
-	first = clampf(first, need_legend, maxf(need_legend, usable-need_caution))
-	_put(legend,right,prose_top,rw,first,k)
-	_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
-	_put(stats,right,stats_top,rw,36,k)
+	var stats_top := footer-(28.0 if short and cat_page else (36.0 if short else 38.0))
+	if cat_page:
+		# The cat folio keeps both old pieces of prose, while its factual
+		# lines get measured wrapped heights. Borrow space from the title
+		# block/decorative whitespace, not by clipping or shrinking values.
+		var title_y := middle + ceilf(chapter.size.y / k) + 2.0
+		_put(title,right,title_y,title_width,1,k)
+		var title_h := ceilf(title.get_minimum_size().y/k)
+		_put(title,right,title_y,title_width,title_h,k)
+		var cursor := title_y+title_h+(2.0 if short else 3.0)
+		var gap_detail := 2.0 if short else 5.0
+		for label: Label in [tag, cat_handling, cat_gift, legend, caution]:
+			_put(label,right,cursor,rw,1,k)
+			var line_h := ceilf(label.get_minimum_size().y / k)
+			_put(label,right,cursor,rw,line_h,k)
+			cursor += line_h + gap_detail
+	else:
+		_put(title,right,middle+24,title_width,39.0 if short else 54.0,k)
+		_put(tag,right,middle+(66.0 if short else 79.0),rw,28,k)
+		var prose_top := middle + (95.0 if short else 117.0)
+		var usable := stats_top-prose_top-12.0
+		var first := floorf(usable * 0.49)
+		# First arrange with the final widths so the label's minimum height can
+		# report its true wrapped extent. The deferred arrangement also settles a
+		# locale change or text-size change while the opened book remains visible.
+		_put(legend,right,prose_top,rw,first,k)
+		_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
+		var need_legend := ceilf(legend.get_minimum_size().y / k)
+		var need_caution := ceilf(caution.get_minimum_size().y / k)
+		first = clampf(first, need_legend, maxf(need_legend, usable-need_caution))
+		_put(legend,right,prose_top,rw,first,k)
+		_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
+	_put(stats,right,stats_top,rw,28 if short and cat_page else 36,k)
 	var back_w := 213.0 if Accessibility.large_text else 185.0
 	var hint_w := w-p*2-back_w-8
 	_put(hint,p,footer+(7.0 if short else 11.0),hint_w,38,k)

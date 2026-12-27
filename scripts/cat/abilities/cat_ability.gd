@@ -15,6 +15,7 @@ var rng: RandomNumberGenerator
 const MODULES := {
 	&"blink": "res://scripts/cat/abilities/blink_ability.gd",
 	&"phase": "res://scripts/cat/abilities/phase_ability.gd",
+	&"orange_burst": "res://scripts/cat/abilities/orange_burst_ability.gd",
 }
 
 static func create(spec: Dictionary, owner_cat: CharacterBody3D, stream: RandomNumberGenerator = null) -> CatAbility:
@@ -35,6 +36,11 @@ func setup() -> void:
 ## Every AI frame (not while held, thrown or gone).
 func physics(_delta: float) -> void:
 	pass
+
+## Temporary motion constraint after ordinary steering/edge containment. Only
+## the ability which deliberately entered stationary recovery requests this.
+func stops_motion() -> bool:
+	return false
 
 ## Whether a catch that finishes now may close on the cat.
 func can_be_caught() -> bool:

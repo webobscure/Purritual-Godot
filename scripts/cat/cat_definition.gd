@@ -28,6 +28,9 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 ## Ritual energy in RUN, the 2D table's value.
 @export var ritual_energy: int = 3
 @export var spawn_weight: float = 100.0
+## Optional birth territory: the species still occupies its original dormant
+## rarity share elsewhere, so releasing it does not change other districts.
+@export var native_spawn_zone: StringName = &""
 
 ## Personality ids (CatPersonality) this species may roll; empty means any.
 @export var allowed_personalities: Array[StringName] = []
@@ -64,6 +67,9 @@ func wander_speed() -> float:
 
 func flee_speed() -> float:
 	return Scale.px(flee_speed_px)
+
+func can_spawn_in(zone: StringName) -> bool:
+	return native_spawn_zone == &"" or native_spawn_zone == zone
 
 func has_ability(ability_id: StringName) -> bool:
 	for a in abilities:

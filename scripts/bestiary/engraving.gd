@@ -19,7 +19,20 @@ func _draw() -> void:
 		line([Vector2(50, 23), Vector2(65, 50), Vector2(50, 77), Vector2(35, 50), Vector2(50, 23)])
 		draw_arc(c, 7, 0, TAU, 30, INK, 2, true)
 		return
-	if key.ends_with("_cat") or key == "great_one":
+	if key == "mushroom_cat":
+		# Side-on cat, rooted fungal shelves, gilled rim marks. Unlike the
+		# other feline seals the mantle, not a headwear icon, is the silhouette.
+		line([Vector2(18,62),Vector2(21,42),Vector2(24,28),Vector2(32,38),Vector2(39,29),Vector2(40,47),
+			Vector2(55,51),Vector2(69,49),Vector2(77,59),Vector2(74,76),Vector2(67,76),Vector2(64,64),
+			Vector2(43,65),Vector2(37,76),Vector2(30,76),Vector2(33,62),Vector2(22,67),Vector2(18,62)])
+		line([Vector2(74,56),Vector2(82,48),Vector2(85,37),Vector2(79,34)],DUST,1.8)
+		line([Vector2(24,48),Vector2(30,47)],INK,2.1)
+		line([Vector2(50,51),Vector2(49,39),Vector2(54,38),Vector2(55,51)],DUST,1.7)
+		line([Vector2(37,39),Vector2(41,32),Vector2(49,28),Vector2(57,30),Vector2(64,36),Vector2(66,39),Vector2(37,39)],INK,2.3)
+		for k in 5:line([Vector2(40+5*k,39),Vector2(47+2*k,42)],DUST,1.0)
+		line([Vector2(66,50),Vector2(65,40),Vector2(69,40),Vector2(71,50)],DUST,1.4)
+		line([Vector2(60,40),Vector2(63,35),Vector2(68,33),Vector2(74,36),Vector2(77,40),Vector2(60,40)],INK,1.7)
+	elif key.ends_with("_cat") or key == "great_one":
 		var w := 29.0 if key == "fat_cat" else 23.0
 		line([c + Vector2(-w, 0), c + Vector2(-w + 1, -22), c + Vector2(-9,-12), c + Vector2(9,-12),
 			c + Vector2(w - 1,-22), c + Vector2(w,0), c + Vector2(w - 6,13),
@@ -34,6 +47,15 @@ func _draw() -> void:
 				for d in [-1,1]:
 					line([c+Vector2(29*d,-12),c+Vector2(32*d,2),c+Vector2(24*d,19),c+Vector2(26*d,3)], INK, 1.8)
 				for i in 3: line([Vector2(40+3*i,76+3*i),Vector2(60-3*i,76+3*i)], DUST, 1)
+		elif key == "orange_cat":
+			# Three dark tabby marks and short motion strokes, distinct from
+			# ordinary calico, the golden coronet and the black crescent.
+			line([Vector2(45,34),Vector2(50,41),Vector2(55,34)], INK, 2.1)
+			for d in [-1,1]:
+				line([c+Vector2(10*d,-13),c+Vector2(7*d,-5)], DUST, 2)
+				line([c+Vector2(18*d,2),c+Vector2(12*d,6)], INK, 1.8)
+			line([Vector2(18,70),Vector2(30,70)], DUST, 1.6)
+			line([Vector2(22,76),Vector2(36,76)], INK, 1.8)
 		elif key == "ghost_cat":
 			draw_arc(c, 32, 0.45, 2.67, 25, DUST, 2, true)
 		elif key == "black_cat":

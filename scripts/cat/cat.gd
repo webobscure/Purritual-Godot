@@ -89,6 +89,7 @@ func _ready() -> void:
 	_view.name = "Presentation"
 	_view.look = definition.look
 	_view.look_id = definition.id
+	_view.temperament_id = personality_id
 	model_root.add_child(_view)
 	for spec in definition.abilities:
 		var ability := CatAbility.create(spec, self,
@@ -123,6 +124,7 @@ func reserve_leash(token: Dictionary) -> bool:
 	_leash_mask = collision_mask
 	_rescue_ms = 0.0 # The player secured this cat; no protection after a cancelled leash.
 	state = State.LEASHED
+	if is_instance_valid(_view):_view.clear_temperament()
 	holder = null
 	velocity = Vector3.ZERO
 	for a in abilities:
@@ -176,7 +178,10 @@ func is_stolen() -> bool:
 func steal_by(by: Node3D, anchor: Node3D) -> bool:
 	if is_rescue_protected() or not can_be_caught():
 		return false
+	var refuge:=get_tree().get_first_node_in_group("cat_refuge")
+	if is_instance_valid(refuge) and not refuge.catch_clear(by.global_position,global_position):return false
 	state = State.STOLEN
+	if is_instance_valid(_view):_view.clear_temperament()
 	holder = by
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, false)
@@ -268,6 +273,7 @@ func capture() -> bool:
 		return false
 	_rescue_ms = 0.0 # A later throw/drop is a new pursuit.
 	state = State.CAPTURED
+	if is_instance_valid(_view):_view.clear_temperament()
 	velocity = Vector3.ZERO
 	set_collision_layer_value(3, false)   # stop colliding while held
 	for a in abilities:
@@ -312,6 +318,7 @@ func consume() -> bool:
 		return false
 	_scored = true
 	state = State.GONE
+	if is_instance_valid(_view):_view.clear_temperament()
 	_leash_token.clear()
 	_leash_controller = null
 	set_physics_process(false)
@@ -344,6 +351,19 @@ func drop_at(at: Vector3) -> void:
 func teleport_to(at: Vector3) -> void:
 	global_position = Vector3(at.x, 0.0, at.z)
 	velocity = Vector3.ZERO
+
+## Species modules may enter the same existing tired state with a short
+## recovery interval. Preserve a longer natural or rescued tired interval and
+## keep Purring Snare's ordinary extension proportional. This never changes
+## ownership, grants a reward, or marks a cat rescue-protected.
+func begin_ability_rest(seconds: float) -> bool:
+	if not is_available() or not is_finite(seconds) or seconds <= 0.0:
+		return false
+	var ms := seconds * 1000.0 * BlessingRules.tired_ms() / Balance.CAT_TIRED_MS
+	_tired_ms = maxf(_tired_ms, ms) if state == State.TIRED else ms
+	state = State.TIRED
+	velocity = Vector3.ZERO
+	return true
 
 ## The direction away from the player, on the ground.
 func away_from_player() -> Vector3:
@@ -400,6 +420,17 @@ func _tick_ai(delta: float) -> void:
 	if _player != null and (_player_health == null or _player_health.is_alive()):
 		dist = global_position.distance_to(_player.global_position)
 	var notice := detection_radius * RunState.value(RunState.CAT_DETECTION)
+
+	# One optional natural shelter. Only ordinary FLEE/TIRED cats may enter;
+	# the site chooses a bounded velocity, never a new position or ownership.
+	if definition.id == CatRegistry.NORMAL and state in [State.FLEE,State.TIRED] and World.layout.expanded_run:
+		var refuge := get_tree().get_first_node_in_group("cat_refuge")
+		if is_instance_valid(refuge) and refuge.advance(self,delta,dist,notice):
+			_contain()
+			move_and_slide()
+			_face_motion(delta)
+			_animate(delta)
+			return
 
 	match state:
 		State.IDLE:
@@ -461,6 +492,12 @@ func _tick_ai(delta: float) -> void:
 	for a in abilities:
 		a.physics(delta)
 	_contain()
+	# Even at the edge, a stationary ability recovery must not drift from
+	# the containment steering kick. Other species use the original motion.
+	for a in abilities:
+		if a.stops_motion():
+			velocity = Vector3.ZERO
+			break
 	move_and_slide()
 	_face_motion(delta)
 	_animate(delta)
@@ -580,6 +617,24 @@ func _animate(_delta: float) -> void:
 				_view.set_pose(CatPose.RUN, speed01)
 			else:
 				_view.set_pose(CatPose.WALK, speed01)
+
+	# Only the pre-catch character layer is new. All personality odds, notice
+	# radii, actual movement, stamina, and ownership state above are unmodified.
+	if personality_id in [CatPersonality.CURIOUS,CatPersonality.COWARD,CatPersonality.LAZY]:
+		var stage:=&""
+		match state:
+			State.IDLE:stage=&"idle"
+			State.WANDER:stage=&"wander"
+			State.ALERT:stage=&"alert"
+			State.FLEE:stage=&"flee"
+			State.APPROACH:stage=&"approach"
+		if stage!=&"":
+			var yaw:=0.0
+			if state in [State.ALERT,State.APPROACH] and is_instance_valid(_player) and _player.is_inside_tree():
+				var toward:=model_root.to_local(_player.global_position)
+				# Game root faces -Z, imported native rig faces +Z after Facing.
+				yaw=atan2(-toward.x,-toward.z)
+			_view.observe_temperament(stage,yaw,_timer,_delta)
 
 ## Called by the player every frame while carried.
 func carried_animate(_delta: float) -> void:

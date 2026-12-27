@@ -725,6 +725,10 @@ func catch_candidate() -> Node3D:
 func catch_target() -> Node3D:
 	return _catch_target if _catch_windup > 0.0 else null
 
+func _refuge_catch_clear(cat: Node3D) -> bool:
+	var refuge:=get_tree().get_first_node_in_group("cat_refuge")
+	return not is_instance_valid(refuge) or refuge.catch_clear(global_position,cat.global_position)
+
 func _nearest_catchable() -> Node3D:
 	var best: Node3D = null
 	var best_dist := RunState.value(RunState.CATCH_RANGE)
@@ -732,7 +736,7 @@ func _nearest_catchable() -> Node3D:
 		if not (cat is Node3D) or not cat.has_method("is_available") or not cat.is_available():
 			continue
 		var d := global_position.distance_to((cat as Node3D).global_position)
-		if d <= best_dist:
+		if d <= best_dist and _refuge_catch_clear(cat):
 			best_dist = d
 			best = cat as Node3D
 	return best
@@ -779,7 +783,7 @@ func _resolve_catch() -> void:
 		catch_resolved.emit(target, CATCH_ESCAPED)
 		return
 	# Still in range after the windup? For the slice this is the only failure condition.
-	if global_position.distance_to(target.global_position) > RunState.value(RunState.CATCH_RANGE) * 1.35:
+	if global_position.distance_to(target.global_position) > RunState.value(RunState.CATCH_RANGE) * 1.35 or not _refuge_catch_clear(target):
 		catch_resolved.emit(target, CATCH_OUT_OF_RANGE)
 		return
 	if not target.capture():

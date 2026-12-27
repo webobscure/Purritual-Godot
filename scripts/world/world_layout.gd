@@ -59,6 +59,8 @@ var graveyard_watch: Dictionary = {}
 ## endpoints can be discovered/pinned after a player reaches the cairn.
 var ruins_gate: Dictionary = {}
 var quiet_branch: Dictionary = {}
+## Optional site validated against actual registered decorations by WorldBuilder.
+var cat_refuge: Dictionary = {}
 var rim_lookouts: Array[Dictionary] = []
 var _walkways: Array[Dictionary] = []
 var _path_cells: Dictionary = {} # expanded-only exact local segment index
@@ -120,7 +122,7 @@ func _init(p_seed: int = DEFAULT_SEED, p_route_variant: bool = false, p_expanded
 		[&"mushroom_cat"], {2: 1.35, 3: 1.2})
 	_cats(RUINS, {&"golden_cat": 2.5, &"gregory": 2.0, &"black_cat": 1.4, &"star_cat": 2.0, &"normal_cat": 0.35},
 		[], {2: 1.4, 3: 1.5, 4: 1.8})
-	_cats(SWAMP, {&"mushroom_cat": 3.5, &"fat_cat": 1.6, &"ghost_cat": 1.2, &"normal_cat": 0.7},
+	_cats(SWAMP, {&"mushroom_cat": 1.25, &"fat_cat": 1.6, &"ghost_cat": 1.2, &"normal_cat": 0.7},
 		[&"skeleton_cat"], {1: 1.4, 3: 1.1})
 	var rng := rng_for("paths")
 	for z in zones:

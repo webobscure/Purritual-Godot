@@ -84,6 +84,7 @@ static func _build() -> void:
 			"movement_speed_px": 130.0, "flee_speed_px": 305.0, "ritual_energy": 5, "spawn_weight": 60.0,
 			"catch_difficulty": 0.35, "sacrifice_effect": &"speed_surge",
 			"allowed_personalities": [CatPersonality.CHAOTIC, CatPersonality.CURIOUS, CatPersonality.AGGRESSIVE],
+			"abilities": [{"id": &"orange_burst"}], "implemented": true,
 			"look": {"fur": Color("f08a3c"), "marking": Color("c25c1b"), "eye": Color("2ecf8f")},
 			"description": "Contains exactly one thought at a time, and it is moving very fast.",
 		}),
@@ -133,7 +134,8 @@ static func _build() -> void:
 			"movement_speed_px": 70.0, "flee_speed_px": 165.0, "ritual_energy": 5, "spawn_weight": 50.0,
 			"catch_difficulty": 0.25, "sacrifice_effect": &"spore_mend",
 			"allowed_personalities": [CatPersonality.CURIOUS, CatPersonality.LAZY, CatPersonality.SNEAKY],
-			"look": {"fur": Color("d94f6e"), "marking": Color("8f2c48"), "eye": Color("b6ff6b"), "glow": Color("d94f6e"), "glow_energy": 0.2},
+			"implemented": true, "native_spawn_zone": &"swamp",
+			"look": {"fur": Color("718272"), "marking": Color("4d5550"), "eye": Color("cedd86"), "mushroom_mantle": true},
 			"description": "Botanically a cat. Zoologically a problem. Smells like wet library.",
 		}),
 		_def({
@@ -228,7 +230,10 @@ static func pick(zone: Dictionary, luck: float, progress: float, rng: RandomNumb
 		if w <= 0.0:
 			continue
 		all_sum[d.rarity] = all_sum.get(d.rarity, 0.0) + w
-		if d.implemented:
+		# A native-only release stays in its original dormant denominator
+		# outside its birth district. Other zone weights and RNG decisions
+		# remain exactly as before this implementation.
+		if d.implemented and d.can_spawn_in(StringName(zone.get("id", &""))):
 			if not built.has(d.rarity):
 				built[d.rarity] = []
 			built[d.rarity].append([d, w])

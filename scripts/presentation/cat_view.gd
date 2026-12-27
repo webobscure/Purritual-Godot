@@ -31,6 +31,16 @@ var _head: Node3D
 var _tail: Node3D
 var _ears: Array[Node3D] = []
 var _legs: Array[Node3D] = []
+const TemperamentStyle := preload("res://scripts/presentation/cat_temperament_style.gd")
+var _manner:Dictionary=TemperamentStyle.neutral()
+# Restore the underlying procedural pose before every sample: visual-only
+# offsets cannot accumulate into the next locomotion/ownership animation.
+var _manner_base:Dictionary={}
+var _manner_head:=Vector3.ZERO
+var _manner_ear:=Vector2.ZERO
+var _manner_tail:=Vector3.ZERO
+var _manner_lower:=0.0
+var _manner_tuck:=0.0
 
 func _ready() -> void:
 	_build()
@@ -50,6 +60,7 @@ func sync_pose(pose: String, speed01: float = 0.0) -> void:
 	_react_left = 0.0
 
 func set_active(on: bool) -> void:
+	if not on:_restore_manner()
 	visible = on
 	set_process(on)
 
@@ -60,6 +71,7 @@ func is_reacting() -> bool:
 	return _react_left > 0.0
 
 func _process(delta: float) -> void:
+	_restore_manner()
 	_t += delta
 	match _pose:
 		POSE_IDLE: _anim_idle(delta)
@@ -69,6 +81,42 @@ func _process(delta: float) -> void:
 		POSE_TIRED: _anim_tired(delta)
 		POSE_CARRIED: _anim_carried(delta)
 		POSE_THROWN: _anim_thrown(delta)
+	_apply_manner(delta)
+
+func set_temperament_pose(score:Dictionary,snap:=false)->void:
+	_manner=score
+	if score.cue==TemperamentStyle.NONE:
+		_restore_manner()
+		_manner_head=Vector3.ZERO;_manner_ear=Vector2.ZERO;_manner_tail=Vector3.ZERO;_manner_lower=0.;_manner_tuck=0.
+	elif snap:
+		_manner_head=score.head;_manner_ear=score.ear;_manner_tail=score.tail;_manner_lower=score.lower;_manner_tuck=score.tuck
+
+func _restore_manner()->void:
+	for node in _manner_base:
+		if is_instance_valid(node):node.transform=_manner_base[node]
+	_manner_base.clear()
+
+func _apply_manner(delta:float)->void:
+	if _manner.cue==TemperamentStyle.NONE:return
+	var rate:=24.0 if _manner.cue in [TemperamentStyle.CURIOUS_LISTEN,TemperamentStyle.COWARD_STARTLE,TemperamentStyle.LAZY_WAKE] else 11.0
+	var k:=1.0-exp(-minf(maxf(delta,0.0),.1)*rate)
+	_manner_head=_manner_head.lerp(_manner.head,k);_manner_ear=_manner_ear.lerp(_manner.ear,k);_manner_tail=_manner_tail.lerp(_manner.tail,k)
+	_manner_lower=lerpf(_manner_lower,_manner.lower,k);_manner_tuck=lerpf(_manner_tuck,_manner.tuck,k)
+	for node in [_body,_head,_tail]+_ears+_legs:_manner_base[node]=node.transform
+	_body.position.y-=_manner_lower
+	# The procedural mesh faces -Z, unlike the +Z imported rig.
+	_head.rotation+=Vector3(-_manner_head.x,_manner_head.y,-_manner_head.z)
+	for j in _ears.size():
+		_ears[j].rotation.x+=_manner_ear.x
+		_ears[j].rotation.z+=(1.0 if j>0 else -1.0)*_manner_ear.y
+	_tail.rotation.x-=_manner_tail.x
+	_tail.rotation.z-=_manner_tail.y+_manner_tail.z*.5
+	# Single-piece procedural legs fold inward under a lowered loaf. The
+	# imported rig uses actual chain IK; this fallback keeps its pads planted.
+	var bend:=acos(clampf(1.0-_manner_lower/.15,0.0,1.0))
+	for j in _legs.size():
+		_legs[j].rotation.x=lerpf(_legs[j].rotation.x,(-1.0 if j<2 else 1.0)*bend,clampf(_manner_lower/.022,0.0,1.0))
+		_legs[j].position.z+=(1.0 if j<2 else -.65)*_manner_tuck
 
 func _lerp_to(node: Node3D, pos: Vector3, rot: Vector3, k: float) -> void:
 	node.position = node.position.lerp(pos, k)
@@ -178,6 +226,7 @@ func apply_look(look: Dictionary) -> void:
 	_base_alpha = float(look.get("alpha", 1.0))
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
+		if mi.name.begins_with("MushroomMantle"): continue
 		var source := mi.material_override as StandardMaterial3D
 		if source == null:
 			source = mi.mesh.surface_get_material(0) as StandardMaterial3D if mi.mesh != null else null
@@ -199,6 +248,8 @@ func apply_look(look: Dictionary) -> void:
 		if not bool(look.get("shadow", true)):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.material_override = mat
+	if bool(look.get("mushroom_mantle", false)):
+		MushroomMantle.mount_procedural(_body)
 
 func set_solidity(amount: float) -> void:
 	for mat in _alpha_materials:

@@ -308,18 +308,50 @@ func _reward_rolls() -> void:
 			healed == mini(2, missing) and o["reward_labels"] == [label] and effects[-1] == [label]
 			and hud.toast_text() == label and hp_updates == expected_updates
 			and hud.hp_label.text == "HP  %d / %d" % [hp_before + healed,hp_max])
+	for missing in [0,1,5]:
+		await _fresh()
+		var mh:Health=main.player.health
+		# Quiet inherited fixture protected HP; disable that fixture only to
+		# apply a real wound, not to manufacture the player's resulting HP.
+		mh._invuln_left=0.0
+		if missing>0:mh.apply_damage(missing)
+		HitStop.reset()
+		var mushroom_before:int=mh.hp
+		var mushroom_max:int=mh.max_hp
+		var reported:Array=[]
+		mh.healed.connect(func(n:int,remaining:int):reported.append([n,remaining]))
+		hp_updates.clear()
+		var stat_before:=RunState.stats.snapshot()
+		o=_offer(CatRegistry.MUSHROOM)
+		var healed:int=mini(missing,maxi(1,roundi(mushroom_max*SacrificeEffects.SPORE_MEND_SHARE)))
+		var label:="SPORE MEND  +%d HP"%healed
+		var updates:=[ [mushroom_before+healed,mushroom_max] ] if healed>0 else []
+		var heal_events:=[ [healed,mushroom_before+healed] ] if healed>0 else []
+		check("Spore Mend with %d missing HP reports actual capped heal (zero emits no heal), one ordinary offer"%missing,
+			mh.hp==mushroom_before+healed and mh.max_hp==mushroom_max and o["reward_labels"]==[label]
+			and hud.toast_text()==label and effects[-1]==[label] and hp_updates==updates and reported==heal_events
+			and hud.hp_label.text=="HP  %d / %d"%[mh.hp,mushroom_max] and o.energy==5 and RunState.stats.snapshot()==stat_before)
+		await _ticks(40)
+		check("no passive or repeated heal after Mushroom offering",mh.hp==mushroom_before+healed and reported==heal_events)
 	await _fresh()
-	main.player.health._invuln_left = 0.0
-	main.player.health.apply_damage(5)
-	HitStop.reset()
-	var mushroom_before: int = main.player.health.hp
-	var mushroom_max: int = main.player.health.max_hp
-	hp_updates.clear()
-	o = _offer(CatRegistry.MUSHROOM)
-	var spore_healed: int = main.player.health.hp - mushroom_before
-	check("ordinary Spore Mend uses the same real HP feedback exactly once", spore_healed == 3
-		and o["reward_labels"] == ["SPORE MEND  +3 HP"] and hud.toast_text() == "SPORE MEND  +3 HP"
-		and hp_updates == [[mushroom_before + 3,mushroom_max]] and hud.hp_label.text == "HP  %d / %d" % [mushroom_before + 3,mushroom_max])
+	RunState.blessings.take(BlessingRegistry.get_blessing(BlessingRegistry.THE_PIT_REMEMBERS))
+	for i in 3:_offer()
+	_offer(CatRegistry.MUSHROOM)
+	var mh:Health=main.player.health
+	mh._invuln_left=0.
+	mh.apply_damage(2);HitStop.reset()
+	var echo_hp:=mh.hp
+	var echoes:=RunState.ledger.echoes
+	o=_offer()
+	check("the fifth delivery cannot echo a previous Mushroom heal",mh.hp==echo_hp and RunState.ledger.echoes==echoes and o.reward_labels.is_empty())
+	await _fresh()
+	var doomed:Health=main.player.health
+	doomed._invuln_left=0.
+	var late_cat:=_cat(CatRegistry.MUSHROOM,main.pit.global_position)
+	doomed.apply_damage(doomed.hp);HitStop.reset()
+	await _ticks(2)
+	var first_energy:int=main.pit.energy
+	check("a lethal real wound closes offering; an unaccepted Mushroom can never resurrect",not doomed.is_alive() and not main.pit._swallow(late_cat) and doomed.hp==0 and main.pit.energy==first_energy and made.is_empty())
 
 func _echo_receipt() -> void:
 	await _fresh()

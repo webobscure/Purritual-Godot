@@ -43,6 +43,9 @@ var _switch: AnimationNodeTransition
 var _player: AnimationPlayer
 var _pose: String = CatPose.IDLE
 var _active: bool = true
+const TemperamentModifier := preload("res://scripts/presentation/cat_temperament_modifier.gd")
+const TemperamentStyle := preload("res://scripts/presentation/cat_temperament_style.gd")
+var _temperament: TemperamentModifier
 
 func _ready() -> void:
 	_build()
@@ -80,7 +83,23 @@ func set_active(on: bool) -> void:
 	visible = on
 	if _tree != null:
 		_tree.active = on
+	if is_instance_valid(_temperament):_temperament.active=on
 	set_process(on and _hovers())
+
+## This optional visual layer runs after the imported clip, never edits it.
+## Standalone previews and unmodified temperaments allocate no modifier.
+func set_temperament_pose(score:Dictionary,snap:=false)->void:
+	if not is_instance_valid(_temperament):
+		if score.cue==TemperamentStyle.NONE:return
+		var rigs:=find_children("*","Skeleton3D",true,false)
+		if rigs.is_empty():return
+		var sk:=rigs[0] as Skeleton3D
+		_temperament=TemperamentModifier.new()
+		_temperament.name="TemperamentPose"
+		sk.add_child(_temperament)
+		_temperament.configure(sk,model)
+		_temperament.active=_active
+	_temperament.receive(score,snap)
 
 ## The pose the blend tree is actually in. For tests and review only.
 func current_pose() -> String:
@@ -116,6 +135,8 @@ func apply_look(look: Dictionary, look_id: StringName) -> void:
 	_rate_multiplier = float(look.get("anim_speed", 1.0))
 	if model == CatVisualModel.C2:
 		_apply_c2_look(look, look_id)
+		if bool(look.get("mushroom_mantle", false)):
+			MushroomMantle.mount_rig(self)
 		return
 	if look.is_empty():
 		return
@@ -123,6 +144,7 @@ func apply_look(look: Dictionary, look_id: StringName) -> void:
 	var per_cat := _base_alpha < 1.0
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
+		if mi.name.begins_with("MushroomMantle"): continue
 		if not bool(look.get("shadow", true)):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in mi.mesh.get_surface_count():
@@ -142,6 +164,8 @@ func apply_look(look: Dictionary, look_id: StringName) -> void:
 					_species_materials[key] = _recolour(source, slot, look)
 				mat = _species_materials[key]
 			mi.set_surface_override_material(i, mat)
+	if bool(look.get("mushroom_mantle", false)):
+		MushroomMantle.mount_rig(self)
 
 func _slot(material_name: String) -> String:
 	if material_name.ends_with("FurGinger"):
@@ -203,6 +227,7 @@ func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 	var cast_shadow := bool(palette.get("shadow", true)) and bool(look.get("shadow", true))
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
+		if mi.name.begins_with("MushroomMantle"): continue
 		if not cast_shadow:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var eye := mi.name.begins_with("Eye")

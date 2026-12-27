@@ -112,7 +112,7 @@ func reserve_omen(species: CatDefinition, zone: StringName, candidates: PackedVe
 			or ticket < 0 or candidates.is_empty():
 		return false
 	var district := World.layout.zone(zone)
-	if district.is_empty() or species.id in district.get("cat_blocklist", []) \
+	if district.is_empty() or not species.can_spawn_in(zone) or species.id in district.get("cat_blocklist", []) \
 			or float(district.get("cat_weights", {}).get(species.id, 1.0)) <= 0.0:
 		return false
 	# Refuse an impossible trail before committing a choice. At the actual tick
@@ -143,7 +143,7 @@ func _omen_ground_ok(at: Vector3, zone: StringName) -> bool:
 func _spawn_reserved_omen() -> bool:
 	if _omen.is_empty():
 		return false
-	if _omen.get("run", -1) != RunState.run_number:
+	if _omen.get("run", -1) != RunState.run_number or not (_omen["species"] as CatDefinition).can_spawn_in(_omen["zone"]):
 		_omen.clear()
 		return false
 	var player := get_tree().get_first_node_in_group("player") as Node3D

@@ -680,8 +680,11 @@ msgstr "Макс. заряды: 2 → 3\nНе восполняет заряды"
 msgid "Maximum charges: 3 -> 4\nDoes not refill charges"
 msgstr "Макс. заряды: 3 → 4\nНе восполняет заряды"
 
+msgid "Swamp native. Offer when wounded: spores restore HP."
+msgstr "Ищи на болоте. При ранении дар восстановит часть ОЗ."
+
 msgid "Mushroom Cat"
-msgstr "Кот-гриб"
+msgstr "Грибной кот"
 
 msgid "N"
 msgstr "О"
@@ -2019,3 +2022,46 @@ msgstr "Быстрее готов кинжал"
 
 msgid "Bell still needs a pause"
 msgstr "Колокол всё равно требует паузу"
+
+msgid "Follow its short sprint, then grab it during the still recovery. Its offering grants +25% speed for 12 s."
+msgstr "Догони после короткого рывка и схвати в паузе отдыха. Дар даёт +25% скорости на 12 с."
+
+
+msgid "%s · RUN base energy: %d (no bonuses)"
+msgstr "%s · База забега: %d энергии (без бонусов)"
+
+msgid "Base speeds vs normal cat: carry walk %d%% · throw %d%%"
+msgstr "База скорости от нормы: ходьба с котом %d%% · бросок %d%%"
+
+msgid "Gift: %s"
+msgstr "Дар: %s"
+
+msgid "No extra gift"
+msgstr "Без дополнительного дара"
+
+msgid "Speed modifier +%d%% for %d s"
+msgstr "Модификатор скорости +%d%% на %d с"
+
+msgid "+%d max HP base; heals by that increase"
+msgstr "+%d к базе макс. ОЗ; восполняет прирост"
+
+msgid "Luck +%.1f"
+msgstr "Удача +%.1f"
+
+msgid "Heals about %d%% max HP; rounded, missing HP only"
+msgstr "Лечит ≈%d%% макс. ОЗ (округл.; только недостающие)"
+
+msgid "One random gift: speed, healing, luck, attack speed, extra energy or catch reach"
+msgstr "Один случайный эффект: скорость, лечение, удача, темп атаки, доп. энергия или дальность ловли"
+
+msgid "One random gift: max HP, damage, energy gain, luck or dash recharge"
+msgstr "Один случайный эффект: макс. ОЗ, урон, прирост энергии, удача или откат рывка"
+
+msgid "Gift not yet recorded"
+msgstr "Дар ещё не описан"
+
+msgid "CAT REFUGE"
+msgstr "КОШАЧЬЕ УКРЫТИЕ"
+
+msgid "CAT REFUGE · WAIT OR GO AROUND"
+msgstr "УКРЫТИЕ · ПОДОЖДИ ИЛИ ОБОЙДИ"

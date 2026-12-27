@@ -18,6 +18,8 @@ const BOSS_FOLIOS := {
 const SHELVES := ["Familiars", "Adversaries", "Divinities"]
 const HINTS := {
 	"normal_cat": "Watch which way it bolts. A tired cat gives you time to finish a catch.",
+	"orange_cat": "Follow its short sprint, then grab it during the still recovery. Its offering grants +25% speed for 12 s.",
+	"mushroom_cat": "Swamp native. Offer when wounded: spores restore HP.",
 	"fat_cat": "An easy catch, but a heavy passenger. Carry it closer before throwing.",
 	"black_cat": "Its blink can break your approach. Wait for it to reappear before chasing.",
 	"ghost_cat": "Watch its outline: an ethereal cat cannot be held. Catch it while it is solid.",

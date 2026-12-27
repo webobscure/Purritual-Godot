@@ -9,6 +9,9 @@ extends RefCounted
 ## effect here returns nothing; CatRegistry's test checks every spawnable species' effect
 ## exists.
 
+## Spore Mend is one actual heal on an accepted offering, rounded as before.
+const SPORE_MEND_SHARE := 0.30
+
 const IMPLEMENTED: Array[StringName] = [
 	&"speed_surge", &"hearty_offering", &"fortune_favours", &"void_step", &"sharpened_bones",
 	&"spore_mend", &"wild_magic", &"golden_blessing", &"gregory_knows",
@@ -23,20 +26,27 @@ const ECHO_SAFE: Array[StringName] = [
 	&"speed_surge", &"fortune_favours", &"void_step", &"sharpened_bones",
 ]
 
+# The fixed offering gifts used by both the actual effect and the field folio.
+# Displaying a folio never invokes apply(), takes a roll or changes any stat.
+const SPEED_SURGE_SHARE := 0.25
+const SPEED_SURGE_MS := 12000.0
+const HEARTY_MAX_HP_GAIN := 1
+const FORTUNE_LUCK_GAIN := 0.1
+
 static func apply(effect_id: StringName, player: Node, rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null:
 		rng = RunState.rng(RunState.STREAM_SACRIFICE_EFFECTS)
 	var s := RunState.stats
 	match effect_id:
 		&"speed_surge":
-			_timed(s, &"speed_surge", RunState.MOVE_SPEED, 0.25, 12000.0)
+			_timed(s, &"speed_surge", RunState.MOVE_SPEED, SPEED_SURGE_SHARE, SPEED_SURGE_MS)
 			return _say("SPEED SURGE  +25% SPEED")
 		&"hearty_offering":
 			# Raising max HP heals by as much (Player._apply_max_hp): +1 / +1, as in 2D.
-			s.add_base(RunState.MAX_HP, 1.0)
+			s.add_base(RunState.MAX_HP, float(HEARTY_MAX_HP_GAIN))
 			return _say("HEARTY OFFERING  +1 MAX HP")
 		&"fortune_favours":
-			s.add_modifier(RunState.LUCK, StatBlock.FLAT, 0.1, &"sacrifice:fortune_favours")
+			s.add_modifier(RunState.LUCK, StatBlock.FLAT, FORTUNE_LUCK_GAIN, &"sacrifice:fortune_favours")
 			return _say("FORTUNE FAVOURS  +LUCK")
 		&"void_step":
 			s.add_modifier(RunState.DASH_COOLDOWN, StatBlock.MULT, -0.15, &"sacrifice:void_step")
@@ -47,9 +57,12 @@ static func apply(effect_id: StringName, player: Node, rng: RandomNumberGenerato
 		&"spore_mend":
 			var hp := _health(player)
 			var healed := 0
-			if hp != null:
+			if hp != null and hp.is_alive():
 				var before := hp.hp
-				hp.heal(maxi(1, roundi(hp.max_hp * 0.3)))
+				# The real heal signal and the receipt carry the same accepted
+				# delta. At full HP there is no fake heal or passive buff.
+				var actual := mini(maxi(0, hp.max_hp - before), maxi(1, roundi(hp.max_hp * SPORE_MEND_SHARE)))
+				if actual > 0: hp.heal(actual)
 				healed = hp.hp - before
 			return _say("SPORE MEND  +%d HP" % healed)
 		&"wild_magic":

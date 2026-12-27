@@ -1,5 +1,5 @@
 extends Node
-## CatRegistry as data: the twelve 2D species with their 2D numbers, the five built so
+## CatRegistry as data: the twelve 2D species with their 2D numbers, the seven built so
 ## far, the slice's Common Cat unchanged, where each species turns up and how often, and
 ## that a unique species comes out once.
 
@@ -22,7 +22,7 @@ func _expected(z: Dictionary, progress: float) -> Dictionary:
 		if not tiers.has(d.rarity):
 			tiers[d.rarity] = {"all": 0.0, "built": {}}
 		tiers[d.rarity]["all"] += w
-		if d.implemented:
+		if d.implemented and (d.native_spawn_zone == &"" or d.native_spawn_zone == StringName(z.get("id", &""))):
 			tiers[d.rarity]["built"][d.id] = w
 	var mods: Dictionary = z.get("rarity_mods", {})
 	var raw := {}
@@ -46,9 +46,9 @@ func _ready() -> void:
 	check("twelve species, one id each", all.size() == 12 and unique_ids.size() == 12)
 	var built := CatRegistry.spawnable().map(func(d: CatDefinition) -> StringName: return d.id)
 	built.sort()
-	var want := [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.GOLDEN]
+	var want := [CatRegistry.NORMAL, CatRegistry.FAT, CatRegistry.BLACK, CatRegistry.GHOST, CatRegistry.GOLDEN, CatRegistry.ORANGE, CatRegistry.MUSHROOM]
 	want.sort()
-	check("the five built species are the ones that spawn", built == want, str(built))
+	check("seven built species, including Orange and the native Mushroom Cat, are the ones that spawn", built == want, str(built))
 	check("locked species stay locked", not CatRegistry.get_species(CatRegistry.SHADOW).unlocked_by_default
 		and not CatRegistry.get_species(CatRegistry.STAR).unlocked_by_default)
 	# 2D numbers, spot-checked against src/cats/CatRegistry.ts.
@@ -130,6 +130,29 @@ func _ready() -> void:
 		"ruins %.2f%% -> %.2f%%, forest %.2f%%" % [share.call("ruins@0", CatRegistry.GOLDEN) * 100,
 			share.call("ruins@1", CatRegistry.GOLDEN) * 100, share.call("forest@0", CatRegistry.GOLDEN) * 100])
 	check("ghosts haunt the graveyard most", share.call("graveyard@0", CatRegistry.GHOST) > share.call("forest@0", CatRegistry.GHOST))
+	var mushroom := CatRegistry.get_species(CatRegistry.MUSHROOM)
+	var mushroom_early:float=share.call("swamp@0",CatRegistry.MUSHROOM)
+	var mushroom_late:float=share.call("swamp@1",CatRegistry.MUSHROOM)
+	check("Mushroom stays UNCOMMON and native swamp only, about one in ten early local births",
+		mushroom.rarity==CatDefinition.Rarity.UNCOMMON and mushroom.ritual_energy==5 and mushroom.spawn_weight==50.0
+		and mushroom.native_spawn_zone==&"swamp" and mushroom_early>.07 and mushroom_early<.14 and mushroom_late>mushroom_early
+		and share.call("forest@0",CatRegistry.MUSHROOM)==0.0 and share.call("ruins@1",CatRegistry.MUSHROOM)==0.0 and share.call("graveyard@0",CatRegistry.MUSHROOM)==0.0,
+		"swamp %.2f%% → %.2f%%, native release only"%[100*mushroom_early,100*mushroom_late])
+	# Compare the actual released draw with the original dormant entry on
+	# identical seeds. No changed probability, kind or RNG state elsewhere.
+	var parity:=true
+	for z in [layout.zone(WorldLayout.FOREST),layout.zone(WorldLayout.GRAVEYARD),layout.zone(WorldLayout.RUINS),layout.clearing_zone(),{}]:
+		for progress in [0.0,1.0]:
+			var existing:=RandomNumberGenerator.new();existing.seed=7154
+			var staged:=RandomNumberGenerator.new();staged.seed=7154
+			for i in 200:
+				mushroom.implemented=true
+				var a:=CatRegistry.pick(z,0.2,progress,existing)
+				mushroom.implemented=false
+				var b:=CatRegistry.pick(z,0.2,progress,staged)
+				parity=parity and a.id==b.id and existing.state==staged.state and a.id!=CatRegistry.MUSHROOM
+			mushroom.implemented=true
+	check("native Mushroom release leaves 2000 original non-swamp/unknown kind choices and RNG states identical",parity)
 	var no_black := true
 	for i in 500:
 		no_black = no_black and CatRegistry.pick(layout.zone(WorldLayout.RUINS), 0.0, 1.0, rng, {CatRegistry.BLACK: true}).id != CatRegistry.BLACK

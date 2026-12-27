@@ -19,6 +19,12 @@ extends Node3D
 ## exactly as modelled.
 var look: Dictionary = {}
 var look_id: StringName = &""
+## Rolled by Cat before entry, independently of species/materials. No new RNG.
+var temperament_id: StringName = &""
+const TemperamentStyle := preload("res://scripts/presentation/cat_temperament_style.gd")
+var _temperament_state := &""
+var _temperament_age := 0.0
+var _manner: Dictionary = TemperamentStyle.neutral()
 
 var _rigged: CatModelView
 var _procedural: CatView
@@ -47,6 +53,8 @@ func _ready() -> void:
 
 ## The only call cat.gd makes. Forwarded to whichever view is showing.
 func set_pose(pose: String, speed01: float = 0.0) -> void:
+	if pose in [CatPose.TIRED,CatPose.CARRIED,CatPose.THROWN]:
+		clear_temperament()
 	_pose = pose
 	_speed01 = speed01
 	if _active != null:
@@ -54,6 +62,28 @@ func set_pose(pose: String, speed01: float = 0.0) -> void:
 	if _trail != null:
 		_trail.emitting = pose in CatPose.LOCOMOTION and speed01 > 0.15 and _solidity > 0.5
 	_show_tired(pose == CatPose.TIRED)
+
+## Only actual free-cat AI observations. The state and countdown are read
+## from the existing controller; this method does not choose a transition.
+func observe_temperament(state:StringName,yaw:float,remaining:float,delta:float)->void:
+	if not TemperamentStyle.supports(temperament_id):return
+	if state!=_temperament_state:
+		_temperament_state=state
+		_temperament_age=0.0
+	_temperament_age+=maxf(0.0,delta)
+	_manner=TemperamentStyle.score(temperament_id,state,_temperament_age,remaining,yaw,Accessibility.reduced)
+	if is_instance_valid(_active):_active.set_temperament_pose(_manner)
+
+func clear_temperament()->void:
+	_temperament_state=&""
+	_temperament_age=0.0
+	if _manner.cue==TemperamentStyle.NONE:return
+	_manner=TemperamentStyle.neutral()
+	if is_instance_valid(_active):_active.set_temperament_pose(_manner,true)
+
+## Non-HUD observability for the real-scene animation regression.
+func temperament_cue()->StringName:
+	return _manner.cue
 
 func _show_tired(on: bool) -> void:
 	if on and _tired_pool == null:
@@ -133,6 +163,7 @@ func _show(rigged: bool) -> void:
 	_active.set_active(true)
 	_active.sync_pose(_pose, _speed01)
 	_active.set_solidity(_solidity)
+	_active.set_temperament_pose(_manner,true)
 
 ## Built on first use and then kept: switching back and forth never rebuilds a view, so
 ## F9 cannot grow the scene tree.
