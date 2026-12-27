@@ -343,6 +343,17 @@ suite "OFFERING FREED CAT GUARD" offering_freed_cat_test "\[PASS\]|\[FAIL\]|chec
 suite "FIRST RUN GRIMOIRE" first_run_guide_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "ENGLISH / РУССКИЙ" localization_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "FIELD BESTIARY" field_bestiary_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "native_bestiary_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" NativeBestiaryJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("native_bestiary FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "HUD AND CHOICE POINTER (D14-A)" hud_d14_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "CURRENT RUN EQUIPMENT" run_loadout_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes

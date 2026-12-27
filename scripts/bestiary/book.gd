@@ -226,40 +226,74 @@ func _arrange() -> void:
 	var screen := get_viewport().get_visible_rect().size / k
 	var w := minf(1050.0, screen.x - 26)
 	var h := minf(626.0, screen.y - 24)
+	var short := h < 520
 	var compact := w < 850 or h < 570
-	var p := 21.0 if compact else 36.0
+	var p := 18.0 if short else (21.0 if compact else 36.0)
 	panel.position = (screen - Vector2(w, h)) * k * 0.5
 	panel.size = Vector2(w, h) * k
-	var left := floorf((w - p * 2.0) * 0.32)
-	var right := left + p + 26
+	# Eight adversaries share the index. On smaller displays, give their longer
+	# names more width and use the vertical space won above and below the tabs.
+	var left := floorf((w - p * 2.0) * (0.36 if compact else 0.32))
+	var right := left + p + (22.0 if short else 26.0)
 	var rw := w - right - p
-	var middle := 130.0 if Accessibility.large_text else 140.0
-	var footer := h - 67.0
+	var middle := 112.0 if short else (130.0 if Accessibility.large_text else 140.0)
+	var footer := h - (50.0 if short else 67.0)
 	for control in [mast, collection, index_cap, chapter, title, tag, legend, caution, stats, hint, back] + tabs + rows:
 		var fs := 15.0
 		if control in [collection,index_cap,chapter,tag,hint]: fs = 13
-		elif control == mast: fs = 31 if compact else 37
-		elif control == title: fs = 26 if compact else 32
+		elif control == mast: fs = 29 if short else (31 if compact else 37)
+		elif control == title: fs = 25 if compact else 32
 		elif control == legend: fs = 18 if compact else 21
 		elif control == caution or control == stats: fs = 16 if compact else 18
 		control.add_theme_font_size_override("font_size", maxi(1, roundi(fs * k * (1.18 if Accessibility.large_text else 1.0))))
-	_put(mast,p,14,w-2*p-230,51,k)
-	_put(collection,w-p-222,25,222,30,k)
+	_put(mast,p,8 if short else 14,w-2*p-230,45 if short else 51,k)
+	_put(collection,w-p-222,18 if short else 25,222,30,k)
 	var tw := (w - p * 2 - 16) / 3.0
-	for i in tabs.size(): _put(tabs[i],p + i*(tw+8),73,tw,43,k)
+	for i in tabs.size(): _put(tabs[i],p + i*(tw+8),58 if short else 73,tw,38 if short else 43,k)
 	_put(index_cap,p,middle,left,22,k)
-	var rh := minf(44, (footer-middle-38)/maxi(rows.size(),1)-4)
-	for i in rows.size(): _put(rows[i],p,middle+32+i*(rh+4),left,rh,k)
-	_put(rule,right-14,middle,1,footer-middle-4,k)
-	_put(chapter,right,middle,rw-76,22,k)
-	_put(title,right,middle+29,rw-72,47,k)
-	_put(tag,right,middle+77,rw,28,k)
-	_put(art,w-p-67,middle+6,64,64,k)
-	var usable := footer - (middle + 122) - 48
+	var row_start := middle + (27.0 if short else 32.0)
+	var gap := 3.0 if short else 4.0
+	var rh := minf(44.0, (footer-row_start-8.0+gap)/maxi(rows.size(),1)-gap)
+	for i in rows.size():
+		# The numbered row must show the entire localized name, not just its start.
+		if rows[i].visible: _fit_line(rows[i], left * k - 18.0)
+		_put(rows[i],p,row_start+i*(rh+gap),left,rh,k)
+	_put(rule,right-11,middle,1,footer-middle-4,k)
+	var seal := 58.0 if short else 64.0
+	var title_width := rw - seal - 10.0
+	_put(chapter,right,middle,title_width,22,k)
+	# Only the title is single-line: retain room for the emblem, then keep the
+	# whole translated title visible. The actual lore/hint remain wrapped.
+	_fit_line(title, title_width * k)
+	_put(title,right,middle+24,title_width,39.0 if short else 54.0,k)
+	_put(tag,right,middle+(66.0 if short else 79.0),rw,28,k)
+	_put(art,w-p-seal,middle+6,seal,seal,k)
+	var prose_top := middle + (95.0 if short else 117.0)
+	var stats_top := footer-(36.0 if short else 38.0)
+	var usable := stats_top-prose_top-12.0
 	var first := floorf(usable * 0.49)
-	_put(legend,right,middle+117,rw,first,k)
-	_put(caution,right,middle+124+first,rw,usable-first,k)
-	_put(stats,right,footer-38,rw,36,k)
+	# First arrange with the final widths so the label's minimum height can
+	# report its true wrapped extent. The deferred arrangement also settles a
+	# locale change or text-size change while the opened book remains visible.
+	_put(legend,right,prose_top,rw,first,k)
+	_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
+	var need_legend := ceilf(legend.get_minimum_size().y / k)
+	var need_caution := ceilf(caution.get_minimum_size().y / k)
+	first = clampf(first, need_legend, maxf(need_legend, usable-need_caution))
+	_put(legend,right,prose_top,rw,first,k)
+	_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
+	_put(stats,right,stats_top,rw,36,k)
 	var back_w := 213.0 if Accessibility.large_text else 185.0
-	_put(hint,p,footer+11,w-p*2-back_w-8,38,k)
-	_put(back,w-p-back_w,footer+6,back_w,42,k)
+	var hint_w := w-p*2-back_w-8
+	_put(hint,p,footer+(7.0 if short else 11.0),hint_w,38,k)
+	_put(back,w-p-back_w,footer+3.0,back_w,42,k)
+
+func _fit_line(control: Control, width: float) -> void:
+	# The authored font sizes fit ordinary titles. Reduce a long name only as
+	# much as that individual line needs at the smallest supported window.
+	var font := control.get_theme_font("font")
+	var fs := control.get_theme_font_size("font_size")
+	var words := tr(control.text) if control is Label else String(control.text)
+	while fs > 1 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		fs -= 1
+	control.add_theme_font_size_override("font_size", fs)

@@ -26,6 +26,10 @@ const HINTS := {
 	"fast_shadow": "The narrow shadow lunges along its tell. Sidestep the line, then strike during recovery.",
 	"skeleton_cultist": "It keeps its distance and throws bolts. Cross the firing line instead of following it.",
 	"tiny_demon": "Watch the cats as well as yourself. This thief can seize a loose cat and run away.",
+	"forest_rootsnarer": "Leave the fixed root circle before it closes. Trunks can break the caster's reach.",
+	"marsh_lantern": "Avoid burning islands. Stay off crossed ground until the marks fade.",
+	"graveyard_bellringer": "Strike during the ringing sigils to stop its call for help. One hit interrupts it.",
+	"ruins_sentinel": "The front shield lessens damage. Step around the committed swing and hit the exposed back.",
 	"great_one": "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands.",
 	"veiled_oracle": "When the disc lights up, step outside it. When only the ring lights up, the middle is safe.",
 	"briar_regent": "When the strip lights up, step aside. Strike while the Regent recovers from its charge."
@@ -35,6 +39,10 @@ const NOTES := {
 	"fast_shadow": "Its shadow arrives first. Its feet rarely touch the same patch of earth twice.",
 	"skeleton_cultist": "A congregation of one, still reciting its last service.",
 	"tiny_demon": "The margins of this page are full of tiny, paw-shaped corrections.",
+	"forest_rootsnarer": "The old forest remembers every footstep. Some roots have learned to follow.",
+	"marsh_lantern": "A light over the marsh is rarely a welcome. This one leaves embers on the waterlogged earth.",
+	"graveyard_bellringer": "Its bell has no tongue for the living. The buried still hear its call.",
+	"ruins_sentinel": "Stone prays with its face turned away. Beneath the broken back, a heart remembers fire.",
 	"great_one": "Pilgrims call the clearing empty. The thing asleep beneath it disagrees.",
 	"veiled_oracle": "No one saw the Sphynx draw its first circle. The stone remembers every one since.",
 	"briar_regent": "Its crown takes root wherever its paws break the earth."
@@ -47,7 +55,9 @@ func _init() -> void:
 	for d in CatRegistry.spawnable():
 		_add(0, "cat/", d.id, d.display_name, d.description, "%s   ·   %d base energy" % [
 			String(CatDefinition.Rarity.keys()[d.rarity]).capitalize(), d.ritual_energy])
-	for d in EnemyRegistry.archive_v1():
+	# Released species only. The registry appends native definitions after the four original
+	# folios; the separate, frozen achievement cohort in Profile is deliberately unchanged.
+	for d in EnemyRegistry.all():
 		_add(1, "enemy/", d.id, d.display_name, NOTES.get(String(d.id), ""), "Hunt encounter")
 	for data in BOSS_FOLIOS.values():
 		_add(2, "boss/", data.id, data.title, NOTES.get(String(data.id), ""), "Ritual encounter")

@@ -34,7 +34,7 @@ func _run() -> void:
 	# Ignore random seed cats in this isolated sightline fixture.
 	recorder.set_process(false)
 	check("new game has no pre-discovered entries and makes no file", p.seen_count()==0 and not FileAccess.file_exists(path))
-	check("registry parity: only five spawnable cats, the four v1 adversaries, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.archive_v1().size() and p.catalog.shelves[1].size()==4 and EnemyRegistry.all().size()==8 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==12 and not p.catalog.pages.has("cat/gregory"))
+	check("registry parity: five spawnable cats, all eight released adversaries, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[1].size()==8 and EnemyRegistry.archive_v1().size()==4 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==16 and not p.catalog.pages.has("cat/gregory"))
 	recorder._trial_launch = true
 	check("experimental route launch in the main scene remains ineligible", not recorder._genuine())
 	recorder._trial_launch = false
@@ -220,6 +220,36 @@ func _store_tests(filename: String) -> void:
 	check("original ten still earn all v1 achievements without seeing the Oracle or Regent", Profile.ARCHIVIST_V1.size()==10 and c.bits(Catalog.ORACLE)==0 and c.bits(Catalog.REGENT)==0 and c.milestones()==PackedStringArray(["FIELD_ARCHIVIST_V1","FIELD_FIVE_OFFERINGS_V1","FIELD_FOUR_ADVERSARIES_V1","FIELD_GODFALL_V1"]))
 	_clean(filename)
 
+	# v1 journals from before 039 are still the same schema; old achievement
+	# credit and just-seen marks survive, but the four appended pages start sealed.
+	var old_stamps := {}
+	for id in Profile.ARCHIVIST_V1:
+		old_stamps[id] = 5 if id.begins_with("cat/") else 9
+	old_stamps[Catalog.ORACLE] = 1
+	old_stamps["enemy/future_kind"] = 9 # a newer edition's opaque, well-formed bits
+	_write(filename,JSON.stringify({"version":1,"stamps":old_stamps}))
+	c.load_local()
+	var natives := ["enemy/forest_rootsnarer","enemy/marsh_lantern","enemy/graveyard_bellringer","enemy/ruins_sentinel"]
+	var original_achievements := PackedStringArray(["FIELD_ARCHIVIST_V1","FIELD_FIVE_OFFERINGS_V1","FIELD_FOUR_ADVERSARIES_V1","FIELD_GODFALL_V1"])
+	check("old v1 save preserves facts and all four earned achievements, new pages sealed", c.seen_count()==11 and c.bits(Catalog.ORACLE)==1 and natives.all(func(id:String)->bool:return c.bits(id)==0) and c.milestones()==original_achievements)
+	check("unknown keys and invalid native actions cannot create discoveries",not c.stamp("enemy/future_kind",Catalog.SEEN) and not c.stamp(natives[0],Catalog.OFFERED) and not c.stamp(natives[1],Catalog.CAUGHT) and not c.stamp(natives[2],16))
+	check("accepted native defeat changes exactly its own page and persists",c.stamp(natives[0],Catalog.DEFEATED) and c.flush()==OK and c.bits(natives[0])==9 and natives.slice(1).all(func(id:String)->bool:return c.bits(id)==0))
+	var migrated := Profile.new(filename)
+	migrated.load_local()
+	check("reload retains old journal, new native and opaque future key, v1 achievements frozen",migrated.seen_count()==12 and migrated.bits(natives[0])==9 and migrated.bits(Catalog.ORACLE)==1 and migrated.bits("enemy/future_kind")==9 and migrated.milestones()==original_achievements)
+	# Malformed known/future bits cannot spoil a folio or overwrite a good backup.
+	var invalid := old_stamps.duplicate()
+	invalid[natives[1]] = 7 # cat-only actions on an adversary
+	_write(filename,JSON.stringify({"version":1,"stamps":invalid}))
+	migrated.load_local()
+	check("invalid known native bits recover previous good archive, never reveal native",migrated.seen_count()==11 and migrated.bits(natives[1])==0 and migrated.milestones()==original_achievements)
+	invalid.erase(natives[1])
+	invalid["enemy/future_kind"] = 16
+	_write(filename,JSON.stringify({"version":1,"stamps":invalid}))
+	migrated.load_local()
+	check("out-of-range unknown facts never reveal or erase valid backup",migrated.seen_count()==11 and migrated.bits("enemy/future_kind")==9 and migrated.milestones()==original_achievements)
+	_clean(filename)
+
 	# A missing parent makes writes fail without filesystem permissions or permanent
 	# damage. Retrying once the directory exists commits the same in-memory data.
 	var dir := filename + ".missing_dir"
@@ -241,21 +271,47 @@ func _layout(book: Control) -> void:
 	var illustrated := Profile.new(path + ".layout")
 	for id in illustrated.catalog.pages: illustrated.stamp(id,Catalog.SEEN)
 	book.profile = illustrated
-	for res in [Vector2i(800,600),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)]:
-		get_window().size = res
-		await _frames(2)
-		var fits := true
-		for group in 3:
-			book._chapter_to(group)
-			for i in book.profile.catalog.shelves[group].size():
-				book._folio_to(i)
-				await _frames(1)
-				var bounds: Rect2 = book.panel.get_global_rect()
-				fits = fits and get_viewport().get_visible_rect().encloses(bounds)
-				for ctl in [book.mast,book.collection,book.chapter,book.title,book.tag,book.legend,book.caution,book.stats,book.back,book.hint]+book.tabs+book.rows:
-					if ctl.visible: fits = fits and bounds.encloses(ctl.get_global_rect())
-				fits = fits and book.legend.position.y + book.legend.size.y <= book.caution.position.y and book.caution.position.y + book.caution.size.y <= book.stats.position.y and book.title.position.y + book.title.size.y <= book.tag.position.y
-		check("%s: all %d illustrated folios and controls fit without clipping prose" % [str(res),book.profile.catalog.pages.size()],fits)
+	# Vary session presentation without overwriting a developer/player's saved
+	# language or accessibility preferences when this scene suite runs locally.
+	var original_locale: String = Language.current
+	var original_large: bool = Accessibility.large_text
+	for locale in ["en","ru"]:
+		Language._apply(locale)
+		for large in [false,true]:
+			Accessibility.large_text = large
+			Accessibility.text_size_changed.emit()
+			for res in [Vector2i(800,600),Vector2i(850,480),Vector2i(1280,720),Vector2i(1600,900),Vector2i(1920,1080)]:
+				get_window().size = res
+				await _frames(3)
+				var fits := true
+				for group in 3:
+					book._chapter_to(group)
+					for i in book.profile.catalog.shelves[group].size():
+						book._folio_to(i)
+						await _frames(3)
+						var bounds: Rect2 = book.panel.get_global_rect()
+						fits = fits and get_viewport().get_visible_rect().encloses(bounds)
+						for ctl in [book.mast,book.collection,book.chapter,book.title,book.tag,book.legend,book.caution,book.stats,book.back,book.hint,book.art]+book.tabs+book.rows:
+							if ctl.visible and not bounds.encloses(ctl.get_global_rect()):
+								fits = false
+								print("OUTSIDE folio ",group,"/",i," ",ctl.name," ",ctl.get_global_rect()," panel ",bounds)
+						var labels := [book.legend,book.caution,book.title,book.tag]
+						for j in labels.size():
+							var l: Label = labels[j]
+							var next: Label = [book.caution,book.stats,book.tag,book.legend][j]
+							if l.position.y+l.size.y > next.position.y + .1 or l.get_minimum_size().y > l.size.y + .1:
+								fits = false
+								print("PROSE FOLIO ",group,"/",i," ",l.text," y/h ",l.position.y,"/",l.size.y," min ",l.get_minimum_size().y," next ",next.position.y)
+						for j in book.profile.catalog.shelves[group].size():
+							var row: Button = book.rows[j]
+							var width := row.get_theme_font("font").get_string_size(row.text,HORIZONTAL_ALIGNMENT_LEFT,-1,row.get_theme_font_size("font_size")).x
+							if width+16.0 > row.size.x + .1 or (j+1 < book.profile.catalog.shelves[group].size() and row.position.y+row.size.y > book.rows[j+1].position.y+.1):
+								fits = false
+								print("ROW FOLIO ",group,"/",i," ",row.text," width ",width,"/",row.size.x," height ",row.size.y)
+				check("%s %s large=%s: all %d illustrated folios and index rows fit" % [str(res),locale,str(large),book.profile.catalog.pages.size()],fits)
+	Accessibility.large_text = original_large
+	Accessibility.text_size_changed.emit()
+	Language._apply(original_locale)
 	book.profile = original
 	book._chapter_to(0)
 func _write(file: String, data: String) -> void:

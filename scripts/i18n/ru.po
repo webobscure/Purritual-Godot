@@ -1822,3 +1822,28 @@ msgstr "Страж руин"
 
 msgid "Hit thief · %d damage"
 msgstr "Ударь вора · %d урона"
+
+# 039 — released native field folios
+msgid "Leave the fixed root circle before it closes. Trunks can break the caster's reach."
+msgstr "Выйди из круга корней, пока он не сомкнулся. Стволы преграждают путь заклинанию."
+
+msgid "Avoid burning islands. Stay off crossed ground until the marks fade."
+msgstr "Обходи горящие островки. Заштрихованная земля опасна, пока метка не исчезнет."
+
+msgid "Strike during the ringing sigils to stop its call for help. One hit interrupts it."
+msgstr "Ударь при появлении знаков звона, чтобы сорвать зов на помощь. Достаточно одного попадания."
+
+msgid "The front shield lessens damage. Step around the committed swing and hit the exposed back."
+msgstr "Щит спереди снижает урон. Обойди замах и бей в открытую спину."
+
+msgid "The old forest remembers every footstep. Some roots have learned to follow."
+msgstr "Старый лес помнит каждый шаг. Некоторые корни научились идти следом."
+
+msgid "A light over the marsh is rarely a welcome. This one leaves embers on the waterlogged earth."
+msgstr "Огонёк над болотом редко сулит приют. Этот оставляет угли на сырой земле."
+
+msgid "Its bell has no tongue for the living. The buried still hear its call."
+msgstr "Для живых язык этого колокола нем. Погребённые всё ещё слышат его зов."
+
+msgid "Stone prays with its face turned away. Beneath the broken back, a heart remembers fire."
+msgstr "Камень молится, отвернувшись. Под проломом в спине сердце помнит огонь."

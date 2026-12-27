@@ -59,6 +59,46 @@ func _draw() -> void:
 			line([c+Vector2(0,12), c+Vector2(8*d,12), c+Vector2(9*d,7), c+Vector2(5*d,5)], DUST, 1.4)
 		line([Vector2(35,33),Vector2(32,23),Vector2(42,27),Vector2(43,18),
 			Vector2(50,25),Vector2(57,18),Vector2(58,27),Vector2(68,23),Vector2(65,33)], INK, 1.8)
+	elif key == "forest_rootsnarer":
+		# Forked timber crown, carved mask and splayed roots; no horns or feline face.
+		line([Vector2(38,63),Vector2(34,40),Vector2(42,32),Vector2(57,32),Vector2(66,40),Vector2(62,63),Vector2(50,70),Vector2(38,63)])
+		for d in [-1,1]:
+			line([c+Vector2(13*d,-12),c+Vector2(18*d,-24),c+Vector2(25*d,-29)])
+			line([c+Vector2(18*d,-24),c+Vector2(27*d,-17)], DUST, 1.5)
+			line([c+Vector2(8*d,-2),c+Vector2(14*d,-2),c+Vector2(12*d,3)], INK, 2.5)
+			line([c+Vector2(12*d,13),c+Vector2(20*d,24),c+Vector2(32*d,25),c+Vector2(25*d,17)], DUST, 1.8)
+			line([c+Vector2(5*d,17),c+Vector2(9*d,29)], INK, 2)
+		line([Vector2(44,59),Vector2(50,61),Vector2(56,58)], DUST, 1.4)
+	elif key == "marsh_lantern":
+		# The shroud recedes behind a distinct hanging, barred lamp and marsh ripples.
+		line([Vector2(20,65),Vector2(25,41),Vector2(36,24),Vector2(46,27),Vector2(54,41),Vector2(48,60),Vector2(52,74),Vector2(39,70),Vector2(32,77),Vector2(20,65)], DUST, 1.6)
+		draw_arc(Vector2(37,42), 9, -PI, PI, 24, INK, 1.5, true)
+		for x in [33,41]: draw_circle(Vector2(x,42),1.6,INK)
+		line([Vector2(48,42),Vector2(60,36),Vector2(64,39),Vector2(64,45)])
+		line([Vector2(59,46),Vector2(64,40),Vector2(69,46),Vector2(75,50),Vector2(73,68),Vector2(55,68),Vector2(53,50),Vector2(59,46)])
+		line([Vector2(58,50),Vector2(59,65)], DUST, 1.5)
+		line([Vector2(70,50),Vector2(69,65)], DUST, 1.5)
+		line([Vector2(64,50),Vector2(61,57),Vector2(64,62),Vector2(67,57),Vector2(64,50)], INK, 1.4)
+		line([Vector2(53,74),Vector2(76,74)], DUST, 1.2)
+	elif key == "graveyard_bellringer":
+		# A small ossuary skull over the broad flared bell. Detached strokes ring outward.
+		line([Vector2(34,39),Vector2(33,29),Vector2(42,22),Vector2(55,22),Vector2(64,29),Vector2(62,39),Vector2(56,43),Vector2(42,43),Vector2(34,39)], DUST, 1.7)
+		for x in [42,55]: draw_circle(Vector2(x,33),2.6,INK)
+		line([Vector2(48,44),Vector2(48,49),Vector2(40,52),Vector2(36,64),Vector2(28,71),Vector2(72,71),Vector2(64,64),Vector2(60,52),Vector2(52,49),Vector2(52,44)], INK, 2.2)
+		line([Vector2(29,66),Vector2(71,66)], DUST, 1.5)
+		draw_arc(Vector2(50,72), 5, 0, PI, 14, INK, 1.8, true)
+		for d in [-1,1]:
+			line([c+Vector2(25*d,-6),c+Vector2(29*d,0),c+Vector2(26*d,7)], DUST, 1.5)
+	elif key == "ruins_sentinel":
+		# Broad squared stone shoulders and a bronze-rimmed angular shield with a studded crest.
+		line([Vector2(38,33),Vector2(38,23),Vector2(62,23),Vector2(62,33)], DUST, 2.0)
+		for d in [-1,1]:
+			line([c+Vector2(16*d,-15),c+Vector2(31*d,-10),c+Vector2(32*d,17)], DUST, 2.0)
+			line([c+Vector2(5*d,-20),c+Vector2(10*d,-20)], INK, 2.2)
+		line([Vector2(27,39),Vector2(73,39),Vector2(78,52),Vector2(70,66),Vector2(50,80),Vector2(30,66),Vector2(22,52),Vector2(27,39)], INK, 2.3)
+		line([Vector2(32,46),Vector2(68,46),Vector2(71,53),Vector2(65,62),Vector2(50,73),Vector2(35,62),Vector2(29,53),Vector2(32,46)], DUST, 1.2)
+		line([Vector2(36,60),Vector2(50,50),Vector2(64,60)], INK, 2.6)
+		for d in [-1,1]: draw_circle(c+Vector2(15*d,3),1.7,INK)
 	elif key == "skeleton_cultist":
 		line([Vector2(21,66),Vector2(31,40),Vector2(50,19),Vector2(69,40),Vector2(79,66),Vector2(50,78),Vector2(21,66)])
 		draw_arc(c, 16, -PI, 0, 28, INK, 2, true)
