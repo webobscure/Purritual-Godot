@@ -343,6 +343,22 @@ func zone_at_xz(p: Vector2) -> StringName:
 func zone_at(p: Vector3) -> StringName:
 	return zone_at_xz(Vector2(p.x, p.z))
 
+## The initial decor planner needs both the winning district and its depth.
+## Evaluate the same score/border rule once (same order/tie rule), rather
+## than repeating every noise sample in zone_at_xz + zone_depth_xz. The
+## ordinary per-actor zone_at path stays allocation-free and untouched.
+func zone_plan_sample_xz(p: Vector2) -> Dictionary:
+	if p.length() < clearing_radius + noise(p * 2.0) * 1.2:
+		return {"id": CLEARING, "zone": {}, "depth": 1.0}
+	var best: Dictionary = zones[0]
+	var best_score := INF
+	for z in zones:
+		var score := _score(z, p)
+		if score < best_score:
+			best_score = score
+			best = z
+	return {"id": best["id"], "zone": best, "depth": clampf(1.0-best_score,0.0,1.0)}
+
 ## How deep into its zone a point is: 1 at the heart, 0 at (and past) the border.
 func zone_depth_xz(p: Vector2) -> float:
 	var id := zone_at_xz(p)

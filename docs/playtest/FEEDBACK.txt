@@ -1,0 +1,32 @@
+PURRITUAL — Feedback / Обратная связь (local and manual / локально, вручную)
+
+Tester nickname (optional) / Имя или ник (не обязательно):
+Version or package SHA / Версия или SHA пакета:
+Platform + OS version / Платформа и версия ОС:
+Display/window size, language, large text/reduced effects / Размер окна, язык, крупный шрифт/уменьшенные эффекты:
+Seed / Seed:
+Copy run report (paste here) / Строка «Скопировать отчёт о забеге»:
+
+First-run goal / Цель первого забега:
+What did you understand before reaching the first cat? / Что было понятно до первого кота?
+First catch and offering: clear/missed/stuck? / Первые захват и дар: понятно / промах / застрял?
+Route fork and district / Развилка и район:
+Boss encountered or reason not reached / Какой босс встретился или почему не дошёл:
+Attacks, warnings and healing clarity / Понятность атак, сигналов и лечения:
+Cat/boss models and HUD readability / Читаемость моделей котов/боссов и HUD:
+
+Issue 1 / Проблема 1:
+What you expected / Что ожидал:
+What you saw instead / Что увидел:
+Exact steps and controls / Точные шаги и кнопки:
+Seed, region, phase / Seed, район, фаза:
+Frequency / Частота (once / sometimes / every time — разово / иногда / всегда):
+Impact / Влияние (blocked / confusing / cosmetic — блокирует / мешает / косметика):
+Optional screenshot or recording file name / Имя файла скриншота или видео, если приложено:
+
+Other issues / Другие проблемы: duplicate the block above / повтори блок выше.
+Best thing about the run / Что понравилось больше всего:
+One thing to improve next / Одно главное улучшение:
+
+Do not add personal files, passwords or contact details. Nothing is sent automatically.
+Не добавляй личные файлы, пароли или контакты. Ничего не отправляется автоматически.

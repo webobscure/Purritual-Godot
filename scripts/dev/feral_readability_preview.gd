@@ -1,4 +1,5 @@
 extends Node3D
+const StaticDecor := preload("res://scripts/presentation/static_decor_batch.gd")
 ## D13-B2 only. Scripted presentation paths, no production enemy/AI/combat.
 const VIEW = preload("res://scripts/dev/feral_readability_view.gd")
 const CAMERA = preload("res://scripts/camera/camera_rig.gd")
@@ -47,12 +48,12 @@ func _ready() -> void:
 		for descendant in child.find_children("*", "", true, false): descendant.owner = null
 		arena.add_child(child)
 	source.free()
-	for node in arena.get_node("Arena/Ground").find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh.mesh is CylinderMesh:
-			var cylinder := mesh.mesh as CylinderMesh
-			var top := mesh.global_position.y + cylinder.height * .5
-			_ground_patches.append(Vector4(mesh.global_position.x, mesh.global_position.z, cylinder.top_radius, top))
+	for record in StaticDecor.records(arena.get_node("Arena/Ground")):
+		if record.mesh is CylinderMesh:
+			var cylinder := record.mesh as CylinderMesh
+			var at:Vector3=record.transform.origin
+			var top := at.y+cylinder.height*.5
+			_ground_patches.append(Vector4(at.x,at.z,cylinder.top_radius,top))
 	studio = Node3D.new()
 	add_child(studio)
 	_build_studio()

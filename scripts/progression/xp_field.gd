@@ -29,7 +29,8 @@ const MERGE_CELL := 2.0
 const MERGE_EVERY_S := 0.5
 const MAX_ORBS := 300
 const FLOAT_HEIGHT := 0.35
-const COLOUR := Color(0.42, 1.0, 0.72)
+const Layers := preload("res://scripts/presentation/threat_layers.gd")
+const COLOUR := Layers.XP_COOL
 
 var dropped: int = 0
 var banked: int = 0
@@ -213,17 +214,28 @@ func _merge_pass() -> void:
 	_speed.resize(w)
 	_phase.resize(w)
 
-func _draw_orbs() -> void:
-	var n := _pos.size()
-	_mm.visible_instance_count = n
+## Same inline renderer, no per-orb script dispatch or extra normal state.
+## Optional diagnostic capture re-submits exact current visual transforms to
+## the actual MultiMesh and returns CPU draw arguments (not GPU readback).
+func _draw_orbs(capture:Variant=null) -> void:
+	var n:=_pos.size()
+	_mm.visible_instance_count=n
+	var reduced:=Accessibility.reduced
+	var recording:=capture is Array
+	var cool:=Layers.XP_COOL
+	var pale_colour:=Layers.XP_PALE
 	for i in n:
-		var v := _val[i]
-		var s := clampf(1.0 + 0.42 * log(float(v)) / log(2.0), 1.0, 2.8)
-		var bob := sin(_t * 3.2 + _phase[i]) * 0.06 if _pulled[i] == 0 else 0.0
-		var b := Basis().scaled(Vector3.ONE * s)
-		_mm.set_instance_transform(i, Transform3D(b, _pos[i] + Vector3.UP * bob))
-		var white := clampf((s - 1.0) / 1.8, 0.0, 0.8)
-		_mm.set_instance_color(i, COLOUR.lerp(Color(1.0, 1.0, 0.95), white) * (1.6 + 0.4 * sin(_t * 5.0 + _phase[i])))
+		var s:=clampf(1.0+0.42*log(float(_val[i]))/log(2.0),1.0,2.8)
+		var phase:=_phase[i]
+		var bob:=0.0 if reduced or _pulled[i]!=0 else sin(_t*3.2+phase)*.045
+		var transform:=Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*s),_pos[i]+Vector3.UP*bob)
+		var pale:=clampf((s-1.0)/1.8,0.0,1.0)*.35
+		var intensity:=1.0 if reduced else 1.0+.12*sin(_t*5.0+phase)
+		var tint:=cool.lerp(pale_colour,pale)*intensity
+		tint.a=1.0
+		_mm.set_instance_transform(i,transform)
+		_mm.set_instance_color(i,tint)
+		if recording:capture.append({"transform":transform,"color":tint})
 
 func _on_level_state(state_name: String) -> void:
 	match state_name:

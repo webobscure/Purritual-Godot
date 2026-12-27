@@ -103,11 +103,35 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         cpus = {struct.unpack(">5I", f.read(20))[0] for _ in range(count)}
         if cpus != {0x01000007, 0x0100000c}: sys.exit("Missing x86_64 or arm64 slice")
 PY
+# Verify the actual compressed files, their inner executables, and every stored
+# PCK entry before extraction. No test/source scene may ship in any PCK.
+python3 "$root/tools/ci/verify-desktop-archives.py" "$work/packages" --report "$work/archive-verification.json"
 # Start the executable from the DISTRIBUTED archive with an empty HOME/CWD,
 # never the editor or repository. A broken or missing PCK must fail the build.
 tar -C "$work/unpacked" -xzf "$work/packages/$lin"
 (cd "$work/empty" && checked boot timeout 90s env HOME="$work/test-home" \
   XDG_DATA_HOME="$work/test-home/data" XDG_CONFIG_HOME="$work/test-home/config" XDG_CACHE_HOME="$work/test-home/cache" \
   "$work/unpacked/PURRITUAL" --headless --fixed-fps 60 --quit-after 600)
+# Separately exercise genuine packed gameplay/UI through an external same-version
+# host. This script is never in the distributed PCK. Use an isolated profile
+# and pre-read guide preference; no --dev, scene fixture or source project.
+pack_home="$work/packed-input-home"
+pack_user="$pack_home/data/godot/app_userdata/PURRITUAL 3D Slice"
+mkdir -p "$pack_home/home" "$pack_user"
+touch "$pack_user/.disposable-pack-probe"
+printf '[guide]\nseen=true\n' > "$pack_user/first_run_guide.cfg"
+printf '[interface]\nlanguage="en"\n' > "$pack_user/language.cfg"
+for stage in first relaunch; do
+  (cd "$work/empty"
+    [[ -z $(find . -mindepth 1 -print -quit) ]]
+    checked "pack-$stage" timeout 180s env HOME="$pack_home/home" \
+      XDG_DATA_HOME="$pack_home/data" XDG_CONFIG_HOME="$pack_home/config" XDG_CACHE_HOME="$pack_home/cache" \
+      PURRITUAL_PACK_USER="$pack_user" PURRITUAL_PACK_EMPTY="$work/empty" \
+      "$godot" --headless --path . --main-pack "$work/unpacked/PURRITUAL.pck" \
+      --script "$root/tools/ci/probe-packaged-linux.gd" --fixed-fps 60 --quit-after 6000 -- \
+      --run-seed=42 "--pack-revision=${revision:0:12}" "--pack-stage=$stage")
+  grep -Fq "RESULT: ALL PASS ($stage), packed input host" "$work/pack-$stage.log"
+done
 for f in "$lin" "$win" "$mac"; do mv "$work/packages/$f" "$out/$f"; done
-(cd "$out" && sha256sum "$lin" "$win" "$mac")
+cp "$work/archive-verification.json" "$out/archive-verification.json"
+(cd "$out" && sha256sum "$lin" "$win" "$mac" | tee SHA256SUMS)

@@ -17,6 +17,13 @@ const WHISPER_ETHEREAL := Color(0.85, 0.85, 1.0)
 const BLAST_COLOUR := Color(1.0, 0.7, 0.32)
 const HALLOW_COLOUR := Color(0.78, 0.62, 1.0)
 const SALT_COLOUR := Color(0.95, 0.95, 0.9)
+const WAVES_PER_TYPE := 3
+const WAVE_EXPAND_S := 0.45
+const WAVE_LIFE_S := 0.55
+var _waves:Dictionary={}
+var _wave_serial:=0
+var wave_started:=0
+var wave_merged:=0
 
 ## mark id -> {node, target, kind, left}
 var _marks: Dictionary = {}
@@ -32,6 +39,8 @@ func _ready() -> void:
 	Events.offering_made.connect(_on_offering)
 	Events.cat_stolen.connect(_on_stolen)
 	Events.level_state_changed.connect(_on_level_state)
+	_build_waves()
+	RunState.run_started.connect(_clear_waves)
 
 func _count(id: StringName) -> void:
 	uses[id] = int(uses.get(id, 0)) + 1
@@ -196,6 +205,7 @@ func _physics_process(delta: float) -> void:
 	_tick_salt()
 
 func _process(delta: float) -> void:
+	_tick_waves(delta)
 	# The diamonds turn and bob: looks only.
 	for k in _marks:
 		var gem = _marks[k].get("gem")
@@ -303,22 +313,75 @@ func _tick_salt() -> void:
 
 # --- a ring of light at the pit, for the blasts ------------------------------------------------------
 
+# Retained per-kind rings: gameplay shove/stun/slow and the accepted ledger
+# receipt are already performed by the caller. A saturated lane refreshes its
+# newest real wave; the heavy and consecrated colours can never evict each
+# other. No per-offering mesh, material, tween or timer.
+func _build_waves() -> void:
+	var geometry:=Resources.torus(0.9,1.0)
+	for colour in [BLAST_COLOUR,HALLOW_COLOUR]:
+		var slots:Array[Dictionary]=[]
+		for i in WAVES_PER_TYPE:
+			var ring:=MeshInstance3D.new()
+			ring.name="BlessingWave%s%d"%["Heavy" if colour==BLAST_COLOUR else "Hallow",i]
+			ring.mesh=geometry
+			var mat:=StandardMaterial3D.new()
+			mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.albedo_color=Color(colour,0.9)
+			ring.material_override=mat
+			ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ring.hide()
+			add_child(ring)
+			slots.append({"node":ring,"mat":mat,"colour":colour,"age":0.0,"radius":0.0,"serial":0})
+		_waves[colour]=slots
+
 func _wave(at: Vector3, r: float, colour: Color) -> void:
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.9
-	torus.outer_radius = 1.0
-	ring.mesh = torus
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(colour, 0.9)
-	ring.material_override = mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ring)
-	ring.global_position = Vector3(at.x, 0.1, at.z)
-	ring.scale = Vector3(1.0, 0.2, 1.0)
-	var tw := ring.create_tween().set_parallel(true)
-	tw.tween_property(ring, "scale", Vector3(r, 0.2, r), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.55)
-	tw.chain().tween_callback(ring.queue_free)
+	var slots:Array=_waves.get(colour,[])
+	if slots.is_empty():return
+	var chosen:Dictionary={}
+	for slot in slots:
+		if not (slot.node as MeshInstance3D).visible:
+			chosen=slot
+			break
+	if chosen.is_empty():
+		for slot in slots:
+			if chosen.is_empty() or int(slot.serial)>int(chosen.serial):chosen=slot
+		r=maxf(r,float(chosen.radius))
+		wave_merged+=1
+	_wave_serial+=1
+	wave_started+=1
+	chosen.serial=_wave_serial;chosen.age=0.0;chosen.radius=r
+	var ring:MeshInstance3D=chosen.node
+	ring.global_position=Vector3(at.x,0.1,at.z)
+	ring.scale=Vector3(1.0,0.2,1.0)
+	(chosen.mat as StandardMaterial3D).albedo_color=Color(colour,0.9)
+	ring.show()
+
+func _tick_waves(delta: float) -> void:
+	for slots in _waves.values():
+		for slot in slots:
+			var ring:MeshInstance3D=slot.node
+			if not ring.visible:continue
+			slot.age=float(slot.age)+delta
+			if float(slot.age)>=WAVE_LIFE_S:
+				ring.hide()
+				continue
+			var u:=clampf(float(slot.age)/WAVE_EXPAND_S,0.0,1.0)
+			var size:=lerpf(1.0,float(slot.radius),1.0-pow(1.0-u,3.0))
+			ring.scale=Vector3(size,0.2,size)
+			(slot.mat as StandardMaterial3D).albedo_color=Color(slot.colour,0.9*(1.0-float(slot.age)/WAVE_LIFE_S))
+
+func waves_showing() -> int:
+	var n:=0
+	for slots in _waves.values():
+		for slot in slots:
+			if (slot.node as MeshInstance3D).visible:n+=1
+	return n
+
+func _clear_waves() -> void:
+	for slots in _waves.values():
+		for slot in slots:
+			(slot.node as MeshInstance3D).hide()
+			slot.age=0.0
+	_wave_serial=0;wave_started=0;wave_merged=0

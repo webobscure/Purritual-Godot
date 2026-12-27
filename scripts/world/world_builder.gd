@@ -38,6 +38,7 @@ const EDGE_RING := 5.0            # depth of the treeline beyond the world's edg
 const VISIBILITY_END := 72.0
 const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
+const THREAT_LAYERS := preload("res://scripts/presentation/threat_layers.gd")
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
 const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
 const QUIET_BRANCH_VIEW := preload("res://scripts/world/quiet_branch_view.gd")
@@ -54,6 +55,10 @@ var layout: WorldLayout
 var _kinds: Dictionary = {}       # key -> {mesh, emissive_mesh, material, emissive_material, shadow}
 var _decor_root: Node3D
 var _particles: Array[GPUParticles3D] = []
+## Only tiny, collider-free scatter gets a reduced visible-instance count.
+## Reeds, landmarks, path stones, pools, gate/refuge and far silhouettes stay full.
+const TINY_DENSITY_KINDS := [&"grass", &"dry_grass", &"rubble", &"bones"]
+var _density_meshes: Array[MultiMeshInstance3D] = []
 var _barrier_body: StaticBody3D
 var _barrier_mesh: MeshInstance3D
 var _barrier_material: StandardMaterial3D
@@ -110,9 +115,9 @@ func _ready() -> void:
 		quiet.data = layout.quiet_branch
 		add_child(quiet)
 	ViewModes.props_changed.connect(func(on: bool) -> void: _decor_root.visible = on)
-	ViewModes.particles_changed.connect(func(on: bool) -> void:
-		for p in _particles:
-			p.emitting = on)
+	ViewModes.particles_changed.connect(func(_on: bool) -> void: _sync_graphics())
+	Accessibility.graphics_changed.connect(_sync_graphics)
+	_sync_graphics()
 	Events.level_state_changed.connect(_on_level_state)
 	Events.victory_beat.connect(func(beat: String) -> void:
 		if beat == "release":
@@ -211,18 +216,20 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 			# random ground cover/trees; the authored surface supplies its art.
 			if WorldLayout.SWAMP_CROSSING.muck_distance(l.swamp_crossing,p)<.6:
 				continue
-			var zone := l.zone_at_xz(p)
+			var sample := l.zone_plan_sample_xz(p)
+			var zone: StringName = sample["id"]
 			if zone == WorldLayout.CLEARING:
 				continue
-			var z := l.zone(zone)
-			var depth := l.zone_depth_xz(p)
-			var on_path := l.local_path_distance(p) < l.path_width * 0.5 + 0.6
+			var z: Dictionary = sample["zone"]
+			var depth: float = sample["depth"]
+			var path_distance := l.local_path_distance(p)
+			var on_path := path_distance < l.path_width * 0.5 + 0.6
 			# Denser toward a zone's heart, thinning toward its borders and the clearing.
 			var chance := 0.5 * float(z["density"]) * (0.45 + 0.55 * depth) * clampf((r - l.clearing_radius) / 6.0, 0.35, 1.0)
 			# Maintain real district content, not an enlarged empty lawn. Expanded
 			# ground gets modestly denser only where the actual collider planner permits.
 			if l.expanded_run:
-				chance = minf(0.94, chance * (1.55 if l.local_path_distance(p)<7.8 else 1.30))
+				chance = minf(0.94, chance * (1.55 if path_distance<7.8 else 1.30))
 			if roll < chance and not on_path:
 				var kind := _weighted(z["decor"], pick)
 				# Toward its border a zone gives way to the wild wood around everything,
@@ -237,7 +244,10 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 					# is most of what makes a scatter of stones read as a cemetery.
 					yaw = PI + (pick - 0.5) * 0.35
 					p.y = snappedf(p.y, 2.3) + (size - 0.5) * 0.4
-					if l.local_path_distance(p) < l.path_width * 0.5 + 0.6 \
+					# The snapped gravestone is a new ground point; refresh the
+					# cache before both its corridor and fallback-cover tests.
+					path_distance = l.local_path_distance(p)
+					if path_distance < l.path_width * 0.5 + 0.6 \
 							or p.length() < l.clearing_radius + CLEARING_APRON:
 						continue
 				if _room(solids, p, footprint):
@@ -250,7 +260,7 @@ static func plan(l: WorldLayout) -> Array[Dictionary]:
 						_trial_take(physical_taken, entry)
 					continue
 			# Ground cover between the larger pieces: not on paths' centres, no collision.
-			if roll > 0.62 and l.local_path_distance(p) > l.path_width * 0.3:
+			if roll > 0.62 and path_distance > l.path_width * 0.3:
 				var cover := _ground_cover(zone)
 				if cover != &"":
 					var cspec := _cached_spec(specs, cover)
@@ -365,7 +375,10 @@ static func _room(taken: Dictionary, p: Vector2, footprint: float) -> bool:
 	var c := Vector2i(floori(p.x / 4.0), floori(p.y / 4.0))
 	for dx in range(-2, 3):
 		for dz in range(-2, 3):
-			for o: Vector3 in taken.get(c + Vector2i(dx, dz), []):
+			var occupants = taken.get(c + Vector2i(dx, dz))
+			if occupants == null:
+				continue
+			for o: Vector3 in occupants:
 				# 0.9 m between footprints: room for the player (0.8 m across) to pass.
 				if Vector2(o.x, o.y).distance_to(p) < o.z + footprint + 0.9:
 					return false
@@ -689,6 +702,7 @@ static func _kind_spec(kind: StringName) -> Dictionary:
 
 func _build_decor(entries: Array[Dictionary]) -> void:
 	var batches := {}    # Vector2i chunk -> key -> Array[Transform3D]
+	var density_safe := {} # per whole batch: fail closed if even one solid entry
 	var bodies := {}     # Vector2i chunk -> StaticBody3D
 	for e in entries:
 		var xform: Transform3D = e["xform"]
@@ -696,8 +710,11 @@ func _build_decor(entries: Array[Dictionary]) -> void:
 		var chunk := Vector2i(floori(xform.origin.x / chunk_size), floori(xform.origin.z / chunk_size))
 		if not batches.has(chunk):
 			batches[chunk] = {}
+			density_safe[chunk] = {}
 		if not batches[chunk].has(e["key"]):
 			batches[chunk][e["key"]] = []
+			density_safe[chunk][e["key"]] = true
+		density_safe[chunk][e["key"]] = bool(density_safe[chunk][e["key"]]) and e["kind"] in TINY_DENSITY_KINDS and not bool(e["shadow"]) and e["colliders"].is_empty()
 		batches[chunk][e["key"]].append(xform)
 		if not _kinds.has(e["key"]):
 			_kinds[e["key"]] = _make_kind(e["kind"])
@@ -721,6 +738,9 @@ func _build_decor(entries: Array[Dictionary]) -> void:
 		for key in batches[chunk]:
 			var kind: Dictionary = _kinds[key]
 			var xforms: Array = batches[chunk][key]
+			var low_count := xforms.size()
+			if density_safe[chunk][key]:
+				low_count = maxi(1, ceili(xforms.size() * 0.4))
 			for which in ["mesh", "emissive_mesh"]:
 				if kind[which] == null:
 					continue
@@ -739,6 +759,35 @@ func _build_decor(entries: Array[Dictionary]) -> void:
 				mmi.layers = DECOR_LAYER
 				mmi.visibility_range_end = RUN_VISIBILITY_END if layout.expanded_run else VISIBILITY_END
 				_decor_root.add_child(mmi)
+				if low_count < xforms.size():
+					mmi.set_meta(&"graphics_low_count",low_count)
+					mmi.set_meta(&"graphics_high_prefix",xforms.slice(0,low_count))
+					mmi.set_meta(&"graphics_low_prefix",_density_sample(xforms,low_count))
+					mmi.set_meta(&"graphics_dense",true)
+					_density_meshes.append(mmi)
+
+## MultiMesh draws a prefix. Sample it evenly through the original stable
+## order (no RNG). Only replace that prefix while low mode is active, then
+## restore its exact authored transforms on full mode. The rest never changes.
+static func _density_sample(xforms:Array,low_count:int)->Array:
+	var selected:Array=[]
+	for i in low_count:selected.append(xforms[floori(float(i)*xforms.size()/low_count)])
+	return selected
+
+func _sync_graphics()->void:
+	var ambient := Accessibility.graphics_enabled(&"graphics_background_particles")
+	var dense := Accessibility.graphics_enabled(&"graphics_dense_decor")
+	for p in _particles:
+		if not is_instance_valid(p):continue
+		var enabled:=ViewModes.particles and ambient
+		if p.emitting!=enabled:p.emitting=enabled
+		p.visible = ambient # immediate no draw; combat and altar emitters not here
+	for mmi in _density_meshes:
+		if not is_instance_valid(mmi) or bool(mmi.get_meta(&"graphics_dense"))==dense:continue
+		var prefix:Array=mmi.get_meta(&"graphics_high_prefix" if dense else &"graphics_low_prefix")
+		for i in prefix.size():mmi.multimesh.set_instance_transform(i,prefix[i])
+		mmi.multimesh.visible_instance_count=-1 if dense else int(mmi.get_meta(&"graphics_low_count"))
+		mmi.set_meta(&"graphics_dense",dense)
 
 ## One kind's parts merged into one mesh (and one more for its glowing parts), coloured
 ## per vertex, so the whole kind is one draw.
@@ -747,7 +796,11 @@ func _make_kind(kind: StringName) -> Dictionary:
 	var plain := []
 	var glow := []
 	var glow_colour := Color.WHITE
-	for part in spec["parts"]:
+	for source in spec["parts"]:
+		# Lower only render cover, after the exact seeded placement/physical
+		# plan. Collider-bearing kinds keep original visible silhouette.
+		var part: Array = source.duplicate()
+		part[1] = THREAT_LAYERS.decor_transform(kind,source[1],spec["colliders"])
 		if part[3]:
 			glow.append(part)
 			glow_colour = part[2]
@@ -813,15 +866,24 @@ func _build_ground() -> void:
 	var verts := PackedVector3Array()
 	var colours := PackedColorArray()
 	var indices := PackedInt32Array()
-	for iz in n + 1:
-		for ix in n + 1:
+	# Fixed grid: allocate exactly once. Same vertex/triangle order and
+	# geometry, avoiding thousands of short temporary triangle arrays.
+	var stride := n+1
+	verts.resize(stride*stride)
+	colours.resize(stride*stride)
+	indices.resize(n*n*6)
+	for iz in stride:
+		for ix in stride:
 			var p := Vector2(-extent + ix * step, -extent + iz * step)
-			verts.append(Vector3(p.x, -0.015, p.y))
-			colours.append(_ground_colour(p))
+			var i:=iz*stride+ix
+			verts[i]=Vector3(p.x, -0.015, p.y)
+			colours[i]=_ground_colour(p)
 	for iz in n:
 		for ix in n:
-			var a := iz * (n + 1) + ix
-			indices.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
+			var a := iz * stride + ix
+			var i:=(iz*n+ix)*6
+			indices[i]=a;indices[i+1]=a+1;indices[i+2]=a+stride
+			indices[i+3]=a+1;indices[i+4]=a+stride+1;indices[i+5]=a+stride
 	var normals := PackedVector3Array()
 	normals.resize(verts.size())
 	normals.fill(Vector3.UP)
@@ -846,19 +908,25 @@ func _build_ground() -> void:
 	add_child(ground)    # layer 1: blob shadows (decals) project onto it
 
 func _ground_colour(p: Vector2) -> Color:
+	var r:=p.length()
+	# Beyond the fade's upper endpoint the original final blend is exactly
+	# the far-forest color. No zone/path noise is visible there.
+	if r>=layout.world_radius+6.0:
+		return Color(Palette.FAR_FOREST.r,Palette.FAR_FOREST.g,Palette.FAR_FOREST.b,1.0)
 	var total := 0.0
 	var colour := Color(0, 0, 0)
+	# The same high-frequency tone sample applies to every district here.
+	var tone_mix:=clampf(0.5+layout.noise(p*3.1)*1.4,0.0,1.0)
 	for z in layout.zones:
 		var c: Vector2 = z["centre"]
 		var s := p.distance_to(c) / float(z["radius"]) + layout.noise(p + Vector2(31.7, -12.3) * float(z["radius"])) * layout.border_wobble
 		var w := exp(-6.0 * s)
-		var tone: Color = (z["ground"] as Color).lerp(z["ground_alt"], clampf(0.5 + layout.noise(p * 3.1) * 1.4, 0.0, 1.0))
+		var tone: Color = (z["ground"] as Color).lerp(z["ground_alt"], tone_mix)
 		colour += tone * w
 		total += w
 	colour = colour / maxf(total, 1e-6)
 	# Near the clearing the land takes on the clearing's own ground, so its disc does not
 	# sit on the world like a coin.
-	var r := p.length()
 	colour = Palette.GROUND_BASE.lerp(colour, smoothstep(layout.clearing_radius - 0.5, layout.clearing_radius + 7.0, r))
 	var d := layout.local_path_distance(p)
 	colour = colour.lerp(Palette.PATH_EARTH, (1.0 - smoothstep(layout.path_width * 0.3, layout.path_width * 0.6, d)) * 0.8)

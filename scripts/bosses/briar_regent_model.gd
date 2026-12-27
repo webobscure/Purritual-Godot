@@ -4,23 +4,28 @@ extends "res://scripts/great_one/boss_model.gd"
 ## No attack logic, hit area, motion authority, or external assets in this model.
 const SHADOW := preload("res://scripts/presentation/blob_shadow.gd")
 const FUR_LAYER := 1 << 11
-const CHAR := Color("#34343e")
-const SMOKE := Color("#535463")
-const SLATE := Color("#727786")
-const SILVER := Color("#afafae")
-const ASH := Color("#d6cbb7")
+const Anatomy := preload("res://scripts/bosses/feline_surface.gd")
+const CHAR := Color("#36343a")
+const SMOKE := Color("#56535b")
+const SLATE := Color("#73717b")
+const SILVER := Color("#b0a9a0")
+const ASH := Color("#c9bfb0")
 const UMBER := Color("#58463f")
 const BRASS := Color("#aa7845")
 const GOLD := Color("#d9ab70")
 const DARK := Color("#201f29")
 const EAR := Color("#926d63")
-const EYE := Color("#ffb746")
+const EYE := Color("#d6a559")
 
 
 class Carve:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
+	# Exact old generated reference triangles retained only for unchanged
+	# clearance. Visible surface uses original continuous anatomy normals.
+	var visible := Anatomy.new()
+	var _legacy_only := false
 
 	func tri(a: Vector3, b: Vector3, d: Vector3, inside: Vector3, ink: Color) -> void:
 		var normal := (b - a).cross(d - a)
@@ -34,6 +39,7 @@ class Carve:
 			normal = -normal
 		# Godot's front face is clockwise; the explicit normal remains outward.
 		v.append(a); v.append(d); v.append(b)
+		if not _legacy_only:visible.facet(a,b,d,inside,ink)
 		var linear := ink.srgb_to_linear()
 		for _i in 3:
 			n.append(normal); c.append(linear)
@@ -44,6 +50,7 @@ class Carve:
 	## A series of elliptical sections normal to the spine, with two closed caps.
 	func sweep(points: Array, widths: Array, depths: Array, inks: Array,
 			segs: int = 8, side: Vector3 = Vector3.RIGHT) -> void:
+		_legacy_only=true
 		var rings: Array = []
 		for i in points.size():
 			var centre: Vector3 = points[i]
@@ -67,22 +74,34 @@ class Carve:
 			var k := (j+1) % segs
 			tri(points[0], rings[0][j], rings[0][k], points[1], inks[0])
 			tri(points[last], rings[last][k], rings[last][j], points[last-1], inks[-1])
+		_legacy_only=false
+		# Preserve actual section envelope; original anatomy sweeps have
+		# smooth normal transitions and restrained pigment variation. Keep
+		# old cross-section sample count to preserve exact floor/clearance.
+		visible.sweep(points,widths,depths,inks,segs,side,.60)
 
 	## A closed, folded, pointed lock. Broad root, light-catching ridge, dark back.
-	func lock(a: Vector3, b: Vector3, tip: Vector3, ridge: Vector3, ink: Color) -> void:
+	func lock(a: Vector3, b: Vector3, tip: Vector3, ridge: Vector3, ink: Color, fur:=false) -> void:
+		_legacy_only=fur
 		var back := (a+b+tip)/3.0 - (ridge - (a+b)*0.5)*0.11
 		var inside := (a+b+tip+ridge+back)*0.2
 		tri(a,b,ridge,inside,ink.lightened(0.06)); tri(a,ridge,tip,inside,ink)
 		tri(ridge,b,tip,inside,ink.darkened(0.09)); tri(b,a,back,inside,ink)
 		tri(a,tip,back,inside,ink.darkened(0.14)); tri(tip,b,back,inside,ink.darkened(0.12))
+		_legacy_only=false
+		if fur:
+			# Folded original lock volumes are round, shallow overlapping tuft
+			# shapes instead of angular plates. Keep longhair and coat contrast.
+			var root:Vector3=(a+b)*.5
+			var mid:=root.lerp(tip,.36).lerp(ridge,.18)
+			var tail:=root.lerp(tip,.74 if root.distance_to(tip)>.82 else .60)
+			var width:=a.distance_to(b)*.5
+			var d:=maxf(.032,(ridge-root).length()*.23)
+			visible.sweep([root,mid,tail],[width*.68,width*.60,width*.14],[d*.64,d*.88,d*.22],[ink.darkened(.04),ink,ink.lightened(.025)],6,(b-a).normalized(),.40)
 
 	func bake() -> ArrayMesh:
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = c
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		return mesh
+		return visible.mesh()
+
 
 
 var _rig: Node3D
@@ -142,8 +161,14 @@ func _retain(parent: Node3D, label: String, art: Carve, mat: StandardMaterial3D,
 	for p in art.v:
 		seen[p] = true
 	var points := PackedVector3Array(seen.keys())
-	_supports.append([m, points])
-	var box := m.mesh.get_aabb()
+	# Victory exclusion retains exact old envelope and partitions regardless
+	# of visual refinement. Actual visible vertices still ground the corpse.
+	var visual_points:PackedVector3Array=m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var actual:Dictionary={}
+	for p in visual_points:actual[p]=true
+	_supports.append([m,PackedVector3Array(actual.keys())])
+	var box:=AABB(points[0],Vector3.ZERO)
+	for p in points:box=box.expand(p)
 	var axis := box.size.max_axis_index()
 	var buckets: Array = []
 	for i in divisions:
@@ -174,7 +199,7 @@ func _make_coat() -> void:
 			var top := Vector3(side*x,2.42+0.06*cos(i),z)
 			trunk.lock(top,top+Vector3(side*0.06,0.15,0.38),
 					Vector3(side*(x+0.14),1.63+0.09*sin(2.0*i),z+0.53),
-					top+Vector3(side*0.18,-0.10,0.20),[SLATE,SILVER,SMOKE][i%3])
+					top+Vector3(side*0.18,-0.10,0.20),[SMOKE,SLATE,SMOKE][i%3],true)
 	_retain(_rig,"SmoketabbyBody",trunk,_fur,3)
 	var ruff := Carve.new()
 	ruff.sweep([Vector3(0,2.02,-0.97),Vector3(0,2.40,-1.10),Vector3(0,2.77,-1.21),
@@ -192,7 +217,7 @@ func _make_coat() -> void:
 			var length := (1.01+0.41*frontal) if row == 0 else (0.61+0.41*frontal)
 			var tip := root + out*(0.43+0.07*row) + Vector3(0,-length+0.09*cos(i*2.7),0.14)
 			var base: Color = [SLATE,SMOKE,SILVER,SLATE][i%4] if row == 0 else [SILVER,ASH,SLATE][i%3]
-			ruff.lock(root-tanv*width, root+tanv*width,tip,root+out*0.25+Vector3.DOWN*0.28,base)
+			ruff.lock(root-tanv*width, root+tanv*width,tip,root+out*0.25+Vector3.DOWN*0.28,base,true)
 	_retain(_rig,"TwoTierWinterRuff",ruff,_fur,2)
 
 
@@ -213,7 +238,7 @@ func _make_face() -> void:
 			var at := root + Vector3(0,0.12*j,-0.08*j)
 			skull.lock(at+Vector3(0,0.18,0.03), at+Vector3(0,-0.12,-0.12),
 					at+Vector3(side*(0.43-0.04*j),-0.48+0.07*j,0.28),
-					at+Vector3(side*0.22,-0.08,0),[SILVER,SLATE,ASH][j])
+					at+Vector3(side*0.22,-0.08,0),[SILVER,SLATE,ASH][j],true)
 		# Ear shell, warm inset well forward of shell, black lynx-tip extending
 		# from the outside edge rather than a pair of solid symmetrical horns.
 		var inner := Vector3(side*0.23,0.48,-0.25)
@@ -240,7 +265,7 @@ func _make_face() -> void:
 		var brow := eye+up*0.14
 		skull.lock(brow-axis*0.22,brow+axis*0.26+up*0.06,
 				brow+axis*0.45+up*0.13+Vector3.BACK*0.16,
-				brow+front*0.025+up*0.08,SLATE)
+				brow+front*0.025+up*0.08,SLATE,true)
 		skull.sweep([Vector3(side*0.20,-0.06,-0.67),Vector3(side*0.24,-0.09,-0.84),
 				Vector3(side*0.21,-0.08,-0.98)],[0.20,0.23,0.15],[0.16,0.15,0.09],[SILVER,ASH],8)
 		for j in 3:
@@ -316,7 +341,7 @@ func _make_legs() -> void:
 		for j in 3:
 			var at := Vector3(side*(0.23-0.02*j),-0.04-0.15*j,0.07)
 			leg.lock(at+Vector3(0,0.06,-0.16),at+Vector3(0,0.10,0.17),
-					at+Vector3(side*0.085,-0.39,0.19),at+Vector3(side*0.09,-0.11,0), [SMOKE,SLATE,CHAR][j])
+					at+Vector3(side*0.085,-0.39,0.19),at+Vector3(side*0.09,-0.11,0), [SMOKE,SLATE,CHAR][j],true)
 		_retain(joint,"Snowshoe",leg,_fur,2)
 
 
@@ -347,7 +372,7 @@ func _make_tail() -> void:
 			var out := u*cos(a)+v*sin(a); var tang := u*(-sin(a))+v*cos(a)
 			var root := mid*0.73+out*float(widths[i+1])*0.81
 			var tip := root + axis*(0.62 if s != 2 else 0.41)+out*(0.16 if s != 2 else 0.06)
-			brush.lock(root-tang*0.12,root+tang*0.12,tip,root+axis*0.17+out*0.13,[SLATE,SMOKE,SILVER,CHAR][(s+j)%4])
+			brush.lock(root-tang*0.12,root+tang*0.12,tip,root+axis*0.17+out*0.13,[SLATE,SMOKE,SILVER,CHAR][(s+j)%4],true)
 		_retain(pivot,"Plume",brush,_fur)
 
 
@@ -372,7 +397,7 @@ func set_phase_aura(colour: Color) -> void:
 	_phase = colour
 	if _eyes != null:
 		_eyes.emission = EYE.lerp(colour,0.20)
-		_eyes.emission_energy_multiplier = 1.15
+		_eyes.emission_energy_multiplier = 0.72
 
 
 func flash_hit() -> void:

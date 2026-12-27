@@ -1,4 +1,5 @@
 extends Node3D
+const StaticDecor := preload("res://scripts/presentation/static_decor_batch.gd")
 ## Isolated D13-C harness. Production player/enemy/world scripts are reused unchanged.
 const MAIN = preload("res://scenes/world/ritual_clearing.tscn")
 const PLAYER = preload("res://scenes/entities/player.tscn")
@@ -51,12 +52,13 @@ func _ready() -> void:
 		for child in node.find_children("*", "", true, false): child.owner = null
 		add_child(node)
 	source.free()
-	for mesh in get_node("Arena/Ground").find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh is CylinderMesh:
-			var cylinder := mesh.mesh as CylinderMesh
+	for record in StaticDecor.records(get_node("Arena/Ground")):
+		if record.mesh is CylinderMesh:
+			var cylinder := record.mesh as CylinderMesh
 			# Ground also contains grass cones: their tips are not floor surfaces.
 			if absf(cylinder.top_radius-cylinder.bottom_radius) > .00001: continue
-			_patches.append(Vector4(mesh.global_position.x, mesh.global_position.z, cylinder.top_radius, mesh.global_position.y + cylinder.height*.5))
+			var at:Vector3=record.transform.origin
+			_patches.append(Vector4(at.x,at.z,cylinder.top_radius,at.y+cylinder.height*.5))
 	player = PLAYER.instantiate()
 	add_child(player)
 	player.global_position = Vector3(-4, 0, 7)

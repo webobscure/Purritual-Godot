@@ -48,6 +48,10 @@ func _ready() -> void:
 		p.one_shot = true
 		p.explosiveness = 0.92
 		p.emitting = false
+		p.hide()
+		# Each fixed slot owns its mutable ink; arbitrary spark tints cannot
+		# grow the shared Resources cache during a long fight.
+		p.material_override = Stylized.unique_emissive(Color.WHITE, 2.6)
 		p.local_coords = false
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p)
@@ -56,6 +60,7 @@ func _ready() -> void:
 	feedback.name = "CombatFeedback"
 	add_child(feedback)
 	Accessibility.changed.connect(_quiet_old_particles)
+	RunState.run_started.connect(clear)
 
 func _quiet_old_particles() -> void:
 	if not Accessibility.reduced: return
@@ -64,6 +69,20 @@ func _quiet_old_particles() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	for slot in _emitters:
+		if float(slot.until)>0.0 and _clock>=float(slot.until):_retire(slot)
+
+func _retire(slot: Dictionary) -> void:
+	var p:GPUParticles3D=slot.node
+	p.emitting=false
+	p.hide()
+	slot.until=0.0
+	slot.priority=-1
+
+func clear() -> void:
+	for slot in _emitters:_retire(slot)
+	_clock=0.0;_frame=-1;_this_frame=0;_serial=0
+	started=0;dropped=0;sparks=0;casts=0
 
 func paw_impact(at: Vector3) -> void:
 	_burst(at, Color(1.0, 0.64, 0.26), 34, 3.2, 0.42, -6.0, Vector3.UP, 70.0, Priority.HIGH)
@@ -120,7 +139,10 @@ func _burst(at: Vector3, colour: Color, amount: int, speed: float, life: float, 
 	mat.scale_min = 0.04
 	mat.scale_max = 0.13
 	mat.color = colour
-	p.material_override = Stylized.emissive(colour, 2.6 * Accessibility.flash_gain())
+	var ink:=p.material_override as StandardMaterial3D
+	ink.albedo_color=colour
+	ink.emission=colour
+	ink.emission_energy_multiplier=2.6*Accessibility.flash_gain()
 	p.amount_ratio = clampf(float(amount) / MAX_AMOUNT, 0.05, 1.0) * (0.30 if Accessibility.reduced else 1.0)
 	p.lifetime = life
 	p.show()

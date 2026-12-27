@@ -303,7 +303,7 @@ func _check_species() -> void:
 
 	var orange := _body(views[&"orange_cat"]).get_surface_override_material(0) as ShaderMaterial
 	var tabby: Texture2D = orange.get_shader_parameter("coat_mask")
-	check("Orange: its own UV-baked tabby bars, not the Common Cat patch mask", tabby != null and tabby.resource_path.ends_with("orange_tabby_mask.png") and orange.get_shader_parameter("fur_color") == Color("f08a3c") and orange.get_shader_parameter("marking_color") == Color("c25c1b") and tabby != normal.get_surface_override_material(0).get_shader_parameter("coat_mask"))
+	check("Orange: its own UV-baked tabby bars, not the Common Cat patch mask", tabby != null and tabby.resource_path.ends_with("orange_tabby_mask.png") and orange.get_shader_parameter("fur_color") == Color("d08a50") and orange.get_shader_parameter("marking_color") == Color("a66233") and CatC2Look.PALETTE[&"orange_cat"]["fur"] == Color("f08a3c") and CatC2Look.PALETTE[&"orange_cat"]["marking"] == Color("c25c1b") and tabby != normal.get_surface_override_material(0).get_shader_parameter("coat_mask"))
 
 	var black := _body(views[&"black_cat"]).get_surface_override_material(0) as ShaderMaterial
 	check("Black: graphite coat with its rim and glow",
@@ -312,7 +312,7 @@ func _check_species() -> void:
 	var golden := _body(views[&"golden_cat"]).get_surface_override_material(0) as ShaderMaterial
 	check("Golden: metallic gold coat",
 		float(golden.get_shader_parameter("metallic_value")) > 0.0
-		and golden.get_shader_parameter("fur_color") == CatC2Look.PALETTE[&"golden_cat"]["fur"])
+		and golden.get_shader_parameter("fur_color") == Color("c59a46") and CatC2Look.PALETTE[&"golden_cat"]["fur"] == Color(1.0,0.76,0.24))
 
 	var ghost := views[&"ghost_cat"] as CatModelView
 	var ghost_body := _body(ghost)

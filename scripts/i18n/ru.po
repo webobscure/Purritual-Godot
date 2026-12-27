@@ -2476,3 +2476,32 @@ msgstr "Очередь локальной доставки"
 
 msgid "Local acceptance receipts"
 msgstr "Квитанции локального приёма"
+
+# 089. Independent low-machine graphics settings.
+
+msgid "Graphics"
+msgstr "Графика"
+
+msgid "Background particles"
+msgstr "Фоновые частицы"
+
+msgid "Shadows"
+msgstr "Тени"
+
+msgid "Dense scenery"
+msgstr "Плотный декор"
+
+msgid "Only drifting mist and ambient motes."
+msgstr "Только фоновый туман и мерцающие частицы."
+
+msgid "Keep lighting, omit dynamic shadows."
+msgstr "Освещение сохраняется, динамические тени отключаются."
+
+msgid "Fewer tiny decorative plants and debris."
+msgstr "Меньше мелких декоративных растений и обломков."
+
+msgid "Keep cats, routes and attack warnings visible. Changes apply immediately."
+msgstr "Коты, тропы и предупреждения об атаках остаются видимыми. Изменения применяются сразу."
+
+msgid "Graphics changed for this session only."
+msgstr "Настройки графики действуют только в этом сеансе."

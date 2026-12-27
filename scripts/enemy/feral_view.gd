@@ -1,4 +1,5 @@
 extends "res://scripts/dev/feral_combat_adapter.gd"
+const StaticDecor := preload("res://scripts/presentation/static_decor_batch.gd")
 ## The Shadow Creature's EnemyView since D13-C5 — the Feral (D13-C4): the approved D13-C3
 ## combat candidate as it is — the Ash
 ## model, the approved B Hit, paw supports on the arena's ground — plus what a melee enemy
@@ -56,9 +57,10 @@ func _read_ground() -> void:
 	if arena == null or not arena.has_node("Ground"):
 		return
 	_arena = weakref(arena)
-	for mesh in arena.get_node("Ground").find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh is CylinderMesh:
-			var cylinder := mesh.mesh as CylinderMesh
+	for record in StaticDecor.records(arena.get_node("Ground")):
+		if record.mesh is CylinderMesh:
+			var cylinder := record.mesh as CylinderMesh
 			# Ground also contains grass cones: their tips are not floor surfaces.
 			if absf(cylinder.top_radius - cylinder.bottom_radius) > .00001: continue
-			_patches.append(Vector4(mesh.global_position.x, mesh.global_position.z, cylinder.top_radius, mesh.global_position.y + cylinder.height * .5))
+			var at:Vector3=record.transform.origin
+			_patches.append(Vector4(at.x,at.z,cylinder.top_radius,at.y+cylinder.height*.5))

@@ -1,8 +1,20 @@
 extends BossModel
-## Original procedural Sphynx trial silhouette: tall bare ears, long angular muzzle,
-## an elongated lean torso, four jointed limbs and a whip tail. Its game-time poses
-## illustrate the committed seals; no visual clock ever calls damage or movement.
+## Veiled Oracle, semireal adult Sphynx: lean ribcage, scapular shoulders,
+## low tapered abdomen, anatomically jointed paws, hairless skin folds,
+## curved pinnae and almond eyes. All original joints, pose curves, paw-tip
+## anchor and victory-clearance spheres remain exact. No attack authority.
 const FUR_LAYER := 1 << 11
+const Anatomy := preload("res://scripts/bosses/feline_surface.gd")
+const SKIN := Color("#76656c")
+const BACK := Color("#60535e")
+const CHEST := Color("#998188")
+const FOLD := Color("#5b4955")
+const MUZZLE := Color("#a38c86")
+const EAR := Color("#9b7379")
+const DARK := Color("#322b36")
+const NOSE := Color("#55434a")
+const IRIS := Color("#bc8b47")
+const GOLD := Color("#a07e49")
 var _rig: Node3D
 var _head: Node3D
 var _tail: Node3D
@@ -10,7 +22,6 @@ var _legs: Array[Node3D] = []
 var _ears: Array[Node3D] = []
 var _spheres: Array = []
 var _paw: MeshInstance3D
-var _form: ArrayMesh
 var _skin: StandardMaterial3D
 var _shade: StandardMaterial3D
 var _gold: StandardMaterial3D
@@ -24,233 +35,164 @@ var _flash := 0.0
 var _annulus := false
 
 func _ready() -> void:
-	_form = _faceted_form()
-	_skin = _mat(Color(0.39, 0.32, 0.36), 0.85)
-	_shade = _mat(Color(0.23, 0.18, 0.25), 0.87)
-	_gold = _mat(Color(0.72, 0.47, 0.23), 0.43)
-	_eye = _mat(Color(1.0, 0.80, 0.34), 0.52)
-	_dark = _mat(Color(0.08, 0.045, 0.09), 0.72)
-	_eye.emission_enabled = true
-	_eye.emission = Color(1.0, 0.72, 0.22)
-	_eye.emission_energy_multiplier = 1.65
-	_rig = _pivot(self, "OracleRig", Vector3.ZERO)
-	_build_body()
-	_build_head()
-	_build_legs()
-	_build_tail()
-	var shadow := BlobShadow.create(2.6, 0.68)
-	add_child(shadow)
-	shadow.position = Vector3(0, 0.08, 0.15)
-	# Use the established boss-only layer so the pit's light does not wash the
-	# scene or change gameplay. A modest key keeps the dark skin legible.
-	var key := OmniLight3D.new()
-	key.name = "OracleKey"
-	key.position = Vector3(-2.0, 5.2, -4.1)
-	key.omni_range = 11.0
-	key.light_energy = 1.9
-	key.light_color = Color(0.87, 0.73, 1.0)
-	key.light_cull_mask = FUR_LAYER
-	key.shadow_enabled = false
-	add_child(key)
-	_aura = OmniLight3D.new()
-	_aura.name = "SealAura"
-	_aura.position = Vector3(0.0, 1.10, 0.0)
-	_aura.omni_range = 7.0
-	_aura.light_energy = 1.4
-	_aura.light_cull_mask = 0xFFFFF & ~FUR_LAYER
-	_aura.shadow_enabled = false
-	add_child(_aura)
+	_skin=_mat(.78)
+	_shade=_mat(.84)
+	_gold=_mat(.55);_gold.metallic=.24
+	_eye=_mat(.34);_eye.emission_enabled=true;_eye.emission=Color(1.0,.72,.22);_eye.emission_energy_multiplier=.72
+	_dark=_mat(.65)
+	_rig=_pivot(self,"OracleRig",Vector3.ZERO)
+	_build_body();_build_head();_build_legs();_build_tail()
+	var shadow:=BlobShadow.create(2.6,.68);add_child(shadow);shadow.position=Vector3(0,.08,.15)
+	# Same boss-only light layer and exact position/range. Neutral warm/cool
+	# skin value and a soft key keep hairless anatomy above the dark field.
+	var key:=OmniLight3D.new();key.name="OracleKey";key.position=Vector3(-2.,5.2,-4.1);key.omni_range=11.;key.light_energy=1.9;key.light_color=Color("#e8d8dd");key.light_cull_mask=FUR_LAYER;key.shadow_enabled=false;add_child(key)
+	_aura=OmniLight3D.new();_aura.name="SealAura";_aura.position=Vector3(0,1.10,0);_aura.omni_range=7.;_aura.light_energy=1.4;_aura.light_cull_mask=0xFFFFF & ~FUR_LAYER;_aura.shadow_enabled=false;add_child(_aura)
 	set_phase_aura(Balance.ORACLE_PHASES[0]["aura"])
 
-static func _mat(colour: Color, roughness: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = colour
-	m.roughness = roughness
-	return m
+static func _mat(roughness:float)->StandardMaterial3D:
+	var m:=StandardMaterial3D.new();m.roughness=roughness;m.vertex_color_use_as_albedo=true;m.vertex_color_is_srgb=false;return m
 
-static func _pivot(parent: Node3D, label: String, at: Vector3) -> Node3D:
-	var node := Node3D.new()
-	node.name = label
-	node.position = at
-	parent.add_child(node)
-	return node
+static func _pivot(parent:Node3D,label:String,at:Vector3)->Node3D:
+	var node:=Node3D.new();node.name=label;node.position=at;parent.add_child(node);return node
 
-static func _mesh(parent: Node3D, label: String, geometry: Mesh,
-		at: Vector3, ink: StandardMaterial3D) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.name = label
-	node.mesh = geometry
-	node.material_override = ink
-	node.position = at
-	node.layers = FUR_LAYER
-	parent.add_child(node)
-	return node
+func _mesh(parent:Node3D,label:String,art:Anatomy,mat:StandardMaterial3D,at:=Vector3.ZERO)->MeshInstance3D:
+	var node:=MeshInstance3D.new();node.name=label;node.mesh=art.mesh();node.material_override=mat;node.position=at;node.layers=FUR_LAYER;parent.add_child(node);return node
 
-func _form_at(parent: Node3D, label: String, at: Vector3, scale_value: Vector3,
-		ink: StandardMaterial3D, sphere: float = 0.0) -> MeshInstance3D:
-	var node := _mesh(parent, label, _form, at, ink)
-	node.scale = scale_value
-	if sphere > 0.0:
-		_spheres.append([node, sphere])
-	return node
+## The old model used these precise sphere centres/radii for victory kitten
+## exclusion. Keep identical local joint anchors and ordering, independent
+## of the new sculpt's tighter surface; they never become collision geometry.
+func _anchor(parent:Node3D,label:String,at:Vector3,radius:float)->void:
+	_spheres.append([_pivot(parent,label,at),radius])
 
-func _limb(parent: Node3D, label: String, a: Vector3, b: Vector3,
-		r0: float, r1: float, ink: StandardMaterial3D, sphere: float = 0.0) -> MeshInstance3D:
-	var cylinder := CylinderMesh.new()
-	cylinder.radial_segments = 8
-	cylinder.rings = 1
-	cylinder.bottom_radius = r0
-	cylinder.top_radius = r1
-	cylinder.height = maxf(0.01, a.distance_to(b))
-	var node := _mesh(parent, label, cylinder, (a + b) * 0.5, ink)
-	var axis := b - a
-	if axis.length_squared() > 0.0001:
-		node.quaternion = Quaternion(Vector3.UP, axis.normalized())
-	if sphere > 0.0:
-		_spheres.append([node, sphere])
-	return node
+func _build_body()->void:
+	var body:=Anatomy.new()
+	# Continuous torso, narrower behind ribcage, clearly separated chest and
+	# thigh volumes (not overlapping spheres or a dangling belly globe).
+	body.sweep([Vector3(0,1.80,-1.81),Vector3(0,1.80,-1.62),Vector3(0,1.99,-1.32),Vector3(0,2.06,-.88),Vector3(0,2.02,-.48),Vector3(0,1.94,.04),Vector3(0,1.84,.49),Vector3(0,1.73,.86),Vector3(0,1.72,1.19),Vector3(0,1.72,1.58),Vector3(0,1.70,1.91)],
+		[.025,.37,.76,1.04,.98,.85,.66,.72,.96,.72,.12],[.045,.43,.68,.77,.73,.60,.49,.48,.67,.55,.12],[CHEST,CHEST,SKIN,SKIN,BACK,SKIN,SKIN,SKIN,BACK,SKIN,CHEST],20)
+	# Neck rises forward from the shoulder to the original head pivot. Its
+	# tapered form blends into the rib and head, with a real throat/jaw plane.
+	body.sweep([Vector3(0,2.06,-.87),Vector3(0,2.23,-.99),Vector3(0,2.48,-1.08),Vector3(0,2.73,-1.10),Vector3(0,2.94,-1.08),Vector3(0,3.04,-1.08)],
+		[.68,.64,.53,.45,.43,.38],[.58,.53,.44,.38,.35,.30],[SKIN,SKIN,CHEST,SKIN,SKIN,CHEST],20)
+	_mesh(_rig,"ContinuousBareAnatomy",body,_skin)
+	_anchor(_rig,"LongRibcage",Vector3(0,1.86,.24),1.25)
+	_anchor(_rig,"Shoulders",Vector3(0,2.03,-.70),1.22)
+	_anchor(_rig,"Haunch",Vector3(0,1.70,1.13),1.05)
+	_anchor(_rig,"BareNeck",(Vector3(0,1.97,-.87)+Vector3(0,2.93,-1.08))*.5,.68)
+	# Restrained bronze collar: thin continuous band, not a wide floating
+	# gold torus. Two low skin creases and asymmetric shoulder wrinkles.
+	var copper:=Anatomy.new();var bands:Array=[]
+	for i in 25:
+		var a:=TAU*float(i)/24.;bands.append(Vector3(cos(a)*.481,2.63,-1.08+sin(a)*.382))
+	copper.sweep(bands,[.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041,.041],[.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064,.064],[GOLD],8,Vector3.UP,.2)
+	_mesh(_rig,"ThinBronzeSeal",copper,_gold)
+	var folds:=Anatomy.new()
+	for side:float in [-1.,1.]:
+		for j in 3:
+			var y:=2.25+.095*j;var x:=side*(.57-.045*j)
+			folds.sweep([Vector3(x,y,-1.08),Vector3(x*.88,y-.02,-1.31),Vector3(x*.63,y-.068,-1.45)],[.018,.027,.009],[.015,.023,.009],[SKIN.lightened(.045),FOLD.lightened(.12),SKIN],7,Vector3.UP,.25)
+	_mesh(_rig,"NaturalThroatWrinkles",folds,_shade)
 
-## Flat facets on a shared unit ellipsoid. One geometry is reused across the
-## whole boss so the sculpt reads as a stone-like hairless cat, never a plush sphere.
-static func _faceted_form() -> ArrayMesh:
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	const AZ := 14
-	const LAT := 7
-	for i in LAT:
-		var lat0 := -PI * 0.5 + PI * float(i) / LAT
-		var lat1 := -PI * 0.5 + PI * float(i + 1) / LAT
-		for j in AZ:
-			var a := TAU * float(j) / AZ
-			var b := TAU * float(j + 1) / AZ
-			var p := Vector3(cos(lat0) * cos(a), sin(lat0), cos(lat0) * sin(a))
-			var q := Vector3(cos(lat0) * cos(b), sin(lat0), cos(lat0) * sin(b))
-			var r := Vector3(cos(lat1) * cos(b), sin(lat1), cos(lat1) * sin(b))
-			var s := Vector3(cos(lat1) * cos(a), sin(lat1), cos(lat1) * sin(a))
-			if i != 0:
-				_triangle(vertices, normals, p, q, r, Vector3.ZERO)
-			if i != LAT - 1:
-				_triangle(vertices, normals, p, r, s, Vector3.ZERO)
-	return _surface(vertices, normals)
+func _build_head()->void:
+	_head=_pivot(_rig,"HeadPivot",Vector3(0,3.02,-1.08))
+	var skull:=Anatomy.new()
+	# Sphynx wedge, forehead slope, pronounced cheekbones and adult tapered
+	# muzzle. Both eyes smaller and inset into real sockets, not gold spheres.
+	skull.sweep([Vector3(0,.10,.46),Vector3(0,.15,.26),Vector3(0,.13,.02),Vector3(0,.09,-.24),Vector3(0,.02,-.45),Vector3(0,-.10,-.62)],
+		[.35,.56,.67,.64,.49,.31],[.34,.49,.57,.53,.39,.25],[BACK,SKIN,SKIN,CHEST,SKIN,MUZZLE],20)
+	# Two slight whisker-pad bulges and the tapered lower jaw; integrate with
+	# cheek plane rather than dog snout/nose sphere.
+	for side:float in [-1.,1.]:
+		skull.sweep([Vector3(side*.22,-.11,-.41),Vector3(side*.19,-.20,-.61),Vector3(side*.13,-.20,-.79),Vector3(side*.06,-.21,-.85)],[.20,.22,.15,.065],[.20,.17,.12,.065],[SKIN,MUZZLE,MUZZLE,MUZZLE],14)
+	skull.sweep([Vector3(0,-.29,-.40),Vector3(0,-.33,-.60),Vector3(0,-.32,-.78)],[.35,.29,.16],[.14,.12,.07],[SKIN,MUZZLE,CHEST],12)
+	_mesh(_head,"AnatomicalWedgeSkull",skull,_skin)
+	_anchor(_head,"AngularSkull",Vector3(0,.06,-.08),.80)
+	var face:=Anatomy.new();var iris:=Anatomy.new()
+	# Nose cartilage, nostrils, small philtrum and lip crease. No protruding
+	# cartoon gold fangs or shiny white eyeball.
+	face.sweep([Vector3(0,-.10,-.75),Vector3(0,-.13,-.86),Vector3(0,-.225,-.89)],[.125,.135,.065],[.078,.081,.035],[NOSE,NOSE,DARK],12)
+	face.sweep([Vector3(0,-.215,-.873),Vector3(0,-.270,-.857),Vector3(0,-.306,-.823)],[.012,.013,.009],[.012,.011,.006],[DARK],7)
+	for side:float in [-1.,1.]:
+		var nor:=Vector3(.34*side,.04,-1.).normalized()
+		var across:=Vector3(1.,.12*side,.34*side).normalized()
+		var at:=Vector3(.365*side,.087,-.594)
+		face.almond(at-nor*.005,nor,across,.217,.102,FOLD,.030)
+		face.almond(at+nor*.026,nor,across,.180,.074,DARK,.021)
+		iris.almond(at+nor*.052,nor,across,.124,.062,IRIS,.017)
+		face.almond(at+nor*.073,nor,across,.023,.056,DARK,.004,12)
+		# Tapered orbital fold and forehead creases integrated in skin colour.
+		face.sweep([Vector3(side*.20,.17,-.55),Vector3(side*.35,.22,-.54),Vector3(side*.52,.19,-.43)],[.023,.035,.012],[.014,.021,.01],[FOLD,SKIN,FOLD],8,Vector3.UP,.30)
+		for i in 2:
+			var x:=side*(.14+.09*i)
+			face.sweep([Vector3(x,.26,-.46),Vector3(x*1.35,.36,-.37),Vector3(x*1.75,.39,-.27)],[.011,.020,.008],[.010,.016,.006],[SKIN,FOLD.lightened(.22),SKIN],7,Vector3.RIGHT,.15)
+		face.sweep([Vector3(side*.04,-.30,-.85),Vector3(side*.17,-.305,-.81),Vector3(side*.28,-.26,-.71)],[.008,.012,.008],[.006,.010,.006],[DARK],7,Vector3.UP,.0)
+		# Three subtle whisker pore dashes along the bare muzzle.
+		for j in 3:
+			var y:float=-.14-.045*j;var x:float=side*(.23+.025*j)
+			face.sweep([Vector3(x,y,-.746),Vector3(x+side*.035,y-.006,-.733)],[.009,.006],[.006,.005],[FOLD],5,Vector3.UP,.0)
+		var ear:=_pivot(_head,"HighEar",Vector3(.52*side,.39,.03));_build_ear(ear,side);_ears.append(ear)
+	_mesh(_head,"MuzzleLidAndSkinPlanes",face,_shade)
+	_mesh(_head,"OracleAlmondIris",iris,_eye)
+	# Thin etched vertical seal: restrained ritual identifier, not a big gold
+	# button in the forehead. Actual mesh follows the forehead plane.
+	var seal:=Anatomy.new()
+	seal.sweep([Vector3(0,.20,-.556),Vector3(0,.29,-.506),Vector3(0,.38,-.420)],[.013,.018,.010],[.015,.018,.009],[GOLD],7,Vector3.RIGHT,.0)
+	_mesh(_head,"EtchedForeheadSeal",seal,_gold)
 
-static func _triangle(vertices: PackedVector3Array, normals: PackedVector3Array,
-		a: Vector3, b: Vector3, c: Vector3, inside: Vector3) -> void:
-	var n := (b - a).cross(c - a)
-	if n.length_squared() < 0.0000001:
-		return
-	if n.dot((a + b + c) / 3.0 - inside) < 0.0:
-		var swap := b
-		b = c
-		c = swap
-		n = -n
-	n = n.normalized()
-	# Godot's front face is clockwise; use outward normals with clockwise positions.
-	vertices.append(a)
-	vertices.append(c)
-	vertices.append(b)
-	normals.append(n)
-	normals.append(n)
-	normals.append(n)
+func _build_ear(ear:Node3D,side:float)->void:
+	# Folded-back rounded pinna rim with a broad base, concha concavity and
+	# curved cartilage, retaining the Sphynx's iconic high bare ear height.
+	var art:=Anatomy.new();var outline:Array[Vector3]=[]
+	for v:Vector3 in [Vector3(-.27,-.07,-.10),Vector3(-.28,.25,-.13),Vector3(-.17,.57,-.085),Vector3(.04,.79,.00),Vector3(.29,.92,.05),Vector3(.40,.82,.08),Vector3(.43,.48,.03),Vector3(.35,.07,-.09),Vector3(.32,-.10,-.10)]:outline.append(Vector3(v.x*side,v.y,v.z))
+	var front:=Vector3(.07*side,.26,.055);var back:=Vector3(.09*side,.32,.245);var inside:=(front+back)*.5
+	for i in outline.size():
+		var a:Vector3=outline[i];var b:Vector3=outline[(i+1)%outline.size()]
+		var ia:=a.lerp(front,.20);var ib:=b.lerp(front,.20)
+		art.facet(a,b,ib,inside,SKIN.lightened(.04));art.facet(a,ib,ia,inside,SKIN)
+		art.facet(ia,ib,front,inside,EAR.darkened(.06 if i in [0,1,7,8] else .0))
+		art.facet(a,back,b,inside,BACK.lightened(.045))
+	_mesh(ear,"TallBareEarCourt",art,_skin)
+	_anchor(ear,"EarClearance",Vector3.ZERO,1.05)
 
-static func _surface(vertices: PackedVector3Array, normals: PackedVector3Array) -> ArrayMesh:
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
-
-func _build_body() -> void:
-	_form_at(_rig, "LongRibcage", Vector3(0, 1.86, 0.24), Vector3(1.12, 0.80, 1.44), _skin, 1.25)
-	_form_at(_rig, "Shoulders", Vector3(0, 2.03, -0.70), Vector3(1.22, 0.75, 0.85), _skin, 1.22)
-	_form_at(_rig, "Haunch", Vector3(0, 1.70, 1.13), Vector3(1.04, 0.73, 0.82), _skin, 1.05)
-	_limb(_rig, "BareNeck", Vector3(0, 1.97, -0.87), Vector3(0, 2.93, -1.08), 0.66, 0.44, _skin, 0.68)
-	_form_at(_rig, "ChestPlane", Vector3(0, 1.66, -1.04), Vector3(0.78, 0.76, 0.59), _shade)
-	var collar := TorusMesh.new()
-	collar.inner_radius = 0.48
-	collar.outer_radius = 0.62
-	collar.rings = 16
-	collar.ring_segments = 6
-	_mesh(_rig, "CopperNeckSeal", collar, Vector3(0, 2.63, -1.02), _gold)
-	# Thin anatomical folds, rather than a mane or a cloth beard.
-	for side in [-1.0, 1.0]:
-		for i in 3:
-			var at := Vector3(0.57 * side, 2.33 + float(i) * 0.10, -1.02)
-			_limb(_rig, "NeckFold", at, at + Vector3(-0.15 * side, -0.04, -0.35), 0.027, 0.019, _shade)
-
-func _build_head() -> void:
-	_head = _pivot(_rig, "HeadPivot", Vector3(0, 3.02, -1.08))
-	_form_at(_head, "AngularSkull", Vector3(0, 0.06, -0.08), Vector3(0.73, 0.61, 0.63), _skin, 0.80)
-	_form_at(_head, "LongMuzzle", Vector3(0, -0.21, -0.54), Vector3(0.39, 0.27, 0.31), _skin)
-	_form_at(_head, "Nose", Vector3(0, -0.16, -0.84), Vector3(0.16, 0.11, 0.075), _dark)
-	for side in [-1.0, 1.0]:
-		var brow := _form_at(_head, "Brow", Vector3(0.35 * side, 0.18, -0.52), Vector3(0.32, 0.12, 0.11), _shade)
-		brow.rotation.z = side * 0.18
-		var iris := _form_at(_head, "OracleEye", Vector3(0.34 * side, 0.06, -0.59), Vector3(0.23, 0.105, 0.075), _eye)
-		iris.rotation.z = side * 0.17
-		_form_at(_head, "SlitPupil", Vector3(0.34 * side, 0.06, -0.657), Vector3(0.034, 0.10, 0.021), _dark)
-		_form_at(_head, "Fang", Vector3(0.18 * side, -0.36, -0.74), Vector3(0.052, 0.15, 0.06), _gold)
-		var ear := _pivot(_head, "HighEar", Vector3(0.52 * side, 0.39, 0.03))
-		_build_ear(ear, side)
-		_ears.append(ear)
-	# A carved forehead seal is readable from the actual pulled-back camera.
-	var mark := _form_at(_head, "ForeheadSeal", Vector3(0, 0.33, -0.58), Vector3(0.14, 0.21, 0.06), _gold)
-	mark.rotation.z = PI * 0.25
-
-func _build_ear(ear: Node3D, side: float) -> void:
-	var a := Vector3(-0.27 * side, -0.05, -0.09)
-	var b := Vector3(0.35 * side, -0.10, -0.10)
-	var c := Vector3(0.44 * side, 0.92, 0.05)
-	var d := Vector3(0.08 * side, 0.25, 0.26)
-	var centre := (a + b + c + d) * 0.25
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	_triangle(verts, norms, a, b, c, centre)
-	_triangle(verts, norms, a, d, b, centre)
-	_triangle(verts, norms, b, d, c, centre)
-	_triangle(verts, norms, c, d, a, centre)
-	var outer := _mesh(ear, "TallBareEar", _surface(verts, norms), Vector3.ZERO, _skin)
-	_spheres.append([outer, 1.05])
-	# Dark inset close to the forward face of the broad upright ear.
-	var f := (a + b + c) / 3.0
-	var inset := PackedVector3Array()
-	var inset_norm := PackedVector3Array()
-	var z := Vector3(0, 0, -0.012)
-	_triangle(inset, inset_norm, f.lerp(a, 0.68) + z, f.lerp(b, 0.68) + z, f.lerp(c, 0.76) + z, centre)
-	_mesh(ear, "EarHollow", _surface(inset, inset_norm), Vector3.ZERO, _shade)
-
-func _build_legs() -> void:
-	for front in [true, false]:
-		for side in [-1.0, 1.0]:
-			var y := 2.04 if front else 1.70
-			var z := -0.82 if front else 1.00
-			var hip := _pivot(_rig, "FrontLeg" if front else "HindLeg", Vector3(0.88 * side, y, z))
-			var knee := Vector3(0.30 * side, -0.98 if front else -0.48, -0.10 if front else 0.50)
-			var foot := Vector3(0.40 * side, -y + 0.19, -0.38 if front else 0.10)
-			_limb(hip, "Upper", Vector3.ZERO, knee, 0.40 if front else 0.48, 0.27, _skin, 0.45)
-			_limb(hip, "Lower", knee, foot, 0.27, 0.21, _skin, 0.34)
-			var pad := _form_at(hip, "Paw", foot + Vector3(0, 0, -0.14), Vector3(0.34, 0.19, 0.50), _shade, 0.44)
-			if front and side > 0.0:
-				_paw = pad
-			for i in [-1, 0, 1]:
-				var from := foot + Vector3(float(i) * 0.17, 0.0, -0.48)
-				_limb(hip, "Claw", from, from + Vector3(0, -0.05, -0.13), 0.055, 0.012, _gold)
+func _build_legs()->void:
+	for front in [true,false]:
+		for side:float in [-1.,1.]:
+			var y:=2.04 if front else 1.70;var z:=-.82 if front else 1.00
+			var hip:=_pivot(_rig,"FrontLeg" if front else "HindLeg",Vector3(.88*side,y,z))
+			var knee:=Vector3(.30*side,-.98 if front else -.48,-.10 if front else .50)
+			var foot:=Vector3(.40*side,-y+.19,-.38 if front else .10)
+			var leg:=Anatomy.new()
+			var shoulder:=Vector3(-.04*side,-.14,-.07 if front else -.18)
+			leg.sweep([Vector3(-.10*side,.16,.03),shoulder,knee*.57,knee,knee.lerp(foot,.38),knee.lerp(foot,.76),foot],
+				[.36,.41 if front else .45,.33,.23,.22,.16,.18],[.32,.37,.31,.23,.20,.15,.16],[SKIN,SKIN,BACK,SKIN,CHEST,SKIN,BACK],16)
+			_mesh(hip,"AnatomicalTaperedLimb",leg,_skin)
+			_anchor(hip,"Upper",knee*.5,.45)
+			_anchor(hip,"Lower",(knee+foot)*.5,.34)
+			var pad:=Anatomy.new()
+			pad.sweep([Vector3(0,0,.32),Vector3(0,0,.15),Vector3(0,0,-.06),Vector3(0,-.018,-.27),Vector3(0,-.035,-.44),Vector3(0,-.032,-.51)],[.14,.24,.31,.29,.17,.025],[.12,.16,.19,.16,.11,.025],[BACK,SKIN,CHEST,SKIN,SKIN,SKIN],16)
+			var paw:=_mesh(hip,"Paw",pad,_skin,foot+Vector3(0,0,-.14));_spheres.append([paw,.44])
+			if front and side>0.:_paw=paw
+			var toes:=Anatomy.new()
+			for x:float in [-.10,.10]:
+				toes.sweep([Vector3(x,.095,-.26),Vector3(x,.045,-.40)],[.009,.007],[.008,.006],[FOLD],5,Vector3.RIGHT,.0)
+			_mesh(paw,"SubtleToeClefts",toes,_shade)
 			_legs.append(hip)
 
-func _build_tail() -> void:
-	_tail = _pivot(_rig, "WhipTail", Vector3(0, 1.82, 1.57))
-	var points := [
-		Vector3.ZERO, Vector3(0.10, -0.28, 0.54), Vector3(0.45, -0.55, 1.00),
-		Vector3(0.86, -0.45, 1.19), Vector3(1.06, -0.06, 1.10), Vector3(0.93, 0.27, 0.88),
-		Vector3(0.65, 0.43, 0.78),
-	]
-	for i in points.size() - 1:
-		var r := lerpf(0.20, 0.045, float(i) / (points.size() - 1))
-		var next := lerpf(0.20, 0.035, float(i + 1) / (points.size() - 1))
-		var span: float = points[i].distance_to(points[i + 1])
-		_limb(_tail, "TailSegment", points[i], points[i + 1], r, next, _skin, r + 0.5 * span + 0.05)
-		_form_at(_tail, "TailJoint", points[i], Vector3.ONE * r, _skin)
+func _build_tail()->void:
+	_tail=_pivot(_rig,"WhipTail",Vector3(0,1.82,1.57))
+	# Same old sweep path and segment anchors, now a single continuous tapered
+	# hairless tail surface rather than visible toy cylinder/sphere joints.
+	var points:=[Vector3.ZERO,Vector3(.10,-.28,.54),Vector3(.45,-.55,1.),Vector3(.86,-.45,1.19),Vector3(1.06,-.06,1.10),Vector3(.93,.27,.88),Vector3(.65,.43,.78)]
+	var widths:Array=[];var depths:Array=[];var curve:Array=[];var pigment:Array=[]
+	for i in points.size()-1:
+		var p0:Vector3=points[maxi(i-1,0)];var p1:Vector3=points[i];var p2:Vector3=points[i+1];var p3:Vector3=points[mini(i+2,points.size()-1)]
+		for k in 4:
+			var t:=float(k)/4.;curve.append(p1.cubic_interpolate(p2,p0,p3,t));var age:float=(float(i)+t)/(points.size()-1)
+			var radius:=lerpf(.18,.028,age);widths.append(radius);depths.append(radius*.92);pigment.append(SKIN.lerp(BACK,.25+.25*sin(age*PI)))
+	curve.append(points[-1]);widths.append(.008);depths.append(.008);pigment.append(CHEST)
+	var tail:=Anatomy.new();tail.sweep(curve,widths,depths,pigment,14,Vector3.RIGHT,.65);_mesh(_tail,"ContinuousWhipTail",tail,_skin)
+	for i in points.size()-1:
+		var radius:=lerpf(.20,.045,float(i)/(points.size()-1));var span:float=points[i].distance_to(points[i+1]);_anchor(_tail,"TailSegment",(points[i]+points[i+1])*.5,radius+.5*span+.05)
 
 func play_state(state: String, duration_ms: float = 0.0) -> void:
 	_state = state

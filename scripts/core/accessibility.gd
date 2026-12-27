@@ -4,6 +4,11 @@ const CursorAppearance := preload("res://scripts/ui/ritual_cursor.gd")
 const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 signal changed
 signal cursor_changed
+## Independent render workload preferences; never a motion/accessibility signal.
+signal graphics_changed
+const GRAPHICS_KEYS := [&"graphics_background_particles", &"graphics_shadows", &"graphics_dense_decor"]
+var _graphics: Dictionary = {&"graphics_background_particles": true, &"graphics_shadows": true, &"graphics_dense_decor": true}
+var graphics_save_error: Error = OK
 const FILE := "user://accessibility_v1.json"
 const MAX_BYTES := 16384
 # Nonessential local glows only. Outlines, danger zones and the HUD stay visible.
@@ -28,7 +33,11 @@ func _ready() -> void:
 	get_window().dpi_changed.connect(CursorAppearance.refresh_scale)
 
 func _decode(text: String) -> Dictionary:
-	return SafeFile.decode_json(text,1)
+	var parsed:=SafeFile.decode_json(text,1)
+	if parsed.state==SafeFile.VALID:
+		for id in GRAPHICS_KEYS:
+			if parsed.data.has(String(id)) and not parsed.data[String(id)] is bool:return {"state":SafeFile.BLOCKED}
+	return parsed
 
 func _load_saved() -> void:
 	var loaded := SafeFile.load_file(FILE,MAX_BYTES,_decode)
@@ -38,6 +47,24 @@ func _load_saved() -> void:
 	if _fields.get("large_cursor") is bool: large_cursor = _fields["large_cursor"]
 	if _fields.get("large_text") is bool: large_text = _fields["large_text"]
 	if _fields.get("reduced") is bool: reduced = _fields["reduced"]
+	for id in GRAPHICS_KEYS:
+		_graphics[id] = _fields.get(String(id),true) # old V1 has full-detail defaults
+
+func graphics_enabled(id: StringName) -> bool:
+	return bool(_graphics.get(id,true))
+
+func choose_graphics(id: StringName, enabled: bool) -> Error:
+	if not id in GRAPHICS_KEYS:return ERR_INVALID_PARAMETER
+	if _graphics[id] == enabled:return graphics_save_error
+	_graphics[id] = enabled
+	# Persist the complete three-switch snapshot together. A later successful
+	# write also saves any earlier session-only quality change after a transient
+	# failure, so the single notice never falsely claims another switch saved.
+	var values:Dictionary={}
+	for key in GRAPHICS_KEYS:values[String(key)]=_graphics[key]
+	graphics_save_error = _save_fields(values)
+	graphics_changed.emit()
+	return graphics_save_error
 
 func choose_large_text(value: bool) -> Error:
 	large_text = value
@@ -83,12 +110,15 @@ func flash_gain() -> float:
 	return QUIET_GLOW if reduced else 1.0
 
 func _save_option(key: String, value: Variant) -> Error:
+	return _save_fields({key:value})
+
+func _save_fields(values:Dictionary)->Error:
 	# Unknown supported-version fields survive. A future/corrupt/no-backup
 	# profile remains untouched; the requested setting still applies in memory.
 	if _read_only: return ERR_UNAVAILABLE
 	var next := _fields.duplicate(true)
 	next["version"] = 1
-	next[key] = value
+	for key in values:next[key]=values[key]
 	var saved := SafeFile.commit(FILE,JSON.stringify(next),MAX_BYTES,_decode,_saved_sha)
 	var error:Error = saved.error
 	if error == ERR_UNAVAILABLE: _read_only = true

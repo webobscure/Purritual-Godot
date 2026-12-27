@@ -56,6 +56,8 @@ func _enter_tree() -> void:
 	World.use_layout(yard)
 
 func _build_court(launch_line: bool = true) -> void:
+	Accessibility.graphics_changed.connect(_sync_graphics_shadow)
+	_sync_graphics_shadow()
 	var court: StaticBody3D = $Court
 	Stylized.place(court, Stylized.cylinder(RADIUS + 0.5, RADIUS + 0.8, 0.28, Color("343441"), SIDES), Vector3.DOWN * 0.15)
 	# The visible low stone edging is the actual physics wall. Keep its narrow
@@ -80,3 +82,7 @@ func _build_court(launch_line: bool = true) -> void:
 	Stylized.place(court, Stylized.box(Vector3(2.6, 0.018, 0.075), CHALK), Vector3(0, 0.025, SPAWN.z - 0.5))
 	for i in 3:
 		Stylized.place(court, Stylized.box(Vector3(0.08, 0.018, 0.26), CHALK), Vector3(0, 0.025, 5.9 - i * 0.65))
+
+## The training court inherits the stored shadow setting; walls and chalk are unchanged.
+func _sync_graphics_shadow()->void:
+	($Moon as DirectionalLight3D).shadow_enabled=Accessibility.graphics_enabled(&"graphics_shadows")

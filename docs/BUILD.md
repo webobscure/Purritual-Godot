@@ -23,8 +23,37 @@ It imports a fresh project (no checked-in class cache), exports three release
 packages, checks their formats, verifies both Mach-O architectures and the app's
 executable permission, then unpacks and boots the distributed Linux game without
 the editor or the source tree. Engine errors and timeouts fail the run before
-publishing artifacts. This checks startup, not visual correctness or native
-Windows/macOS behavior. The developer regression suite remains `run_all_tests.sh`.
+publishing artifacts.
+
+The archive verifier reads the actual compressed archives, checks Linux ELF and
+Windows PE32+ x86_64 executable headers, both inner executable slices of the
+macOS universal app, and the matching PCK placement. It validates the stored
+PCK directory, limits, every entry digest, required remaps and absence of
+test/source tools. Compiled script manifests must match across platforms.
+The build output contains each package SHA-256 in `SHA256SUMS` and the
+machine-readable `archive-verification.json` (exact archive/executable/PCK
+digests, architectures and resource counts).
+
+After the native Linux executable boots, an external QA script mounts the
+**extracted, distributed PCK** in an empty directory using the pinned same-version
+Godot host (no game source or embedded test backdoor). It exercises a real
+Shift dash and movement, Escape pause with frozen cooldown, actual Settings
+copy-report and language selection, and a fresh second launch which must read
+the saved Russian setting; it returns to English and resumes. Any assertion
+failure, engine error, timeout or missing success marker fails packaging.
+This is packaged-content input verification, separate from the native
+executable startup check; neither is a rendered-frame/GPU test or a claim that
+Windows/macOS executables have run. The developer regression suite remains
+`run_all_tests.sh`.
+
+Verify already downloaded archives (all three in a directory):
+```bash
+python3 tools/ci/verify-desktop-archives.py ./downloads --report ./archive-verification.json
+```
+For known archives, add `--expected-sha SHA.json`, where SHA.json is a map
+from each exact archive filename to its known SHA-256 digest. Optional parser
+negative tests mutate copies in memory rather than altering the downloads:
+`python3 tools/ci/test-archive-verifier.py ./downloads`.
 
 CI also boots a copy of the imported project with both the pilgrim-map and ritual-route classes
 removed from Godot's generated class index (the cache that Project Manager Run may reuse

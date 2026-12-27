@@ -13,11 +13,16 @@ extends Node3D
 ## seed is one clearing as well. Things lying on the ground cast no shadow: those shadows
 ## could not be seen, and each was a draw in every shadow pass.
 
+const StaticDecor := preload("res://scripts/presentation/static_decor_batch.gd")
+
 @export var arena_radius: float = 14.0
 
 var _prop_roots: Array[Node3D] = []
 var _rng: RandomNumberGenerator
 var _particle_nodes: Array[GPUParticles3D] = []
+## Groups preserve whole tiny mushroom clusters, not disconnected stems/caps.
+## The grass/bones/ornamental mushrooms are purely visual; landmark props stay.
+var _micro_groups: Array = []
 
 func _ready() -> void:
 	_rng = World.layout.rng_for("clearing")
@@ -28,6 +33,12 @@ func _ready() -> void:
 	_build_trees()
 	_build_stones_and_ruins()
 	_build_small_props()
+	# Authored noninteractive render roots only; keep lights/particles,
+	# distinct resources and each parent's visibility policy intact.
+	for scenery_name in ["Ground","Trees","Props"]:
+		StaticDecor.compact(get_node_or_null(scenery_name))
+	Accessibility.graphics_changed.connect(_sync_graphics)
+	_sync_graphics()
 
 ## Only the experimental map: keep the actual four path mouths and rune seals
 ## legible from the camera, not buried in the older clearing's decorative
@@ -78,9 +89,10 @@ func _build_ground() -> void:
 		# Skip the pit apron so the ritual reads clean.
 		if Vector2(cos(a) * r, sin(a) * r).length() < 5.4:
 			continue
-		Stylized.place(ground, Stylized.cone(_rng.randf_range(0.07, 0.15), _rng.randf_range(0.2, 0.45), Palette.GRASS),
+		Stylized.place(ground, Stylized.cone(_rng.randf_range(0.07, 0.15), _rng.randf_range(0.2, 0.45) * .44, Palette.GRASS),
 			Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3.ONE,
 			Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2)))
+		_register_micro(ground,ground.get_child_count()-1)
 
 ## A ring of dark trees just outside the play area: they frame the fight and give the
 ## camera enclosure without blocking the top-down read.
@@ -168,6 +180,7 @@ func _build_small_props() -> void:
 		var centre := Vector3(cos(a) * r, 0.0, sin(a) * r)
 		if _trial_entrance(Vector2(centre.x, centre.z), 1.6):
 			continue
+		var first:=props.get_child_count()
 		for j in range(_rng.randi_range(2, 4)):
 			var off := Vector3(_rng.randf_range(-0.35, 0.35), 0, _rng.randf_range(-0.35, 0.35))
 			var sh := _rng.randf_range(0.10, 0.22)
@@ -175,6 +188,7 @@ func _build_small_props() -> void:
 			var cap := Stylized.sphere(_rng.randf_range(0.075, 0.13), Palette.MUSHROOM_CAP, 8, 10)
 			cap.material_override = Stylized.emissive(Palette.MUSHROOM_CAP, 0.6)
 			_flat(Stylized.place(props, cap, centre + off + Vector3(0, sh + 0.02, 0), Vector3(1.0, 0.6, 1.0)))
+		_register_micro(props,first)
 
 	# Scattered bones.
 	for i in range(16):
@@ -184,6 +198,7 @@ func _build_small_props() -> void:
 			continue
 		_flat(Stylized.place(props, Stylized.capsule(0.05, _rng.randf_range(0.2, 0.42), Palette.BONE),
 			Vector3(cos(a3) * r3, 0.06, sin(a3) * r3), Vector3.ONE, Vector3(PI * 0.5, _rng.randf() * TAU, 0)))
+		_register_micro(props,props.get_child_count()-1)
 
 	# Low ground mist: wide, slow, nearly flat. Sits under the props and gives the clearing
 	# depth without hiding anything the player needs to see.
@@ -251,9 +266,36 @@ func _set_props_visible(on: bool) -> void:
 			root.visible = on
 
 func _set_particles_enabled(on: bool) -> void:
+	var ambient := Accessibility.graphics_enabled(&"graphics_background_particles")
 	for p in _particle_nodes:
 		if is_instance_valid(p):
-			p.emitting = on
+			var enabled:=on and ambient
+			if p.emitting!=enabled:p.emitting=enabled
+			p.visible = ambient
+
+func _register_micro(parent:Node,first:int)->void:
+	var group:Array[Node3D]=[]
+	for i in range(first,parent.get_child_count()):
+		var n:=parent.get_child(i) as Node3D
+		if n!=null:
+			# 087 static render batches must partition tagged nodes by this flag.
+			# Whole clusters retain the same flag, never detached stems/caps.
+			n.set_meta(&"graphics_micro_low_keep",_micro_groups.size()%5<2)
+			group.append(n)
+	if not group.is_empty():_micro_groups.append(group)
+
+func _sync_graphics()->void:
+	_set_particles_enabled(ViewModes.particles)
+	var dense:=Accessibility.graphics_enabled(&"graphics_dense_decor")
+	# 087 may have replaced some tagged static nodes with a homogeneous
+	# MultiMeshInstance carrying the same low-keep flag. Freed singles are
+	# skipped; boundaries, trees and untagged props never enter this list.
+	for group in _micro_groups:
+		for n in group:
+			if is_instance_valid(n):n.visible = dense or bool(n.get_meta(&"graphics_micro_low_keep",true))
+	for mmi:MultiMeshInstance3D in find_children("*","MultiMeshInstance3D",true,false):
+		if mmi.has_meta(&"graphics_micro_low_keep"):
+			mmi.visible = dense or bool(mmi.get_meta(&"graphics_micro_low_keep"))
 
 func _flat(node: Node3D) -> Node3D:
 	(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

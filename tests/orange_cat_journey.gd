@@ -125,7 +125,7 @@ func _journey() -> void:
 	var left:=root.get_final_transform()*camera.unproject_position(body.global_transform*Vector3(0,0,-1.10))
 	var right:=root.get_final_transform()*camera.unproject_position(body.global_transform*Vector3(0,0,1.10))
 	var band_spacing:=left.distance_to(right)
-	if not expect(mask.resource_path.ends_with("orange_tabby_mask.png") and coat.get_shader_parameter("fur_color")==Color("f08a3c") and coat.get_shader_parameter("patch_color")==Color("8e3b13") and minf(physical.x,physical.y)>=10.0 and band_spacing>=3.0 and root.get_visible_rect().intersects(Rect2(a,b-a)),"actual gameplay-camera UV tabby body %s; torso stripe period %.2fpx (headless geometry)" % [physical,band_spacing]):return
+	if not expect(mask.resource_path.ends_with("orange_tabby_mask.png") and coat.get_shader_parameter("fur_color")==Color("d08a50") and coat.get_shader_parameter("patch_color")==Color("794223") and CatC2Look.PALETTE[&"orange_cat"]["fur"]==Color("f08a3c") and CatC2Look.PALETTE[&"orange_cat"]["patch"]==Color("8e3b13") and coat.get_shader_parameter("feline_style")==true and minf(physical.x,physical.y)>=10.0 and band_spacing>=3.0 and root.get_visible_rect().intersects(Rect2(a,b-a)),"actual gameplay-camera UV tabby body %s; torso stripe period %.2fpx (headless geometry)" % [physical,band_spacing]):return
 	# A whole first recovery goes by without capture: it must stay still, then
 	# genuinely return to ordinary behavior rather than becoming trapped.
 	var stop:=target.global_position

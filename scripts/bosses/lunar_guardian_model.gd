@@ -6,16 +6,16 @@ extends BossModel
 ## body displacement, attack shape, hit timing, roster or scoring.
 const FUR_LAYER := 1 << 11
 const SHADOW := preload("res://scripts/presentation/blob_shadow.gd")
-const DEEP := Color("#364a61")
-const BLUE := Color("#566f89")
-const STEEL := Color("#7892ab")
-const SILVER := Color("#b2c9d5")
-const CHIN := Color("#8faabd")
-const EAR_INNER := Color("#7d899e")
+const DEEP := Color("#404b5b")
+const BLUE := Color("#5f6e81")
+const STEEL := Color("#818e9e")
+const SILVER := Color("#b3c2cd")
+const CHIN := Color("#96a5b4")
+const EAR_INNER := Color("#808994")
 const DARK := Color("#1c2938")
-const EYE_EDGE := Color("#285e59")
-const JADE := Color("#66caa3")
-const MINT := Color("#d0f9d5")
+const EYE_EDGE := Color("#345f56")
+const JADE := Color("#74b494")
+const MINT := Color("#c4ddcb")
 const MOON := Color("#cddbe7")
 const INKS := [DEEP,BLUE,STEEL,SILVER]
 const FALL_S := .98
@@ -47,10 +47,11 @@ class Loom:
 		if n.dot((a+b+c)/3.-inside)<0.:n=-n
 		_tri(a,b,c,n,n,n,ink,ink,ink,inside)
 
-	func _tone(base:Color,n:Vector3,sheen:float) -> Color:
+	func _tone(base:Color,n:Vector3,sheen:float,at:Vector3) -> Color:
 		# Silver-tipped dorsal lamina, subtly varying through a short blue
 		# coat. Dark lower planes preserve four readable grounded legs.
-		return base.lerp(SILVER,maxf(0.,n.y)*sheen).darkened(maxf(0.,-n.y)*.105)
+		var grain:=.025*sin(at.x*14.+at.y*8.)*sin(at.z*19.-at.y*3.)
+		return base.lerp(SILVER,maxf(0.,n.y)*sheen).lightened(maxf(0.,grain)).darkened(maxf(0.,-n.y)*.105+maxf(0.,-grain))
 
 	func sweep(centres:Array,widths:Array,depths:Array,inks:Array,segs:int=12,side:Vector3=Vector3.RIGHT,sheen:float=.14) -> void:
 		var grid:Array=[];var norm_grid:Array=[];var colors:Array=[]
@@ -68,7 +69,7 @@ class Loom:
 				var width:float=float(widths[i]);var depth:float=float(depths[i])
 				var n:Vector3=(rx/maxf(.001,width)*across+ry/maxf(.001,depth)*rise).normalized()
 				ring.append(centre+across*(rx*width)+rise*(ry*depth));nr.append(n)
-				cr.append(_tone(inks[mini(i,inks.size()-1)],n,sheen))
+				cr.append(_tone(inks[mini(i,inks.size()-1)],n,sheen,ring[-1]))
 			grid.append(ring);norm_grid.append(nr);colors.append(cr)
 		for i in centres.size()-1:
 			var inside:Vector3=(Vector3(centres[i])+Vector3(centres[i+1]))*.5

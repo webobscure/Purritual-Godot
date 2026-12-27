@@ -10,6 +10,7 @@ extends Node3D
 ## followed by the truthful, temporary HUD reason on a real miss.
 
 ## The player's existing catch outcomes (player.gd CATCH_*), by name.
+const Layers := preload("res://scripts/presentation/threat_layers.gd")
 const CAUGHT := &"caught"
 const NO_TARGET := &"no_target"
 const ESCAPED := &"escaped"
@@ -91,6 +92,8 @@ func _mark(label: String, geometry: Mesh, colour: Color) -> MeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.vertex_color_use_as_albedo = true
+	ink.vertex_color_is_srgb = true
 	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ink.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -276,7 +279,7 @@ func _sync_intent() -> void:
 	_candidate.visible = is_instance_valid(cat)
 	if _candidate.visible:
 		_place(_candidate, cat.global_position, CANDIDATE_RADIUS)
-		_colour(_candidate, Color(CANDIDATE, CANDIDATE.a * (0.85 + 0.15 * sin(_t * 4.0))))
+		_colour(_candidate, Color(CANDIDATE, CANDIDATE.a if Accessibility.reduced else CANDIDATE.a * (0.85 + 0.15 * sin(_t * 4.0))))
 	_set_state(_miss_kind if _miss_left > 0.0 else (&"ready" if _candidate.visible else &"hidden"))
 
 func _show_windup() -> void:
@@ -317,10 +320,10 @@ func _set_state(next: StringName) -> void:
 		Events.catch_feedback_changed.emit(next)
 
 static func _make_ring(brackets: bool) -> ArrayMesh:
-	# Unit perimeter, scaled by the cue's radius, not re-created on movement.
-	# Four open round brackets distinguish an invitation to catch from a
-	# hostile full danger ring or a spell fan.
+	# Paired bright outer edge / dark inset, still the same original outer
+	# radius and four open brackets. Never a hostile full circle for candidate.
 	var vertices := PackedVector3Array()
+	var colours := PackedColorArray()
 	var arcs := 4 if brackets else 1
 	var steps := 9 if brackets else 48
 	var half_arc := deg_to_rad(26.0) if brackets else PI
@@ -332,12 +335,13 @@ static func _make_ring(brackets: bool) -> ArrayMesh:
 			var b := centre + lerpf(-half_arc, half_arc, float(j + 1) / steps)
 			var p := Vector3(sin(a), 0.0, -cos(a))
 			var q := Vector3(sin(b), 0.0, -cos(b))
-			vertices.append(p)
-			vertices.append(q)
-			vertices.append(q * inner)
-			vertices.append(p)
-			vertices.append(q * inner)
-			vertices.append(p * inner)
+			for v: Vector3 in [p,q,q*inner,p,q*inner,p*inner]:
+				vertices.append(v)
+				colours.append(Color.WHITE)
+			# Inside original footprint only; adjacent rather than overdraw.
+			for v: Vector3 in [p*inner,q*inner,q*.62,p*inner,q*.62,p*.62]:
+				vertices.append(v)
+				colours.append(Layers.CATCH_INSET)
 	var normals := PackedVector3Array()
 	normals.resize(vertices.size())
 	normals.fill(Vector3.UP)
@@ -345,6 +349,7 @@ static func _make_ring(brackets: bool) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colours
 	var geometry := ArrayMesh.new()
 	geometry.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return geometry

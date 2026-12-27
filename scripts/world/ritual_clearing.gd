@@ -37,6 +37,12 @@ var _fill_energy: float = 0.34
 var _ambient_energy: float = 0.55
 var _dim_requested := 1.0
 
+# The rig is loaded on the first real cat birth. Keep only the resource,
+# never a hidden cat/node or an AI/serial, and prepare it during an actual
+# unpaused INTRO frame rather than the HUNT spawn tick.
+var _intro_cat_scene: PackedScene
+var _intro_asset_attempted := false
+
 ## A run is this scene: fresh stats and mode every time it starts, R-restart included.
 ## In _enter_tree, which runs before any child is ready, so the pit, the spawner and the
 ## player all see this run's mode from their first frame.
@@ -119,6 +125,8 @@ func _ready() -> void:
 	ViewModes.lighting_changed.connect(_set_lighting)
 	Events.world_dim.connect(_apply_world_dim)
 	Accessibility.changed.connect(func() -> void: _apply_world_dim(_dim_requested))
+	Accessibility.graphics_changed.connect(_sync_graphics_shadow)
+	_sync_graphics_shadow()
 	ViewModes.simplified_changed.connect(_set_simplified)
 	# Bind after the scene-local discovery journal and its page are ready.
 	_mount_waypoint.call_deferred(pause_menu)
@@ -131,6 +139,20 @@ func _ready() -> void:
 	var guide := FirstRunGuide.new()
 	guide.name = "FirstRunGuide"
 	add_child(guide)
+
+func _process(_delta: float) -> void:
+	# Pausable node, explicit defense for guide/pause and test scenes.
+	if get_tree().paused:
+		return
+	if not RunState.is_ordinary_clearing() or flow.state_name() != "INTRO":
+		set_process(false)
+		return
+	_intro_asset_attempted=true
+	var info := CatVisualModel.info(CatVisualModel.CAT_VISUAL_MODEL)
+	var path: String = info.get("glb", "")
+	if not path.is_empty() and ResourceLoader.exists(path, "PackedScene"):
+		_intro_cat_scene=ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	set_process(false)
 
 func _bind_pilgrim_map() -> void:
 	if get_tree().current_scene != self or not RunState.is_ordinary_clearing(): return
@@ -151,6 +173,10 @@ func _apply_world_dim(factor: float) -> void:
 	fill.light_energy = _fill_energy * factor
 	var env := ($WorldEnvironment as WorldEnvironment).environment
 	env.ambient_light_energy = _ambient_energy * factor
+
+## Only the authored shadow pass, never the light, its energy or hazard cues.
+func _sync_graphics_shadow()->void:
+	($Lighting/Moonlight as DirectionalLight3D).shadow_enabled=Accessibility.graphics_enabled(&"graphics_shadows")
 
 ## Lighting off falls back to flat ambient, so shapes can be judged without the mood.
 func _set_lighting(on: bool) -> void:

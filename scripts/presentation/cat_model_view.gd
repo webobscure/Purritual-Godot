@@ -224,6 +224,7 @@ var _lift_y: float = 0.0
 func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 	var palette := CatC2Look.palette(look, look_id)
 	var key := CatC2Look.palette_key(look, look_id)
+	var feline := CatC2Look.feline_style(look, look_id)
 	var cast_shadow := bool(palette.get("shadow", true)) and bool(look.get("shadow", true))
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
@@ -234,18 +235,24 @@ func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 		var mat: ShaderMaterial
 		if not eye and palette.has("alpha_center"):
 			if _own_coat == null:
-				_own_coat = CatC2Look.make_coat(palette)
+				_own_coat = CatC2Look.make_coat(palette, feline)
 			mat = _own_coat
 		else:
 			var slot := "%s:%s" % [key, "eye" if eye else "coat"]
 			if not _c2_materials.has(slot):
-				_c2_materials[slot] = CatC2Look.make_eye(palette) if eye else CatC2Look.make_coat(palette)
+				_c2_materials[slot] = CatC2Look.make_eye(palette, feline) if eye else CatC2Look.make_coat(palette, feline)
 			mat = _c2_materials[slot]
 		for i in mi.mesh.get_surface_count():
 			mi.set_surface_override_material(i, mat)
 		var fat := mi.find_blend_shape_by_name(&"fat")
 		if fat >= 0:
 			mi.set_blend_shape_value(fat, float(palette.get("fat", 0.0)))
+		# The new body and BOTH eye meshes share one zero-default art target.
+		# All original clips, weights, skeleton, collision, Fat and carry sockets
+		# are untouched. Non-pilot species stay at the original art setting.
+		var anatomy := mi.find_blend_shape_by_name(&"ritual_feline")
+		if anatomy >= 0:
+			mi.set_blend_shape_value(anatomy, 0.0 if feline.is_empty() else 1.0)
 	_hover = float(palette.get("hover", 0.0))
 	# Each cat bobs on its own phase, from its identity rather than a gameplay stream.
 	_hover_time = float(get_instance_id() % 997) * 0.1

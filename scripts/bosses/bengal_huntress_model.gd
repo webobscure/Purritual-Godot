@@ -5,16 +5,16 @@ extends BossModel
 ## (landing) states with its own accepted durations. The model never chooses a hit.
 const COAT_TEXTURE := preload("res://assets/models/great_one/bengal/bengal_coat.png")
 const FUR_LAYER := 1 << 11
-const GOLD := Color("#d7974d")
-const HONEY := Color("#c38140")
-const RUST := Color("#a55f32")
-const OCHRE := Color("#e8c47e")
-const BONE := Color("#ebd3a6")
-const DARK := Color("#352921")
-const BLACK := Color("#231f23")
-const EAR := Color("#a86d55")
-const BRASS := Color("#a67740")
-const EYE := Color("#bfdf79")
+const GOLD := Color("#b38b57")
+const HONEY := Color("#a47849")
+const RUST := Color("#8c6240")
+const OCHRE := Color("#c6ad7e")
+const BONE := Color("#d8c4a4")
+const DARK := Color("#40332b")
+const BLACK := Color("#2d2926")
+const EAR := Color("#956f60")
+const BRASS := Color("#94734b")
+const EYE := Color("#a9bc73")
 const HIP_AT := [Vector3(-.57,1.92,-1.02),Vector3(.57,1.92,-1.02),Vector3(-.58,1.82,1.12),Vector3(.58,1.82,1.12)]
 const PAW_AT := [Vector3(-.65,.16,-1.43),Vector3(.65,.16,-1.28),Vector3(-.65,.16,1.38),Vector3(.65,.16,1.57)]
 const STRIDE_S := .70
@@ -46,6 +46,7 @@ class Sculpt:
 	## Closed shaped oval sections, not disconnected spheres or props.
 	func sweep(points:Array,widths:Array,depths:Array,inks:Array,segs:=8,side:=Vector3.RIGHT)->void:
 		var rings:Array[PackedVector3Array]=[]
+		var smooth:Dictionary={};var from_index:=v.size()
 		for i in points.size():
 			var at:Vector3=points[i]
 			var axis:Vector3=(Vector3(points[mini(points.size()-1,i+1)])-Vector3(points[maxi(0,i-1)])).normalized()
@@ -55,7 +56,9 @@ class Sculpt:
 			var ring:=PackedVector3Array()
 			for j in segs:
 				var t:=TAU*float(j)/float(segs)
-				ring.append(at+across*(cos(t)*float(widths[i]))+other*(sin(t)*float(depths[i])))
+				var rx:=cos(t);var ry:=sin(t);var width:float=float(widths[i]);var depth:float=float(depths[i])
+				var point:=at+across*(rx*width)+other*(ry*depth)
+				ring.append(point);smooth[point]=(across*(rx/maxf(.001,width))+other*(ry/maxf(.001,depth))).normalized()
 			rings.append(ring)
 		for i in points.size()-1:
 			var inside:Vector3=(Vector3(points[i])+Vector3(points[i+1]))*.5
@@ -67,6 +70,8 @@ class Sculpt:
 			var k:=(j+1)%segs
 			tri(points[0],rings[0][j],rings[0][k],points[1],inks[0])
 			tri(points[last],rings[last][k],rings[last][j],points[last-1],inks[-1])
+		for idx in range(from_index,v.size()):
+			if smooth.has(v[idx]):n[idx]=smooth[v[idx]]
 
 	func facet(a:Vector3,b:Vector3,tip:Vector3,ridge:Vector3,ink:Color)->void:
 		var back:Vector3=(a+b+tip)/3.-(ridge-(a+b)*.5)*.16
@@ -79,12 +84,14 @@ class Sculpt:
 	## across the visible dorsal ridge and 0.75 the underside. No seam smearing.
 	func trunk(sections:Array,segs:=24)->void:
 		var rings:Array[PackedVector3Array]=[]
+		var smooth:Dictionary={};var from_index:=v.size()
 		var z0:float=sections[0].x;var span:float=sections[-1].x-z0
 		for s:Vector4 in sections:
 			var ring:=PackedVector3Array()
 			for j in segs+1:
 				var a:=TAU*float(j)/float(segs)
-				ring.append(Vector3(cos(a)*s.z,s.y+sin(a)*s.w,s.x))
+				var point:=Vector3(cos(a)*s.z,s.y+sin(a)*s.w,s.x)
+				ring.append(point);smooth[point]=Vector3(cos(a)/s.z,sin(a)/s.w,0.).normalized()
 			rings.append(ring)
 		for i in sections.size()-1:
 			var first:Vector4=sections[i];var second:Vector4=sections[i+1]
@@ -99,6 +106,8 @@ class Sculpt:
 			var a:=float(j)/float(segs);var b:=float(j+1)/float(segs)
 			tri(Vector3(0,sections[0].y,z0),rings[0][j],rings[0][j+1],Vector3(0,sections[1].y,sections[1].x),Color.WHITE,Vector2((a+b)*.5,0),Vector2(a,0),Vector2(b,0))
 			tri(Vector3(0,sections[last].y,sections[last].x),rings[last][j+1],rings[last][j],Vector3(0,sections[last-1].y,sections[last-1].x),Color.WHITE,Vector2((a+b)*.5,1),Vector2(b,1),Vector2(a,1))
+		for idx in range(from_index,v.size()):
+			if smooth.has(v[idx]):n[idx]=smooth[v[idx]]
 
 	func bake()->ArrayMesh:
 		var arrays:Array=[];arrays.resize(Mesh.ARRAY_MAX)
@@ -426,5 +435,5 @@ func _process(delta:float)->void:
 	if _flash>0.:
 		_flash=maxf(0.,_flash-delta)
 		for mat in [_coat,_fur]:
-			mat.emission_enabled=_flash>0.;mat.emission=Color("#ebd3a6")
+			mat.emission_enabled=_flash>0.;mat.emission=Color("#d8c4a4")
 			mat.emission_energy_multiplier=.42*_flash/maxf(.04,Balance.BOSS_HIT_REACTION_MS*.001)*Accessibility.flash_gain()

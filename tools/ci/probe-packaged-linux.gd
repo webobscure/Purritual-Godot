@@ -1,0 +1,149 @@
+extends SceneTree
+## External QA only. The official same-version Godot host mounts the exact
+## extracted PCK in an empty directory; no project/source/test is mounted.
+## This is packed gameplay/UI input, not a claim of native GUI on the
+## release executable (that binary is separately booted by export-desktop).
+const MAIN := "res://scenes/world/ritual_clearing.tscn"
+var checks:=0
+var committed:=0
+var game:Node
+var player:Node3D
+var state:Node
+var language:Node
+var revision:=""
+var stage:=""
+var failed:=false
+
+func _initialize() -> void:call_deferred("_journey")
+
+func expect(ok:bool,label:String)->bool:
+	checks+=1
+	print("%s %s"%["[PASS]" if ok else "[FAIL]",label])
+	if not ok:
+		failed=true
+		quit(1)
+	return ok
+
+func ticks(n:int)->void:
+	for i in n:await physics_frame
+
+func key_state(code:Key,down:bool)->void:
+	var e:=InputEventKey.new()
+	e.physical_keycode=code;e.keycode=code;e.pressed=down
+	Input.parse_input_event(e);Input.flush_buffered_events()
+
+func key(code:Key)->void:
+	key_state(code,true);await ticks(2)
+	key_state(code,false);await ticks(2)
+
+func click(target:BaseButton)->bool:
+	if not expect(is_instance_valid(target) and target.is_visible_in_tree() and not target.disabled and root.get_visible_rect().grow(1).encloses(target.get_global_rect()),"actual packed reachable control: "+str(target.name if is_instance_valid(target) else "missing")):return false
+	var at:=root.get_final_transform()*target.get_global_rect().get_center()
+	var motion:=InputEventMouseMotion.new();motion.position=at;motion.global_position=at
+	Input.parse_input_event(motion);Input.flush_buffered_events()
+	for down in [true,false]:
+		var e:=InputEventMouseButton.new()
+		e.position=at;e.global_position=at;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down
+		Input.parse_input_event(e);Input.flush_buffered_events()
+		await ticks(2)
+	return true
+
+func _isolated()->bool:
+	var marker:=OS.get_environment("PURRITUAL_PACK_USER").simplify_path()
+	var empty:=OS.get_environment("PURRITUAL_PACK_EMPTY").simplify_path()
+	return DisplayServer.get_name()=="headless" and not marker.is_empty() and marker!="." and OS.get_user_data_dir().simplify_path()==marker and FileAccess.file_exists("user://.disposable-pack-probe") \
+		and not empty.is_empty() and empty!="." and ProjectSettings.globalize_path("res://").is_empty() \
+		and not FileAccess.file_exists("res://project.godot") and FileAccess.file_exists("res://project.binary") \
+		and not FileAccess.file_exists("res://tests/newcomer_journey.gd") and not FileAccess.file_exists("res://tools/ci/probe-packaged-linux.gd")
+
+func _pause_settings()->Node:
+	await key(KEY_ESCAPE)
+	var menu:Node=game.get_node("PauseMenu")
+	if not expect(paused and menu.is_open(),"actual packed Escape opens pause"):return null
+	if not await click(menu._settings):return null
+	return menu
+
+func _report(menu:Node)->bool:
+	var card:Node=menu._settings_page.get_node_or_null("RunReport")
+	if not expect(is_instance_valid(card),"actual packed report control exists"):return false
+	if not await click(card._button):return false
+	var line:String=card._line.text
+	var prefix:="PURRITUAL version="+revision+" seed=42 mode=RUN district="
+	print("PACKAGED_REPORT ",line)
+	return expect(card._line.is_visible_in_tree() and card._line.get_selected_text()==line and line==game.flow.report_line() and line.begins_with(prefix) and line.ends_with(" phase=HUNT"),"actual packed copy-report fallback exposes exact build/seed/RUN/HUNT")
+
+func _dash_and_pause()->bool:
+	var world:=root.get_node("World")
+	var code:Key=KEY_D
+	var found:=false
+	for entry in [[KEY_D,Vector3.RIGHT],[KEY_A,Vector3.LEFT],[KEY_W,Vector3.FORWARD],[KEY_S,Vector3.BACK]]:
+		if world.segment_clear(player.global_position,player.global_position+entry[1]*3.0,.48):
+			code=entry[0];found=true;break
+	if not expect(found,"actual packed free movement lane"):return false
+	player.dash_committed.connect(func(run_id:int,sequence:int)->void:
+		if run_id==state.run_number and sequence>0:committed+=1)
+	key_state(code,true);await ticks(3)
+	var before:Vector3=player.global_position
+	key_state(KEY_SHIFT,true)
+	await ticks(5)
+	key_state(KEY_SHIFT,false);key_state(code,false)
+	var displaced:float=player.global_position.distance_to(before)
+	if not expect(committed==1 and displaced>.25 and player._dash_cooldown>0.0,"actual packed Shift dash committed once and physically moved %.2fm"%displaced):return false
+	await key(KEY_ESCAPE)
+	var menu:Node=game.get_node("PauseMenu")
+	var cooldown:float=player._dash_cooldown
+	var at:Vector3=player.global_position
+	if not expect(paused and menu.is_open() and cooldown>0.0,"actual pause holds nonzero committed dash cooldown"):return false
+	key_state(code,true);await ticks(35);key_state(code,false)
+	if not expect(is_equal_approx(cooldown,player._dash_cooldown) and player.global_position.distance_to(at)<.0001 and committed==1,"actual pause stops movement and spends no cooldown"):return false
+	if not await click(menu._settings):return false
+	if not await _report(menu):return false
+	# Switch via real visible UI, not direct Language.choose call.
+	if not await click(menu._russian):return false
+	await ticks(4)
+	var cfg:=ConfigFile.new()
+	if not expect(language.current=="ru" and String(TranslationServer.get_locale()).begins_with("ru") and String(TranslationServer.translate(&"SETTINGS"))=="НАСТРОЙКИ" and cfg.load("user://language.cfg")==OK and cfg.get_value("interface","language")=="ru","actual packed Settings Russian button localizes and saves supported preference"):return false
+	await key(KEY_ESCAPE);await key(KEY_ESCAPE);await ticks(12)
+	return expect(not paused and not menu.is_open() and player._dash_cooldown<cooldown,"actual ESC resumes original packed run and dash clock advances")
+
+func _journey()->void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pack-revision="):revision=a.get_slice("=",1)
+		elif a.begins_with("--pack-stage="):stage=a.get_slice("=",1)
+	if not expect(_isolated() and revision.length()==12 and stage in ["first","relaunch"],"verified isolated packed host with binary project/no source or test resources"):return
+	if not expect(ProjectSettings.get_setting("application/run/main_scene")==MAIN,"actual packed project main scene configured"):return
+	state=root.get_node("RunState");language=root.get_node("Language")
+	var expected:="en" if stage=="first" else "ru"
+	if not expect(language.current==expected and state.run_seed==42,"actual packed autoload loaded "+expected+" preference and fixed seed"):return
+	root.size=Vector2i(1280,720)
+	# Absolute external main-loop script doesn't load a separate source
+	# project. Load only the configured actual packed scene if needed.
+	if current_scene==null:
+		if not expect(change_scene_to_file(MAIN)==OK,"load configured packed main scene"):return
+	for i in 300:
+		if current_scene!=null and current_scene.scene_file_path==MAIN:break
+		await ticks(1)
+	game=current_scene
+	if not expect(game!=null and game.scene_file_path==MAIN,"actual packed main scene entered"):return
+	for i in 550:
+		if game.flow.state_name()=="HUNT":break
+		await ticks(1)
+	if not expect(game.flow.state_name()=="HUNT" and game.player.control_enabled and not paused,"real ordinary packed HUNT started with controls enabled"):return
+	player=game.player
+	if stage=="first":
+		if not await _dash_and_pause():return
+	else:
+		var menu:=await _pause_settings()
+		if menu==null:return
+		if not await _report(menu):return
+		if not expect(language.current=="ru" and menu._russian.button_pressed,"fresh packed process carries persisted Russian selection"):return
+		if not await click(menu._english):return
+		await ticks(4)
+		var cfg:=ConfigFile.new()
+		if not expect(language.current=="en" and cfg.load("user://language.cfg")==OK and cfg.get_value("interface","language")=="en","actual English UI choice survives second launch and saves"):return
+		await key(KEY_ESCAPE);await key(KEY_ESCAPE)
+		if not expect(not paused,"actual second cold process resumes after settings"):return
+	print("checks: %d    failures: 0\nRESULT: ALL PASS (%s), packed input host"%[checks,stage])
+	root.get_node("AudioManager").stop_all()
+	await create_timer(.12,true,false,true).timeout
+	quit(0)

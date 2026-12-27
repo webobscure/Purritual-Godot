@@ -71,9 +71,14 @@ func _ready() -> void:
 	presentation.pit = self
 	add_child(presentation)
 	Events.level_state_changed.connect(_on_level_state)
+	Accessibility.graphics_changed.connect(_sync_graphics_shadow)
+	_sync_graphics_shadow()
 	Accessibility.changed.connect(func() -> void:
 		if _summoning: set_summon_progress(_summon_t)
 		elif _pre_summon(): _refresh_breathing(0.0))
+
+func _sync_graphics_shadow()->void:
+	if is_instance_valid(_pit_light):_pit_light.shadow_enabled=Accessibility.graphics_enabled(&"graphics_shadows")
 
 func _on_level_state(state_name: String) -> void:
 	_level_state = state_name

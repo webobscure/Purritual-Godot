@@ -2,6 +2,7 @@ extends Node3D
 ## Scene-local, world-fixed footprints left by a Marsh Lantern. A cast reserves
 ## one fully visible circle before Enemy starts its standard wind-up. Nothing
 ## hurts during that warning or after the crossed hatching disappears.
+const Layers := preload("res://scripts/presentation/threat_layers.gd")
 const RADIUS := 1.10
 const ESCAPE_RADIUS := 2.65
 const MIN_SPACING := 4.9
@@ -182,16 +183,18 @@ func _physics_process(delta: float) -> void:
 ## No flashes, particles, flickering material or per-source light.
 static var _dashed: ArrayMesh
 static var _solid: ArrayMesh
+static var _dashed_back: ArrayMesh
+static var _solid_back: ArrayMesh
 
-static func _ring(duty: float) -> ArrayMesh:
+static func _ring(duty: float, thickness := .105) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var idx := PackedInt32Array()
 	for i in 48:
 		var a := TAU*float(i)/48
 		var b := TAU*(float(i)+duty)/48
 		var j := verts.size()
-		for q in [Vector2.from_angle(a)*RADIUS,Vector2.from_angle(a)*(RADIUS-.105),
-			Vector2.from_angle(b)*RADIUS,Vector2.from_angle(b)*(RADIUS-.105)]:
+		for q in [Vector2.from_angle(a)*RADIUS,Vector2.from_angle(a)*(RADIUS-thickness),
+			Vector2.from_angle(b)*RADIUS,Vector2.from_angle(b)*(RADIUS-thickness)]:
 			verts.append(Vector3(q.x,0,q.y))
 		idx.append_array(PackedInt32Array([j,j+1,j+2,j+2,j+1,j+3]))
 	var arr := []
@@ -223,20 +226,26 @@ func _build_view(at: Vector3) -> Node3D:
 	if _dashed==null:
 		_dashed=_ring(.52)
 		_solid=_ring(1.0)
+		_dashed_back=_ring(.52,.245)
+		_solid_back=_ring(1.0,.245)
 	var view := Node3D.new()
 	view.name="MarshIsland"
 	add_child(view)
 	view.global_position=at+Vector3.UP*HEIGHT
 	view.add_to_group("marsh_island")
-	_part(view,"Warning",_dashed,_ink(Color("d4c38c")),Vector3.ZERO)
-	_part(view,"LiveBoundary",_solid,_ink(Color("8ee6be")),Vector3.ZERO)
-	_part(view,"Remnant",_dashed,_ink(Color("537a69")),Vector3.ZERO)
-	var centre := _part(view,"CinderBed",Resources.cylinder(RADIUS-.08,RADIUS-.08,.018,32),_ink(Color("264e43")),Vector3.DOWN*.020)
+	# The dark insets lie inside the exact original outer radius and share
+	# the dashed warning / continuous live topology. Depth is still tested.
+	_part(view,"WarningBacking",_dashed_back,_ink(Layers.MARSH_INSET),Vector3.DOWN*.006)
+	_part(view,"LiveBacking",_solid_back,_ink(Layers.MARSH_INSET),Vector3.DOWN*.006)
+	_part(view,"Warning",_dashed,_ink(Layers.MARSH_WARNING),Vector3.ZERO)
+	_part(view,"LiveBoundary",_solid,_ink(Layers.MARSH_LIVE),Vector3.ZERO)
+	_part(view,"Remnant",_dashed,_ink(Layers.MARSH_REMNANT),Vector3.ZERO)
+	var centre := _part(view,"CinderBed",Resources.cylinder(RADIUS-.08,RADIUS-.08,.018,32),_ink(Layers.MARSH_BED),Vector3.DOWN*.020)
 	var bars := Node3D.new()
 	bars.name="LiveHatching"
 	view.add_child(bars)
 	for i in [-1,0,1]:
-		var bar := _part(bars,"Slash%d" % (i+1),Resources.box(Vector3(.10,.016,1.15 if i==0 else .78)),_ink(Color("a9d8b8")),Vector3(i*.36,.015,0))
+		var bar := _part(bars,"Slash%d" % (i+1),Resources.box(Vector3(.10,.016,1.15 if i==0 else .78)),_ink(Layers.MARSH_HATCH),Vector3(i*.36,.015,0))
 		bar.rotation.y=.55
 	var ticks := MultiMesh.new()
 	ticks.transform_format=MultiMesh.TRANSFORM_3D
@@ -248,7 +257,7 @@ func _build_view(at: Vector3) -> Node3D:
 	var gauge := MultiMeshInstance3D.new()
 	gauge.name="ClockTeeth"
 	gauge.multimesh=ticks
-	gauge.material_override=_ink(Color("d5e0bb"))
+	gauge.material_override=_ink(Layers.MARSH_HATCH)
 	gauge.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.add_child(gauge)
 	centre.hide()
@@ -259,12 +268,14 @@ func _render(s: Dictionary) -> void:
 	var warning: bool=s.phase==&"warning"
 	var live: bool=s.phase==&"active"
 	view.get_node("Warning").visible=warning
+	view.get_node("WarningBacking").visible=warning
 	view.get_node("LiveBoundary").visible=live
+	view.get_node("LiveBacking").visible=live
 	view.get_node("CinderBed").visible=live
 	view.get_node("LiveHatching").visible=live
 	var remnant: MeshInstance3D=view.get_node("Remnant")
 	remnant.visible=not warning and not live
-	remnant.material_override.albedo_color=Color("537a69").lerp(Color("162c29"),clampf(s.age/FADE_S,0,1)) if remnant.visible else Color("537a69")
+	remnant.material_override.albedo_color=Layers.MARSH_REMNANT.lerp(Color("2c2028"),clampf(s.age/FADE_S,0,1)) if remnant.visible else Layers.MARSH_REMNANT
 	var gauge: MultiMeshInstance3D=view.get_node("ClockTeeth")
 	gauge.visible=warning or live
 	gauge.multimesh.visible_instance_count=clampi(ceili(float(TEETH)*(s.age/WARNING_S if warning else s.remaining/ACTIVE_S)) if gauge.visible else 0,0,TEETH)

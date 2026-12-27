@@ -2,6 +2,12 @@
 // parameters. Matte like the game's Stylized materials; a soft lighter belly from the surface
 // normal; rim light for edge readability; optional fresnel alpha for the Ghost.
 uniform sampler2D coat_mask : hint_default_black, filter_linear_mipmap, repeat_disable;
+// Optional original anatomical pilot atlas (nose pigment, inner-ear pigment,
+// fine static coat grain). UVs and existing calico/tabby masks are unchanged.
+uniform bool feline_style = false;
+uniform sampler2D feline_detail : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform vec4 nose_color : source_color = vec4(0.31, 0.22, 0.22, 1.0);
+uniform vec4 inner_ear_color : source_color = vec4(0.55, 0.40, 0.38, 1.0);
 uniform vec4 fur_color : source_color = vec4(0.93, 0.89, 0.82, 1.0);
 uniform vec4 marking_color : source_color = vec4(0.86, 0.50, 0.22, 1.0);
 uniform vec4 patch_color : source_color = vec4(0.18, 0.17, 0.19, 1.0);
@@ -43,8 +49,19 @@ void fragment() {
 	c = mix(c, chest_color.rgb, zones.b * chest_amount);
 	c = mix(c, muzzle_color.rgb, zones.g * muzzle_amount);
 	c = mix(c, socks_color.rgb, zones.r * socks_amount);
+	float surface_roughness = roughness_value;
+	if (feline_style) {
+		vec3 detail = texture(feline_detail, UV).rgb;
+		float grain = (detail.b - 0.5) * 2.0;
+		// Fine mipmapped coat flecks, restrained enough not to shimmer at the
+		// actual gameplay camera. Small nose/ear pigmentation follows the UVs.
+		c *= 1.0 + grain * 0.16;
+		c = mix(c, inner_ear_color.rgb, detail.g * 0.56);
+		c = mix(c, nose_color.rgb, detail.r * 0.95);
+		surface_roughness = clamp(roughness_value + grain * 0.055 - detail.r * 0.17, 0.40, 0.97);
+	}
 	ALBEDO = c;
-	ROUGHNESS = roughness_value;
+	ROUGHNESS = surface_roughness;
 	METALLIC = metallic_value;
 	SPECULAR = specular_value;
 	RIM = rim_amount;

@@ -17,6 +17,55 @@ const COAT_SHADER := "res://shaders/cat/cat_coat.gdshader"
 const COAT_ALPHA_SHADER := "res://shaders/cat/cat_coat_alpha.gdshader"
 const EYE_SHADER := "res://shaders/cat/cat_eye.gdshader"
 const COAT_MASK := "res://assets/models/cats/c2_cat/export/c2_coat_mask.png"
+const FELINE_DETAIL := "res://assets/models/cats/c2_cat/export/ritual_feline_detail.png"
+## Grounded anatomy for the seven released species. Identity, original rollback
+## palettes, rarity, effects and physical scale remain CatRegistry's.
+const FELINE_STYLE := {
+	# Warm ash calico, not bright toy-beige; the same original patch layout.
+	&"normal_cat": {"nose": Color("503839"), "ear": Color("aa7e76"), "palette": {
+		"fur": Color("b79d83"), "marking": Color("a3673e"), "patch": Color("302b2a"),
+		"belly": Color("d2c2ac"), "socks": [Color("cbbbab"), 0.62], "muzzle": [Color("d8c6b5"), 0.47],
+		"chest": [Color("c5b29f"), 0.42], "iris": Color("8ca15c"), "iris_inner": Color("b3b872")}},
+	# A large natural-looking smoky lilac body remains the heavy species.
+	&"fat_cat": {"nose": Color("49364a"), "ear": Color("8b6f93"), "palette": {
+		"fur": Color("82738e"), "marking": Color("665d78"), "patch": Color("453c52"),
+		"belly": Color("b2a6b8"), "socks": [Color("b8aebd"), 0.46], "muzzle": [Color("c4b8c5"), 0.40],
+		"chest": [Color("afa4b7"), 0.36], "iris": Color("c9a35a"), "iris_inner": Color("e8cd88")}},
+	# Keep the original Black base value/rim and pale eyes on a dark floor,
+	# but trade the brighter violet patches for natural smoky graphite.
+	&"black_cat": {"nose": Color("312d38"), "ear": Color("68565e"), "palette": {
+		"marking": Color("54505b"), "patch": Color("29272c"), "belly": Color("817b88"),
+		"socks": [Color("96909a"), 0.73], "muzzle": [Color("a49da5"), 0.66],
+		"chest": [Color("88828d"), 0.56]}},
+	# Real ginger tabby, notably warm at the camera. Keep its exact broad
+	# authored flank/forehead stripe mask and its recognisable green eyes.
+	&"orange_cat": {"nose": Color("6d4031"), "ear": Color("ae7a59"), "palette": {
+		"fur": Color("d08a50"), "marking": Color("a66233"), "patch": Color("794223"),
+		"belly": Color("dfb78a"), "socks": [Color("e0bc92"), 0.35], "muzzle": [Color("e3c3a0"), 0.53],
+		"chest": [Color("dcb592"), 0.35], "iris": Color("72a782"), "iris_inner": Color("b8d5a5")}},
+	# A warm burnished rare coat. Still reflective and sparkling, not chrome
+	# or plastic. Metallic/glow/trail identity is otherwise unchanged.
+	&"golden_cat": {"nose": Color("704921"), "ear": Color("b7844c"), "palette": {
+		"fur": Color("c59a46"), "marking": Color("9c7334"), "patch": Color("7d512a"),
+		"belly": Color("e0bf83"), "socks": [Color("dcc086"), 0.42], "muzzle": [Color("e5c28a"), 0.42],
+		"chest": [Color("ddbd85"), 0.36], "metallic": 0.30, "roughness": 0.54,
+		"iris": Color("906026"), "iris_inner": Color("d2a15c")}},
+	# Preserve actual spectral coat, phase alpha, hover, shadows and luminous
+	# iris. Muted internal markings and a cool pigment, not an opaque muzzle.
+	&"ghost_cat": {"nose": Color("4e99b1"), "ear": Color("76bdc8"), "palette": {
+		"marking": Color("5a9ebc"), "patch": Color("4a7b94"), "belly": Color("d3eaf0"),
+		"socks": [Color("d3eaf0"), 0.30], "muzzle": [Color("e0f0f3"), 0.30]}},
+	# Actual existing mantle stays on its bones, independent of the body morph.
+	# Moss, lichen and pale medicinal eyes remain the identifying species cues.
+	&"mushroom_cat": {"nose": Color("3e4b40"), "ear": Color("797b61"), "palette": {
+		"marking": Color("536052"), "patch": Color("3b423e"), "belly": Color("b0ab96"),
+		"muzzle": [Color("bcb79f"), 0.46], "chest": [Color("aaa88f"), 0.43] }},
+}
+
+static func feline_style(look: Dictionary, look_id: StringName) -> Dictionary:
+	if FELINE_STYLE.has(look_id): return FELINE_STYLE[look_id]
+	if look.is_empty() and look_id == &"": return FELINE_STYLE[&"normal_cat"]
+	return {}
 
 ## Coat and eye rendering shared by every species.
 const STYLE := {
@@ -105,7 +154,14 @@ static func derive(look: Dictionary) -> Dictionary:
 		p["shadow"] = false
 	return p
 
-static func make_coat(p: Dictionary) -> ShaderMaterial:
+static func art_palette(p: Dictionary, feline: Dictionary) -> Dictionary:
+	if feline.is_empty(): return p
+	var grounded := p.duplicate(true)
+	for key in feline.get("palette", {}): grounded[key] = feline.palette[key]
+	return grounded
+
+static func make_coat(p: Dictionary, feline: Dictionary = {}) -> ShaderMaterial:
+	p = art_palette(p, feline)
 	var m := ShaderMaterial.new()
 	m.shader = load(COAT_ALPHA_SHADER if p.has("alpha_center") else COAT_SHADER)
 	m.set_shader_parameter("coat_mask", load(String(p.get("mask", COAT_MASK))))
@@ -124,18 +180,32 @@ static func make_coat(p: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("alpha_center", float(p.get("alpha_center", 1.0)))
 	m.set_shader_parameter("alpha_edge", float(p.get("alpha_edge", 1.0)))
 	m.set_shader_parameter("use_zones", true)
+	if not feline.is_empty():
+		m.set_shader_parameter("feline_style", true)
+		m.set_shader_parameter("feline_detail", load(FELINE_DETAIL))
+		m.set_shader_parameter("nose_color", feline["nose"])
+		m.set_shader_parameter("inner_ear_color", feline["ear"])
 	for zone in ["socks", "muzzle", "chest"]:
 		if p.has(zone):
 			m.set_shader_parameter(zone + "_color", p[zone][0])
 			m.set_shader_parameter(zone + "_amount", float(p[zone][1]))
 	return m
 
-static func make_eye(p: Dictionary) -> ShaderMaterial:
+static func make_eye(p: Dictionary, feline: Dictionary = {}) -> ShaderMaterial:
+	p = art_palette(p, feline)
 	var m := ShaderMaterial.new()
 	m.shader = load(EYE_SHADER)
 	m.set_shader_parameter("iris_color", p["iris"])
 	m.set_shader_parameter("iris_inner", p["iris_inner"])
 	for key in ["iris_radius", "pupil_radius", "pupil_slit", "highlight"]:
 		m.set_shader_parameter(key, float(STYLE[key]))
+	if not feline.is_empty():
+		# Adult feline cornea: the coloured iris fills the visible aperture,
+		# restrained catchlight, slender vertical pupil, no bright white orb.
+		m.set_shader_parameter("iris_radius", 0.88)
+		m.set_shader_parameter("pupil_radius", 0.30)
+		m.set_shader_parameter("pupil_slit", 0.92)
+		m.set_shader_parameter("highlight", 0.23)
+		m.set_shader_parameter("sclera_color", Color("342822"))
 	m.set_shader_parameter("glow", float(p.get("eye_glow", 0.0)))
 	return m

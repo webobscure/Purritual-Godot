@@ -52,8 +52,31 @@ jobs:
         if: steps.toolchain.outputs.cache-hit != 'true'
         run: bash tools/ci/install-godot.sh
 
+      # Keep the mandatory gameplay tests in a separate disposable checkout.
+      # Move it outside the export project so test classes/assets cannot enter the PCK.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: critical-source
+          sparse-checkout: |
+            ${{ steps.runtime.outputs.paths }}
+            /tests/test_exit.gd*
+            /tests/newcomer_journey.gd*
+            /tests/normal_ritual_journey.gd*
+            /tests/critical_gameplay_journey.gd*
+            /tests/profile_archive_protection_test.*
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Mandatory gameplay and profile checks (before export)
+        run: |
+          mv critical-source "$RUNNER_TEMP/purritual-critical-source"
+          GODOT="$XDG_DATA_HOME/bin/godot" bash "$RUNNER_TEMP/purritual-critical-source/tools/ci/critical-gate.sh"
+
       - name: Import, export three packages and smoke-test the packaged game
         run: GODOT="$XDG_DATA_HOME/bin/godot" bash tools/ci/export-desktop.sh "$RUNNER_TEMP/packages"
+
+      - name: Create offline playtest instructions and package checksums
+        run: python3 tools/ci/create-playtest-kit.py "$RUNNER_TEMP/packages" "$(git rev-parse HEAD)"
 
       # Raw single-file uploads preserve each package's own format and avoid double zipping.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -71,6 +94,12 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ runner.temp }}/packages/PURRITUAL-Linux-x86_64.tar.gz
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/packages/PURRITUAL-Playtest-kit.zip
           archive: false
           retention-days: 3
           if-no-files-found: error

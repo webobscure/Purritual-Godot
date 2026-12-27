@@ -138,6 +138,20 @@ echo "done"
 fi
 suite "COMMON CAT RIG (rollback model)" rig_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 suite "C2 CAT MODEL / SPECIES" c2_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 50 yes
+# Reversible ordinary feline art pilot: actual imported shape, matched poses,
+# genuine E capture/cradle/throw, and source binary/rig integrity.
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "feline_art_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FELINE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-feline-art.sh" >"$FELINE_LOG" 2>&1; then
+		FAILED+=("FELINE ART FROM F5")
+		tail -50 "$FELINE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^FELINE CAMERA' "$FELINE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s +0 }' "$FELINE_LOG")))
+	rm -f "$FELINE_LOG"
+fi
+
 suite "CAT FULL CYCLE" cat_cycle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "cat_temperament_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
@@ -165,6 +179,18 @@ suite "RUN RECAP" run_recap_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "LAST WOUND" last_wound_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN REPORT" run_report_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "WORLD" world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
+suite "STATIC DECOR BATCHES (087)" static_decor_batch_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "static_decor_batch_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	BATCH_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-static-decor-batches.sh" >"$BATCH_LOG" 2>&1; then
+		FAILED+=("STATIC DECOR BATCHES FROM F5")
+		tail -55 "$BATCH_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^BATCH F5' "$BATCH_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$BATCH_LOG")))
+	rm -f "$BATCH_LOG"
+fi
 suite "FORKED OMENS (D16-A TRIAL)" ritual_routes_trial_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "FOREST WINDFALL (023)" forest_windfall_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "forest_windfall_journey" =~ $ONLY ) ]]; then
@@ -573,6 +599,20 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "settings_recovery_journey" 
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$PROFILE_LOG")))
 	rm -f "$PROFILE_LOG"
 fi
+
+# 089. Independent low-machine graphics preferences: native pause controls,
+# actual workload property counts, exact restart/profile and real boss warning.
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "graphics_quality_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES+1))
+	GRAPHICS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-graphics-quality.sh" >"$GRAPHICS_LOG" 2>&1; then
+		FAILED+=("GRAPHICS QUALITY FROM F5 (089)")
+		tail -65 "$GRAPHICS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^GRAPHICS ' "$GRAPHICS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$GRAPHICS_LOG")))
+	rm -f "$GRAPHICS_LOG"
+fi
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "history_recovery_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
 	RECOVERY_LOG="$(mktemp)"
@@ -621,6 +661,18 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "achievement_v2_journey" =~ 
 	grep -E '^checks:|^RESULT:|^V2 F5' "$V2_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$V2_LOG")))
 	rm -f "$V2_LOG"
+fi
+suite "THREAT LAYERS (085)" threat_layers_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "threat_layers_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	LAYER_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-threat-layers.sh" >"$LAYER_LOG" 2>&1; then
+		FAILED+=("THREAT LAYERS FROM F5")
+		tail -55 "$LAYER_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^LAYER F5' "$LAYER_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$LAYER_LOG")))
+	rm -f "$LAYER_LOG"
 fi
 suite "FIELD BESTIARY" field_bestiary_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "ARCHIVE ROTATION PROTECTION (080)" profile_archive_protection_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
@@ -1137,6 +1189,36 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "profile_compatibility" 
 	rm -f "$COMPAT_LOG"
 fi
 
+
+
+# 086 measured real-time startup/paused-guide verification. Opt-in because
+# actual wall measurements are noisy/expensive under a busy CI runner.
+if [[ "$(uname -s)" == Linux ]] && [[ "${ONLY:-}" == *startup_preparation* ]]; then
+	echo
+	echo "=== STARTUP PREPARATION FROM REAL-TIME F5 ==="
+	SUITES=$((SUITES + 1))
+	STARTUP_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-startup-preparation.sh" >"$STARTUP_LOG" 2>&1; then
+		FAILED+=("STARTUP PREPARATION FROM F5")
+		tail -50 "$STARTUP_LOG"
+	fi
+	grep -E '^PREP_RESULT|^PREP_SIGNATURE|^PREP_PAUSE|^checks:|^RESULT:' "$STARTUP_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$STARTUP_LOG")))
+	rm -f "$STARTUP_LOG"
+fi
+
+# 088 retained long-fight presentation pools, actual F5 and seeded wave peaks.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "long_fight_effects" =~ $ONLY ]]; then
+	echo "=== LONG FIGHT EFFECT LIMITS FROM F5 ==="
+	FX_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-long-fight-effects.sh" >"$FX_LOG" 2>&1; then
+		FAILED+=("LONG FIGHT EFFECT LIMITS FROM F5")
+		tail -55 "$FX_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^FX_SIGNATURE ' "$FX_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FX_LOG")))
+	rm -f "$FX_LOG"
+fi
 
 echo
 echo "================================="

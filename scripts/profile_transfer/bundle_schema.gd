@@ -157,6 +157,9 @@ static func decode(id: String, text: String) -> Dictionary:
 		"accessibility":
 			for key in ["reduced","large_text","large_cursor"]:
 				if obj.has(key) and not obj[key] is bool:return _bad()
+			# Optional 089 workload switches: missing old V1 fields mean full detail.
+			for key in ["graphics_background_particles","graphics_shadows","graphics_dense_decor"]:
+				if obj.has(key) and not obj[key] is bool:return _blocked()
 			for key in ["volume_master","volume_environment","volume_effects"]:
 				if obj.has(key) and (not SafeFile.integer(obj[key]) or obj[key]<0 or obj[key]>100):return _bad()
 		"archive":

@@ -95,9 +95,10 @@ func _journey() -> void:
 	var real_radius: float=site.radius
 	var wood:Node=main.get_node("Arena/Ground")
 	var ground_y:=0.0
-	for mesh: MeshInstance3D in wood.find_children("*","MeshInstance3D",true,false):
-		if mesh.mesh is CylinderMesh and absf(mesh.mesh.top_radius-mesh.mesh.bottom_radius)<.00001:
-			var aabb: AABB=mesh.global_transform*mesh.get_aabb()
+	var static_decor:Script=load("res://scripts/presentation/static_decor_batch.gd")
+	for record in static_decor.records(wood):
+		if record.mesh is CylinderMesh and absf(record.mesh.top_radius-record.mesh.bottom_radius)<.00001:
+			var aabb: AABB=record.transform*record.mesh.get_aabb()
 			ground_y=maxf(ground_y,aabb.end.y)
 	if not expect(site.phase==&"warning" and _view_ok(site,true,false) and site.view.global_position.y-.035>ground_y and manager.hits==0,"actual warning boundary visible above the highest raised floor patch, not yet harmful"):return
 	if not await _pause(menu):return

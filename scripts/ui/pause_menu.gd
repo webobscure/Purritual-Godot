@@ -28,6 +28,7 @@ const TrialsPage := preload("res://scripts/ui/optional_challenges_page.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
 const AudioSettings := preload("res://scripts/ui/audio_settings.gd")
+const GraphicsSettings := preload("res://scripts/ui/graphics_settings.gd")
 const ProfilePage := preload("res://scripts/ui/profile_transfer_page.gd")
 const REASON := &"player_pause"
 const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
@@ -36,6 +37,8 @@ const STONE := Color(0.1, 0.06, 0.13, 0.97)
 
 var _sound: Button
 var _sound_page: AudioSettings
+var _graphics_button: Button
+var _graphics_page: GraphicsSettings
 var _profile_button: Button
 var _profile_page: ProfilePage
 var _state: String = ""
@@ -116,6 +119,7 @@ func _input(event: InputEvent) -> void:
 	elif _profile_page.visible:
 		if not _profile_page.picker_open(): PadMenu.route(event, _profile_page, _profile_page.request_back)
 	elif _sound_page.visible: PadMenu.route(event, _sound_page, _close_sound)
+	elif _graphics_page.visible: PadMenu.route(event, _graphics_page, _close_graphics)
 	elif _settings_page.visible: PadMenu.route(event, _settings_page, _close_settings)
 	elif _practice_page.visible: PadMenu.route(event, _practice_page, _close_practice)
 	else: PadMenu.route(event, _menu, resume)
@@ -133,6 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _bindings.visible: _close_controls()
 		elif _profile_page.visible: _profile_page.request_back()
 		elif _sound_page.visible: _close_sound()
+		elif _graphics_page.visible: _close_graphics()
 		elif _settings_page.visible: _close_settings()
 		elif _practice_page.visible: _close_practice()
 		else: resume()
@@ -181,6 +186,7 @@ func resume() -> void:
 	if _bindings.visible: _close_controls()
 	if _profile_page.visible: _close_profile()
 	if _sound_page.visible: _close_sound()
+	if _graphics_page.visible: _close_graphics()
 	if _settings_page.visible: _close_settings()
 	if _practice_page.visible: _close_practice()
 	_root.visible = false
@@ -522,6 +528,16 @@ func _build_settings() -> void:
 	_settings_page.add_child(local_row)
 	_sound.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	local_row.add_child(_sound)
+	_graphics_button=_button("Graphics")
+	_graphics_button.name="GraphicsOptions"
+	_graphics_button.custom_minimum_size.y=48
+	_graphics_button.add_theme_font_size_override("font_size",24)
+	_graphics_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_graphics_button.pressed.connect(_open_graphics)
+	local_row.add_child(_graphics_button)
+	_graphics_page=GraphicsSettings.new()
+	_centre.add_child(_graphics_page)
+	_graphics_page.closed.connect(_close_graphics)
 	_profile_button=_button("Local profile")
 	_profile_button.name="ProfileOptions"
 	_profile_button.custom_minimum_size.y=48
@@ -529,6 +545,13 @@ func _build_settings() -> void:
 	_profile_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_profile_button.pressed.connect(_open_profile)
 	local_row.add_child(_profile_button)
+	# A translated long label must not sit against its border when this
+	# three-button row reaches its minimum width with large text.
+	for option:Button in local_row.get_children():
+		for state in ["normal","hover","pressed","focus"]:
+			var plate:=option.get_theme_stylebox(state)
+			plate.set_content_margin(SIDE_LEFT,12.0)
+			plate.set_content_margin(SIDE_RIGHT,12.0)
 	_profile_page=ProfilePage.new()
 	_centre.add_child(_profile_page)
 	_profile_page.closed.connect(_close_profile)
@@ -669,7 +692,7 @@ func _build_large_text_setting() -> void:
 func _sync_text() -> void:
 	_large_text.set_pressed_no_signal(Accessibility.large_text)
 	_text_note.visible = Accessibility.text_save_error != OK
-	for panel in [_settings_page, _practice_page, _bindings, _loadout, _history, _sound_page, _map_page, _profile_page]:
+	for panel in [_settings_page, _practice_page, _bindings, _loadout, _history, _sound_page, _graphics_page, _map_page, _profile_page]:
 		Accessibility.fit_static_text(panel)
 	_layout()
 
@@ -692,3 +715,13 @@ func _close_profile() -> void:
 	_profile_page.dismiss()
 	_settings_page.show()
 	_profile_button.grab_focus()
+
+func _open_graphics()->void:
+	if not _settings_page.visible:return
+	_settings_page.hide()
+	_graphics_page.open()
+
+func _close_graphics()->void:
+	_graphics_page.dismiss()
+	_settings_page.show()
+	_graphics_button.grab_focus()

@@ -16,11 +16,11 @@ angle=2*np.pi*u
 up=np.sin(angle)
 back=np.clip((up-.22)/.78,0,1)[...,None]
 belly=np.clip((-up-.20)/.8,0,1)[...,None]
-side=np.array([207.,143.,75.])
-img=(side*(1-back)+np.array([174.,104.,51.])*back)*(1-belly)+np.array([233.,202.,139.])*belly
+side=np.array([183.,140.,91.])
+img=(side*(1-back)+np.array([146.,108.,72.])*back)*(1-belly)+np.array([212.,185.,143.])*belly
 # A narrow mottled saddle, not a mane or a separate stripe decal.
 saddle=(.22*np.exp(-((u-.25)/.032)**2)*(0.55+.45*np.cos(8*v+1)**2))[...,None]
-img=img*(1-saddle)+np.array([99.,56.,37.])*saddle
+img=img*(1-saddle)+np.array([104.,78.,55.])*saddle
 # Asymmetric broken rosettes; (u,v,uRadius,vRadius,rotation,phase).
 # Four exposed longitudinal rows and several smaller shoulder/haunch accents.
 MARKS=[
@@ -41,24 +41,28 @@ for uc,vc,rx,ry,rot,ph in MARKS:
     X=x*np.cos(rot)-y*np.sin(rot);Y=x*np.sin(rot)+y*np.cos(rot)
     t=np.arctan2(Y,X); r=np.hypot(X,Y)
     # Natural-looking irregular boundary, never identical circles.
-    w=1+.14*np.sin(3*t+ph)+.075*np.sin(5*t-1.2*ph)
+    w=1+.17*np.sin(3*t+ph)+.092*np.sin(5*t-1.2*ph)+.031*np.sin(9*t+2.3*ph)
     d=r/w
     outer=np.clip((1.04-d)/.077,0,1)
-    inner=np.clip((.65-d)/.10,0,1)
+    inner=np.clip((.73-d)/.118,0,1)
     # Warm umber center, then a strong near-black incomplete rim. Two small
     # breaks on varying angles preserve the recognizable Bengal rosette.
-    paint(outer,[117,66,34]); paint(inner*.7,[166,100,51])
+    paint(outer,[118,82,52]); paint(inner*.72,[154,116,76])
     gap=np.maximum(np.maximum(0,(np.cos(t-ph)-.91)/.075),np.maximum(0,(np.cos(t-ph-2.55)-.96)/.040))
     rim=outer*(1-inner)*(1-np.clip(gap,0,1))
-    paint(rim,[43,29,26])
+    paint(rim,[52,37,29])
 
 # Solid tear marks near shoulder and restrained ventral spots, smaller than the
 # hallmark rosettes. They are pigments on the actual closed mesh, not floating.
 for uc,vc,rx,ry in [(0.01,.066,.025,.042),(.135,.065,.022,.042),(.29,.060,.019,.032),(.42,.071,.023,.046),(.527,.079,.026,.038),(.59,.51,.025,.047),(.76,.58,.020,.034),(.93,.26,.024,.044),(.93,.43,.018,.036),(.57,.89,.015,.037)]:
     x=((u-uc+.5)%1-.5)/rx;y=(v-vc)/ry
     r=np.hypot(x,y)*(1+.12*np.sin(np.arctan2(y,x)*3))
-    paint(np.clip((1.0-r)/.14,0,1),[68,38,27])
+    paint(np.clip((1.0-r)/.14,0,1),[66,48,36])
 
+# Fine, restrained short-hair direction along the anatomical V axis;
+# deterministic and periodic around the U seam, no gameplay or external RNG.
+grain=.018*np.sin(2*np.pi*(93*u+3.1*np.sin(2*np.pi*7*v)))*np.sin(2*np.pi*13*v)+.012*np.sin(2*np.pi*153*u+1.6*np.cos(2*np.pi*19*v))
+img*=1+grain[...,None]
 out=Path(__file__).resolve().parents[1]/'assets/models/great_one/bengal/bengal_coat.png'
 out.parent.mkdir(parents=True,exist_ok=True)
 Image.fromarray(np.uint8(np.clip(img+.5,0,255)),mode='RGB').save(out,optimize=True)
