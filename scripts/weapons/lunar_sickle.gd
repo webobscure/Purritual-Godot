@@ -18,6 +18,7 @@ var returning := false
 var at := Vector3.ZERO
 var direction := Vector3.FORWARD
 var _distance := 0.0
+var _flight_stats: Dictionary = {}
 var _life := 0.0
 var _run := -1
 var _phase := ""
@@ -81,6 +82,7 @@ func _release() -> void:
 	direction = aim.normalized()
 	_distance = 0.0
 	_life = Balance.LUNAR_SICKLE_LIFE_S
+	_flight_stats = stats().duplicate()
 	_out_hits.clear()
 	_home_hits.clear()
 	returning = false
@@ -89,6 +91,7 @@ func _release() -> void:
 	_visual.material_override = _out_mat
 	_visual.visible = true
 	_place_visual()
+	Events.armament_cue.emit(&"lunar_sickle", false, at + Vector3.UP * LIFT, 0, _run)
 
 func clear_context() -> void:
 	active = false
@@ -96,6 +99,7 @@ func clear_context() -> void:
 	_out_hits.clear()
 	_home_hits.clear()
 	_phase = ""
+	_flight_stats.clear()
 	_run = -1
 	if is_instance_valid(_visual): _visual.visible = false
 
@@ -120,7 +124,7 @@ func _physics_process(delta: float) -> void:
 		direction = toward / length
 		distance = minf(length, Balance.LUNAR_SICKLE_SPEED_HOME * delta)
 	else:
-		distance = minf(distance, Balance.LUNAR_SICKLE_REACH_M - _distance)
+		distance = minf(distance, float(_flight_stats.reach) - _distance)
 	var proposed := old + direction * distance
 	var safe := _safe_fraction(old, proposed)
 	at = old.lerp(proposed, safe)
@@ -134,7 +138,7 @@ func _physics_process(delta: float) -> void:
 			return
 	else:
 		_distance += distance * safe
-		if safe < 1.0 or _distance >= Balance.LUNAR_SICKLE_REACH_M - EPS:
+		if safe < 1.0 or _distance >= float(_flight_stats.reach) - EPS:
 			returning = true
 			_visual.material_override = _home_mat
 	_place_visual()
@@ -221,12 +225,13 @@ func _strike_segment(a: Vector3, b: Vector3, flight: int) -> void:
 		# Previous segment's origin, not current player position: a real returning
 		# blade approaches a guarded enemy from the other side.
 		var contact := Contact.snapshot(target, a, direction)
-		var amount: int = stats()["boss_damage" if _phase == "BOSS_FIGHT" else "damage"]
+		var amount: int = _flight_stats["boss_damage" if _phase == "BOSS_FIGHT" else "damage"]
 		var run := _run
 		ledger[id] = true # reserve before synchronous Health callbacks
 		var actual := h.apply_damage_amount(amount, loadout.player, a)
 		if actual > 0 and RunState.run_number == run:
 			accepted_hits += 1
+			Events.armament_cue.emit(&"lunar_sickle", true, contact.origin, actual, run)
 			if not is_instance_valid(_effects): _effects = get_tree().get_first_node_in_group("effects")
 			if is_instance_valid(_effects) and contact.origin.is_finite():
 				_effects.spark(contact.origin, HOME_INK if returning else OUT_INK, -contact.basis.z, 0.54, CombatFeedback.FX_LOW)

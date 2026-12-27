@@ -325,6 +325,17 @@ suite "RITUAL CAST VIEW" ritual_cast_view_test "\[PASS\]|\[FAIL\]|checks:|RESULT
 suite "SPELL MUZZLES" spell_muzzle_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL GESTURE" ritual_gesture_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "RITUAL STAFF / PLAYER PROP" ritual_staff_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "field_mounts_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" FieldMountsJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("field_mounts FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "NATIVE DISTRICT ENEMIES (D20-C)" district_enemy_roster_test "\[PASS\]|\[FAIL\]|DISTRICT_SAMPLE|NATIVE_LIVE|checks:|RESULT:" 80 yes
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
@@ -360,6 +371,7 @@ suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAI
 suite "RITUAL PRESENTATION (D5-B)" ritual_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL OFFERING RECEIPT (D15-O)" ritual_receipt_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "COMBAT FEEDBACK (D5-C)" combat_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "ARMAMENT FEEDBACK (045)" armament_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "IMPACT FEEDBACK" impact_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "PLAYABILITY (D7-A)" playability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "OFFERING AIM" offering_aim_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
@@ -548,6 +560,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "lunar_sickle_journey" =
 	grep -E '^checks:|^RESULT:' "$SICKLE_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$SICKLE_LOG")))
 	rm -f "$SICKLE_LOG"
+fi
+
+# 046: 15 real rank choices and Health measurements in ordinary F5 EN + RU.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "armament_ranks_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== ARMAMENT RANKS FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	RANKS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --armament-ranks >"$RANKS_LOG" 2>&1; then
+		FAILED+=("ARMAMENT RANKS FROM F5")
+		tail -45 "$RANKS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$RANKS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$RANKS_LOG")))
+	rm -f "$RANKS_LOG"
 fi
 
 # Accessibility journey: real keyboard and controller deliveries across two process launches.

@@ -21,6 +21,7 @@ extends Node3D
 
 const DEATH_RINGS := 6
 const ImpactMarksScript := preload("res://scripts/presentation/impact_marks.gd")
+const ArmamentFeedbackScript := preload("res://scripts/presentation/armament_feedback.gd")
 ## Effects' priorities, by value (Effects.Priority).
 const FX_LOW := 0
 const FX_MID := 1
@@ -37,6 +38,7 @@ var _edge_left := 0.0
 var _edge_strength := 0.0
 var _player: Node3D
 var impact_marks: ImpactMarksScript
+var armament_feedback: ArmamentFeedbackScript
 
 ## Counts, for tests and measurements.
 var deaths_shown := 0
@@ -76,6 +78,9 @@ func _ready() -> void:
 	impact_marks = ImpactMarksScript.new()
 	impact_marks.name = "ImpactMarks"
 	add_child(impact_marks)
+	armament_feedback = ArmamentFeedbackScript.new()
+	armament_feedback.name = "ArmamentFeedback"
+	add_child(armament_feedback)
 	Accessibility.changed.connect(_sync_edge)
 	Events.enemy_hit_number.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)

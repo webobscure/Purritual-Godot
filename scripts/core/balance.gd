@@ -68,15 +68,21 @@ const OATHFANG_LEVELS := [
 	{"bonus": 20, "window": 3.0},
 ]
 
-# 041 — staged Lunar Sickle. A returning crescent augments an accepted manual ritual.
-const LUNAR_SICKLE_LEVELS := [{}, {"damage": 8, "boss_damage": 6}]
+# 041/046 — Lunar Sickle. All card numbers are derived from these rank tables.
 const LUNAR_SICKLE_REACH_M := 7.0
 const LUNAR_SICKLE_SPEED_OUT := 11.0
 const LUNAR_SICKLE_SPEED_HOME := 14.0
 const LUNAR_SICKLE_RADIUS_M := 0.42
 const LUNAR_SICKLE_LIFE_S := 1.8
+const LUNAR_SICKLE_LEVELS := [
+	{}, {"damage": 8, "boss_damage": 6, "reach": LUNAR_SICKLE_REACH_M},
+	{"damage": 10, "boss_damage": 7, "reach": 7.0},
+	{"damage": 10, "boss_damage": 7, "reach": 8.0},
+	{"damage": 12, "boss_damage": 9, "reach": 8.0},
+	{"damage": 14, "boss_damage": 10, "reach": 9.0},
+]
 
-# 042 — Pilgrim's Censer: first functional rank, walking only.
+# 042/046 — Pilgrim's Censer: walking only, finite one-contact marks.
 const CENSER_STEP_M := 1.0
 const CENSER_RADIUS_M := 0.85
 const CENSER_LIFE_S := 1.4
@@ -84,10 +90,24 @@ const CENSER_CAP := 5
 const CENSER_DAMAGE := 7
 const CENSER_BOSS_DAMAGE := 4
 const CENSER_REHIT_S := 0.7
+const CENSER_LEVELS := [
+	{}, {"damage": CENSER_DAMAGE, "boss_damage": CENSER_BOSS_DAMAGE, "life": CENSER_LIFE_S, "radius": CENSER_RADIUS_M},
+	{"damage": 9, "boss_damage": 5, "life": 1.4, "radius": 0.85},
+	{"damage": 9, "boss_damage": 5, "life": 1.8, "radius": 0.85},
+	{"damage": 9, "boss_damage": 5, "life": 1.8, "radius": 1.0},
+	{"damage": 12, "boss_damage": 7, "life": 1.8, "radius": 1.0},
+]
 
 # 043 — a committed dagger swing spends its quiet interval, even on a miss.
 const VOW_BELL_QUIET_S := 1.4
 const VOW_BELL_BONUS := 10
+const VOW_BELL_LEVELS := [
+	{}, {"quiet_s": VOW_BELL_QUIET_S, "bonus": VOW_BELL_BONUS},
+	{"quiet_s": 1.4, "bonus": 13},
+	{"quiet_s": 1.2, "bonus": 13},
+	{"quiet_s": 1.2, "bonus": 16},
+	{"quiet_s": 1.1, "bonus": 20},
+]
 
 # --- ordinary cat (GameConfig.cats) ---------------------------------------------------
 const CAT_RADIUS_PX: float = 16.0             # 16 px

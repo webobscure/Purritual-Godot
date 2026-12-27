@@ -162,10 +162,22 @@ func _under_load() -> void:
 		var c := _cat(CatRegistry.NORMAL, main.pit.global_position)
 		sac_tried += 1
 		var accepted := AudioManager.admitted
-		main.pit._swallow(c, &"manual_throw")
+		var previous_start: int = AudioManager._last_start.get("ritual_accept", -1)
+		var offered: bool = main.pit._swallow(c, &"manual_throw")
+		var started: int = AudioManager._last_start.get("ritual_accept", -1)
+		# The offering emits synchronously. Inspect its new real WAV voice now,
+		# rather than after a render frame: under a loaded headless runner that
+		# frame may arrive >1 s later, past the 450 ms sound's natural expiry.
+		var heard := false
+		for k in AudioManager._voices.size():
+			var voice: Dictionary = AudioManager._voices[k]
+			if voice.get("event", "") == "ritual_accept" and int(voice.get("start", -1)) == started:
+				var player: AudioStreamPlayer = AudioManager._players[k]
+				if player.playing and player.bus == &"Ritual Effects" and player.stream == AudioManager._bank["ritual_accept"]:
+					heard = true
+					break
+		if offered and AudioManager.admitted > accepted and started != previous_start and heard: sac_heard += 1
 		await get_tree().process_frame
-		# The offering's own sound, not any meow already playing.
-		if AudioManager.admitted > accepted and AudioManager.playing_events().has("ritual_accept"): sac_heard += 1
 		# Then thirty cats all meowing at once (a whole crowd startled).
 		for k in 30: AudioManager.play("cat_meow")
 		burst_max = maxi(burst_max, AudioManager.instances("cat_meow"))
@@ -177,22 +189,43 @@ func _under_load() -> void:
 	check("every offering during the fight is heard", sac_heard == sac_tried, "%d of %d" % [sac_heard, sac_tried])
 	check("a Blessing taken mid-fight applies; its offerings after it are still heard",
 		BlessingRules.level(BlessingRegistry.SCENT_OF_THE_OFFERED) >= 1 and sac_heard == sac_tried)
+	# Capture this CRITICAL voice in the actual event (AudioManager is already
+	# connected), not after a potentially very late first rendered frame.
+	var summon: Dictionary = {}
+	var observe_summon := func() -> void:
+		var started: int = AudioManager._last_start.get("boss_summon", -1)
+		for k in AudioManager._voices.size():
+			var voice: Dictionary = AudioManager._voices[k]
+			if voice.get("event", "") != "boss_summon" or int(voice.get("start", -1)) != started: continue
+			var player: AudioStreamPlayer = AudioManager._players[k]
+			if not player.playing or player.bus != &"Ritual Environment" or player.stream != AudioManager._bank["boss_summon"]: continue
+			summon.merge({"slot":k, "start":started, "end":int(voice["end"])})
+			# At least one real competing burst while the new critical voice is
+			# definitely live, even on a runner whose next frame takes seconds.
+			for e in ["player_attack", "player_hit", "boss_hit", "cat_meow"]: AudioManager.play(e)
+			summon["uncut"] = AudioManager._voices[k].get("event", "") == "boss_summon" and int(AudioManager._voices[k].get("start", -1)) == started
+			break
+	Events.boss_summon_started.connect(observe_summon, CONNECT_ONE_SHOT)
 	main.flow.debug_force_summon()
 	for f in 600:
 		await get_tree().physics_frame
 		# The fight goes on around the cinematic: keep the noise up while it rises.
 		for e in ["player_attack", "player_hit", "boss_hit", "cat_meow"]: AudioManager.play(e)
 		if main.flow.state_name() == "BOSS_SUMMON": break
-	await get_tree().process_frame
-	check("the boss summon is heard over 100 enemies", AudioManager.playing_events().has("boss_summon"))
-	var cut := false
+	if Events.boss_summon_started.is_connected(observe_summon): Events.boss_summon_started.disconnect(observe_summon)
+	check("the boss summon is heard over 100 enemies", not summon.is_empty())
+	var cut := not bool(summon.get("uncut", false))
 	var stolen_before := AudioManager.stolen
-	var began := Time.get_ticks_msec()
-	# Its 1.8 s tone: watched for the first 1.5 s of real time, whatever the frame rate.
-	while Time.get_ticks_msec() - began < 1500:
+	var began: int = summon.get("start", AudioManager._now())
+	var ends: int = summon.get("end", began)
+	var sound_slot: int = summon.get("slot", -1)
+	# Watch the original voice's first 1.5 s of real (pause-adjusted) time.
+	# A slow frame crossing its natural 1.8 s end is expiry, not pre-emption.
+	while sound_slot >= 0 and AudioManager._now() - began < 1500:
 		await get_tree().physics_frame
+		if AudioManager._now() >= ends: break
 		for e in ["player_attack", "player_hit", "cat_meow"]: AudioManager.play(e)
-		if not AudioManager.playing_events().has("boss_summon"): cut = true
+		if AudioManager._now() < ends and (AudioManager._voices[sound_slot].get("event", "") != "boss_summon" or int(AudioManager._voices[sound_slot].get("start", -1)) != began): cut = true
 	check("…and runs on, uncut, while the fighting goes on", not cut, "lower sounds that took a voice meanwhile: %d" % (AudioManager.stolen - stolen_before))
 	check("no audio players accumulate", AudioManager.get_child_count() == AudioManager.MAX_VOICES)
 	await _ticks(60)

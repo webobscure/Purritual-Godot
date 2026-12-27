@@ -23,20 +23,20 @@ func _journey() -> void:
 	var run := root.get_node("RunState")
 	var upgrades: Script = load("res://scripts/progression/upgrade_registry.gd")
 	var card: Resource = upgrades.get_upgrade(CENSER)
-	if not expect(card != null and upgrades.all().size() == 15 and not upgrades.all().has(card), "first functional rank registered without changing ordinary deck"): return
+	if not expect(card != null and upgrades.all().size() == 18 and upgrades.all().has(card) and card.max_level == 5, "five ranks released in ordinary deck"): return
 	_game.waves.active = false
 	_game.enemy_spawner.clear()
 	_game.spawner.set_enabled(false)
 	for c: Node in get_nodes_in_group("cats"): c.queue_free()
 	_p.auto_attack = false
-	# Inject the XP threshold and a staged one-card pool for the test only.
+	# Inject the XP threshold and a narrowed one-card pool for the test only.
 	# Actual level-up screen and key choice take the real UpgradeDefinition.
 	run.upgrades.pool = func() -> Array: return [card]
 	run.experience.add_xp(run.experience.to_next())
 	for i in 45:
 		if _game.level_up.is_open(): break
 		await ticks(1)
-	if not expect(paused and _game.level_up.is_open() and _game.level_up.offers[0] == card, "actual level-up screen receives staged card"): return
+	if not expect(paused and _game.level_up.is_open() and _game.level_up.offers[0] == card, "actual level-up screen receives Censer card"): return
 	await key(KEY_1)
 	var w: Node = _p.weapons.weapon(CENSER)
 	if not expect(not paused and is_instance_valid(w) and run.upgrades.level_of(CENSER) == 1, "real choice installs first rank and resumes"): return

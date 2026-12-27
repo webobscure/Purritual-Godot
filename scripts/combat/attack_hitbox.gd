@@ -84,7 +84,8 @@ func _try_hit(node: Node) -> void:
 	var contact_run := RunState.run_number
 	var source_body := owner as Node3D
 	var at := source_body.global_position if is_instance_valid(source_body) else global_position
-	if observe_contact:
+	# A charged Bell also needs the same snapshot if no base marker listens.
+	if observe_contact or is_instance_valid(dagger_bonus_provider):
 		var target_body := health.get_parent() as Node3D
 		if target_body == null:
 			target_body = node as Node3D
@@ -96,7 +97,7 @@ func _try_hit(node: Node) -> void:
 	var extra: int = provider.reserve_dagger_bonus(health) if damage > 0 and is_instance_valid(provider) else 0
 	var actual := health.apply_described_damage_amount(damage + extra, owner, attacker_id, wound_kind, attack_run, at)
 	if extra > 0 and is_instance_valid(provider):
-		provider.finish_dagger_bonus(actual, contact_run)
+		provider.finish_dagger_bonus(actual, contact_run, contact.origin)
 	if actual > 0:
 		hit_landed.emit(node, actual)
 		if observe_contact and contact.origin.is_finite() and RunState.run_number == contact_run:

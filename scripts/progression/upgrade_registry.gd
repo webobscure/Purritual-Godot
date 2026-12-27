@@ -24,9 +24,6 @@ const GRAVE_SEAL := &"grave_seal"
 const OATHFANG := &"oathfang"
 const LUNAR_SICKLE := &"lunar_sickle"
 
-## Staged armaments are directly addressable for focused playtests, but not in the
-## seeded offer pool until the shared progression pass establishes all their ranks.
-const STAGED_ARMAMENTS := [&"lunar_sickle", &"pilgrim_censer", &"bell_of_the_vow"]
 const PILGRIM_CENSER := &"pilgrim_censer"
 const BELL_OF_THE_VOW := &"bell_of_the_vow"
 
@@ -38,7 +35,7 @@ static var _all: Dictionary = {}
 static func all() -> Array:
 	if _all.is_empty():
 		_build()
-	var out := _all.values().filter(func(d: UpgradeDefinition) -> bool: return not d.id in STAGED_ARMAMENTS)
+	var out := _all.values()
 	out.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return String(a.id) < String(b.id))
 	return out
 
@@ -70,7 +67,7 @@ static func _weapon(id: StringName, title: String, icon: StringName, notes: Arra
 	d.title = title
 	d.icon = icon
 	d.category = C.WEAPON
-	d.max_level = 5
+	d.max_level = notes.size()
 	d.weapon = id
 	# Uncommon and weighted up: measured, as RARE (weight 10 of 60) a weapon turned up in
 	# about one offer in eight, and in half the runs not once in the first six level-ups.
@@ -148,17 +145,42 @@ static func _build() -> void:
 		"Oath bonus 16 -> 20",
 	], 0.9, true)
 
-	_weapon(LUNAR_SICKLE, "LUNAR SICKLE", &"arc", [
-		"Ritual throws a returning crescent: 8 per pass (boss 6)",
-	], 0.9, true)
-	_all[LUNAR_SICKLE].max_level = 1
+	# All three now have their complete, measured five-rank progression. Their
+	# RUN-only flag leaves the original SLICE pool unaltered.
+	_weapon(LUNAR_SICKLE, "LUNAR SICKLE", &"arc", _lunar_notes(), 0.9, true)
+	_weapon(PILGRIM_CENSER, "PILGRIM'S CENSER", &"pilgrim_censer", _censer_notes(), 0.9, true)
+	_weapon(BELL_OF_THE_VOW, "BELL OF THE VOW", &"hourglass", _bell_notes(), 0.9, true)
 
-	_weapon(PILGRIM_CENSER, "PILGRIM'S CENSER", &"pilgrim_censer", [
-		"Walk 1 m to leave an ember for 1.4 s: 7 damage (boss 4)",
-	], 0.9, true)
-	_all[PILGRIM_CENSER].max_level = 1
+## The actual English card keys are assembled from the same immutable tables
+## used by combat. The ordinary Label localization resolves each complete key;
+## localization_test exercises every rank in RU, so table drift cannot silently
+## leave stale translated numbers or English fallbacks.
+static func _lunar_notes() -> Array:
+	var s := Balance.LUNAR_SICKLE_LEVELS
+	return [
+		"Ritual throws a returning crescent: %d per pass (boss %d)" % [s[1].damage, s[1].boss_damage],
+		"Damage per pass %d → %d (boss %d → %d)" % [s[1].damage, s[2].damage, s[1].boss_damage, s[2].boss_damage],
+		"Outbound reach %.0f → %.0f m" % [s[2].reach, s[3].reach],
+		"Damage per pass %d → %d (boss %d → %d)" % [s[3].damage, s[4].damage, s[3].boss_damage, s[4].boss_damage],
+		"Damage %d → %d (boss %d → %d), reach %.0f → %.0f m" % [s[4].damage, s[5].damage, s[4].boss_damage, s[5].boss_damage, s[4].reach, s[5].reach],
+	]
 
-	_weapon(BELL_OF_THE_VOW, "BELL OF THE VOW", &"hourglass", [
-		"Dagger after 1.4 s without swinging: +10 to first hit; a miss spends it",
-	], 0.9, true)
-	_all[BELL_OF_THE_VOW].max_level = 1
+static func _censer_notes() -> Array:
+	var s := Balance.CENSER_LEVELS
+	return [
+		"Walk %.0f m to leave an ember for %.1f s: %d damage (boss %d)" % [Balance.CENSER_STEP_M, s[1].life, s[1].damage, s[1].boss_damage],
+		"Ember damage %d → %d (boss %d → %d)" % [s[1].damage, s[2].damage, s[1].boss_damage, s[2].boss_damage],
+		"Ember life %.1f → %.1f s" % [s[2].life, s[3].life],
+		"Ember radius %.2f → %.2f m" % [s[3].radius, s[4].radius],
+		"Ember damage %d → %d (boss %d → %d)" % [s[4].damage, s[5].damage, s[4].boss_damage, s[5].boss_damage],
+	]
+
+static func _bell_notes() -> Array:
+	var s := Balance.VOW_BELL_LEVELS
+	return [
+		"Dagger after %.1f s without swinging: +%d to first hit; a miss spends it" % [s[1].quiet_s, s[1].bonus],
+		"First-hit bonus +%d → +%d" % [s[1].bonus, s[2].bonus],
+		"Quiet window %.1f → %.1f s" % [s[2].quiet_s, s[3].quiet_s],
+		"First-hit bonus +%d → +%d" % [s[3].bonus, s[4].bonus],
+		"Bonus +%d → +%d; quiet %.1f → %.1f s" % [s[4].bonus, s[5].bonus, s[4].quiet_s, s[5].quiet_s],
+	]

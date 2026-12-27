@@ -110,6 +110,7 @@ var control_enabled: bool = true:
 			ritual_cast.context_changed()
 		if is_instance_valid(weapons):
 			weapons.context_changed()
+		if is_instance_valid(_view):_view.refresh_field_context()
 		_publish_dash()
 		_refresh_offering_aim()
 		_refresh_catch_context()
@@ -174,6 +175,7 @@ func _ready() -> void:
 	weapons = WeaponLoadout.new()
 	weapons.player = self
 	add_child(weapons)
+	_view.bind_field_armaments(weapons)
 	_apply_attack_stats()
 	RunState.stat_changed.connect(_on_stat_changed)
 	RunState.run_started.connect(_on_run_started)
@@ -284,6 +286,10 @@ func _physics_process(delta: float) -> void:
 		model_root.rotation.y = lerp_angle(model_root.rotation.y, target_yaw, turn_speed * delta)
 
 	_apply_lean(wish, delta)
+	# Display only: the censer uses the free hand while voluntary resolved
+	# walking is actually happening, not on dash/knockback or wall-push.
+	var field_walk := is_instance_valid(censer) and voluntary and global_position.distance_squared_to(walk_from)>0.000001
+	if is_instance_valid(_view):_view.sync_field_walk(field_walk)
 	_update_view()
 	attack_area.rotation.y = attack_yaw if is_swinging() else model_root.rotation.y
 	if control_enabled and health.is_alive():

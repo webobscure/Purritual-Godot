@@ -4,6 +4,7 @@ extends Node3D
 ## refills without another metre walked. Dash, knockback and teleports cannot
 ## generate an ember. The held model is separate from this ground warning.
 const Targets := preload("res://scripts/weapons/armament_targets.gd")
+const Contact := preload("res://scripts/presentation/impact_contact.gd")
 const EPS := 0.00001
 const TRACK_TOLERANCE := 0.02
 const MAX_TARGETS := 16
@@ -40,7 +41,10 @@ func _ready() -> void:
 		marks.append({"node": m, "active": false, "serial": 0, "at": Vector3.ZERO, "life": 0.0})
 
 func set_level(l: int) -> void:
-	level = clampi(l, 1, 1) # first functional rank; rank cards arrive with 046
+	level = clampi(l, 1, Balance.CENSER_LEVELS.size() - 1)
+
+func stats() -> Dictionary:
+	return Balance.CENSER_LEVELS[level]
 
 func active_count() -> int:
 	var n := 0
@@ -128,13 +132,21 @@ func _place(at: Vector3) -> void:
 	chosen.serial = _serial
 	chosen.active = true
 	chosen.at = at
-	chosen.life = Balance.CENSER_LIFE_S
+	# Keep each real ember at the rank which laid it. An upgrade while an
+	# ember burns may not change its radius, lifetime, or damage retroactively.
+	var rank := stats()
+	chosen.life_max = rank.life
+	chosen.life = rank.life
+	chosen.radius = rank.radius
+	chosen.damage = rank.damage
+	chosen.boss_damage = rank.boss_damage
 	var node: MeshInstance3D = chosen.node
-	var r := Balance.CENSER_RADIUS_M
+	var r: float = chosen.radius
 	node.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(r, 1.0, r)), at + Vector3.UP * LIFT)
 	(node.material_override as StandardMaterial3D).albedo_color = INK
 	node.show()
 	deployments += 1
+	Events.armament_cue.emit(&"pilgrim_censer", false, at + Vector3.UP * 0.34, 0, _run)
 
 func clear_context() -> void:
 	_reset_walk()
@@ -172,7 +184,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		var node: MeshInstance3D = mark.node
 		var colour := INK
-		colour.a = lerpf(0.38, 1.0, float(mark.life) / Balance.CENSER_LIFE_S)
+		colour.a = lerpf(0.38, 1.0, float(mark.life) / float(mark.life_max))
 		(node.material_override as StandardMaterial3D).albedo_color = colour
 		if _target_wait.size() >= MAX_TARGETS:
 			continue
@@ -181,12 +193,15 @@ func _physics_process(delta: float) -> void:
 			continue
 		var h := Targets.health_from(target)
 		var origin: Vector3 = mark.at # target guard reads the contact's real origin
-		var amount := Balance.CENSER_BOSS_DAMAGE if phase == "BOSS_FIGHT" else Balance.CENSER_DAMAGE
+		var amount: int = mark.boss_damage if phase == "BOSS_FIGHT" else mark.damage
 		var id := target.get_instance_id()
-		if h.apply_damage(amount, loadout.player, origin):
+		var contact := Contact.snapshot(target, origin, Vector3.FORWARD)
+		var actual := h.apply_damage_amount(amount, loadout.player, origin)
+		if actual > 0:
 			_hide(mark) # only spend a mark for an accepted wound
 			if RunState.run_number == _run:
 				hits += 1
+				Events.armament_cue.emit(&"pilgrim_censer", true, contact.origin, actual, _run)
 			if not _legal() or phase != loadout.level_state:
 				break # synchronous callbacks can end the fight
 			_target_wait[id] = Balance.CENSER_REHIT_S
@@ -206,7 +221,7 @@ func _nearest(mark: Dictionary, candidates: Array, phase: String) -> Node3D:
 		if h == null or h.is_invulnerable():
 			continue
 		var d := Vector2(target.global_position.x - origin.x, target.global_position.z - origin.z).length_squared()
-		var r := Balance.CENSER_RADIUS_M + Targets.radius(target)
+		var r := float(mark.radius) + Targets.radius(target)
 		if d > r * r + EPS or not _clear_line(origin, target.global_position):
 			continue
 		var serial: int = (target as Enemy).serial if target is Enemy else 0

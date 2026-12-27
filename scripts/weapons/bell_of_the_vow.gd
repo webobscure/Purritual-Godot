@@ -14,6 +14,7 @@ var _run := -1
 var _swing := 0
 var _reservation := -1
 var _prepared_swing := false
+var _swing_bonus := 0
 var _marker: MeshInstance3D
 static var _charging_mesh: ArrayMesh
 static var _ready_mesh: ArrayMesh
@@ -44,11 +45,14 @@ func _ready() -> void:
 	add_child(_marker)
 
 func set_level(l: int) -> void:
-	level = clampi(l, 0, 1)
+	level = clampi(l, 0, Balance.VOW_BELL_LEVELS.size() - 1)
 	if level == 0: clear_context()
+	else:
+		quiet_s = minf(quiet_s, float(stats().quiet_s))
+		_refresh_marker()
 
 func stats() -> Dictionary:
-	return {"quiet_s": Balance.VOW_BELL_QUIET_S, "bonus": Balance.VOW_BELL_BONUS}
+	return Balance.VOW_BELL_LEVELS[level]
 
 func _legal(ignore_pause: bool = false) -> bool:
 	return level > 0 and RunState.run_number == _run and is_instance_valid(loadout) \
@@ -57,7 +61,7 @@ func _legal(ignore_pause: bool = false) -> bool:
 ## Marker remains frozen during existing pauses; the displayed readiness and
 ## the commit use the same threshold, not a visual animation clock.
 func ready_to_ring() -> bool:
-	return _legal(true) and quiet_s >= Balance.VOW_BELL_QUIET_S-EPS
+	return _legal(true) and quiet_s >= float(stats().quiet_s)-EPS
 
 func marker_is_ready() -> bool:
 	return is_instance_valid(_marker) and _marker.is_visible_in_tree() and _marker.mesh == _ready_mesh
@@ -69,6 +73,7 @@ func clear_context() -> void:
 	quiet_s = 0.0
 	_swing += 1
 	_prepared_swing = false
+	_swing_bonus = 0
 	if is_instance_valid(_marker): _marker.hide()
 
 func _physics_process(delta: float) -> void:
@@ -78,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	if not loadout.player.is_swinging():
 		# A finished missed window cannot leak into subsequent calls.
 		_prepared_swing = false
-	quiet_s = minf(Balance.VOW_BELL_QUIET_S, quiet_s + delta)
+	quiet_s = minf(float(stats().quiet_s), quiet_s + delta)
 	_refresh_marker()
 
 func _refresh_marker() -> void:
@@ -92,7 +97,11 @@ func _on_dagger_started(_yaw: float, _target: Node3D) -> void:
 		return
 	_swing += 1
 	_prepared_swing = ready_to_ring()
-	if _prepared_swing: committed_ready_swings += 1
+	_swing_bonus = int(stats().bonus) if _prepared_swing else 0
+	if _prepared_swing:
+		committed_ready_swings += 1
+		var at: Vector3 = loadout.player.global_position + Vector3.UP * 0.68 + Vector3.FORWARD.rotated(Vector3.UP, _yaw) * 0.45
+		Events.armament_cue.emit(&"bell_of_the_vow", false, at, 0, _run)
 	quiet_s = 0.0
 	_refresh_marker()
 
@@ -106,11 +115,12 @@ func reserve_dagger_bonus(h: Health) -> int:
 	# transition the level). Reentrant contact cannot reserve another bonus.
 	_prepared_swing = false
 	_reservation = _swing
-	return Balance.VOW_BELL_BONUS
+	return _swing_bonus
 
-func finish_dagger_bonus(actual: int, hit_run: int) -> void:
+func finish_dagger_bonus(actual: int, hit_run: int, at: Vector3) -> void:
 	if actual > 0 and hit_run == _run and RunState.run_number == _run:
 		bonus_hits += 1
+		Events.armament_cue.emit(&"bell_of_the_vow", true, at, actual, hit_run)
 	elif actual == 0 and _reservation == _swing and _legal() and loadout.player.attack_area.is_open():
 		# A real blocked/invulnerable contact isn't an accepted hit: a different
 		# legitimate hostile contact in this same original window may still ring.

@@ -33,9 +33,9 @@ func _offer_rules() -> void:
 		&"quick_recovery", &"cat_whisperer", &"gentle_hands", &"strong_arms", &"soul_magnet", \
 		&"orbiting_sigil", &"spirit_bolt", &"warding_pulse"]
 	var old_pool: Array = UpgradeRegistry.all().filter(func(d: UpgradeDefinition) -> bool: return old_ids.has(d.id))
-	check("15 registered cards; legacy 13 unchanged RUN flags, two new 5-level uncommon arms", UpgradeRegistry.all().size() == 15 \
+	check("18 registered cards; legacy 13 unchanged RUN flags, five 5-level uncommon arms", UpgradeRegistry.all().size() == 18 \
 		and old_pool.size() == 13 and old_pool.all(func(d: UpgradeDefinition) -> bool: return not d.run_only) \
-		and [G,O].all(func(id: StringName) -> bool:
+		and [G,O,UpgradeRegistry.LUNAR_SICKLE,UpgradeRegistry.PILGRIM_CENSER,UpgradeRegistry.BELL_OF_THE_VOW].all(func(id: StringName) -> bool:
 			var d := UpgradeRegistry.get_upgrade(id)
 			return d.run_only and d.max_level == 5 and d.weapon == id and d.category == UpgradeDefinition.Category.WEAPON \
 				and d.rarity == UpgradeDefinition.Rarity.UNCOMMON and is_equal_approx(d.weight, 0.9)))
@@ -53,6 +53,11 @@ func _offer_rules() -> void:
 	RunState.begin_run(RunState.Mode.RUN, 643)
 	check("different RUN seed changes offers", b != _sequence())
 	RunState.begin_run(RunState.Mode.RUN, 98)
+	# Preserve the original fifteen-card probability regression on exactly its
+	# historical pool. New ordinary-deck distribution is measured in 050.
+	RunState.upgrades.pool = func() -> Array:
+		return UpgradeRegistry.all().filter(func(d: UpgradeDefinition) -> bool:
+			return d.id not in [UpgradeRegistry.LUNAR_SICKLE, UpgradeRegistry.PILGRIM_CENSER, UpgradeRegistry.BELL_OF_THE_VOW])
 	var new_any := 0
 	var any_weapon := 0
 	var old_any := 0
@@ -74,7 +79,7 @@ func _offer_rules() -> void:
 		o_count += int(o)
 	var share := float(new_any) / SAMPLES
 	print("OFFER_SAMPLE n=%d any_new=%.4f each=%.4f/%.4f any_weapon=%.4f old_any=%.4f" % [SAMPLES,share,float(g_count)/SAMPLES,float(o_count)/SAMPLES,float(any_weapon)/SAMPLES,float(old_any)/SAMPLES])
-	check("weighted RUN offers stay unique; new choices near exact 23.3%, each near 12.15%", unique and absf(share - 0.2332) < 0.03 \
+	check("legacy 15-card weighted offers retain exact 23.3%, each near 12.15%", unique and absf(share - 0.2332) < 0.03 \
 		and absf(float(g_count)/SAMPLES - 0.1215) < 0.025 and absf(float(o_count)/SAMPLES - 0.1215) < 0.025 \
 		and absf(float(any_weapon)/SAMPLES - 0.6539) < 0.035 and absf(float(old_any)/SAMPLES - 0.5101) < 0.035)
 

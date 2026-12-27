@@ -1,9 +1,10 @@
 # 042 — Pilgrim's Censer / Кадило путника
 
-First functional rank, staged until 046 (card ranks and ordinary pool). The stable ID
-`pilgrim_censer` is registered and may be acquired through the real UpgradeManager
-and level-up card in an explicitly staged test pool. The existing ordinary 15-card
-pool, rarity distribution and SLICE mode are unchanged. No new input button.
+The stable ID `pilgrim_censer` now has five real RUN ranks through the ordinary
+UpgradeManager and level-up cards (046). Rank one retains the 042 walking contract;
+the base SLICE deck and legacy cards' relative weights remain unchanged. No new input button.
+The later ranks raise damage, then duration, then radius, then damage again. Existing
+embers retain the damage, duration, and footprint of the rank that actually laid them.
 
 ## Gameplay contract
 

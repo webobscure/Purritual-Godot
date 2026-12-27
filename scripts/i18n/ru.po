@@ -1866,3 +1866,77 @@ msgstr "КОЛОКОЛ ОБЕТА"
 
 msgid "Dagger after 1.4 s without swinging: +10 to first hit; a miss spends it"
 msgstr "После 1.4 с без взмахов: +10 к первому удару кинжала; промах тратит заряд"
+
+msgid "Damage per pass 8 → 10 (boss 6 → 7)"
+msgstr "Урон за проход 8 → 10 (боссу 6 → 7)"
+
+msgid "Outbound reach 7 → 8 m"
+msgstr "Дальность полёта 7 → 8 м"
+
+msgid "Damage per pass 10 → 12 (boss 7 → 9)"
+msgstr "Урон за проход 10 → 12 (боссу 7 → 9)"
+
+msgid "Damage 12 → 14 (boss 9 → 10), reach 8 → 9 m"
+msgstr "Урон 12 → 14 (боссу 9 → 10), дальность 8 → 9 м"
+
+msgid "Ember damage 7 → 9 (boss 4 → 5)"
+msgstr "Урон уголька 7 → 9 (боссу 4 → 5)"
+
+msgid "Ember life 1.4 → 1.8 s"
+msgstr "Время горения 1,4 → 1,8 с"
+
+msgid "Ember radius 0.85 → 1.00 m"
+msgstr "Радиус уголька 0,85 → 1,00 м"
+
+msgid "Ember damage 9 → 12 (boss 5 → 7)"
+msgstr "Урон уголька 9 → 12 (боссу 5 → 7)"
+
+msgid "First-hit bonus +10 → +13"
+msgstr "Бонус первого удара +10 → +13"
+
+msgid "Quiet window 1.4 → 1.2 s"
+msgstr "Пауза между ударами 1,4 → 1,2 с"
+
+msgid "First-hit bonus +13 → +16"
+msgstr "Бонус первого удара +13 → +16"
+
+msgid "Bonus +16 → +20; quiet 1.2 → 1.1 s"
+msgstr "Бонус +16 → +20; пауза 1,2 → 1,1 с"
+
+# Numeric composition templates; the complete rendered keys above are also
+# present because existing RitualCard labels translate complete English strings.
+msgid "Ritual throws a returning crescent: %d per pass (boss %d)"
+msgstr "Ритуал выпускает возвращающийся серп: %d за проход (боссу %d)"
+
+msgid "Damage per pass %d → %d (boss %d → %d)"
+msgstr "Урон за проход %d → %d (боссу %d → %d)"
+
+msgid "Outbound reach %.0f → %.0f m"
+msgstr "Дальность полёта %.0f → %.0f м"
+
+msgid "Damage %d → %d (boss %d → %d), reach %.0f → %.0f m"
+msgstr "Урон %d → %d (боссу %d → %d), дальность %.0f → %.0f м"
+
+msgid "Walk %.0f m to leave an ember for %.1f s: %d damage (boss %d)"
+msgstr "Каждые %.0f м ходьбы оставляют уголёк на %.1f с: %d урона (боссу %d)"
+
+msgid "Ember damage %d → %d (boss %d → %d)"
+msgstr "Урон уголька %d → %d (боссу %d → %d)"
+
+msgid "Ember life %.1f → %.1f s"
+msgstr "Время горения %.1f → %.1f с"
+
+msgid "Ember radius %.2f → %.2f m"
+msgstr "Радиус уголька %.2f → %.2f м"
+
+msgid "Dagger after %.1f s without swinging: +%d to first hit; a miss spends it"
+msgstr "После %.1f с без взмахов: +%d к первому удару кинжала; промах тратит заряд"
+
+msgid "First-hit bonus +%d → +%d"
+msgstr "Бонус первого удара +%d → +%d"
+
+msgid "Quiet window %.1f → %.1f s"
+msgstr "Пауза между ударами %.1f → %.1f с"
+
+msgid "Bonus +%d → +%d; quiet %.1f → %.1f s"
+msgstr "Бонус +%d → +%d; пауза %.1f → %.1f с"

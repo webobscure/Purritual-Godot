@@ -7,7 +7,7 @@ func _run() -> void:
 	get_window().size = Vector2i(1280,720)
 	var d := UpgradeRegistry.get_upgrade(C)
 	RunState.begin_run(RunState.Mode.SLICE, 642)
-	check("staged first rank is registered, hidden from 15-card deck and unavailable in SLICE", d.run_only and d.max_level == 1 and not UpgradeRegistry.all().has(d) and UpgradeRegistry.all().size() == 15 and not RunState.upgrades.take(d))
+	check("five ranks are registered in 18-card deck and unavailable in SLICE", d.run_only and d.max_level == 5 and UpgradeRegistry.all().has(d) and UpgradeRegistry.all().size() == 18 and not RunState.upgrades.take(d))
 	await _start()
 	RunState.upgrades.pool = func() -> Array: return [d]
 	await _choose_card(C)
@@ -17,7 +17,7 @@ func _run() -> void:
 	if not is_instance_valid(w):
 		check("Censer installed", false)
 	else:
-		check("no repeat rank or basic stat changes", not RunState.upgrades.take(d) and RunState.stats.modifiers().is_empty() and p.attack_area.damage == 12)
+		check("first level installed, later ranks eligible, basic stats unchanged", RunState.upgrades.level_of(C)==1 and RunState.upgrades.is_eligible(d) and RunState.stats.modifiers().is_empty() and p.attack_area.damage == 12)
 		await _travel_checks(w)
 		await _contact_checks(w)
 		await _boss_checks(w)

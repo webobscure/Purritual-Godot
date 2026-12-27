@@ -54,6 +54,7 @@ const POSE_CARRY := "carry"
 const MODEL := "res://assets/models/cultist/export/cultist.glb"
 const RitualStaffScript := preload("res://scripts/presentation/ritual_staff_view.gd")
 const WeaponGrip := preload("res://scripts/presentation/cultist_weapon_grip.gd")
+const FieldMounts := preload("res://scripts/presentation/field_armament_mounts.gd")
 const LOOPS := ["idle", "walk", "run", "dash", "carry"]
 const SKEL := "CultistProto_Rig/Skeleton3D"
 ## Bones by role, for the tree's filters.
@@ -97,6 +98,8 @@ var lag: CultistLagModifier
 var ritual_staff: RitualStaffScript
 var staff_hand: MeshInstance3D
 var dagger_hand: MeshInstance3D
+var field_armaments: FieldMounts
+var _field_walking := false
 var _staff_arm: int = -1
 var _staff_spine: int = -1
 var _staff_grip_local := Vector3.ZERO
@@ -179,6 +182,42 @@ func _ready() -> void:
 	skeleton.skeleton_updated.connect(_place_staff)
 	_place_staff()
 
+## The real run's loadout is bound only after its owning Player has created it.
+## Standalone model previews retain the original staff, dagger and 11 meshes.
+func bind_field_armaments(loadout: Node) -> void:
+	if is_instance_valid(field_armaments):return
+	field_armaments=FieldMounts.new()
+	field_armaments.name="FieldArmaments"
+	add_child(field_armaments)
+	field_armaments.bind(loadout)
+	# These listeners run after WeaponLoadout's earlier connections. On the
+	# same render frame as a picked card/phase change we see actual ownership.
+	Events.upgrade_taken.connect(func(id:StringName,_level:int)->void:
+		if id==FieldMounts.SICKLE:_follow_lunar_release(loadout)
+		_place_staff())
+	_follow_lunar_release(loadout)
+	Events.level_state_changed.connect(func(_state:String)->void:_place_staff())
+	RunState.run_started.connect(func()->void:
+		if is_instance_valid(field_armaments):field_armaments.clear_run()
+		_field_walking=false
+		_place_staff())
+	_place_staff()
+
+func _follow_lunar_release(loadout:Node) -> void:
+	# Lunar's real release listener is connected when the card is acquired.
+	# Observe after it (also following same-player reset/reacquisition) so the
+	# body blade disappears at the instant of the actual flight, not a frame later.
+	if not is_instance_valid(loadout.weapon(FieldMounts.SICKLE)):return
+	var cast:Node=loadout.player.ritual_cast
+	if cast.gesture_release.is_connected(_place_staff):cast.gesture_release.disconnect(_place_staff)
+	cast.gesture_release.connect(_place_staff)
+
+func sync_field_walk(walking:bool) -> void:
+	_field_walking=walking
+
+func refresh_field_context() -> void:
+	_place_staff()
+
 func set_pose(new_pose: String, new_speed01: float = 0.0, new_carrying: bool = false) -> void:
 	pose = new_pose
 	speed01 = clampf(new_speed01, 0.0, 1.0)
@@ -236,6 +275,7 @@ func _place_staff() -> void:
 		# silhouette in it during the transition into the carry clip.
 		dagger_hand.visible = not in_cradle and not (is_playing("offer") or int(tree.get("parameters/offer_shot/request")) == AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	if dead or not _staff_owner_alive or in_cradle or _staff_arm < 0 or _staff_spine < 0:
+		if is_instance_valid(field_armaments):field_armaments.hide_all()
 		ritual_staff.place(Transform3D.IDENTITY, RitualStaffScript.Mode.HIDDEN)
 		return
 	# GLB faces +Z (the Model child turns PI); its negative X is the free arm.
@@ -243,9 +283,19 @@ func _place_staff() -> void:
 	var outward := (-rig_basis.x * Vector3(1,0,1)).normalized()
 	var front := (rig_basis.z * Vector3(1,0,1)).normalized()
 	if outward.length_squared() < 0.001 or front.length_squared() < 0.001:
+		if is_instance_valid(field_armaments):field_armaments.hide_all()
 		return
-	var stowed := _ritual_blocked() # hit / throw occupy the arms; don't clip them
+	var blocked := _ritual_blocked() # hit / throw occupy the arms; don't clip them
 	var grip := staff_hand_position()
+	var occupied := false
+	if is_instance_valid(field_armaments):
+		# During easing out of the cradle the original hands remain occupied
+		# even after the gameplay cat has left its CarryAnchor. Don't put an
+		# auxiliary back in them early; the offer request is also immediate.
+		var cradle_blend := float(tree.get("parameters/carry_mix/blend_amount"))>.035
+		occupied=field_armaments.refresh(skeleton,grip,outward,front,_field_walking and pose==POSE_MOVE,
+			pose==POSE_DASH,ritual_staff.phase!=RitualStaffScript.Phase.IDLE,blocked or cradle_blend)
+	var stowed := blocked or occupied
 	# The counterbalanced wrist rides the arm's actual forward/back swing.
 	# At rest the crown leans out past the shoulder; during a sprint/dash
 	# it trails. It no longer translates like an upright flagpole.
@@ -279,6 +329,7 @@ func _place_staff() -> void:
 		grip -= frame * WeaponGrip.LEFT_WRIST
 	staff_hand.visible = not stowed
 	ritual_staff.place(Transform3D(frame,grip), mode)
+	if occupied and is_instance_valid(field_armaments):field_armaments.support_staff(skeleton,grip,front)
 
 ## Fired by the player when an attack starts; a one-shot swing of the right arm.
 func trigger_attack() -> void:

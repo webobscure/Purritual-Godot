@@ -1,7 +1,7 @@
 class_name LunarSickleJourneyTree
 extends "res://tests/newcomer_journey.gd"
-## Ordinary F5, physically chosen staged card, actual RMB/cast, actual actor
-## Health (including guard). Only the staged pool and scene geometry/poses are fixtures.
+## Ordinary F5, physically chosen sickle card, actual RMB/cast, actual actor
+## Health (including guard). Only the narrowed pool and scene geometry/poses are fixtures.
 const SICKLE := &"lunar_sickle"
 var game: Node
 var p: CharacterBody3D
@@ -99,9 +99,9 @@ func _journey() -> void:
 	await _reset_actors()
 	var registry: Script = load("res://scripts/progression/upgrade_registry.gd")
 	var d: Resource = registry.get_upgrade(SICKLE)
-	if not expect(d != null and d.max_level == 1 and d.run_only and registry.all().size() == 15 and not registry.all().has(d) and p.weapons.weapon(SICKLE) == null, "staged rank one, original fifteen-card deck and no unowned blade"): return
+	if not expect(d != null and d.max_level == 5 and d.run_only and registry.all().size() == 18 and registry.all().has(d) and p.weapons.weapon(SICKLE) == null, "five ranks in ordinary 18-card deck and no unowned blade"): return
 	# The genuine level choice draws from a test-only one-card pool. Restore the
-	# actual pool as soon as the real player input chooses the staged card.
+	# actual pool as soon as the real player input chooses the sickle card.
 	var old_pool: Callable = run_state.upgrades.pool
 	run_state.upgrades.pool = func() -> Array: return [d]
 	run_state.experience.add_xp(run_state.experience.to_next())
@@ -109,11 +109,11 @@ func _journey() -> void:
 		if game.level_up._open: break
 		await ticks(1)
 	var card: Node = game.level_up._cards[0]
-	if not expect(game.level_up._open and paused and card.is_visible_in_tree() and card._title.tr(card._title.text) == ("ЛУННЫЙ СЕРП" if requested_language == "ru" else "LUNAR SICKLE") and card._text.tr(card._text.text).contains("8") and card._text.tr(card._text.text).contains("6"), "real localized staged choice card describes 8/6 per pass"): return
+	if not expect(game.level_up._open and paused and card.is_visible_in_tree() and card._title.tr(card._title.text) == ("ЛУННЫЙ СЕРП" if requested_language == "ru" else "LUNAR SICKLE") and card._text.tr(card._text.text).contains("8") and card._text.tr(card._text.text).contains("6"), "real localized sickle choice card describes 8/6 per pass"): return
 	await key(KEY_1)
 	run_state.upgrades.pool = old_pool
 	sickle = p.weapons.weapon(SICKLE)
-	if not expect(not paused and is_instance_valid(sickle) and run_state.upgrades.level_of(SICKLE) == 1 and not run_state.upgrades.take(d) and not sickle.active and not sickle._visual.visible, "actual input takes exactly one rank, waits for committed ritual"): return
+	if not expect(not paused and is_instance_valid(sickle) and run_state.upgrades.level_of(SICKLE) == 1 and run_state.upgrades.is_eligible(d) and not sickle.active and not sickle._visual.visible, "actual input takes exactly one rank, waits for committed ritual"): return
 	if not expect(_find_lane(), "found legal lane for real targets and projectile"): return
 	p.global_position = origin; p.velocity = Vector3.ZERO
 	await ticks(12)

@@ -74,6 +74,8 @@ signal ritual_cast_changed(remaining: float, total: float, available: bool)
 signal dash_changed(remaining: float, total: float, available: bool, carrying: bool)
 ## At most one value-only confirmed contact per resolved ritual cast, if damage was accepted.
 signal ritual_contact_landed(at: Vector3, away: Vector3, run_number: int)
+## Actual new armament commit (amount 0) or accepted Health contact (actual amount > 0).
+signal armament_cue(id: StringName, accepted: bool, at: Vector3, amount: int, run_number: int)
 
 signal level_state_changed(state_name: String)
 signal damage_number(world_position: Vector3, amount: int, colour: Color)

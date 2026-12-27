@@ -96,6 +96,13 @@ const RULES := {
 	"enemy_hit_strong": [Priority.MEDIUM, 1, 90],
 	"enemy_death": [Priority.LOW, 2, 80],              # LOW: a mass kill never cuts the player's hit
 	"bolt_cast": [Priority.LOW, 1, 150],
+	# New armaments: quiet committed release; a separate accepted-hit transient.
+	"lunar_sickle_release": [Priority.LOW, 1, 150],
+	"lunar_sickle_hit": [Priority.MEDIUM, 1, 100],
+	"pilgrim_censer_release": [Priority.LOW, 1, 200],
+	"pilgrim_censer_hit": [Priority.MEDIUM, 1, 140],
+	"bell_of_the_vow_release": [Priority.LOW, 1, 150],
+	"bell_of_the_vow_hit": [Priority.MEDIUM, 1, 130],
 }
 
 var _players: Array[AudioStreamPlayer] = []
@@ -317,6 +324,47 @@ func _build_bank() -> void:
 	_bank["bolt_cast"]        = _tone(1180.0, 0.07, 0.12, 380.0)
 	_bank["ritual_cast"]      = _ritual_cast_sound()
 	_bank["harmony_ready"] = _mix(_tone(880.0, 0.12, 0.18, -60.0), _tone(660.0, 0.30, 0.16, -40.0))
+
+	_bank["lunar_sickle_release"] = _armament_sfx(0, false)
+	_bank["lunar_sickle_hit"] = _armament_sfx(0, true)
+	_bank["pilgrim_censer_release"] = _armament_sfx(1, false)
+	_bank["pilgrim_censer_hit"] = _armament_sfx(1, true)
+	_bank["bell_of_the_vow_release"] = _armament_sfx(2, false)
+	_bank["bell_of_the_vow_hit"] = _armament_sfx(2, true)
+
+## Six short one-shot sound effects (not music or a sequence of notes): airy
+## blade scrape, incense crackle and bronze strike. An independent seeded
+## noise generator keeps the game's random streams and old bank untouched.
+func _armament_sfx(style: int, accepted: bool) -> AudioStreamWAV:
+	var seconds: float = [0.105, 0.11, 0.13][style] if not accepted else [0.13, 0.11, 0.26][style]
+	var count := int(SAMPLE_RATE * seconds)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 45071 + style * 203 + int(accepted)
+	var low := 0.0
+	var phase := 0.0
+	for i in count:
+		var t := float(i) / float(count)
+		var sec := float(i) / SAMPLE_RATE
+		var onset := minf(1.0, sec / 0.004)
+		var air := rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, air, 0.24 if style == 0 else 0.09)
+		var envelope := pow(1.0-t, 2.1 if accepted else 2.8)
+		var sample := 0.0
+		match style:
+			0: # metallic scrape; solid clink only on accepted contact
+				phase += TAU * lerpf(1550.0 if accepted else 940.0, 610.0 if accepted else 260.0, t) / SAMPLE_RATE
+				sample = (air-low) * (0.15 if accepted else 0.11) + sin(phase) * (0.19 if accepted else 0.075)
+			1: # soft incense hiss; a lower dry pop when the mark is spent
+				phase += TAU * lerpf(420.0 if accepted else 560.0, 115.0 if accepted else 330.0, t) / SAMPLE_RATE
+				sample = low * (0.32 if accepted else 0.18) + sin(phase) * (0.19 if accepted else 0.025)
+			2: # bronze tap; inharmonic struck metal partials, no musical tune
+				var f := 312.0 if accepted else 470.0
+				sample = sin(TAU*f*sec) * 0.19 + sin(TAU*f*2.39*sec)*0.12*exp(-sec*22.0) + sin(TAU*f*3.86*sec)*0.055*exp(-sec*38.0)
+				if not accepted: sample *= 0.48
+		_write_s16(data, i, sample * envelope * onset)
+	return _wav(data)
 
 ## Short dry spectral whoosh: a descending impact and a filtered breath, not a second
 ## bolt chirp or a long ritual-completion sound. Built once, using a local RNG so no
