@@ -27,6 +27,9 @@ const RARITY_WEIGHT := {
 const UPGRADE_LUCK_INFLUENCE := 0.0
 
 var _levels: Dictionary = {}
+## One refusal earned through a real manual delivery. This manager belongs to
+## one run; restarting replaces it along with levels and the seeded streams.
+var reroll_used := false
 ## The pool offers draw from; tests swap in their own.
 var pool: Callable = UpgradeRegistry.all
 
@@ -52,7 +55,11 @@ func eligible() -> Array:
 
 func offers(count: int = 3) -> Array:
 	var rng := RunState.rng(RunState.STREAM_UPGRADES)
-	var left := eligible()
+	return _draw(count, eligible(), rng)
+
+## Same weighted, without-replacement draw as ordinary offers. Calling this
+## is the only part of the reroll transaction that advances the stream.
+func _draw(count: int, left: Array, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	while out.size() < count and not left.is_empty():
 		var total := 0.0
@@ -68,6 +75,65 @@ func offers(count: int = 3) -> Array:
 		out.append(pick)
 		left.erase(pick)
 	return out
+
+## A pure check: no RNG access, no spending or snapshot changes. Only the
+## live ordinary F5 clearing may grant a refusal; a practice, comparison or
+## terminal scene cannot use it, even if a stale button is still referenced.
+func reroll_status(current: Array) -> StringName:
+	if RunState.upgrades != self or not RunState.is_ordinary_clearing():
+		return &"hidden"
+	var scene := RunState.get_tree().current_scene
+	var flow := scene.get_node_or_null("LevelFlow")
+	if flow == null or flow.state_name() not in ["HUNT", "BOSS_FIGHT"]:
+		return &"hidden"
+	if reroll_used:
+		return &"used"
+	if RunState.ledger.deliveries < 1:
+		return &"locked"
+	var old := _ids(current)
+	var available := _unique_eligible()
+	var live := _ids(available)
+	if current.is_empty() or current.size() > 3 or old.size() != current.size() \
+			or not old.all(func(id: StringName) -> bool: return live.has(id)):
+		return &"unavailable"
+	if not available.any(func(d: UpgradeDefinition) -> bool: return not old.has(d.id)):
+		return &"unavailable"
+	return &"ready"
+
+func _ids(cards: Array) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for d in cards:
+		if d is UpgradeDefinition and not ids.has(d.id):
+			ids.append(d.id)
+	return ids
+
+func _unique_eligible() -> Array:
+	var out := []
+	var seen: Array[StringName] = []
+	for d: UpgradeDefinition in eligible():
+		if not seen.has(d.id):
+			seen.append(d.id)
+			out.append(d)
+	return out
+
+## The confirmation boundary. Draw exactly one new normal offer from the
+## existing run stream. Only if the entire unordered set repeats, replace
+## its last card with one weighted newcomer. At most one extra draw; never
+## loop until lucky, consume on a cancellation, or charge a deck with no new
+## eligible option. No effect is applied here: a card choice is still owed.
+func reroll(current: Array) -> Array:
+	if reroll_status(current) != &"ready":
+		return []
+	var old := _ids(current)
+	var available := _unique_eligible()
+	var outsiders := available.filter(func(d: UpgradeDefinition) -> bool: return not old.has(d.id))
+	if outsiders.is_empty(): return []
+	reroll_used = true
+	var rng := RunState.rng(RunState.STREAM_UPGRADES)
+	var replacement := _draw(3, available, rng)
+	if replacement.size() == old.size() and _ids(replacement).all(func(id: StringName) -> bool: return old.has(id)):
+		replacement[-1] = _draw(1, outsiders, rng)[0]
+	return replacement
 
 func _weight(d: UpgradeDefinition) -> float:
 	var w: float = RARITY_WEIGHT[d.rarity] * d.weight

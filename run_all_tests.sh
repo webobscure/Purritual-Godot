@@ -242,6 +242,18 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "native_specialist_journey" 
 	rm -f "$FORK_LOG"
 fi
 
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "upgrade_guidance_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" UpgradeGuidanceJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("upgrade guidance FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "bellringer_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
 	FORK_LOG="$(mktemp)"
@@ -340,6 +352,7 @@ suite "WAVE DIRECTOR" wave_director_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:
 suite "NATIVE DISTRICT ENEMIES (D20-C)" district_enemy_roster_test "\[PASS\]|\[FAIL\]|DISTRICT_SAMPLE|NATIVE_LIVE|checks:|RESULT:" 80 yes
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "DECK FAIRNESS (050)" deck_fairness_test "\[PASS\]|\[FAIL\]|DECK_SAMPLE|DECK_TAGS|checks:|RESULT:" 60 yes
 suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "BELL OF THE VOW (043)" vow_bell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN ARMAMENTS (D17)" armaments_test "\[PASS\]|\[FAIL\]|OFFER_SAMPLE|checks:|RESULT:" 130 yes
@@ -357,6 +370,17 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "pilgrim_censer_journey" =~ 
 fi
 suite "WEAPONS" weapons_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "LEVEL UP" level_up_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "reroll_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" RerollJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("reroll FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
@@ -575,6 +599,36 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "armament_ranks_journey"
 	grep -E '^checks:|^RESULT:' "$RANKS_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$RANKS_LOG")))
 	rm -f "$RANKS_LOG"
+fi
+
+# 049: nine equal-choice fixture runs and measured distinct style advantages.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "build_styles_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== EQUAL CHOICE BUILD STYLES FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	STYLES_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-build-styles.sh" >"$STYLES_LOG" 2>&1; then
+		FAILED+=("build styles FROM F5")
+		tail -50 "$STYLES_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^STYLE_COMPARE' "$STYLES_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$STYLES_LOG")))
+	rm -f "$STYLES_LOG"
+fi
+
+# 050 natural XP: timed births, real kills & XP pickups, first three normal choices.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "natural_deck_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== NATURAL XP DRAFT FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	DRAFT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" NaturalDeckJourneyTree >"$DRAFT_LOG" 2>&1; then
+		FAILED+=("natural deck FROM F5")
+		tail -50 "$DRAFT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^NATURAL_LEVEL|^NATURAL_DECK_SUMMARY' "$DRAFT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$DRAFT_LOG")))
+	rm -f "$DRAFT_LOG"
 fi
 
 # Accessibility journey: real keyboard and controller deliveries across two process launches.

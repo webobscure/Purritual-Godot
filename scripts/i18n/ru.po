@@ -260,6 +260,36 @@ msgstr "ЛОВИМ…"
 msgid "CHARGING"
 msgstr "ЗАРЯДКА"
 
+msgid "← → · Select    A · Confirm    B · Back"
+msgstr "← → · Выбор    A · Подтвердить    B · Назад"
+
+msgid "← → · Select    ENTER · Confirm    ESC · Back"
+msgstr "← → · Выбор    ENTER · Подтвердить    ESC · Назад"
+
+msgid "Reroll cards · 1 left"
+msgstr "Переброс карт · 1 раз"
+
+msgid "Throw a cat into the pit to unlock one reroll this run."
+msgstr "Брось кота в алтарь, чтобы открыть один переброс за забег."
+
+msgid "Reroll used this run."
+msgstr "Переброс в этом забеге уже использован."
+
+msgid "No different cards available. Reroll kept."
+msgstr "Нет других карт. Переброс сохранён."
+
+msgid "Replace these cards? One reroll per run."
+msgstr "Заменить эти карты? Один переброс за забег."
+
+msgid "Replace cards"
+msgstr "Заменить карты"
+
+msgid "D-pad / LS · Choose    A · Take    ↓ · Reroll"
+msgstr "Крестовина / LS · Выбор    A · Взять    ↓ · Переброс"
+
+msgid "1 · 2 · 3    ← → · Choose    ENTER · Take    ↓ · Reroll"
+msgstr "1 · 2 · 3    ← → · Выбор    ENTER · Взять    ↓ · Переброс"
+
 msgid "CHOOSE YOUR POWER"
 msgstr "ВЫБЕРИ УЛУЧШЕНИЕ"
 
@@ -1940,3 +1970,52 @@ msgstr "Пауза между ударами %.1f → %.1f с"
 
 msgid "Bonus +%d → +%d; quiet %.1f → %.1f s"
 msgstr "Бонус +%d → +%d; пауза %.1f → %.1f с"
+
+
+msgid "MOVEMENT"
+msgstr "ДВИЖЕНИЕ"
+
+msgid "STRIKE"
+msgstr "УДАР"
+
+msgid "With %s\n%s"
+msgstr "Уже есть: %s\n%s"
+
+msgid "Charge and mark can stack on a hit"
+msgstr "Заряд и метка могут сложиться"
+
+msgid "Same ritual, separate effects"
+msgstr "Один ритуал, разные эффекты"
+
+msgid "Carry: quicker ember walk"
+msgstr "С котом: быстрее до углей"
+
+msgid "Faster walks lay embers sooner"
+msgstr "Быстрее ходьба — раньше угли"
+
+msgid "Quicker seal recharge"
+msgstr "Быстрее заряжается печать"
+
+msgid "Quicker bolt volleys"
+msgstr "Чаще залпы"
+
+msgid "Quicker sigil re-hits"
+msgstr "Чаще повторный удар сигила"
+
+msgid "Quicker ward pulses"
+msgstr "Чаще защитные импульсы"
+
+msgid "Stronger base hit; bonus unchanged"
+msgstr "Сильнее основной удар; бонус тот же"
+
+msgid "Wider dagger reach"
+msgstr "Дальше удар кинжалом"
+
+msgid "Wider and quicker catches"
+msgstr "Дальше и быстрее ловля"
+
+msgid "Quicker dagger readiness"
+msgstr "Быстрее готов кинжал"
+
+msgid "Bell still needs a pause"
+msgstr "Колокол всё равно требует паузу"

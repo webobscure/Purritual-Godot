@@ -18,7 +18,8 @@ signal unhovered(index: int)
 
 enum Kind { UPGRADE, BLESSING }
 
-const UPGRADE_SIZE := Vector2(300, 380)
+const UPGRADE_SIZE := Vector2(330, 440)
+const Guidance := preload("res://scripts/progression/upgrade_guidance.gd")
 const BLESSING_SIZE := Vector2(300, 512)   # the arch takes room, and blessing texts are longer
 const GOLD := Color(0.84, 0.66, 0.36)
 const GOLD_BRIGHT := Color(1.0, 0.85, 0.52)
@@ -58,6 +59,12 @@ var _upgrade_icon: UpgradeIcon
 var _rune: BlessingRune
 var _title: Label
 var _level: Label
+var _rank_strip: HBoxContainer
+var _direction: Label
+var _guide_link: Dictionary = {}
+var _guide_definition: UpgradeDefinition
+var _guide_owned := 0
+var _guide_rarity := ""
 var _text: Label
 var _flavor: Label
 var _key: Label
@@ -86,7 +93,9 @@ static func serif(italic: bool = false) -> Font:
 
 static func base_size(card_kind: int) -> Vector2:
 	var base := BLESSING_SIZE if card_kind == Kind.BLESSING else UPGRADE_SIZE
-	return Vector2(328, base.y) if Accessibility.large_text else base
+	if Accessibility.large_text:
+		return Vector2(328, base.y) if card_kind == Kind.BLESSING else Vector2(360, 450)
+	return base
 
 ## -1 previous card, +1 next card, 2 confirm, 0 anything else. SPACE is not a confirm: it
 ## is the player's attack, and attacking is tapped all through a fight.
@@ -119,25 +128,55 @@ func _ready() -> void:
 	mouse_entered.connect(func() -> void: hovered.emit(index))
 	mouse_exited.connect(func() -> void: unhovered.emit(index))
 	set_layout_scale(k)
-	Language.changed.connect(func() -> void: set_layout_scale(k))
+	Language.changed.connect(func() -> void:
+		_refresh_upgrade_words()
+		set_layout_scale(k))
 	Accessibility.text_size_changed.connect(func() -> void: set_layout_scale(k))
 
 # --- content ----------------------------------------------------------------------------------
 
-func set_upgrade(d: UpgradeDefinition, owned: int, rarity_colour: Color, rarity_name: String) -> void:
+func set_upgrade(d: UpgradeDefinition, owned: int, rarity_colour: Color, rarity_name: String, owned_abilities: Dictionary = {}) -> void:
 	accent = rarity_colour
-	_top.text = tr(rarity_name) + ("  ·  " + tr("WEAPON") if d.category == UpgradeDefinition.Category.WEAPON else "")
+	_guide_definition = d
+	_guide_owned = owned
+	_guide_rarity = rarity_name
+	_guide_link = Guidance.link_for(d.id, owned_abilities)
+	_refresh_upgrade_words()
 	_top.add_theme_color_override("font_color", Color(rarity_colour.lerp(GOLD_BRIGHT, 0.25), 0.95))
 	_upgrade_icon.icon = d.icon
 	_upgrade_icon.colour = rarity_colour.lerp(GOLD_BRIGHT, 0.45)
 	_upgrade_icon.queue_redraw()
 	_title.text = d.title
-	_level.text = "NEW" if owned == 0 else tr("LEVEL %d  →  %d") % [owned, owned + 1]
 	_level.add_theme_color_override("font_color", EMBER if owned == 0 else INK_SOFT)
 	_text.text = d.describe(owned)
-	_flavor.visible = false
 	_key.text = str(index + 1)
 	queue_redraw()
+
+## Guidance uses a snapshot of the real offer-time ownership, also for the
+## afterglow. Localizing an already open card cannot change a choice or its link.
+func _refresh_upgrade_words() -> void:
+	if kind != Kind.UPGRADE or _guide_definition == null:
+		return
+	_top.text = tr(_guide_rarity) + ("  ·  " + tr("WEAPON") if _guide_definition.category == UpgradeDefinition.Category.WEAPON else "")
+	_level.text = tr("NEW") if _guide_owned == 0 else tr("LEVEL %d  →  %d") % [_guide_owned, _guide_owned + 1]
+	var style := Guidance.direction(_guide_definition.id)
+	_direction.text = tr(style) if style != &"" else ""
+	_direction.visible = style != &""
+	var tint := INK_SOFT
+	match style:
+		Guidance.MOVEMENT: tint = Color("#b4dfbd")
+		Guidance.STRIKE: tint = Color("#ffd097")
+		Guidance.RITUAL: tint = Color("#d7c6f7")
+	_direction.add_theme_color_override("font_color", tint)
+	var linked := UpgradeRegistry.get_upgrade(_guide_link.get("id", &""))
+	_flavor.visible = linked != null
+	_flavor.text = tr("With %s\n%s") % [tr(linked.title), tr(_guide_link.note)] if linked != null else ""
+
+func build_direction() -> StringName:
+	return Guidance.direction(_guide_definition.id) if _guide_definition != null else &""
+
+func related_upgrade_id() -> StringName:
+	return _guide_link.get("id", &"")
 
 func set_blessing(d: BlessingDefinition, owned: int, level_line: String) -> void:
 	accent = BlessingRune.colour_of(d.id)
@@ -226,9 +265,11 @@ func set_layout_scale(scale_k: float) -> void:
 	_col.offset_right = -_col.offset_left
 	_col.offset_top = ((38.0 if blessing else 15.0) if large else (50.0 if blessing else 26.0)) * k
 	_col.offset_bottom = (-10.0 if large else -20.0) * k
-	_col.add_theme_constant_override("separation", int((2.0 if large else (4.0 if ru else 7.0)) * k))
-	_icon_holder.custom_minimum_size = Vector2(0, (36.0 if large else (73.0 if ru else 92.0)) * k)
-	var icon_size := Vector2.ONE * (32.0 if large else (63.0 if ru else 78.0)) * k
+	_col.add_theme_constant_override("separation", int(((2.0 if large else (4.0 if ru else 7.0)) if blessing else (2.0 if large else (3.0 if ru else 4.0))) * k))
+	# Upgrade guidance gets its room from decoration, not reduced text sizes.
+	var holder_h := (36.0 if large else (73.0 if ru else 92.0)) if blessing else (30.0 if large else (58.0 if ru else 68.0))
+	_icon_holder.custom_minimum_size = Vector2(0, holder_h * k)
+	var icon_size := Vector2.ONE * ((32.0 if large else (63.0 if ru else 78.0)) if blessing else (28.0 if large else (50.0 if ru else 60.0))) * k
 	_upgrade_icon.custom_minimum_size = icon_size
 	_upgrade_icon.size = icon_size
 	_rune.custom_minimum_size = icon_size
@@ -236,8 +277,11 @@ func set_layout_scale(scale_k: float) -> void:
 	_top.add_theme_font_size_override("font_size", Accessibility.type_px(13.0 * k))
 	_title.add_theme_font_size_override("font_size", Accessibility.type_px((24.0 if blessing else 25.0) * k))
 	_level.add_theme_font_size_override("font_size", Accessibility.type_px(14.0 * k))
+	if not blessing:
+		_rank_strip.add_theme_constant_override("separation", int(13.0 * k))
+		_direction.add_theme_font_size_override("font_size", Accessibility.type_px(16.0 * k))
 	_text.add_theme_font_size_override("font_size", Accessibility.type_px((17.0 if blessing else 20.0) * k))
-	_flavor.add_theme_font_size_override("font_size", Accessibility.type_px(14.0 * k))
+	_flavor.add_theme_font_size_override("font_size", Accessibility.type_px((14.0 if blessing else 16.0) * k))
 	_key.add_theme_font_size_override("font_size", Accessibility.type_px(17.0 * k))
 	_key.custom_minimum_size = Vector2(0, 30.0 * k)
 
@@ -265,25 +309,41 @@ func _build() -> void:
 	_title.add_theme_font_override("font", serif())
 	_title.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.02, 0.9))
 	_title.add_theme_constant_override("outline_size", 4)
-	_level = _label("Level", INK_SOFT)
+	if kind == Kind.UPGRADE:
+		_rank_strip = HBoxContainer.new()
+		_rank_strip.name = "RankAndDirection"
+		_rank_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_rank_strip.alignment = BoxContainer.ALIGNMENT_CENTER
+		_col.add_child(_rank_strip)
+		_level = _label("Level", INK_SOFT, _rank_strip)
+		_direction = _label("Direction", INK_SOFT, _rank_strip)
+		_level.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_direction.autowrap_mode = TextServer.AUTOWRAP_OFF
+	else:
+		_level = _label("Level", INK_SOFT)
 	_text = _label("Text", INK)
 	_text.add_theme_constant_override("line_spacing", 1)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_flavor = _label("Flavor", INK_SOFT)
-	_flavor.add_theme_font_override("font", serif(true))
+	if kind == Kind.BLESSING:
+		_flavor.add_theme_font_override("font", serif(true))
+	else:
+		_flavor.name = "OwnedConnection"
+		_flavor.add_theme_constant_override("line_spacing", 1)
+		_flavor.add_theme_color_override("font_color", Color("#dcdbbd"))
 	_key = _label("Key", GOLD_BRIGHT)
 	_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_key.add_theme_font_override("font", serif())
 
-func _label(n: String, colour: Color) -> Label:
+func _label(n: String, colour: Color, parent: Control = null) -> Label:
 	var l := Label.new()
 	l.name = n
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_color_override("font_color", colour)
-	_col.add_child(l)
+	(parent if parent != null else _col).add_child(l)
 	return l
 
 # --- drawing -----------------------------------------------------------------------------------
@@ -397,7 +457,8 @@ func _draw_medallion(gold: Color, glow: float, breath: float) -> void:
 func _draw_divider(gold: Color) -> void:
 	if _level == null:
 		return
-	var y := _col.position.y + _level.position.y + _level.size.y + 3.0 * k
+	var row: Control = _rank_strip if kind == Kind.UPGRADE else _level
+	var y := _col.position.y + row.position.y + row.size.y + 3.0 * k
 	var cx := size.x * 0.5
 	var half := size.x * 0.28
 	draw_line(Vector2(cx - half, y), Vector2(cx - 7.0 * k, y), Color(gold, 0.6), maxf(1.0, 1.0 * k), true)
