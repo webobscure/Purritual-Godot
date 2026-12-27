@@ -321,6 +321,7 @@ func _write(file: String, data: String) -> void:
 func _clean(file: String) -> void:
 	for ext in ["",".bak",".tmp",".next",".corrupt"]:
 		if FileAccess.file_exists(file+ext): DirAccess.remove_absolute(file+ext)
+		if FileAccess.file_exists(file+".reading.json"+ext): DirAccess.remove_absolute(file+".reading.json"+ext)
 func _frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
 func _interact() -> void:

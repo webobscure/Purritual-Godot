@@ -71,7 +71,13 @@ func _journey() -> void:
 		var first: Label = rows[0].get_child(0)
 		if not expect(fits and first.tr(first.text) == ("Общая громкость" if ru else "Master volume"), "localized rows, labels, buttons and figures fit %s" % size): return
 
-	if stage in ["future","oversize","corrupt"]:
+	if stage == "corrupt":
+		if not expect(raw_save==FileAccess.get_file_as_string(acc.FILE+".bak") and FileAccess.get_file_as_string(acc.FILE+".corrupt")=="partial", "corrupt audio current restored from previous exact valid bytes; original retained"):return
+		await press(A)
+		if not expect(_levels() == [90,100,100] and _buses_match() and not panel._note.visible and FileAccess.get_file_as_string(acc.FILE)!=raw_save and FileAccess.get_file_as_string(acc.FILE+".bak")==raw_save, "recovered settings remain writable and audio changes durably"): return
+		_finish()
+		return
+	if stage in ["future","oversize"]:
 		await press(A)
 		if not expect(_levels() == [90,100,100] and _buses_match() and panel._note.is_visible_in_tree() and FileAccess.get_file_as_string(acc.FILE) == raw_save, "unwritable configuration preserved; audio still changes for this session"): return
 		_finish()

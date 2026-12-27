@@ -21,11 +21,15 @@ func _exercise() -> void:
 	var main := await arrival(MAIN)
 	if main == null or not await hunt(main): return
 	menu = main.get_node("PauseMenu")
-	if stage in ["corrupt", "future", "oversize"]:
-		if not expect(setup.key_name(&"interact") == "E" and setup.key_name(&"move_up") == "W" and setup.mouse_name(&"ritual_cast") == "RMB", "invalid/future profile ignored as a whole; defaults survive"): return
-		if stage in ["future", "oversize"]:
-			var before := FileAccess.get_file_as_string(setup.FILE)
-			if not expect(setup.reset_bindings() != OK and setup.rebind_key(&"interact", KEY_T) != OK and FileAccess.get_file_as_string(setup.FILE) == before, "future or unreadable file never downgraded by reset or rebind"): return
+	if stage == "corrupt":
+		# The previous real reset left the prior complete custom assignment in
+		# the backup. 074 restores it, never installs the damaged duplicate.
+		var bad=JSON.parse_string(FileAccess.get_file_as_string(setup.FILE+".corrupt"))
+		if not expect(setup.key_name(&"interact") == "T" and setup.key_name(&"move_up") == "I" and setup.key_name(&"pause") == "P" and setup.mouse_name(&"ritual_cast") == "MMB" and FileAccess.get_file_as_string(setup.FILE)==FileAccess.get_file_as_string(setup.FILE+".bak") and bad is Dictionary and bad.get("keys",{}).get("interact")==bad.get("keys",{}).get("attack"), "corrupt current restored as the complete prior valid custom assignment; original invalid copy kept"): return
+	elif stage in ["future", "oversize"]:
+		if not expect(setup.key_name(&"interact") == "E" and setup.key_name(&"move_up") == "W" and setup.mouse_name(&"ritual_cast") == "RMB", "future/unreadable profile ignored as a whole; defaults survive"): return
+		var before := FileAccess.get_file_as_string(setup.FILE)
+		if not expect(setup.reset_bindings() != OK and setup.rebind_key(&"interact", KEY_T) != OK and FileAccess.get_file_as_string(setup.FILE) == before, "future or unreadable file never downgraded by reset or rebind"): return
 	elif stage == "set":
 		if not expect(setup.key_name(&"interact") == "E" and setup.mouse_name(&"ritual_cast") == "RMB", "clean default keys"): return
 		await key(KEY_ESCAPE)

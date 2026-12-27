@@ -23,6 +23,7 @@ const KeyBindings := preload("res://scripts/ui/key_bindings.gd")
 const PilgrimMapPage := preload("res://scripts/ui/pilgrim_map_page.gd")
 const Loadout := preload("res://scripts/ui/run_loadout.gd")
 const OfferingHistory := preload("res://scripts/ui/offering_history.gd")
+const RunHistoryPage := preload("res://scripts/ui/run_history_page.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
 const AudioSettings := preload("res://scripts/ui/audio_settings.gd")
@@ -41,6 +42,8 @@ var _equipment: Button
 var _loadout: Loadout
 var _history_button: Button
 var _history: OfferingHistory
+var _run_history_button: Button
+var _run_history: RunHistoryPage
 var _large_text: CheckButton
 var _text_note: Label
 var _motion: CheckButton
@@ -99,6 +102,7 @@ func _input(event: InputEvent) -> void:
 	if Pause.holds(&"first_run_guide"): return
 	if _map_page.visible: PadMenu.route(event, _map_page, _close_map)
 	elif _book.visible: PadMenu.route(event, _book, _book.close)
+	elif _run_history.visible: PadMenu.route(event, _run_history, _run_history.close)
 	elif _bindings.visible: PadMenu.route(event, _bindings, _bindings.pad_back)
 	elif _loadout.visible: PadMenu.route(event, _loadout, _close_loadout)
 	elif _history.visible: PadMenu.route(event, _history, _close_history)
@@ -113,6 +117,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_open():
 		if _map_page.visible: _close_map()
 		elif _book.visible: _book.close()
+		elif _run_history.visible: _run_history.close()
 		elif _loadout.visible: _close_loadout()
 		elif _history.visible: _close_history()
 		elif _bindings.visible: _close_controls()
@@ -135,6 +140,10 @@ func open() -> void:
 	_practice.visible = RunState.is_ordinary_clearing()
 	_map_button.visible = _practice.visible and get_parent().has_node("PilgrimMapState")
 	_history_button.visible = RunState.is_ordinary_clearing()
+	var records:=get_parent().get_node_or_null("RunHistoryRecorder")
+	_run_history_button.visible=records!=null and records.available()
+	_history_button.focus_neighbor_right=_run_history_button.get_path() if _run_history_button.visible else NodePath("")
+	_run_history_button.focus_neighbor_top=(_map_button if _map_button.visible else _bestiary).get_path()
 	_equipment.focus_neighbor_right = _history_button.get_path() if _history_button.visible else NodePath("")
 	_history_button.focus_neighbor_top = (_map_button if _map_button.visible else _bestiary).get_path()
 	_guide.focus_neighbor_bottom = (_practice if _practice.visible else _bestiary).get_path()
@@ -148,6 +157,7 @@ func resume() -> void:
 		return
 	if _map_page.visible: _close_map()
 	if _book.visible: _book.close()
+	if _run_history.visible: _run_history.close()
 	if _loadout.visible: _close_loadout()
 	if _history.visible: _close_history()
 	if _bindings.visible: _close_controls()
@@ -173,7 +183,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", Accessibility.type_px(46 * k))
-	for b in [_resume, _guide, _practice, _bestiary, _map_button, _equipment, _history_button, _settings, _restart, _replay]:
+	for b in [_resume, _guide, _practice, _bestiary, _map_button, _equipment, _history_button, _run_history_button, _settings, _restart, _replay]:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size = Vector2(300, 53) * k
 		b.add_theme_font_size_override("font_size", Accessibility.type_px(22 * k))
@@ -251,6 +261,13 @@ func _build() -> void:
 	_history_button.pressed.connect(_open_history)
 	folios.add_child(_history_button)
 	_history_button.focus_neighbor_left = _equipment.get_path()
+	# A third horizontal folio entry; no additional pause-menu line.
+	_run_history_button = _button("RUN HISTORY")
+	_run_history_button.name="RunHistoryButton"
+	_run_history_button.hide()
+	_run_history_button.pressed.connect(_open_run_history)
+	folios.add_child(_run_history_button)
+	_run_history_button.focus_neighbor_left=_history_button.get_path()
 	_settings = _button("SETTINGS")
 	_settings.name = "Settings"
 	_settings.pressed.connect(_open_settings)
@@ -281,6 +298,7 @@ func _build() -> void:
 	_equipment.focus_neighbor_top = _bestiary.get_path()
 	_equipment.focus_neighbor_bottom = _settings.get_path()
 	_history_button.focus_neighbor_bottom = _settings.get_path()
+	_run_history_button.focus_neighbor_bottom=_settings.get_path()
 	_settings.focus_neighbor_top = _equipment.get_path()
 	_settings.focus_neighbor_bottom = _restart.get_path()
 	_restart.focus_neighbor_top = _settings.get_path()
@@ -298,6 +316,9 @@ func _build() -> void:
 	_book = Book.new()
 	_root.add_child(_book)
 	_book.closed.connect(_return_from_bestiary)
+	_run_history=RunHistoryPage.new()
+	_root.add_child(_run_history)
+	_run_history.closed.connect(_return_from_run_history)
 
 # An explicit second action before throwing away a live hunt. Escape and initial
 # keyboard focus are the safe choice; this page never acquires another pause.
@@ -377,6 +398,16 @@ func _open_bestiary() -> void:
 func _return_from_bestiary() -> void:
 	_centre.show()
 	_bestiary.grab_focus()
+
+func _open_run_history() -> void:
+	var recorder:=get_parent().get_node_or_null("RunHistoryRecorder")
+	if not is_open() or recorder==null or not recorder.prepare():return
+	_centre.hide()
+	_run_history.open(recorder.profile)
+
+func _return_from_run_history() -> void:
+	_centre.show()
+	_run_history_button.grab_focus()
 
 func _open_guide() -> void:
 	var guide := get_tree().get_first_node_in_group("first_run_guide")

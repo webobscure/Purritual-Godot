@@ -66,7 +66,7 @@ func _test_recap() -> void:
 	check("an already-dead health component cannot replace the terminal record",
 		not main.player.health.apply_damage(1) and snap == main.flow.terminal_snapshot())
 	var old_number := RunState.run_number
-	RunState.requested_seed = 28 # Existing restart semantics use the current request, not the finished seed.
+	RunState.requested_seed = 24 # Same Hearth/Forest/Fat seal; five released bosses now select Briar Regent at 24.
 	await _tap(KEY_R)
 	for i in 120:
 		if RunState.run_number > old_number: break
@@ -78,7 +78,7 @@ func _test_recap() -> void:
 		ui = main.get_node("RunRecap")
 		await _until_phase("HUNT")
 		check("physical R replaced the actual scene, full HP, no carried-over recap",
-			main.flow.terminal_snapshot() == null and not ui.visible and main.player.health.hp == main.player.health.max_hp and RunState.ledger.offerings == 0 and RunState.run_seed == 28)
+			main.flow.terminal_snapshot() == null and not ui.visible and main.player.health.hp == main.player.health.max_hp and RunState.ledger.offerings == 0 and RunState.run_seed == 24)
 		await _victory_case(ui)
 	get_tree().current_scene = self
 	await _end()
@@ -128,7 +128,7 @@ func _victory_case(ui: CanvasLayer) -> void:
 	if main.flow.state_name() != "BOSS_FIGHT": return
 	var id: StringName = main.flow.selected_boss_id()
 	var boss: Node = main.flow.boss
-	check("seed 28 selects the released Briar Regent without a debug override", id == &"briar_regent"
+	check("seed 24 selects the released Briar Regent without a debug override", id == &"briar_regent"
 		and boss.boss_id() == id)
 	check("the real spawned boss accepts lethal damage", boss.health.apply_damage(boss.health.max_hp, main.player))
 	await _until_phase("VICTORY")

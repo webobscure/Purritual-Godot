@@ -537,8 +537,70 @@ suite "PLAYABILITY (D7-A)" playability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 
 suite "OFFERING AIM" offering_aim_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "OFFERING FREED CAT GUARD" offering_freed_cat_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 yes
 suite "FIRST RUN GRIMOIRE" first_run_guide_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "SAFE PROFILE FILE TRANSACTIONS" safe_profile_file_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "settings_recovery_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	PROFILE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-settings-recovery.sh" >"$PROFILE_LOG" 2>&1; then
+		FAILED+=("SETTINGS PROFILE MIGRATION / RECOVERY FROM F5")
+		tail -50 "$PROFILE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$PROFILE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$PROFILE_LOG")))
+	rm -f "$PROFILE_LOG"
+fi
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "history_recovery_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	RECOVERY_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-history-recovery.sh" >"$RECOVERY_LOG" 2>&1; then
+		FAILED+=("REAL TERMINAL HISTORY RECOVERY FROM F5")
+		tail -50 "$RECOVERY_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$RECOVERY_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$RECOVERY_LOG")))
+	rm -f "$RECOVERY_LOG"
+fi
 suite "ENGLISH / РУССКИЙ" localization_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+suite "RUN HISTORY PROFILE (073)" run_history_profile_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "RUN HISTORY LAYOUT (073)" run_history_layout_test "HISTORY_LAYOUT|\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "run_history_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	HISTORY_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-run-history.sh" >"$HISTORY_LOG" 2>&1; then
+		FAILED+=("RUN HISTORY FROM F5")
+		tail -50 "$HISTORY_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$HISTORY_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$HISTORY_LOG")))
+	rm -f "$HISTORY_LOG"
+fi
 suite "FIELD BESTIARY" field_bestiary_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "BOSS MOVEMENT DIAGRAMS (072)" boss_movement_diagram_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "boss_diagrams_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== BOSS DIAGRAMS FROM F5 (072) ==="
+	SUITES=$((SUITES + 1))
+	DIAGRAM_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-boss-diagrams.sh" >"$DIAGRAM_LOG" 2>&1; then
+		FAILED+=("BOSS DIAGRAMS FROM F5")
+		tail -55 "$DIAGRAM_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^BOSS DIAGRAM F5' "$DIAGRAM_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$DIAGRAM_LOG")))
+	rm -f "$DIAGRAM_LOG"
+fi
+suite "BESTIARY READING STATE (071)" bestiary_reading_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "bestiary_reading_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	READING_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" BestiaryReadingJourneyTree >"$READING_LOG" 2>&1; then
+		FAILED+=("BESTIARY READING FROM F5")
+		tail -50 "$READING_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$READING_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$READING_LOG")))
+	rm -f "$READING_LOG"
+fi
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "native_bestiary_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
 	FORK_LOG="$(mktemp)"
@@ -918,6 +980,22 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "lunar_chase_pressure" =
 	grep -E '^checks:|^RESULT:' "$LUNAR_PRESSURE_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$LUNAR_PRESSURE_LOG")))
 	rm -f "$LUNAR_PRESSURE_LOG"
+fi
+
+# 069 full terminal matrix is a deliberately longer opt-in regression.
+# ONLY=boss_matrix GODOT=/path/to/godot MATRIX_JOBS=3 ./run_all_tests.sh
+if [[ "$(uname -s)" == Linux ]] && [[ "${ONLY:-}" == *boss_matrix* ]]; then
+	echo
+	echo "=== FIVE-BOSS TERMINAL BUILD MATRIX (069) ==="
+	SUITES=$((SUITES + 1))
+	MATRIX_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-boss-matrix.sh" >"$MATRIX_LOG" 2>&1; then
+		FAILED+=("FIVE-BOSS TERMINAL BUILD MATRIX")
+		tail -45 "$MATRIX_LOG"
+	fi
+	grep -E '^BOSS MATRIX|^checks:|^RESULT:' "$MATRIX_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$MATRIX_LOG")))
+	rm -f "$MATRIX_LOG"
 fi
 
 echo

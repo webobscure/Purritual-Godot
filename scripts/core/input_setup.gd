@@ -38,12 +38,16 @@ const ACTIONS := {
 ## Secondary arrows and Escape stay available; pad and editor-added events are never erased.
 signal bindings_changed
 const FILE := "user://controls_v1.json"
+const MAX_BYTES := 8192
+const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 const KEY_ACTIONS := [&"move_up", &"move_down", &"move_left", &"move_right", &"interact",
 	&"attack", &"ritual_cast", &"dash", &"spectral_leash", &"spectral_decoy", &"pause"]
 const MOUSE_DEFAULT := {&"attack": MOUSE_BUTTON_LEFT, &"ritual_cast": MOUSE_BUTTON_RIGHT}
 var _keys: Dictionary = {}
 var _mouse: Dictionary = {}
 var _read_only := false
+var _saved_sha := ""
+var _profile_fields: Dictionary = {}
 
 func _enter_tree() -> void:
 	for action_name in ACTIONS:
@@ -175,42 +179,44 @@ func _commit(keys: Dictionary, mice: Dictionary) -> Error:
 	if _read_only: return ERR_UNAVAILABLE
 	var validation := _validate(keys, mice)
 	if validation != OK: return validation
-	# Persist the complete validated candidate before touching InputMap. Failure
-	# (e.g. unwritable profile) leaves both playing controls and saved file alone.
-	var f := FileAccess.open(FILE + ".new", FileAccess.WRITE)
-	if f == null: return FileAccess.get_open_error()
-	f.store_string(JSON.stringify({"version": 1, "keys": keys, "mouse": mice}))
-	f.flush()
-	var error := f.get_error()
-	f.close()
-	if error == OK:
-		error = DirAccess.rename_absolute(FILE + ".new", FILE)
-	if error != OK:
-		DirAccess.remove_absolute(FILE + ".new")
-		return error
+	# Commit the *complete* validated mapping, preserving unknown top-level
+	# V1 fields, before touching InputMap. Failure keeps live controls unchanged.
+	var data := _profile_fields.duplicate(true)
+	data["version"] = 1
+	data["keys"] = keys
+	data["mouse"] = mice
+	var saved := SafeFile.commit(FILE,JSON.stringify(data),MAX_BYTES,_decode_profile,_saved_sha)
+	var error:Error = saved.error
+	if error == ERR_UNAVAILABLE: _read_only = true
+	if error != OK: return error
+	_saved_sha = saved.sha
+	_profile_fields = data
 	_install(keys, mice)
 	return OK
 
+func _decode_profile(text: String) -> Dictionary:
+	var parsed := SafeFile.decode_json(text,1)
+	if parsed.state != SafeFile.VALID:return parsed
+	var data:Dictionary = parsed.data
+	# Extra nested slots may be a newer binding schema; do not silently strip
+	# them. The supported V1 slots must still be a complete valid transaction.
+	var raw_keys:Variant=data.get("keys")
+	var raw_mouse:Variant=data.get("mouse")
+	if (raw_keys is Dictionary and raw_keys.size()>KEY_ACTIONS.size()) or (raw_mouse is Dictionary and raw_mouse.size()>MOUSE_DEFAULT.size()):
+		return {"state":SafeFile.BLOCKED}
+	var keys := _read_slots(raw_keys, _defaults())
+	var mice := _read_slots(raw_mouse, MOUSE_DEFAULT)
+	if keys.is_empty() or mice.is_empty() or _validate(keys, mice) != OK: return {"state":SafeFile.CORRUPT}
+	return parsed
+
 func _read_profile() -> void:
-	if not FileAccess.file_exists(FILE): return
-	var f := FileAccess.open(FILE, FileAccess.READ)
-	if not f or f.get_length() > 8192:
-		# An unreadable or larger future format must never be replaced on rebind/reset.
-		_read_only = true
-		return
-	var parser := JSON.new()
-	if parser.parse(f.get_as_text()) != OK or not parser.data is Dictionary: return
-	var data: Dictionary = parser.data
-	var v: Variant = data.get("version")
-	if not _integer(v): return
-	if v > 1:
-		_read_only = true
-		return
-	if v != 1: return
-	var keys := _read_slots(data.get("keys"), _defaults())
-	var mice := _read_slots(data.get("mouse"), MOUSE_DEFAULT)
-	if keys.is_empty() or mice.is_empty() or _validate(keys, mice) != OK: return
-	_install(keys, mice)
+	var loaded := SafeFile.load_file(FILE,MAX_BYTES,_decode_profile)
+	_read_only = loaded.read_only
+	_saved_sha = loaded.sha
+	if not loaded.data is Dictionary:return
+	var data:Dictionary=loaded.data
+	_profile_fields=data
+	_install(_read_slots(data.get("keys"),_defaults()),_read_slots(data.get("mouse"),MOUSE_DEFAULT))
 
 func _integer(v: Variant) -> bool:
 	return v is int or (v is float and is_finite(v) and v == floor(v))

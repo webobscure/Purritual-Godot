@@ -2160,3 +2160,92 @@ msgstr "Предпочтения по местности знамения: %s"
 
 msgid "More likely, never guaranteed."
 msgstr "Шанс выше, но встреча не гарантирована."
+
+# Roadmap 071 — reading bookmarks
+msgid "✓ No new entries"
+msgstr "✓ Нет новых записей"
+
+msgid "✦ Next new (%d)"
+msgstr "✦ Новая запись (%d)"
+
+msgid "✦ New · ✓ Read. Open a discovered folio to mark it read."
+msgstr "✦ Новая · ✓ Прочитана. Откройте найденную страницу, чтобы отметить её прочитанной."
+
+msgid "Read entry"
+msgstr "Прочитанная запись"
+
+msgid "New entry"
+msgstr "Новая запись"
+
+msgid "Reading marks unavailable. This edition cannot write to them."
+msgstr "Отметки чтения недоступны. Изменять их нельзя."
+
+# 072 — field boss movement sketches
+msgid "Example arrows · follow live marks"
+msgstr "Пример пути · следи за меткой"
+
+msgid "Paw box %.1f × %.1f m"
+msgstr "Удар лапой %.1f × %.1f м"
+
+msgid "Disc R %.1f m"
+msgstr "Диск R %.1f м"
+
+msgid "Ring %.1f–%.1f m"
+msgstr "Кольцо %.1f–%.1f м"
+
+msgid "Lane: up to %.1f m"
+msgstr "Полоса: до %.1f м"
+
+msgid "Leap R %.2f m"
+msgstr "Прыжок R %.2f м"
+
+msgid "Counter R %.2f m"
+msgstr "Ответ R %.2f м"
+
+msgid "Wide gap %d°"
+msgstr "Широкая %d°"
+
+msgid "Narrow gap %d°"
+msgstr "Узкая %d°"
+
+msgid "RUN HISTORY"
+msgstr "ИСТОРИЯ ЗАБЕГОВ"
+
+msgid "Run history"
+msgstr "История забегов"
+
+msgid "Completed ordinary runs · newest first"
+msgstr "Завершённые обычные забеги · новые сверху"
+
+msgid "%d / %d completed runs"
+msgstr "%d / %d завершённых забегов"
+
+msgid "Read-only history · original file kept"
+msgstr "Только чтение · исходный файл сохранён"
+
+msgid "History is available in memory only."
+msgstr "История доступна только в памяти."
+
+msgid "RECENT RUNS"
+msgstr "НЕДАВНИЕ ЗАБЕГИ"
+
+msgid "Victory"
+msgstr "Победа"
+
+msgid "Defeat"
+msgstr "Поражение"
+
+msgid "Run #%d · Seed %s"
+msgstr "Забег №%d · Сид %s"
+
+msgid "Unknown district"
+msgstr "Неизвестный район"
+
+msgid "Unknown boss"
+msgstr "Неизвестный босс"
+
+msgid "No readable run history yet."
+msgstr "Нет доступной истории забегов."
+
+msgid "Your completed runs will appear here. Abandoned and trial runs are not saved."
+msgstr "Здесь появятся завершённые забеги. Прерванные и пробные забеги не сохраняются."

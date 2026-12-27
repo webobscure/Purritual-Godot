@@ -58,7 +58,12 @@ func _test() -> void:
 	cfg.set_value("interface", "language", "xx")
 	cfg.save(Language.config_path)
 	check("unknown stored locale falls back without blocking progress", Language.preferred("ru_RU", Language.config_path) == "ru")
-	Language.choose("en")
+	# V1 settings intentionally do not downgrade a locale from a newer edition.
+	# Verify session-only selection preserves the exact unknown fixture, then
+	# discard only this test-owned file to exercise supported durable choices.
+	var unknown_bytes := FileAccess.get_file_as_bytes(Language.config_path)
+	check("unknown locale remains untouched while English works for this session", Language.choose("en") == ERR_UNAVAILABLE and Language.current == "en" and FileAccess.get_file_as_bytes(Language.config_path) == unknown_bytes)
+	check("supported locale saved normally in separate disposable settings fixture", DirAccess.remove_absolute(Language.config_path) == OK and Language.choose("en") == OK)
 	get_window().size = Vector2i(1280,720)
 	RunState.requested_mode = RunState.Mode.RUN
 	RunState.requested_seed = 484

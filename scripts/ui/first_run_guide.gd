@@ -9,6 +9,8 @@ const Hints := preload("res://scripts/ui/input_hints.gd")
 signal closed
 const REASON := &"first_run_guide"
 const CONFIG_PATH := "user://first_run_guide.cfg"
+const CONFIG_CAP := 16384
+const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 const MAIN_SCENE := "res://scenes/world/ritual_clearing.tscn"
 const PAGES := [
 	{
@@ -91,17 +93,30 @@ func _exit_tree() -> void:
 func is_open() -> bool:
 	return is_instance_valid(_root) and _root.visible
 
+func _decode_config(text: String) -> Dictionary:
+	var parsed:=SafeFile.decode_config(text,1)
+	if parsed.state!=SafeFile.VALID:return parsed
+	var cfg:ConfigFile=parsed.data
+	if not cfg.has_section_key("guide","seen") or not cfg.get_value("guide","seen") is bool:
+		return {"state":SafeFile.CORRUPT}
+	return parsed
+
 func has_seen_guide() -> bool:
-	var config := ConfigFile.new()
-	return config.load(config_path) == OK and bool(config.get_value("guide", "seen", false))
+	var loaded := SafeFile.load_file(config_path,CONFIG_CAP,_decode_config)
+	var config:Variant=loaded.data
+	return config is ConfigFile and bool(config.get_value("guide","seen",false))
 
 func should_auto_open() -> bool:
 	# The isolated test tree stands in for a display in the first-launch journey. An ordinary
 	# headless suite still never opens the book or writes a player preference.
 	var interactive: bool = DisplayServer.get_name() != "headless" or get_tree().get_meta(&"disposable_first_launch_display", false) == true
-	return interactive and not DevMode.enabled() \
-		and not RunState.is_slice() and get_tree().current_scene == get_parent() \
-		and get_parent().scene_file_path == MAIN_SCENE and not has_seen_guide()
+	if not interactive or DevMode.enabled() or RunState.is_slice() or get_tree().current_scene!=get_parent() or get_parent().scene_file_path!=MAIN_SCENE:return false
+	var loaded:=SafeFile.load_file(config_path,CONFIG_CAP,_decode_config)
+	# A newer/unreadable preference must not cause an older build to nag
+	# and attempt to write it every launch. The manual guide still works.
+	if loaded.read_only and loaded.error==ERR_UNAVAILABLE and loaded.data==null:return false
+	var config:Variant=loaded.data
+	return not (config is ConfigFile and bool(config.get_value("guide","seen",false)))
 
 func _auto_open() -> void:
 	if should_auto_open():
@@ -137,9 +152,14 @@ func next_page() -> void:
 func finish() -> void:
 	if not is_open():
 		return
-	var config := ConfigFile.new()
-	config.set_value("guide", "seen", true)
-	last_save_error = config.save(config_path)
+	var loaded := SafeFile.load_file(config_path,CONFIG_CAP,_decode_config)
+	if loaded.read_only:
+		last_save_error=ERR_UNAVAILABLE
+	else:
+		var config:ConfigFile=loaded.data if loaded.data is ConfigFile else ConfigFile.new()
+		config.set_value("profile","version",1)
+		config.set_value("guide","seen",true)
+		last_save_error=SafeFile.commit(config_path,config.encode_to_text(),CONFIG_CAP,_decode_config,loaded.sha).error
 	if last_save_error != OK:
 		push_warning("First-run guide could not save its preference (%s). It may appear next launch." % error_string(last_save_error))
 	_root.hide()

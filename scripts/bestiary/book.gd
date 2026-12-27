@@ -7,12 +7,16 @@ const Catalog := preload("res://scripts/bestiary/catalog.gd")
 const Profile := preload("res://scripts/bestiary/profile.gd")
 const Emblem := preload("res://scripts/bestiary/engraving.gd")
 const CatFacts := preload("res://scripts/bestiary/cat_folio_facts.gd")
+const BossDiagram := preload("res://scripts/bestiary/boss_movement_diagram.gd")
 const Roster := preload("res://scripts/bosses/boss_roster.gd")
 const DistrictNames := preload("res://scripts/world/pilgrim_map_state.gd")
 const BONE := Color("f1e7d3")
 const GOLD := Color("eccb8e")
 const MUTED := Color("d0c0af")
 var profile: Profile
+## Bound only on actual ordinary book opening, never an in-memory layout/preview
+## profile assigned later or a hidden page. Reading is a separate sidecar.
+var _reading_owner: Profile
 var shelf := 0
 var folio := 0
 var _regular := true
@@ -22,6 +26,7 @@ var mast := Label.new()
 var tabs: Array[Button] = []
 var rows: Array[Button] = []
 var index_cap := Label.new()
+var next_new := Button.new()
 var chapter := Label.new()
 var title := Label.new()
 var tag := Label.new()
@@ -35,6 +40,7 @@ var stats := Label.new()
 var hint := Label.new()
 var back := Button.new()
 var art := Emblem.new()
+var movement_diagram := BossDiagram.new()
 var rule := ColorRect.new()
 
 func _ready() -> void:
@@ -51,6 +57,10 @@ func _ready() -> void:
 	_label(collection, "", false, GOLD)
 	collection.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_label(index_cap, "INDEX  /  FIELD FOLIOS", false, GOLD)
+	next_new.name = "NextUnreadFolio"
+	_button(next_new)
+	next_new.pressed.connect(_next_unread)
+	next_new.hide()
 	_label(chapter, "", false, GOLD)
 	_label(title, "", true)
 	_label(tag, "", false, MUTED)
@@ -72,6 +82,7 @@ func _ready() -> void:
 	_label(hint, "", false, MUTED)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(art)
+	panel.add_child(movement_diagram)
 	rule.color = Color("6a554c")
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(rule)
@@ -95,6 +106,7 @@ func open(p: Profile, regular: bool = true) -> void:
 	if visible: return
 	profile = p
 	_regular = regular
+	_reading_owner = p if regular else null
 	var required := 0
 	for entries in profile.catalog.shelves: required = maxi(required, entries.size())
 	while rows.size() < required:
@@ -117,6 +129,8 @@ func open(p: Profile, regular: bool = true) -> void:
 
 func close() -> void:
 	if not visible: return
+	if _reading_enabled(): profile.flush_reading()
+	_reading_owner = null
 	hide()
 	remove_from_group("open_field_bestiary")
 	closed.emit()
@@ -126,8 +140,31 @@ func _chapter_to(n: int) -> void:
 	folio = 0
 	_refresh()
 func _folio_to(n: int) -> void:
+	if profile == null or n < 0 or n >= profile.catalog.shelves[shelf].size(): return
 	folio = n
+	_mark_opened()
 	_refresh()
+
+func _reading_enabled() -> bool:
+	return _regular and is_instance_valid(profile) and profile == _reading_owner and profile.reading_available()
+
+## Only explicit row activation (mouse/native keyboard/pad release) or the new
+## shortcut consumes an already discovered page. Opening the book, selecting a
+## shelf, hover, focus, layout or language refresh never consumes unread state.
+func _mark_opened() -> void:
+	if is_visible_in_tree() and _reading_enabled():
+		profile.mark_read(profile.catalog.shelves[shelf][folio])
+
+func _next_unread() -> void:
+	if not is_visible_in_tree() or not _reading_enabled(): return
+	var ids := profile.unread_ids()
+	if ids.is_empty(): return
+	var id: String = ids[0]
+	shelf = int(profile.catalog.pages[id].shelf)
+	folio = profile.catalog.shelves[shelf].find(id)
+	_mark_opened()
+	_refresh()
+	if next_new.disabled or not next_new.visible: rows[folio].grab_focus()
 
 func _refresh() -> void:
 	var entries: Array = profile.catalog.shelves[shelf]
@@ -142,12 +179,27 @@ func _refresh() -> void:
 		if not _regular or profile.read_only:
 			tabs[i].text = "%s   ·   %d" % [tr(Catalog.SHELVES[i]), profile.catalog.shelves[i].size()]
 		_highlight(tabs[i], i == shelf)
+	var reading_enabled := _reading_enabled()
+	var unread: Array[String] = []
+	if reading_enabled: unread = profile.unread_ids()
+	next_new.visible = reading_enabled
+	index_cap.visible = not reading_enabled
+	next_new.disabled = unread.is_empty()
+	next_new.text = tr("✓ No new entries") if unread.is_empty() else tr("✦ Next new (%d)") % unread.size()
+	next_new.tooltip_text = tr("✦ New · ✓ Read. Open a discovered folio to mark it read.") if reading_enabled else ""
 	for i in rows.size():
 		rows[i].visible = i < entries.size()
+		rows[i].tooltip_text = ""
 		if not rows[i].visible: continue
 		var id: String = entries[i]
-		var label: String = profile.catalog.pages[id].title if profile.bits(id) & Catalog.SEEN else "Sealed folio"
-		rows[i].text = "%s  %02d   %s" % ["›" if i == folio else " ", i + 1, tr(label)]
+		var revealed := bool(profile.bits(id) & Catalog.SEEN)
+		var label: String = profile.catalog.pages[id].title if revealed else "Sealed folio"
+		var mark := " "
+		if reading_enabled and revealed:
+			var already := profile.is_read(id)
+			mark = "✓" if already else "✦"
+			rows[i].tooltip_text = tr("Read entry" if already else "New entry")
+		rows[i].text = "%s%s %02d   %s" % ["›" if i == folio else " ", mark, i + 1, tr(label)]
 		_highlight(rows[i], i == folio)
 	chapter.text = tr("%s   /   FOLIO %02d") % [tr(Catalog.SHELVES[shelf]).to_upper(), folio + 1]
 	title.text = entry.title if discovered else "A sealed folio"
@@ -185,13 +237,16 @@ func _refresh() -> void:
 	else: stats.text = "No field marks yet"
 	art.key = entry.raw if discovered else ""
 	art.queue_redraw()
+	movement_diagram.set_folio(StringName(entry.raw), discovered and shelf == 2)
 	hint.text = tr("D-pad / LS · Move    A · Select    B / Start · Back") if Hints.using_pad() else Hints.text("Tab / Enter   Select     ·     {pause}   Return")
 	if not _regular: hint.text = "Preview only. Discoveries are saved in regular runs."
 	elif profile.read_only: hint.text = "Newer save format. This edition cannot write to it."
-	elif profile.last_error != OK: hint.text = "Progress is in memory only. Check local storage."
+	elif profile.reading.read_only: hint.text = "Reading marks unavailable. This edition cannot write to them."
+	elif profile.last_error != OK or profile.reading.last_error != OK: hint.text = "Progress is in memory only. Check local storage."
 	# Explicit native focus cycle, including hidden rows after a shelf change.
 	var order: Array = []
 	order.append_array(tabs)
+	if next_new.visible and not next_new.disabled: order.append(next_new)
 	for row in rows:
 		if row.visible: order.append(row)
 	order.append(back)
@@ -313,6 +368,10 @@ func _arrange() -> void:
 	var tw := (w - p * 2 - 16) / 3.0
 	for i in tabs.size(): _put(tabs[i],p + i*(tw+8),58 if short else 73,tw,38 if short else 43,k)
 	_put(index_cap,p,middle,left,22,k)
+	# Same index header footprint: no right-page/diagram width or extra row.
+	next_new.add_theme_font_size_override("font_size", maxi(1, roundi(13.0 * k * (1.18 if Accessibility.large_text else 1.0))))
+	if next_new.visible: _fit_line(next_new, left * k - 18.0)
+	_put(next_new,p,middle,left,24 if short else 27,k)
 	var row_start := middle + (27.0 if short else 32.0)
 	var gap := 3.0 if short else 4.0
 	var rh := minf(44.0, (footer-row_start-8.0+gap)/maxi(rows.size(),1)-gap)
@@ -320,6 +379,14 @@ func _arrange() -> void:
 		# The numbered row must show the entire localized name, not just its start.
 		if rows[i].visible: _fit_line(rows[i], left * k - 18.0)
 		_put(rows[i],p,row_start+i*(rh+gap),left,rh,k)
+	# Five boss rows leave the unused index slots below. Put the small
+	# movement sketches there, retaining all original prose and the emblem
+	# in the right column; the index/header remains normal keyboard UI.
+	if movement_diagram.visible:
+		var last_row: Control = rows[profile.catalog.shelves[shelf].size()-1]
+		var diagram_top := ceilf((last_row.position.y+last_row.size.y)/k)+6.0
+		_put(movement_diagram,p,diagram_top,left,maxf(1.0,footer-diagram_top-5.0),k)
+		movement_diagram.arrange(k,Accessibility.large_text)
 	_put(rule,right-11,middle,1,footer-middle-4,k)
 	var seal := 58.0 if short else 64.0
 	var title_width := rw - seal - 10.0

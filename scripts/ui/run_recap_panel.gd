@@ -3,9 +3,7 @@ const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 ## Optional terminal-only view. Does not reload, pause, or take ownership of gameplay input.
 const RecapSnapshot := preload("res://scripts/level/run_recap_snapshot.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
-const Roster := preload("res://scripts/bosses/boss_roster.gd")
-const StagedBosses := preload("res://scripts/bosses/staged_bosses.gd")
-const Signs := preload("res://scripts/world/district_waymarks.gd")
+const RecapText := preload("res://scripts/ui/run_recap_text.gd")
 
 var _new_run: Button
 var _replay: Button
@@ -191,9 +189,8 @@ func _refresh() -> void:
 		(_rows.get_child(2*i) as Label).text = tr(CAPTIONS[i])
 	_open.text = tr("Start · Run recap") if GamepadControls.pad_active else tr("Tab · Run recap")
 	_title.text = tr("Ritual fulfilled") if _result.outcome == &"VICTORY" else tr("Ritual broken")
-	var secs := floori(_result.elapsed_ms / 1000.0)
-	_values[0].text = "%d:%02d" % [floori(secs / 60.0), secs % 60]
-	_values[1].text = tr(Signs.SHORT.get(_result.district_id, "No seal chosen"))
+	_values[0].text = RecapText.elapsed(_result.elapsed_ms)
+	_values[1].text = RecapText.district_name(_result.district_id)
 	_values[2].text = str(_result.offerings)
 	_values[3].text = str(_result.manual_deliveries)
 	_values[4].text = _boss_name(_result.boss_id, "Not summoned")
@@ -202,36 +199,10 @@ func _refresh() -> void:
 	_close.text = tr("BACK") if GamepadControls.pad_active else tr("Tab · Back")
 	_language.text = "Русский" if Language.current == "en" else "English"
 
-## Exact staged encounter names are known to the terminal recap but not
-## the released roster or archive. Once 064 releases it, catalog wins.
+## Keep the existing recap presentation contract; the history page uses the
+## same language-independent source/attack/elapsed formatting at view time.
 func _boss_name(id: StringName, fallback: String) -> String:
-	var entry := Roster.definition(id)
-	if not entry.is_empty(): return tr(entry["name"])
-	entry = StagedBosses.definition(id)
-	if not entry.is_empty(): return tr(entry["name"])
-	return tr(fallback)
+	return RecapText.boss_name(id,fallback)
 
-## Keep the source and the actual move on separate lines so even the longest Russian
-## enemy and move names fit the compact card. No translated strings in the frozen result.
 func _wound_text(attacker: StringName, kind: StringName) -> String:
-	if kind == &"": return tr("No hits taken")
-	var enemy := EnemyRegistry.get_enemy(attacker)
-	var who := _boss_name(attacker, "Unknown source")
-	if enemy != null: who = tr(enemy.display_name)
-	var move: String
-	match kind:
-		&"melee": move = tr("Melee strike")
-		&"root_snare": move = tr("Root snare")
-		&"lunge": move = tr("Lunge")
-		&"bolt": move = tr("Magic bolt")
-		&"marsh_island": move = tr("Marsh ember")
-		&"paw": move = tr("Paw swipe")
-		&"disc": move = tr("Disc pulse")
-		&"ring": move = tr("Ring pulse")
-		&"trample": move = tr("Trampling charge")
-		&"pounce": move = tr("Pounce landing")
-		&"counter_pounce": move = tr("Counterpounce landing")
-		&"lunar_arc": move = tr("Lunar crescent")
-		_: move = tr("Unknown attack")
-	if kind == &"unattributed" and attacker == &"": return tr("Unidentified hit")
-	return who + "\n" + move
+	return RecapText.wound_text(attacker,kind)

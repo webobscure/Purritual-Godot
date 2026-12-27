@@ -5,6 +5,7 @@ extends RefCounted
 signal checkpoint_saved(earned_api_names: PackedStringArray)
 
 const Catalog := preload("res://scripts/bestiary/catalog.gd")
+const Reading := preload("res://scripts/bestiary/reading_state.gd")
 const PATH := "user://field_bestiary.json"
 const VERSION := 1
 const CAP := 262144
@@ -12,6 +13,8 @@ const ARCHIVIST_V1 := ["cat/normal_cat", "cat/fat_cat", "cat/black_cat", "cat/gh
 	"enemy/shadow_creature", "enemy/fast_shadow", "enemy/skeleton_cultist", "enemy/tiny_demon", Catalog.GOD]
 var catalog := Catalog.new()
 var _path: String
+var reading: Reading
+var _reading_ready := false
 var _facts: Dictionary = {}
 var _dirty := false
 var read_only := false
@@ -19,6 +22,7 @@ var last_error: Error = OK
 
 func _init(path: String = PATH) -> void:
 	_path = path
+	reading = Reading.new(path + Reading.SUFFIX)
 
 func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path): return {}
@@ -44,6 +48,8 @@ func _integer(value: Variant) -> bool:
 	return value is int or (value is float and is_finite(value) and value == floor(value))
 
 func load_local() -> void:
+	reading.load_local()
+	_reading_ready = true
 	_facts = {}
 	read_only = false
 	_dirty = false
@@ -59,6 +65,41 @@ func load_local() -> void:
 
 func bits(id: String) -> int:
 	return int(_facts.get(id, 0))
+
+## The presentation journal has separate persistence and never changes fact
+## bits, milestone cohorts, discovery ordering or checkpoint notifications.
+func reading_available() -> bool:
+	return _reading_ready and not read_only and not reading.read_only
+
+func is_read(id: String) -> bool:
+	return reading_available() and catalog.pages.has(id) and bool(bits(id) & Catalog.SEEN) and reading.has_read(id)
+
+## Canonical shelf/folio order is independent of translated names or repeated
+## encounter actions. A discovered old V1 page is initially unread (there was
+## no earlier reading metadata); undiscovered/opaque entries are not revealed.
+func unread_ids() -> Array[String]:
+	var out: Array[String] = []
+	if not reading_available(): return out
+	for entries in catalog.shelves:
+		for id: String in entries:
+			if bits(id) & Catalog.SEEN and not reading.has_read(id): out.append(id)
+	return out
+
+func _reading_write_guard() -> bool:
+	if not reading_available(): return false
+	# The archive may have been replaced by a newer edition since it was opened.
+	if _read(_path).has("future"):
+		read_only = true
+		_reading_ready = false
+		return false
+	return true
+
+func mark_read(id: String) -> bool:
+	if not catalog.pages.has(id) or not bits(id) & Catalog.SEEN or not _reading_write_guard(): return false
+	return reading.mark(id)
+
+func flush_reading() -> Error:
+	return reading.flush() if reading.pending() and _reading_write_guard() else OK
 
 func stamp(id: String, fact: int) -> bool:
 	var allowed := catalog.allowed(id)
