@@ -104,8 +104,9 @@ func _journey() -> void:
 	p.attack_area.hit_landed.connect(func(who: Node,amount: int) -> void:
 		if who == en: dagger.append(amount))
 	p.attack_area.hit_contact_landed.connect(func(_at: Vector3,_away: Vector3,amount: int,_run: int) -> void: contacts.append(amount))
-	var registry = load("res://scripts/enemy/enemy_registry.gd").get_enemy(&"ruins_sentinel")
-	if not expect(registry != null and registry.spawn.get("staged",false) and tr(registry.display_name) == ("Страж руин" if requested_language=="ru" else "Ruins Sentinel"),"staged definition resolves with localized name"): return
+	var roster:Script = load("res://scripts/enemy/enemy_registry.gd")
+	var registry = roster.get_enemy(&"ruins_sentinel")
+	if not expect(registry != null and roster.all().has(registry) and tr(registry.display_name) == ("Страж руин" if requested_language=="ru" else "Ruins Sentinel"),"released definition resolves with localized name"): return
 	if not expect(Guard.resolve(12,Vector3.ZERO,Vector3.FORWARD,Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(60))*2)==5 \
 		and Guard.resolve(12,Vector3.ZERO,Vector3.FORWARD,Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(61))*2)==12 \
 		and Guard.resolve(1,Vector3.ZERO,Vector3.FORWARD,Vector3.FORWARD)==1 \

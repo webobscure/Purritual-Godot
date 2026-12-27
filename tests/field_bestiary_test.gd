@@ -34,7 +34,7 @@ func _run() -> void:
 	# Ignore random seed cats in this isolated sightline fixture.
 	recorder.set_process(false)
 	check("new game has no pre-discovered entries and makes no file", p.seen_count()==0 and not FileAccess.file_exists(path))
-	check("registry parity: only five spawnable cats, all four hunt enemies, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==12 and not p.catalog.pages.has("cat/gregory"))
+	check("registry parity: only five spawnable cats, the four v1 adversaries, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==5 and p.catalog.shelves[1].size()==EnemyRegistry.archive_v1().size() and p.catalog.shelves[1].size()==4 and EnemyRegistry.all().size()==8 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==12 and not p.catalog.pages.has("cat/gregory"))
 	recorder._trial_launch = true
 	check("experimental route launch in the main scene remains ineligible", not recorder._genuine())
 	recorder._trial_launch = false

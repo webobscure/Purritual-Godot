@@ -2,7 +2,7 @@ class_name BellringerJourneyTree
 extends "res://tests/forest_windfall_journey.gd"
 ## Staged actor exercised through the configured ordinary F5 scene. Normal
 ## player movement/attack and enemy physics; only test placement and the wave
-## schedule are controlled so an unreleased staged enemy is reproducible.
+## schedule are controlled so the chosen native enemy is reproducible.
 var main: Node
 var p: CharacterBody3D
 var director: Node
@@ -108,8 +108,8 @@ func _journey() -> void:
 	if not await hunt(m):return
 	await _setup(m)
 	var registry: Script=load("res://scripts/enemy/enemy_registry.gd")
-	if not expect(def!=null and def.id==&"graveyard_bellringer" and def.spawn.staged and registry.all().size()==4,
-			"new staged definition accessible by ID; old ordinary pool still four"):return
+	if not expect(def!=null and def.id==&"graveyard_bellringer" and registry.all().has(def) and registry.archive_v1().size()==4 and registry.all().size()==8,
+			"released native Bellringer; frozen v1 archive still four"):return
 	root.get_node("Language").choose("ru")
 	if not expect(p.tr(def.display_name)=="Кладбищенский звонарь","Russian bellringer name"):return
 	root.get_node("Language").choose("en")

@@ -256,6 +256,7 @@ func reserve_bell_slot(owner: Enemy,ticket: int) -> bool:
 	var key := owner.get_instance_id()
 	if _bell_slots.has(key) or owner.bell_summon == null or owner.bell_summon.live_echo()!=null: return false
 	if _spawner.alive_count()+_bell_slots.size()>=mini(current_target(),HARD_CAP): return false
+	if not owner.pressure_allows(&"bell_summon"):return false
 	_bell_slots[key] = {"owner":weakref(owner),"ticket":ticket,"run":RunState.run_number}
 	return true
 
@@ -373,7 +374,7 @@ func _spawn_one() -> Enemy:
 		spawn_failures += 1
 		return null
 	var definition := pick_kind(at)
-	if definition == null:
+	if definition == null or not _fits_kind(at,definition):
 		spawn_failures += 1
 		return null
 	_record_birth()
@@ -384,11 +385,20 @@ func _spawn_one() -> Enemy:
 		and definition.id == EnemyRegistry.SHADOW_CREATURE
 	return e
 
+## spawn_point already validated SPAWN_CLEARANCE. Only a wider body needs
+## another test after the one kind roll. Reject this ticket, never reroll.
+func _fits_kind(at: Vector3, definition: EnemyDefinition) -> bool:
+	var clearance := definition.body_radius()+0.19
+	return clearance <= SPAWN_CLEARANCE or World.is_free(at,clearance)
+
 ## Which kind a spawn at `at` is: by every registered kind's spawn weight now, kinds at their
 ## cap left out. One draw from the kinds stream either way, so the sequence of draws does
 ## not depend on which kinds happened to be capped.
 func pick_kind(at: Vector3) -> EnemyDefinition:
-	var kinds := EnemyRegistry.all() if allowed_kinds.is_empty() else EnemyRegistry.all_registered()
+	# Only ordinary expanded RUN admits the eight native kinds. D16 and
+	# SLICE keep their old four, but explicit diagnostic lists may use any ID.
+	var kinds: Array = EnemyRegistry.all_registered() if not allowed_kinds.is_empty() else (
+		EnemyRegistry.all() if World.layout.expanded_run else EnemyRegistry.archive_v1())
 	kinds.sort_custom(func(a: EnemyDefinition, b: EnemyDefinition) -> bool: return String(a.id) < String(b.id))
 	var alive := {}
 	for e in _spawner.alive():
@@ -557,7 +567,7 @@ func _tend(target: int) -> void:
 		var buried := not World.is_free(e.global_position, 0.05)
 		if dist > FAR_M or stuck or buried:
 			var to := spawn_point(RunState.STREAM_WAVE_RELOCATE)
-			if to != Vector3.INF:
+			if to != Vector3.INF and _fits_kind(to,e.definition):
 				e.teleport_to(to)
 				_progress[e.serial] = [Vector2(to.x - pp.x, to.z - pp.z).length(), 0.0]
 				repositioned += 1

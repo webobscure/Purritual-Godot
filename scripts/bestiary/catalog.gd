@@ -47,7 +47,7 @@ func _init() -> void:
 	for d in CatRegistry.spawnable():
 		_add(0, "cat/", d.id, d.display_name, d.description, "%s   ·   %d base energy" % [
 			String(CatDefinition.Rarity.keys()[d.rarity]).capitalize(), d.ritual_energy])
-	for d in EnemyRegistry.all():
+	for d in EnemyRegistry.archive_v1():
 		_add(1, "enemy/", d.id, d.display_name, NOTES.get(String(d.id), ""), "Hunt encounter")
 	for data in BOSS_FOLIOS.values():
 		_add(2, "boss/", data.id, data.title, NOTES.get(String(data.id), ""), "Ritual encounter")

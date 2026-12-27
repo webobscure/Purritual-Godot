@@ -47,6 +47,7 @@ const DECIDE_S := 1.4
 const GRAB_REACH_M := 0.95
 ## The Feral view (D13-C4; the Shadow Creature's since D13-C5), loaded when first needed: it
 ## extends the approved candidate, which itself refers to Enemy.
+const PassagePressure := preload("res://scripts/enemy/passage_pressure.gd")
 const ROOT_SNARE_SCRIPT := preload("res://scripts/enemy/forest_root_snare.gd")
 const ROOTSNARER_VIEW_PATH := "res://scripts/enemy/forest_rootsnarer_view.gd"
 const BELL_VIEW_PATH := "res://scripts/enemy/bellringer_view.gd"
@@ -61,6 +62,7 @@ var definition: EnemyDefinition
 ## emits zero XP without touching the shared registry definition.
 var xp_value_override := -1
 var bell_summon: BELL_SUMMON_SCRIPT
+var pressure_denials := 0
 var bell_casts := 0
 var bell_interruptions := 0
 var bell_summons := 0
@@ -414,6 +416,7 @@ func may_be_moved() -> bool:
 
 ## Elsewhere at once (the WaveDirector moving a straggler somewhere the camera cannot see).
 func teleport_to(at: Vector3) -> void:
+	_uncommit_pressure()
 	if is_instance_valid(_root_snare): _root_snare.cancel()
 	release_cat()
 	if is_instance_valid(_view):
@@ -510,7 +513,18 @@ func _marsh_islands(create: bool=false) -> Node3D:
 		get_tree().current_scene.add_child(manager)
 	return manager
 
+func pressure_allows(kind: StringName, at: Vector3 = Vector3.INF) -> bool:
+	if PassagePressure.assess(self,kind,at):return true
+	pressure_denials += 1
+	# Back off only an uncommitted attempt. Never retime an existing tell.
+	_cooldown = maxf(_cooldown,140.0)
+	return false
+
+func _uncommit_pressure() -> void:
+	if is_in_group("passage_commitment"):remove_from_group("passage_commitment")
+
 func _end_attack() -> void:
+	_uncommit_pressure()
 	if is_instance_valid(_root_snare): _root_snare.cancel()
 	if definition!=null and definition.attack_kind==&"marsh_lantern":
 		var islands := _marsh_islands()
@@ -698,7 +712,7 @@ func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) 
 			return Vector3.ZERO
 		return _pursue(gto, delta) * definition.chase_speed()
 	if definition.steals_cats and goal == Goal.CARRIED_CAT:
-		if dist <= definition.attack_range() * 1.15 and _cooldown <= 0.0 and _player.has_method("can_be_snatched") and _player.can_be_snatched():
+		if dist <= definition.attack_range() * 1.15 and _cooldown <= 0.0 and _player.has_method("can_be_snatched") and _player.can_be_snatched() and pressure_allows(&"snatch"):
 			_begin(&"snatch", to)
 			return Vector3.ZERO
 		return _pursue(to, delta) * definition.chase_speed()
@@ -733,7 +747,7 @@ func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) 
 			# this actor a normal melee attacker, not a harmless stationary prop.
 			# The original melee path below shares cooldown and collision.
 		&"lunge":
-			if dist <= definition.lunge_trigger_m and _cooldown <= 0.0 and _lunging.size() < MAX_LUNGING:
+			if dist <= definition.lunge_trigger_m and _cooldown <= 0.0 and _lunging.size() < MAX_LUNGING and pressure_allows(&"lunge"):
 				_lunging[serial] = true
 				_begin(&"lunge", to)
 				return Vector3.ZERO
@@ -742,7 +756,7 @@ func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) 
 			var keep := definition.preferred_range()
 			var clear := World.segment_clear(global_position, _player.global_position, definition.projectile_radius_m)
 			if dist <= keep + 1.5 and dist >= keep - 2.5 and clear and _cooldown <= 0.0 \
-					and _aiming.size() < MAX_RANGED_AIMING and EnemyProjectiles.of(get_tree()).has_room():
+					and _aiming.size() < MAX_RANGED_AIMING and EnemyProjectiles.of(get_tree()).has_room() and pressure_allows(&"ranged"):
 				_aiming[serial] = true
 				_begin(&"ranged", to)
 				return Vector3.ZERO
@@ -763,6 +777,7 @@ func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) 
 		if definition.id == &"ruins_sentinel" and to.length_squared() > .0001 \
 				and (-model_root.global_transform.basis.z).dot(to.normalized()) < .97:
 			return Vector3.ZERO
+		if not pressure_allows(&"melee"):return Vector3.ZERO
 		_begin(&"melee", to)
 		return Vector3.ZERO
 	if dist <= definition.attack_range() * 0.9:
@@ -780,6 +795,8 @@ func _hit_a_wall() -> bool:
 	return false
 
 func _begin(kind: StringName, toward: Vector3) -> void:
+	if kind not in [&"grab",&"marsh_lantern",&"bell_summon"] and not is_in_group("passage_commitment"):
+		add_to_group("passage_commitment")
 	_strike_decoy = decoy_target() if _decoy != null and falls_for_decoy() and kind == &"melee" else null
 	_strike_at_decoy = _strike_decoy != null
 	_windup_kind = kind
@@ -791,6 +808,7 @@ func _begin(kind: StringName, toward: Vector3) -> void:
 
 ## The end of the wind-up.
 func _release() -> void:
+	if _windup_kind!=&"lunge":_uncommit_pressure()
 	# The warning describes windup, not the recovery or other release effects.
 	# Clear before callbacks that may synchronously end the run.
 	if is_instance_valid(_view):
@@ -1059,6 +1077,7 @@ func _on_damaged(amount: int, _remaining: int, source: Node) -> void:
 	Events.enemy_hit_number.emit(self, amount)
 	# A thief's grab or swipe is broken by any hit; a held cat is let go after enough.
 	if state == State.WINDUP and _windup_kind in [&"grab", &"snatch"]:
+		_uncommit_pressure()
 		state = State.RECOVER
 		if is_instance_valid(_view):
 			_view.clear_attack_tell()

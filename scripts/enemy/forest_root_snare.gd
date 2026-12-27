@@ -71,6 +71,7 @@ func try_mark(actor:CharacterBody3D,target:Node3D,cast_range:float,attack_run:in
 	var origin:=actor.global_position
 	if not at.is_finite() or Vector2(at.x-origin.x,at.z-origin.z).length()>cast_range+.001 or not World.is_free(at,.07) \
 			or not line_clear(origin,at) or not _readable(actor,at):return false
+	if not actor.pressure_allows(&"root_snare",at):return false
 	_caster=actor
 	_run=attack_run
 	center=at

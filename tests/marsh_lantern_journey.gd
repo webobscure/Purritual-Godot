@@ -1,7 +1,7 @@
 class_name MarshLanternJourneyTree
 extends "res://tests/forest_windfall_journey.gd"
 ## Real F5 -> real EnemySpawner -> stock Enemy CHASE/WINDUP/release; scripted
-## setup places only the staged species and one tired cat. All player movement,
+## setup places only the chosen native species and one tired cat. All player movement,
 ## E catch, health acceptance, pause, replay and physics are production code.
 var islands_script: Script
 var wounds: Array = []
@@ -54,7 +54,7 @@ func _journey() -> void:
 	var world := root.get_node("World")
 	var registry: Script=load("res://scripts/enemy/enemy_registry.gd")
 	var def: Resource=registry.get_enemy(&"marsh_lantern")
-	if not expect(def!=null and def.spawn.staged and def.attack_kind==&"marsh_lantern" and tr(def.display_name)==("Болотный фонарь" if requested_language=="ru" else "Marsh Lantern"),"new actual staged definition and translated name"):return
+	if not expect(def!=null and registry.all().has(def) and def.attack_kind==&"marsh_lantern" and tr(def.display_name)==("Болотный фонарь" if requested_language=="ru" else "Marsh Lantern"),"new actual released definition and translated name"):return
 	var menu: Node=main.get_node("PauseMenu")
 	if not await _pause(menu): return
 	if not await click(menu._settings):return

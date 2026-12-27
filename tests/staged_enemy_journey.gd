@@ -84,7 +84,7 @@ func _journey()->void:
 	sentinel=_spawn(&"ruins_sentinel",site-axis*2.15)
 	# Fixture chooses an initial bearing, not a windup or hit result.
 	sentinel.model_root.rotation.y=atan2(-axis.x,-axis.z)
-	if not expect(is_instance_valid(roots) and is_instance_valid(lamp) and is_instance_valid(bell) and is_instance_valid(sentinel),"all four staged actors enter real scene only through explicit fixture"):return
+	if not expect(is_instance_valid(roots) and is_instance_valid(lamp) and is_instance_valid(bell) and is_instance_valid(sentinel),"all four released native actors enter mixed scene through explicit fixture"):return
 	root_snare=roots.get_node("RootSnare")
 	waves.run_time=330.0
 	waves._budget=2.0

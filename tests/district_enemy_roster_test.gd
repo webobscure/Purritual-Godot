@@ -8,7 +8,9 @@ const F := EnemyRegistry.SHADOW_CREATURE
 const L := EnemyRegistry.FAST_SHADOW
 const S := EnemyRegistry.SKELETON_CULTIST
 const D := EnemyRegistry.TINY_DEMON
-const IDS := [F, L, S, D]
+const LEGACY := [F, L, S, D]
+const SPECIAL := [&"forest_rootsnarer",&"marsh_lantern",&"graveyard_bellringer",&"ruins_sentinel"]
+const GATES := [90.0,120.0,165.0,195.0]
 const DISTRICTS := [&"forest", &"swamp", &"graveyard", &"ruins"]
 const N := 1800
 
@@ -39,7 +41,8 @@ func _run() -> void:
 	await _start(RunState.Mode.RUN, 642)
 	_distribution()
 	_rng_contract()
-	_staged_roster()
+	_released_roster()
+	_narrow_birth()
 	await _live_roaming()
 	await _live_caps()
 	await _dispose()
@@ -116,6 +119,11 @@ func _sample(zone: StringName, seconds: float, phase: WaveDirector.Phase, n: int
 func _share(counts: Dictionary, kind: StringName, n: int = N) -> float:
 	return float(counts.get(kind,0))/float(n)
 
+func _legacy_share(counts:Dictionary,kind:StringName)->float:
+	var sum:=0
+	for id in LEGACY: sum+=int(counts.get(id,0))
+	return float(counts.get(kind,0))/maxf(1.0,float(sum))
+
 func _expected(zone: StringName, seconds: float, breather: bool) -> Dictionary:
 	var weights := {}
 	var total := 0.0
@@ -129,7 +137,7 @@ func _expected(zone: StringName, seconds: float, breather: bool) -> Dictionary:
 
 func _matches(counts: Dictionary, expected: Dictionary, n: int = N) -> bool:
 	var total := 0
-	for id in IDS:
+	for id in expected:
 		total += int(counts.get(id,0))
 		if absf(_share(counts,id,n)-float(expected[id])) > 0.045:
 			return false
@@ -144,7 +152,7 @@ func _distribution() -> void:
 	for zone in points:
 		geography_ok = geography_ok and World.zone_at(points[zone]) == zone
 	check("all sampled district centres belong to their actual world zone", geography_ok)
-	check("only the original four released enemy archetypes; original cap and cat-theft mechanics unchanged", EnemyRegistry.all().size() == 4 \
+	check("eight released archetypes; the original four caps and cat-theft mechanics unchanged", EnemyRegistry.all().size() == 8 \
 		and EnemyRegistry.get_enemy(F).cap() == 0 and EnemyRegistry.get_enemy(L).cap() == 20 \
 		and EnemyRegistry.get_enemy(S).cap() == 6 and EnemyRegistry.get_enemy(D).cap() == 3 \
 		and EnemyRegistry.get_enemy(D).steals_cats and EnemyRegistry.get_enemy(D).weight_of(EnemyDefinition.Target.CARRIED_CAT) == 80.0 \
@@ -171,25 +179,25 @@ func _distribution() -> void:
 		print("DISTRICT_SAMPLE zone=%s at120=%s at180=%s" % [zone,str(mid2[zone]),str(mid3[zone])])
 	check("18,000 actual picks from real zone points match weighted distributions and zero-weight exclusions", theoretical_ok)
 	check("two minutes: forest rushes, swamp thieves, graveyard still common, ruins more lunges", \
-		_share(mid2[&"forest"],L) > 0.10 and _share(mid2[&"swamp"],D) > 0.15 \
-		and mid2[&"swamp"][L] == 0 and mid2[&"graveyard"][S] == 0 and _share(mid2[&"graveyard"],F) > 0.92 \
-		and _share(mid2[&"ruins"],L) > 0.23 and _share(mid2[&"ruins"],L) > _share(mid2[&"forest"],L))
+		_legacy_share(mid2[&"forest"],L) > 0.10 and _legacy_share(mid2[&"swamp"],D) > 0.15 \
+		and mid2[&"swamp"][L] == 0 and mid2[&"graveyard"][S] == 0 and _legacy_share(mid2[&"graveyard"],F) > 0.92 \
+		and _legacy_share(mid2[&"ruins"],L) > 0.23 and _legacy_share(mid2[&"ruins"],L) > _legacy_share(mid2[&"forest"],L))
 	var forest: Dictionary = mid3[&"forest"]
 	var swamp: Dictionary = mid3[&"swamp"]
 	var grave: Dictionary = mid3[&"graveyard"]
 	var ruins: Dictionary = mid3[&"ruins"]
 	check("three minutes: Feral woodland packs with Fast Shadows and no native Cultist", \
-		_share(forest,F)>0.60 and _share(forest,L)>0.22 and forest[S]==0)
+		_legacy_share(forest,F)>0.60 and _legacy_share(forest,L)>0.22 and forest[S]==0)
 	check("three minutes: swamp has real cat-thief pressure and no native lunge/shooter", \
-		_share(swamp,D)>0.22 and _share(swamp,D)>_share(forest,D)*4.0 and swamp[L]==0 and swamp[S]==0)
+		_legacy_share(swamp,D)>0.22 and _legacy_share(swamp,D)>_legacy_share(forest,D)*4.0 and swamp[L]==0 and swamp[S]==0)
 	check("three minutes: graveyard has real ranged Cultists and no native Fast Shadows", \
-		_share(grave,S)>0.19 and grave[L]==0 and grave[S]>ruins[S]*2)
+		_legacy_share(grave,S)>0.19 and grave[L]==0 and _legacy_share(grave,S)>_legacy_share(ruins,S)*2)
 	check("three minutes: ruins mix lunges and ranged volleys instead of forest common packs", \
-		_share(ruins,L)>0.33 and _share(ruins,S)>0.035 and _share(ruins,F)<_share(forest,F))
+		_legacy_share(ruins,L)>0.33 and _legacy_share(ruins,S)>0.035 and _legacy_share(ruins,F)<_legacy_share(forest,F))
 	check("roaming cat thieves remain eligible outside swamp, not a hard safe carry zone", \
 		forest[D]>0 and grave[D]>0 and ruins[D]>0)
 	var ample_grave := _sample(&"graveyard",300,WaveDirector.Phase.BUILDUP,N)
-	check("later graveyard native Cultists become the dominant specialty before their global cap", _share(ample_grave,S)>0.50)
+	check("later graveyard native Cultists become the dominant specialty before their global cap", _legacy_share(ample_grave,S)>0.50)
 	var breath_ok := true
 	for zone in points:
 		var calm := _sample(zone,180,WaveDirector.Phase.BREATHER,N)
@@ -197,48 +205,99 @@ func _distribution() -> void:
 			and (N-int(calm[F])) < (N-int(mid3[zone][F])) * 0.70
 	check("same local identities during breather but every special share thinned, no pacing buff", breath_ok)
 
-# Staged gameplay is explicitly opt-in until the district rollout (037). The four
-# existing roster entries, seeded choice stream and frozen archive stay unchanged.
-func _staged_roster() -> void:
-	var ids: Array[StringName] = [&"forest_rootsnarer", &"marsh_lantern", &"graveyard_bellringer", &"ruins_sentinel"]
-	var staged := true
+# Direct diagnostics and the archive are separate from the live hunt table.
+func _released_roster() -> void:
 	var archive := preload("res://scripts/bestiary/catalog.gd").new()
-	var released := EnemyRegistry.all().map(func(d: EnemyDefinition) -> StringName: return d.id)
-	for id in ids:
-		var d := EnemyRegistry.get_enemy(id)
-		staged = staged and d != null and d.spawn.get("staged", false) and not released.has(id) \
-			and not archive.pages.has("enemy/" + String(id))
-	check("all four staged enemy IDs resolve without entering released roster or archive", staged \
-		and EnemyRegistry.all_registered().size()==8 and released.size()==4 and archive.shelves[1].size()==4)
-	var rng := RunState.rng(RunState.STREAM_WAVE_KINDS)
-	var saved_rng := rng.state
-	var saved_t := waves.run_time
-	var saved_phase := waves.phase
-	waves.run_time = 900.0
-	waves.phase = WaveDirector.Phase.PEAK
-	for id in ids:
-		waves.allowed_kinds.assign([id])
-		var picked := waves.pick_kind(points[&"clearing"])
-		check("explicit diagnostic picks staged %s through real director" % id, picked != null and picked.id == id)
-	waves.allowed_kinds.clear()
-	var old_only := true
+	var released := EnemyRegistry.all().map(func(d:EnemyDefinition)->StringName:return d.id)
+	var frozen := EnemyRegistry.archive_v1().map(func(d:EnemyDefinition)->StringName:return d.id)
+	check("four natives released without silently expanding archive v1", released.size()==8 and EnemyRegistry.all_registered().size()==8 and frozen==LEGACY and archive.pages.size()==12 and archive.shelves[1].size()==4 and SPECIAL.all(func(id:StringName)->bool:return released.has(id) and not archive.pages.has("enemy/"+String(id))))
+	var rng:=RunState.rng(RunState.STREAM_WAVE_KINDS)
+	var state:=rng.state
+	var prev_t:=waves.run_time
+	var prev_phase:=waves.phase
+	waves.phase=WaveDirector.Phase.BUILDUP
+	var gated:=true
+	var exclusive:=true
+	var seen:={}
+	for j in SPECIAL.size():
+		var id:StringName=SPECIAL[j]
+		var d:=EnemyRegistry.get_enemy(id)
+		for zone in points:
+			waves.run_time=GATES[j]-.01
+			gated=gated and d.spawn_weight(waves.run_time,1.0,false,zone)==0
+			for i in 48: gated=gated and waves.pick_kind(points[zone]).id!=id
+		waves.run_time=GATES[j]+45
+		var census:=_sample(DISTRICTS[j],waves.run_time,waves.phase,N)
+		check("first natural window for "+String(id),int(census.get(id,0))>0 and _share(census,id)<.40,"%d/%d at %.0fs"%[int(census.get(id,0)),N,waves.run_time])
+		exclusive=exclusive and ROSTER.multiplier(&"unknown",id)==0
 	for zone in points:
-		for k in 128:
-			var picked := waves.pick_kind(points[zone])
-			old_only = old_only and picked != null and released.has(picked.id)
-	check("640 late-game native picks cannot reveal staged types before rollout", old_only)
-	rng.state = saved_rng
-	waves.run_time = saved_t
-	waves.phase = saved_phase
+		for i in 640:
+			waves.run_time=900
+			var picked:=waves.pick_kind(points[zone])
+			if SPECIAL.has(picked.id):
+				exclusive=exclusive and zone==DISTRICTS[SPECIAL.find(picked.id)]
+				seen[picked.id]=true
+	check("all staggered gates exclude specialties even at full ritual progress before unlock",gated)
+	check("ordinary mature picks all four in their home zone only, no clearing/unknown leak",exclusive and seen.size()==4)
+	for id:StringName in SPECIAL:
+		waves.allowed_kinds.assign([id])
+		var pick:=waves.pick_kind(points[&"clearing"])
+		check("explicit diagnostic can still select "+String(id),pick!=null and pick.id==id)
+	waves.allowed_kinds.clear()
+	waves.run_time=prev_t
+	waves.phase=prev_phase
+	rng.state=state
 
-func _legacy_pick(at: Vector3, rng: RandomNumberGenerator) -> StringName:
-	var kinds := EnemyRegistry.all()
+func _narrow_birth() -> void:
+	# Predict the ordinary next unseen candidate. Add a real registered thin
+	# solid whose circle fits the default .70 but not the Sentinel's .87.
+	var points_rng:=RunState.rng(RunState.STREAM_WAVE_POINTS)
+	var kinds_rng:=RunState.rng(RunState.STREAM_WAVE_KINDS)
+	var keep_point:=points_rng.state
+	var keep_kind:=kinds_rng.state
+	var keep_time:=waves.run_time
+	waves.run_time=300
+	waves.allowed_kinds.assign([&"ruins_sentinel"])
+	var at:=Vector3.INF
+	var pre:=keep_point
+	for i in 64:
+		pre=points_rng.state
+		at=waves.spawn_point()
+		if at!=Vector3.INF and World.is_free(at,1.3):break
+	var after:=points_rng.state
+	if at==Vector3.INF or not World.is_free(at,1.3):
+		check("predicted real spawn ring admits wide test site",false)
+	else:
+		var body:=StaticBody3D.new()
+		var hit:=CollisionShape3D.new()
+		var pillar:=CylinderShape3D.new();pillar.radius=.20;pillar.height=1.6
+		hit.shape=pillar;hit.position.y=.8;body.add_child(hit)
+		main.add_child(body)
+		body.global_position=at+Vector3.RIGHT*.99
+		World.add_obstacle(body.global_position,.20)
+		points_rng.state=pre
+		var copy:=RandomNumberGenerator.new();copy.state=kinds_rng.state;copy.randf()
+		var before:=spawner.alive_count()
+		var spawned:=waves.spawned
+		var fail_count:=waves.spawn_failures
+		check("one predicted valid ordinary point is too narrow for actual Sentinel; no reroll or phantom birth",World.is_free(at,.70) and not World.is_free(at,.87) and waves._spawn_one()==null and spawner.alive_count()==before and waves.spawned==spawned and waves.spawn_failures==fail_count+1 and points_rng.state==after and kinds_rng.state==copy.state)
+		World.remove_obstacle(body.global_position,.20);body.queue_free()
+	waves.allowed_kinds.clear()
+	waves.run_time=keep_time
+	points_rng.state=keep_point
+	kinds_rng.state=keep_kind
+
+func _legacy_pick(at: Vector3, rng: RandomNumberGenerator, native:=false) -> StringName:
+	var kinds := EnemyRegistry.archive_v1()
 	kinds.sort_custom(func(a: EnemyDefinition,b: EnemyDefinition) -> bool: return String(a.id)<String(b.id))
 	var zone := World.zone_at(at)
 	var weights := []
 	var total := 0.0
 	for kind in kinds:
 		var w: float = kind.spawn_weight(waves.run_time,main.pit.fraction(),waves.phase==WaveDirector.Phase.BREATHER,zone)
+		if native:
+			w*=ROSTER.multiplier(zone,kind.id)
+			if kind.id==L and zone==&"forest" and waves.phase!=WaveDirector.Phase.BREATHER and WorldLayout.WINDFALL.on_game_trail(World.layout.forest_shortcut,Vector2(at.x,at.z)):w*=3.0
 		weights.append(w)
 		total += w
 	var roll := rng.randf()*total
@@ -261,6 +320,16 @@ func _rng_contract() -> void:
 		var actual := waves.pick_kind(points[&"clearing"])
 		exact = exact and actual != null and actual.id==expected and kinds_rng.state==copy.state
 	check("clearing uses byte-for-byte old seeded choice rule, one draw per pick", exact)
+	var old_matches:=true
+	for t in [50.,89.99]:
+		waves.run_time=t
+		for zone in points:
+			for i in 128:
+				var prior:=_legacy_pick(points[zone],copy,true)
+				var now:=waves.pick_kind(points[zone])
+				old_matches=old_matches and now!=null and prior==now.id and copy.state==kinds_rng.state
+	check("all early native districts exactly reproduce original four picker and RNG state",old_matches)
+	waves.run_time=180
 	var state := kinds_rng.state
 	var streams := [RunState.rng(RunState.STREAM_WAVES),RunState.rng(RunState.STREAM_WAVE_POINTS), \
 		RunState.rng(RunState.STREAM_WAVE_RELOCATE),RunState.rng(RunState.STREAM_CATS_SPAWN)]
@@ -400,7 +469,7 @@ func _live_caps() -> void:
 			if at.length()>4.5 and World.is_free(at,0.7):
 				slots.append(at)
 	var index := 0
-	for id in [L,S,D]:
+	for id in [L,S,D]+SPECIAL:
 		var definition := EnemyRegistry.get_enemy(id)
 		for i in definition.cap():
 			var e := spawner.spawn(definition,slots[index%slots.size()])
@@ -415,9 +484,10 @@ func _live_caps() -> void:
 			var picked := waves.pick_kind(points[zone])
 			only_feral = only_feral and picked!=null and picked.id==F
 	check("all specialties at their true live global caps, every district still picks Feral", \
-		spawner.alive_count()==29 and only_feral)
-	waves.allowed_kinds = [S]
-	check("forced diagnostic also cannot exceed true Skeleton cap", waves.pick_kind(points[&"forest"])==null)
+		spawner.alive_count()==40 and only_feral)
+	for id:StringName in [L,S,D]+SPECIAL:
+		waves.allowed_kinds.assign([id])
+		check("diagnostic cannot exceed actual cap for "+String(id),waves.pick_kind(points[&"forest"])==null)
 	waves.allowed_kinds.clear()
 	births.clear()
 	capture_births = true

@@ -1,7 +1,7 @@
 class_name ForestRootsnarerJourneyTree
 extends "res://tests/forest_windfall_journey.gd"
 ## Real configured F5, normal physics/input/Health and the ordinary EnemySpawner.
-## Combat isolation fixtures: staged enemies placed on known clear actual
+## Combat isolation fixtures: fixture enemies placed on known clear actual
 ## paths, simple visible solid test walls, one tired cat for carry/mud, and the
 ## final HP=1 terminal setup. Never assign player positions, strike timers,
 ## target marks, effects, damage results or view transforms in the driver.
@@ -39,7 +39,7 @@ func _at_home() -> bool:
 
 func _spawn(dir:Vector2, distance_m:=4.1) -> Node3D:
 	var at:=_p.global_position+xyz(dir.normalized()*distance_m)
-	if not expect(_world.is_free(at,.65),"direct staged Rootsnarer fixture uses actual free world ground"):return null
+	if not expect(_world.is_free(at,.65),"direct Rootsnarer fixture uses actual free world ground"):return null
 	var e:Node3D=_game.enemy_spawner.spawn(_registry.get_enemy(ROOT_ID),at)
 	await ticks(2)
 	return e
@@ -169,7 +169,7 @@ func _journey() -> void:
 	var definition:Resource=_registry.get_enemy(ROOT_ID)
 	var access:=root.get_node("Accessibility")
 	access.choose_reduced(wanted=="ru")
-	if not expect(definition!=null and definition.spawn.get("staged",false) and definition.attack_kind==ROOT_KIND and definition.attack_windup_ms==1400 and access.reduced==(wanted=="ru"),"real registry staged enemy, localized/reduced settings, authored 1.4s tell"):return
+	if not expect(definition!=null and _registry.all().has(definition) and definition.attack_kind==ROOT_KIND and definition.attack_windup_ms==1400 and access.reduced==(wanted=="ru"),"real registry released enemy, localized/reduced settings, authored 1.4s tell"):return
 	var events:=root.get_node("Events")
 	events.enemy_died.connect(func(e:Node3D,_xp:int):
 		if e.definition.id==ROOT_ID:_deaths+=1)
@@ -340,6 +340,6 @@ func _journey() -> void:
 		await ticks(1)
 	if not expect(recap._result!=null,"actual terminal recap received frozen result"):return
 	var text_expected:="Лесной корнелов\nКорневая ловушка" if wanted=="ru" else "Forest Rootsnarer\nRoot snare"
-	if not expect(recap._values[5].text==text_expected,"actual localized terminal cause names staged enemy and its own attack (%s)"%wanted):return
+	if not expect(recap._values[5].text==text_expected,"actual localized terminal cause names the native enemy and its own attack (%s)"%wanted):return
 	print("checks: %d    failures: 0\nRESULT: ALL PASS (%d)"%[checks,seed_id])
 	quit(0)

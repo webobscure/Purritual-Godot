@@ -230,6 +230,18 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "forest_rootsnarer_journey" 
 	rm -f "$FORK_LOG"
 fi
 
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "native_specialist_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-native-specialists.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("native specialist FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "bellringer_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
 	FORK_LOG="$(mktemp)"
@@ -248,6 +260,18 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "marsh_lantern_journey" =~ $
 	FORK_LOG="$(mktemp)"
 	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" MarshLanternJourneyTree >"$FORK_LOG" 2>&1; then
 		FAILED+=("marsh_lantern FROM F5")
+		tail -40 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
+suite "PASSAGE PRESSURE GEOMETRY (038)" passage_pressure_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "passage_pressure_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" PassagePressureJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("passage_pressure FROM F5")
 		tail -40 "$FORK_LOG"
 	fi
 	grep -E '^checks:|^RESULT:' "$FORK_LOG"

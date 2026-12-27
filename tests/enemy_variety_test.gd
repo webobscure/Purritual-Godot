@@ -98,7 +98,7 @@ func _numbers() -> void:
 	var fast := EnemyRegistry.get_enemy(EnemyRegistry.FAST_SHADOW)
 	var skel := EnemyRegistry.get_enemy(EnemyRegistry.SKELETON_CULTIST)
 	var demon := EnemyRegistry.get_enemy(EnemyRegistry.TINY_DEMON)
-	check("four kinds registered", EnemyRegistry.all().size() == 4)
+	check("four original adversaries remain released alongside four natives", EnemyRegistry.archive_v1().size()==4 and EnemyRegistry.all().size()==8 and EnemyRegistry.archive_v1().all(func(e:EnemyDefinition)->bool: return EnemyRegistry.all().has(e)))
 	check("Fast Shadow: 18 HP, chases at 4.4 m/s (under the player's 6), lunges 3.5 m after 450 ms, xp 2",
 		fast.max_hp == 18 and is_equal_approx(fast.chase_speed(), 4.4) and is_equal_approx(fast.lunge_speed_m * fast.lunge_ms / 1000.0, 3.52)
 		and fast.attack_windup_ms == 450.0 and fast.xp_value == 2 and fast.attack_kind == &"lunge")
@@ -478,6 +478,6 @@ func _mixed_waves() -> void:
 		print("    DIFF at %d: %s vs %s" % [first_diff, str(a[0][first_diff]), str(b[0][first_diff])])
 	check("one seed, one mix: the same kinds at the same ticks and spots", a[0] == b[0] and a[0].size() == 40)
 	var most: Dictionary = a[1]
-	check("no kind over its own cap (Fast 20, Cultist 6, Demon 3)", int(most.get(EnemyRegistry.FAST_SHADOW, 0)) <= 20
+	check("no native or legacy kind exceeds its own cap", EnemyRegistry.all().all(func(e:EnemyDefinition)->bool: return e.cap()==0 or int(most.get(e.id,0))<=e.cap()) and int(most.get(EnemyRegistry.FAST_SHADOW, 0)) <= 20
 		and int(most.get(EnemyRegistry.SKELETON_CULTIST, 0)) <= 6 and int(most.get(EnemyRegistry.TINY_DEMON, 0)) <= 3, str(most))
 	RunState.requested_seed = -1

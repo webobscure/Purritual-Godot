@@ -1,6 +1,6 @@
 extends Node3D
 ## D13-C5: the Shadow Creature drawn as the Feral, in the shipped RUN scene. The registry
-## (still four kinds, no Feral id; the Shadow's numbers, wave weight and cap as before; only
+## (four original adversaries plus four regional specialists, no Feral id; the Shadow's numbers, wave weight and cap as before; only
 ## its look's shape changed), the waves (they spawn Shadow Creatures and each is the Feral —
 ## one view, no blob beside it), the F1 developer spawn, the model (the approved Ash Feral and
 ## its clips), combat with the real player and Health — chase, wind-up ring, strike, Hit, back
@@ -80,7 +80,7 @@ func _views_of(e: Enemy) -> Array:
 func _registration() -> void:
 	var ids := EnemyRegistry.all().map(func(d: EnemyDefinition) -> String: return String(d.id))
 	ids.sort()
-	check("four kinds, as before; no Feral id", ids == ["fast_shadow", "shadow_creature", "skeleton_cultist", "tiny_demon"]
+	check("eight released kinds including all four original ids; no Feral id", ids == ["fast_shadow", "forest_rootsnarer", "graveyard_bellringer", "marsh_lantern", "ruins_sentinel", "shadow_creature", "skeleton_cultist", "tiny_demon"]
 		and not ids.has("feral"), str(ids))
 	var differs := []
 	for k in SHADOW_RULES:
@@ -111,7 +111,7 @@ func _waves() -> void:
 			if k != null:
 				picked[k.id] = int(picked.get(k.id, 0)) + 1
 	waves.run_time = keep
-	check("the WaveDirector picks among the four; the Shadow Creature still the most", not picked.has(&"feral")
+	check("the WaveDirector picks among the clearing roster; the Shadow Creature still the most", not picked.has(&"feral")
 		and picked.keys().all(func(id: StringName) -> bool: return EnemyRegistry.get_enemy(id) != null)
 		and int(picked.get(EnemyRegistry.SHADOW_CREATURE, 0)) > picked.values().max() - 1, str(picked))
 	# The waves themselves, running: what they bring.

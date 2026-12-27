@@ -75,7 +75,7 @@ func can_reserve(owner: Node3D, at: Vector3) -> bool:
 
 func reserve(owner: Node3D) -> bool:
 	var at := Vector3(owner.global_position.x,0,owner.global_position.z)
-	if not can_reserve(owner,at): return false
+	if not can_reserve(owner,at) or not owner.pressure_allows(&"marsh_lantern",at): return false
 	var view := _build_view(at)
 	var s := {"owner":weakref(owner),"serial":owner.serial,"at":at,"phase":&"warning",
 		"age":0.0,"remaining":WARNING_S,"hit_left":0.0,"view":view}
