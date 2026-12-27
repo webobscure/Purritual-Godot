@@ -10,7 +10,7 @@
 
 ## Reproduction and verification
 
-Original model provenance is inherited from the existing repository. Its C2 documentation records an unresolved attribution verification; this original derivative work does not resolve or expand licensing and no external source was fetched. Preserve any original attribution. To regenerate from the original C2 GLB (SHA256 `56519602a8a5fb1f983960c8c3107f839cb00bb462c3e4664d26a3b745189fe4`):
+Original model provenance is inherited from the existing repository. The C2 documentation recorded an unresolved October attribution question; the art pilot itself did not resolve or expand licensing and no external source was fetched. Step 099 later placed strongly corroborated original credit in-game; missing original license HTML remains an outstanding source record (see [Credits and distribution audit](../CREDITS_LICENSE_AUDIT.md)). Preserve any original attribution. To regenerate from the original C2 GLB (SHA256 `56519602a8a5fb1f983960c8c3107f839cb00bb462c3e4664d26a3b745189fe4`):
 
 ```
 python tools/build_ritual_feline_morph.py ORIGINAL.glb assets/models/cats/c2_cat/export/c2_cat.glb assets/models/cats/c2_cat/export/ritual_feline_detail.png --report feline-report.json

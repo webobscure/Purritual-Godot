@@ -2505,3 +2505,61 @@ msgstr "Коты, тропы и предупреждения об атаках �
 
 msgid "Graphics changed for this session only."
 msgstr "Настройки графики действуют только в этом сеансе."
+
+# 099 offline credits and licenses
+msgid "Credits"
+msgstr "Авторы"
+
+msgid "Credits and licenses"
+msgstr "Авторы и лицензии"
+
+msgid "Game assets"
+msgstr "Материалы игры"
+
+msgid "Godot and libraries"
+msgstr "Godot и библиотеки"
+
+msgid "Offline notices. Select text or copy the current section. Nothing is sent."
+msgstr "Автономные сведения. Выделите текст или скопируйте раздел. Ничего не отправляется."
+
+msgid "Page up"
+msgstr "Страница ↑"
+
+msgid "Page down"
+msgstr "Страница ↓"
+
+msgid "Copy credits"
+msgstr "Копировать"
+
+msgid "Godot Engine and bundled third-party notices"
+msgstr "Godot Engine и уведомления о сторонних компонентах"
+
+msgid "Game development and original project art: PURRITUAL team."
+msgstr "Разработка игры и оригинальные материалы проекта: команда PURRITUAL."
+
+msgid "Ordinary cat model — source and modification"
+msgstr "Модель обычного кота — источник и изменения"
+
+msgid "Original/source listing:"
+msgstr "Исходная страница:"
+
+msgid "Current corroborating listing:"
+msgstr "Текущая подтверждающая страница:"
+
+msgid "Adapted for PURRITUAL: model geometry and proportions, re-rigging and baked or newly authored animation clips, UV coat mask and materials, species variants, Fat and anatomy morphs, texture and eyes."
+msgstr "Адаптация для PURRITUAL: геометрия и пропорции, переработанный риг, запечённые или новые анимации, UV-маска шерсти и материалы, разновидности, морфы полноты и анатомии, текстура и глаза."
+
+msgid "The asset is modified; no endorsement by the original author is implied."
+msgstr "Материал изменён; одобрение исходным автором не подразумевается."
+
+msgid "Other project-created assets: environments, procedural effects, cultist, enemy and boss art, UI and original synthesized sounds."
+msgstr "Другие материалы проекта: окружение, процедурные эффекты, модели культиста, врагов и боссов, интерфейс и оригинальные синтезированные звуки."
+
+msgid "Godot Engine and bundled libraries: see the separate notices tab. System fonts are selected by platform; no extra font files are bundled."
+msgstr "Godot Engine и библиотеки: см. отдельную вкладку уведомлений. Шрифты выбираются из системы; дополнительные файлы шрифтов не включены."
+
+msgid "Credits copied"
+msgstr "Скопировано"
+
+msgid "Text selected"
+msgstr "Текст выделен"

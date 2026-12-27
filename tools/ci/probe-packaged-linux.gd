@@ -72,6 +72,23 @@ func _report(menu:Node)->bool:
 	print("PACKAGED_REPORT ",line)
 	return expect(card._line.is_visible_in_tree() and card._line.get_selected_text()==line and line==game.flow.report_line() and line.begins_with(prefix) and line.ends_with(" phase=HUNT"),"actual packed copy-report fallback exposes exact build/seed/RUN/HUNT")
 
+func _credits(menu:Node)->bool:
+	if not await click(menu._credits_button):return false
+	var page:Node=menu._credits_page
+	var text:String=page.body.text
+	if not expect(page.visible and paused and "Rigged and animated Cat" in text and "Jonas Dichelle (JonasDichelle)" in text and "http://www.blendswap.com/blends/view/86110" in text and "https://blendswap.com/blend/18519" in text and "https://creativecommons.org/licenses/by/3.0/" in text,"actual packed asset credit, author and source/CC BY deed"):return false
+	if not await click(page.engine_button):return false
+	text=page.body.text
+	var notices_ok:=Engine.get_license_text() in text
+	for item in Engine.get_copyright_info():
+		notices_ok=notices_ok and String(item.name) in text
+	for license in Engine.get_license_info().values():notices_ok=notices_ok and String(license) in text
+	if not expect(notices_ok and page.body.editable==false and page.body.selecting_enabled,"actual packed complete engine and bundled license notices"):return false
+	if not await click(page.copy_button):return false
+	if not expect(page.body.get_selected_text()==text,"actual packed explicit select-all copy fallback"):return false
+	await key(KEY_ESCAPE)
+	return expect(menu._settings_page.visible and menu._credits_button.has_focus() and not page.visible and paused,"actual packed Escape closes credits only and restores Settings focus")
+
 func _dash_and_pause()->bool:
 	var world:=root.get_node("World")
 	var code:Key=KEY_D
@@ -97,7 +114,7 @@ func _dash_and_pause()->bool:
 	key_state(code,true);await ticks(35);key_state(code,false)
 	if not expect(is_equal_approx(cooldown,player._dash_cooldown) and player.global_position.distance_to(at)<.0001 and committed==1,"actual pause stops movement and spends no cooldown"):return false
 	if not await click(menu._settings):return false
-	if not await _report(menu):return false
+	if not await _report(menu) or not await _credits(menu):return false
 	# Switch via real visible UI, not direct Language.choose call.
 	if not await click(menu._russian):return false
 	await ticks(4)
@@ -135,7 +152,7 @@ func _journey()->void:
 	else:
 		var menu:=await _pause_settings()
 		if menu==null:return
-		if not await _report(menu):return
+		if not await _report(menu) or not await _credits(menu):return
 		if not expect(language.current=="ru" and menu._russian.button_pressed,"fresh packed process carries persisted Russian selection"):return
 		if not await click(menu._english):return
 		await ticks(4)

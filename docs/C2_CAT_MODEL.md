@@ -107,6 +107,11 @@ D5-M3B report, outside this repository.
 
 ## Licence
 
-Source: "Rigged and animated Cat", Blend Swap #86110, CC BY 3.0. **The author is not fully
-verified** (see `assets/models/cats/c2_cat/LICENSE_NOTES.md`). That is a release blocker:
-before any distribution the uploader must be confirmed and the credit placed.
+Source: "Rigged and animated Cat", Blend Swap #86110, CC BY 3.0. The historical
+`assets/models/cats/c2_cat/LICENSE_NOTES.md` records the October 2026 uncertainty.
+Step 099 now strongly corroborates Jonas Dichelle (JonasDichelle) using the exact current
+listing #18519, matching film identifier and historical published record, and places
+explicit offline asset credit and modification/no-endorsement notice in Settings.
+The original `86110 - LICENSE.html` is not present in the inspected cloud source/package;
+its retention and commercial-release provenance review remain outstanding. See the
+[current credits and distribution audit](CREDITS_LICENSE_AUDIT.md).

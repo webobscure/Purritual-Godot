@@ -30,6 +30,7 @@ const Book := preload("res://scripts/bestiary/book.gd")
 const AudioSettings := preload("res://scripts/ui/audio_settings.gd")
 const GraphicsSettings := preload("res://scripts/ui/graphics_settings.gd")
 const ProfilePage := preload("res://scripts/ui/profile_transfer_page.gd")
+const CreditsPage := preload("res://scripts/ui/credits_page.gd")
 const REASON := &"player_pause"
 const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
 const AMBER := Color(1.0, 0.64, 0.26)
@@ -41,6 +42,8 @@ var _graphics_button: Button
 var _graphics_page: GraphicsSettings
 var _profile_button: Button
 var _profile_page: ProfilePage
+var _credits_button: Button
+var _credits_page: CreditsPage
 var _state: String = ""
 var _root: Control
 var _resume: Button
@@ -106,7 +109,14 @@ func can_pause() -> bool:
 	return _state in PLAY_STATES and not get_tree().paused
 
 func _input(event: InputEvent) -> void:
-	if not is_open() or not PadMenu.is_pad(event): return
+	if not is_open(): return
+	# A selectable read-only notice can consume Escape to clear its native
+	# selection. The player-pause action must still close this folio first.
+	if _credits_page.visible and not PadMenu.is_pad(event) and event.is_action_pressed("pause") and not event.is_echo():
+		_close_credits()
+		get_viewport().set_input_as_handled()
+		return
+	if not PadMenu.is_pad(event): return
 	# A replayed grimoire is a sibling above this layer with its own pause.
 	if Pause.holds(&"first_run_guide"): return
 	if _map_page.visible: PadMenu.route(event, _map_page, _close_map)
@@ -118,6 +128,7 @@ func _input(event: InputEvent) -> void:
 	elif _history.visible: PadMenu.route(event, _history, _close_history)
 	elif _profile_page.visible:
 		if not _profile_page.picker_open(): PadMenu.route(event, _profile_page, _profile_page.request_back)
+	elif _credits_page.visible: PadMenu.route(event, _credits_page, _close_credits)
 	elif _sound_page.visible: PadMenu.route(event, _sound_page, _close_sound)
 	elif _graphics_page.visible: PadMenu.route(event, _graphics_page, _close_graphics)
 	elif _settings_page.visible: PadMenu.route(event, _settings_page, _close_settings)
@@ -136,6 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _history.visible: _close_history()
 		elif _bindings.visible: _close_controls()
 		elif _profile_page.visible: _profile_page.request_back()
+		elif _credits_page.visible: _close_credits()
 		elif _sound_page.visible: _close_sound()
 		elif _graphics_page.visible: _close_graphics()
 		elif _settings_page.visible: _close_settings()
@@ -185,6 +197,7 @@ func resume() -> void:
 	if _history.visible: _close_history()
 	if _bindings.visible: _close_controls()
 	if _profile_page.visible: _close_profile()
+	if _credits_page.visible: _close_credits()
 	if _sound_page.visible: _close_sound()
 	if _graphics_page.visible: _close_graphics()
 	if _settings_page.visible: _close_settings()
@@ -565,10 +578,26 @@ func _build_settings() -> void:
 	pad.text = "Gamepad · Left stick: move · Right stick: aim\nA: catch / throw · B: dash · RB: dagger · LB: magic\nX: leash · Y: decoy · Start: pause"
 	_settings_page.add_child(pad)
 	_build_cursor_choice()
+	# Credits share the existing Return row; no extra menu height.
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation",12)
+	_settings_page.add_child(bottom)
+	_credits_button = _button("Credits")
+	_credits_button.name = "CreditsOptions"
+	_credits_button.custom_minimum_size.y = 56
+	_credits_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_credits_button.add_theme_font_size_override("font_size",24)
+	_credits_button.pressed.connect(_open_credits)
+	bottom.add_child(_credits_button)
 	var back := _button("RETURN TO PAUSE")
+	back.name = "SettingsReturn"
 	back.custom_minimum_size.y = 56
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(_close_settings)
-	_settings_page.add_child(back)
+	bottom.add_child(back)
+	_credits_page = CreditsPage.new()
+	_centre.add_child(_credits_page)
+	_credits_page.closed.connect(_close_credits)
 	_settings_page.hide()
 
 func _language_choice(native_name: String, code: String, group: ButtonGroup) -> CheckBox:
@@ -725,3 +754,13 @@ func _close_graphics()->void:
 	_graphics_page.dismiss()
 	_settings_page.show()
 	_graphics_button.grab_focus()
+
+func _open_credits() -> void:
+	if not _settings_page.visible: return
+	_settings_page.hide()
+	_credits_page.open()
+
+func _close_credits() -> void:
+	_credits_page.dismiss()
+	_settings_page.show()
+	_credits_button.grab_focus()

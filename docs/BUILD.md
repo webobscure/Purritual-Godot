@@ -32,13 +32,16 @@ PCK directory, limits, every entry digest, required remaps and absence of
 test/source tools. Compiled script manifests must match across platforms.
 The build output contains each package SHA-256 in `SHA256SUMS` and the
 machine-readable `archive-verification.json` (exact archive/executable/PCK
-digests, architectures and resource counts).
+digests, architectures and resource counts). The separate `asset-license-audit.json`
+records each actual logical asset, imported resource digest and documented source basis;
+unknown entries fail audit before package publication. See [Credits and distribution
+provenance](CREDITS_LICENSE_AUDIT.md).
 
 After the native Linux executable boots, an external QA script mounts the
 **extracted, distributed PCK** in an empty directory using the pinned same-version
 Godot host (no game source or embedded test backdoor). It exercises a real
 Shift dash and movement, Escape pause with frozen cooldown, actual Settings
-copy-report and language selection, and a fresh second launch which must read
+copy-report, offline credits and all bundled engine-license notices, and language selection, and a fresh second launch which must read
 the saved Russian setting; it returns to English and resumes. Any assertion
 failure, engine error, timeout or missing success marker fails packaging.
 This is packaged-content input verification, separate from the native

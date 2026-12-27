@@ -12,6 +12,20 @@ extends Node
 
 var _materials: Dictionary = {}
 var _meshes: Dictionary = {}
+# Random procedural map dimensions generate different keys every fresh seed.
+# Retain shared identities across adjacent runs but never pin every historic
+# map's primitives. Erasing a cache reference does not mutate or free a
+# resource still owned by an active mesh, model or static shared template.
+var _material_used: Dictionary = {}
+var _mesh_used: Dictionary = {}
+
+func begin_run_cache() -> void:
+	for key in _materials.keys():
+		if not _material_used.has(key):_materials.erase(key)
+	for key in _meshes.keys():
+		if not _mesh_used.has(key):_meshes.erase(key)
+	_material_used.clear()
+	_mesh_used.clear()
 
 func _key(parts: Array) -> String:
 	var s := ""
@@ -22,6 +36,7 @@ func _key(parts: Array) -> String:
 ## An opaque stylized surface. Same colour + roughness -> same material instance.
 func material(colour: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	var key := _key(["m", colour.to_html(), roughness])
+	_material_used[key] = true
 	if _materials.has(key):
 		return _materials[key]
 	var mat := StandardMaterial3D.new()
@@ -35,6 +50,7 @@ func material(colour: Color, roughness: float = 0.92) -> StandardMaterial3D:
 ## An emissive surface. Shared the same way.
 func emissive(colour: Color, energy: float = 2.0) -> StandardMaterial3D:
 	var key := _key(["e", colour.to_html(), energy])
+	_material_used[key] = true
 	if _materials.has(key):
 		return _materials[key]
 	var mat := StandardMaterial3D.new()
@@ -49,6 +65,7 @@ func emissive(colour: Color, energy: float = 2.0) -> StandardMaterial3D:
 ## A transparent emissive surface, for rings and telegraphs.
 func emissive_alpha(colour: Color, energy: float, alpha: float) -> StandardMaterial3D:
 	var key := _key(["ea", colour.to_html(), energy, alpha])
+	_material_used[key] = true
 	if _materials.has(key):
 		return _materials[key]
 	var mat := StandardMaterial3D.new()
@@ -67,6 +84,7 @@ func emissive_alpha(colour: Color, energy: float, alpha: float) -> StandardMater
 
 func sphere(radius: float, rings: int = 12, radial: int = 16) -> SphereMesh:
 	var key := _key(["s", radius, rings, radial])
+	_mesh_used[key] = true
 	if _meshes.has(key):
 		return _meshes[key]
 	var m := SphereMesh.new()
@@ -79,6 +97,7 @@ func sphere(radius: float, rings: int = 12, radial: int = 16) -> SphereMesh:
 
 func box(size: Vector3) -> BoxMesh:
 	var key := _key(["b", size])
+	_mesh_used[key] = true
 	if _meshes.has(key):
 		return _meshes[key]
 	var m := BoxMesh.new()
@@ -89,6 +108,7 @@ func box(size: Vector3) -> BoxMesh:
 func capsule(radius: float, height: float) -> CapsuleMesh:
 	var h := maxf(height, radius * 2.0 + 0.001)
 	var key := _key(["c", radius, h])
+	_mesh_used[key] = true
 	if _meshes.has(key):
 		return _meshes[key]
 	var m := CapsuleMesh.new()
@@ -99,6 +119,7 @@ func capsule(radius: float, height: float) -> CapsuleMesh:
 
 func cylinder(top: float, bottom: float, height: float, segments: int = 12) -> CylinderMesh:
 	var key := _key(["y", top, bottom, height, segments])
+	_mesh_used[key] = true
 	if _meshes.has(key):
 		return _meshes[key]
 	var m := CylinderMesh.new()
@@ -111,6 +132,7 @@ func cylinder(top: float, bottom: float, height: float, segments: int = 12) -> C
 
 func torus(inner: float, outer: float) -> TorusMesh:
 	var key := _key(["t", inner, outer])
+	_mesh_used[key] = true
 	if _meshes.has(key):
 		return _meshes[key]
 	var m := TorusMesh.new()

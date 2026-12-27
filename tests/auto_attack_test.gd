@@ -16,6 +16,14 @@ var failures: int = 0
 var _world: Node3D
 var _player: CharacterBody3D
 var _swings: Array = []
+var _game_ms: float = 0.0
+
+# Player._tick_timers consumes scaled physics delta, not the scheduler's wall
+# clock. Accumulate that same observed clock from this parent test node before
+# each child tick; still record wall timestamps as diagnostics. Catch-up ticks
+# and fixed-fps replay must not be mistaken for faster gameplay attacks.
+func _physics_process(delta: float) -> void:
+	_game_ms += delta * 1000.0
 
 func check(name: String, condition: bool, detail: String = "") -> void:
 	checks += 1
@@ -65,7 +73,8 @@ func _fresh() -> void:
 	_player.global_position = Vector3.ZERO
 	_player.get_node("Health").grant_invulnerability(1e12)
 	_swings = []
-	_player.attack_started.connect(func(yaw: float, target: Node3D) -> void: _swings.append([Time.get_ticks_msec(), yaw, target]))
+	_game_ms = 0.0
+	_player.attack_started.connect(func(yaw: float, target: Node3D) -> void: _swings.append([_game_ms, yaw, target, Time.get_ticks_msec()]))
 	await _frames(2)
 
 ## An enemy that stands where it is put (its AI held), so the swing is what is measured.
@@ -106,10 +115,16 @@ func _cooldown_and_air() -> void:
 	tough.health.hp = 100000
 	await get_tree().create_timer(3.0).timeout
 	var ok := _swings.size() >= 6
+	var min_game := INF
+	var min_wall := INF
 	for i in range(1, _swings.size()):
-		ok = ok and _swings[i][0] - _swings[i - 1][0] >= 1000.0 / Balance.PLAYER_ATTACK_SPEED - 20.0
+		var game_gap: float = _swings[i][0] - _swings[i - 1][0]
+		var wall_gap: float = float(_swings[i][3] - _swings[i - 1][3])
+		min_game = minf(min_game, game_gap)
+		min_wall = minf(min_wall, wall_gap)
+		ok = ok and game_gap >= 1000.0 / Balance.PLAYER_ATTACK_SPEED - 20.0
 	check("one in reach: swings at the existing attack speed, 2.2 a second, no faster",
-		ok, "%d swings in 3 s" % _swings.size())
+		ok, "%d swings in 3 game s; min game %.2f ms, min wall %.2f ms" % [_swings.size(), min_game, min_wall])
 	var dealt := 100000 - tough.health.hp
 	check("each swing one hit of 12 (one hit per target per window)", dealt == 12 * _swings.size() or dealt == 12 * (_swings.size() - 1),
 		"%d damage from %d swings" % [dealt, _swings.size()])

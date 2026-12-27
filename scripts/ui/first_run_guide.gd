@@ -459,8 +459,9 @@ func _arrange() -> void:
 	_language.add_theme_font_size_override("font_size", Accessibility.type_px(13 * k))
 	_skip.add_theme_font_size_override("font_size", Accessibility.type_px(11 * k))
 	var chapter_x := pad + 54 if compact_type else pad
-	_place(_chapter, Rect2(chapter_x, 24, w - chapter_x - pad - 275, 24), k)
-	_place(_language, Rect2(w - pad - 264, 19, 136, 32), k)
+	# Reserve genuine breathing room around both native language names at large text.
+	_place(_chapter, Rect2(chapter_x, 24, w - chapter_x - pad - 291, 24), k)
+	_place(_language, Rect2(w - pad - 280, 19, 152, 32), k)
 	_place(_skip, Rect2(w - pad - 120, 19, 120, 32), k)
 	_place(_title, Rect2(pad, 62, w - pad * 2, 48), k)
 	_place(_art, Rect2(pad, 13, 44, 44) if compact_type else Rect2(pad, 133, left_w, h - 300), k)

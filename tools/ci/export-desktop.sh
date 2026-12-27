@@ -109,6 +109,9 @@ python3 "$root/tools/ci/verify-desktop-archives.py" "$work/packages" --report "$
 # Start the executable from the DISTRIBUTED archive with an empty HOME/CWD,
 # never the editor or repository. A broken or missing PCK must fail the build.
 tar -C "$work/unpacked" -xzf "$work/packages/$lin"
+# All three validated PCKs must be identical. Audit the actual extracted
+# archive resource set and per-asset provenance before publishing.
+python3 "$root/tools/ci/audit-packed-assets.py" "$work/unpacked/PURRITUAL.pck" --report "$work/asset-license-audit.json"
 (cd "$work/empty" && checked boot timeout 90s env HOME="$work/test-home" \
   XDG_DATA_HOME="$work/test-home/data" XDG_CONFIG_HOME="$work/test-home/config" XDG_CACHE_HOME="$work/test-home/cache" \
   "$work/unpacked/PURRITUAL" --headless --fixed-fps 60 --quit-after 600)
@@ -134,4 +137,5 @@ for stage in first relaunch; do
 done
 for f in "$lin" "$win" "$mac"; do mv "$work/packages/$f" "$out/$f"; done
 cp "$work/archive-verification.json" "$out/archive-verification.json"
+cp "$work/asset-license-audit.json" "$out/asset-license-audit.json"
 (cd "$out" && sha256sum "$lin" "$win" "$mac" | tee SHA256SUMS)

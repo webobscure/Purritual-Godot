@@ -954,6 +954,22 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "armament_ranks_journey"
 	rm -f "$RANKS_LOG"
 fi
 
+# 099: actual player-facing credits, six responsive layouts in each locale,
+# selectable complete engine notices, copy and same-pause keyboard/pad return.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "credits_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== OFFLINE CREDITS FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	CREDITS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-credits.sh" >"$CREDITS_LOG" 2>&1; then
+		FAILED+=("OFFLINE CREDITS FROM F5")
+		tail -50 "$CREDITS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$CREDITS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$CREDITS_LOG")))
+	rm -f "$CREDITS_LOG"
+fi
+
 # 049: nine equal-choice fixture runs and measured distinct style advantages.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "build_styles_journey" =~ $ONLY ]]; then
 	echo
@@ -997,6 +1013,22 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "accessible_input_journe
 	grep -E '^checks:|^RESULT:' "$ACCESS_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$ACCESS_LOG")))
 	rm -f "$ACCESS_LOG"
+fi
+
+
+# 097 cross-menu actual locale/accessibility F5 audit and real player interactions.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "full_access_audit" =~ $ONLY ]]; then
+	echo
+	echo "=== FULL ACCESS AND LANGUAGE AUDIT FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	FULL_ACCESS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-full-access-audit.sh" >"$FULL_ACCESS_LOG" 2>&1; then
+		FAILED+=("FULL ACCESS AND LANGUAGE AUDIT FROM F5")
+		tail -50 "$FULL_ACCESS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^ACCESS AUDIT ' "$FULL_ACCESS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FULL_ACCESS_LOG")))
+	rm -f "$FULL_ACCESS_LOG"
 fi
 
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
@@ -1218,6 +1250,35 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "long_fight_effects" =~ 
 	grep -E '^checks:|^RESULT:|^FX_SIGNATURE ' "$FX_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FX_LOG")))
 	rm -f "$FX_LOG"
+fi
+
+# 094 bounded render-cache generations and long ordinary F5 scene lifetime.
+suite "RESOURCE CACHE LIFETIME (094)" resource_cache_lifetime_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "distinct_map_cache_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== DISTINCT MAP CACHE (094) ==="
+	SUITES=$((SUITES+1))
+	CACHE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-distinct-map-cache.sh" >"$CACHE_LOG" 2>&1; then
+		FAILED+=("DISTINCT MAP CACHE (094)")
+		tail -55 "$CACHE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^DISTINCT CACHE' "$CACHE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$CACHE_LOG")))
+	rm -f "$CACHE_LOG"
+fi
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "long_session_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== LONG SESSION / SCENE LIFETIME (094) ==="
+	SUITES=$((SUITES+1))
+	LONG_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-long-session.sh" >"$LONG_LOG" 2>&1; then
+		FAILED+=("LONG SESSION / SCENE LIFETIME (094)")
+		tail -80 "$LONG_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^LONG 094 (SAMPLE|DELIVERY|TERMINAL|COHORTS|SUMMARY)' "$LONG_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$LONG_LOG")))
+	rm -f "$LONG_LOG"
 fi
 
 echo

@@ -147,6 +147,9 @@ func begin_clearing(scene_path: String) -> void:
 ## value is its default. A run also starts unpaused and at full speed, whatever the last
 ## one was doing when it ended.
 func begin_run(run_mode: Mode = requested_mode, seed: int = requested_seed, same_clearing := false) -> void:
+	# One render-cache generation per new ordinary/replay/practice run. Only
+	# cache ownership changes; live scene resources, gameplay and RNG do not.
+	Resources.begin_run_cache()
 	_next_replay_seed = -1
 	is_clearing_replay = same_clearing and run_mode == Mode.RUN
 	mode = run_mode
