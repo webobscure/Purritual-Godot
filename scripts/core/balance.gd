@@ -68,6 +68,27 @@ const OATHFANG_LEVELS := [
 	{"bonus": 20, "window": 3.0},
 ]
 
+# 041 — staged Lunar Sickle. A returning crescent augments an accepted manual ritual.
+const LUNAR_SICKLE_LEVELS := [{}, {"damage": 8, "boss_damage": 6}]
+const LUNAR_SICKLE_REACH_M := 7.0
+const LUNAR_SICKLE_SPEED_OUT := 11.0
+const LUNAR_SICKLE_SPEED_HOME := 14.0
+const LUNAR_SICKLE_RADIUS_M := 0.42
+const LUNAR_SICKLE_LIFE_S := 1.8
+
+# 042 — Pilgrim's Censer: first functional rank, walking only.
+const CENSER_STEP_M := 1.0
+const CENSER_RADIUS_M := 0.85
+const CENSER_LIFE_S := 1.4
+const CENSER_CAP := 5
+const CENSER_DAMAGE := 7
+const CENSER_BOSS_DAMAGE := 4
+const CENSER_REHIT_S := 0.7
+
+# 043 — a committed dagger swing spends its quiet interval, even on a miss.
+const VOW_BELL_QUIET_S := 1.4
+const VOW_BELL_BONUS := 10
+
 # --- ordinary cat (GameConfig.cats) ---------------------------------------------------
 const CAT_RADIUS_PX: float = 16.0             # 16 px
 const CAT_DETECTION_PX: float = 215.0         # baseDetectionRadius 215 px

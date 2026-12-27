@@ -278,6 +278,17 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "passage_pressure_journey" =
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
 	rm -f "$FORK_LOG"
 fi
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "district_pressure_routes_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-district-pressure-routes.sh" >"$FORK_LOG" 2>&1; then
+		FAILED+=("district pressure routes FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "SECOND FORK (D23)" second_fork_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "EXPANDED PILGRIMAGE (D20-A)" expanded_world_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 150 yes
 suite "CAT REGISTRY" cat_registry_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
@@ -319,7 +330,20 @@ suite "NATIVE DISTRICT ENEMIES (D20-C)" district_enemy_roster_test "\[PASS\]|\[F
 suite "SURVIVORS LOOP (bot)" survivors_loop_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "BELL OF THE VOW (043)" vow_bell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN ARMAMENTS (D17)" armaments_test "\[PASS\]|\[FAIL\]|OFFER_SAMPLE|checks:|RESULT:" 130 yes
+suite "PILGRIM CENSER (042)" pilgrim_censer_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "pilgrim_censer_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FORK_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" PilgrimCenserJourneyTree >"$FORK_LOG" 2>&1; then
+		FAILED+=("pilgrim_censer FROM F5")
+		tail -50 "$FORK_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FORK_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
+	rm -f "$FORK_LOG"
+fi
 suite "WEAPONS" weapons_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "LEVEL UP" level_up_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
@@ -509,6 +533,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cat_rescue_journey" =~ 
 	grep -E '^checks:|^RESULT:' "$RESCUE_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$RESCUE_LOG")))
 	rm -f "$RESCUE_LOG"
+fi
+
+# 041: Lunar Sickle, real staged choice/ritual in ordinary F5 EN + RU.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "lunar_sickle_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== LUNAR SICKLE FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	SICKLE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-newcomer.sh" --lunar-sickle >"$SICKLE_LOG" 2>&1; then
+		FAILED+=("LUNAR SICKLE FROM F5")
+		tail -45 "$SICKLE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$SICKLE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$SICKLE_LOG")))
+	rm -f "$SICKLE_LOG"
 fi
 
 # Accessibility journey: real keyboard and controller deliveries across two process launches.

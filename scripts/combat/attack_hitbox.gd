@@ -17,6 +17,8 @@ const ImpactContactScript := preload("res://scripts/presentation/impact_contact.
 var attacker_id: StringName = &""
 var wound_kind: StringName = &"unattributed"
 var attack_run := -1
+## Optional per-dagger swing augmentation; non-dagger and legacy volumes leave null.
+var dagger_bonus_provider: Node
 ## Each target may be hit at most once per open window.
 var _already_hit: Array[int] = []
 var _open: bool = false
@@ -87,7 +89,14 @@ func _try_hit(node: Node) -> void:
 		if target_body == null:
 			target_body = node as Node3D
 		contact = ImpactContactScript.snapshot(target_body, at, -global_transform.basis.z)
-	var actual := health.apply_described_damage_amount(damage, owner, attacker_id, wound_kind, attack_run, at)
+	# The bonus shares this Health transaction, including target-side mitigation,
+	# invulnerability and the original actual-amount feedback. Reserve before
+	# invoking any synchronous damage/death listeners; a rejected hit restores it.
+	var provider := dagger_bonus_provider
+	var extra: int = provider.reserve_dagger_bonus(health) if damage > 0 and is_instance_valid(provider) else 0
+	var actual := health.apply_described_damage_amount(damage + extra, owner, attacker_id, wound_kind, attack_run, at)
+	if extra > 0 and is_instance_valid(provider):
+		provider.finish_dagger_bonus(actual, contact_run)
 	if actual > 0:
 		hit_landed.emit(node, actual)
 		if observe_contact and contact.origin.is_finite() and RunState.run_number == contact_run:

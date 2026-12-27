@@ -1847,3 +1847,22 @@ msgstr "Для живых язык этого колокола нем. Погр�
 
 msgid "Stone prays with its face turned away. Beneath the broken back, a heart remembers fire."
 msgstr "Камень молится, отвернувшись. Под проломом в спине сердце помнит огонь."
+
+msgid "LUNAR SICKLE"
+msgstr "ЛУННЫЙ СЕРП"
+
+msgid "Ritual throws a returning crescent: 8 per pass (boss 6)"
+msgstr "Ритуал выпускает возвращающийся серп: 8 за проход (боссу 6)"
+
+msgid "PILGRIM'S CENSER"
+msgstr "КАДИЛО ПУТНИКА"
+
+msgid "Walk 1 m to leave an ember for 1.4 s: 7 damage (boss 4)"
+msgstr "Каждый метр ходьбы оставляет уголёк на 1,4 с: 7 урона (боссу 4)"
+
+
+msgid "BELL OF THE VOW"
+msgstr "КОЛОКОЛ ОБЕТА"
+
+msgid "Dagger after 1.4 s without swinging: +10 to first hit; a miss spends it"
+msgstr "После 1.4 с без взмахов: +10 к первому удару кинжала; промах тратит заряд"

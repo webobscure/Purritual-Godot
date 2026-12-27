@@ -241,6 +241,11 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, wish.z + _knockback.z, rate * delta)
 	velocity.y = 0.0
 
+	# Censer measures only this real voluntary walk, after collision resolution.
+	var censer: Node = weapons.weapon(&"pilgrim_censer") if is_instance_valid(weapons) else null
+	var walk_from := global_position if is_instance_valid(censer) else Vector3.ZERO
+	var voluntary := control_enabled and health.is_alive() and _dash_left <= 0.0 \
+		and _knockback.length_squared() <= 0.000001 and wish.length_squared() > 0.001
 	_knockback = _knockback.move_toward(Vector3.ZERO, 22.0 * delta)
 	# Timers already ran at the top of this tick. Record ONLY the movement
 	# that actually uses the existing dash velocity, never its nominal range.
@@ -252,6 +257,8 @@ func _physics_process(delta: float) -> void:
 	var dash_from := global_position if observing else Vector3.ZERO
 	var dash_limit := Vector2(velocity.x, velocity.z).length() * delta if observing else 0.0
 	move_and_slide()
+	if is_instance_valid(censer):
+		censer.observe_walk(walk_from, global_position, wish, delta, voluntary)
 	if observing and control_enabled and health.is_alive():
 		var blocked := false
 		for i in get_slide_collision_count():

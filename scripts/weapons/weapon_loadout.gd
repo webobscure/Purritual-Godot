@@ -11,9 +11,12 @@ const WEAPONS := {
 	&"warding_pulse": "res://scripts/weapons/warding_pulse.gd",
 	&"grave_seal": "res://scripts/weapons/grave_seal.gd",
 	&"oathfang": "res://scripts/weapons/oathfang.gd",
+	&"lunar_sickle": "res://scripts/weapons/lunar_sickle.gd",
+	&"pilgrim_censer": "res://scripts/weapons/pilgrim_censer.gd",
+	&"bell_of_the_vow": "res://scripts/weapons/bell_of_the_vow.gd",
 }
 
-const NEW_ARMAMENTS := [&"grave_seal", &"oathfang"]
+const NEW_ARMAMENTS := [&"grave_seal", &"oathfang", &"lunar_sickle", &"pilgrim_censer", &"bell_of_the_vow"]
 
 var player: CharacterBody3D
 var level_state: String = ""

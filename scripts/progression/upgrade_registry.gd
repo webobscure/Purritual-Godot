@@ -22,6 +22,13 @@ const SPIRIT_BOLT := &"spirit_bolt"
 const WARDING_PULSE := &"warding_pulse"
 const GRAVE_SEAL := &"grave_seal"
 const OATHFANG := &"oathfang"
+const LUNAR_SICKLE := &"lunar_sickle"
+
+## Staged armaments are directly addressable for focused playtests, but not in the
+## seeded offer pool until the shared progression pass establishes all their ranks.
+const STAGED_ARMAMENTS := [&"lunar_sickle", &"pilgrim_censer", &"bell_of_the_vow"]
+const PILGRIM_CENSER := &"pilgrim_censer"
+const BELL_OF_THE_VOW := &"bell_of_the_vow"
 
 const R := UpgradeDefinition.Rarity
 const C := UpgradeDefinition.Category
@@ -31,7 +38,7 @@ static var _all: Dictionary = {}
 static func all() -> Array:
 	if _all.is_empty():
 		_build()
-	var out := _all.values()
+	var out := _all.values().filter(func(d: UpgradeDefinition) -> bool: return not d.id in STAGED_ARMAMENTS)
 	out.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return String(a.id) < String(b.id))
 	return out
 
@@ -140,3 +147,18 @@ static func _build() -> void:
 		"Oath bonus 13 -> 16",
 		"Oath bonus 16 -> 20",
 	], 0.9, true)
+
+	_weapon(LUNAR_SICKLE, "LUNAR SICKLE", &"arc", [
+		"Ritual throws a returning crescent: 8 per pass (boss 6)",
+	], 0.9, true)
+	_all[LUNAR_SICKLE].max_level = 1
+
+	_weapon(PILGRIM_CENSER, "PILGRIM'S CENSER", &"pilgrim_censer", [
+		"Walk 1 m to leave an ember for 1.4 s: 7 damage (boss 4)",
+	], 0.9, true)
+	_all[PILGRIM_CENSER].max_level = 1
+
+	_weapon(BELL_OF_THE_VOW, "BELL OF THE VOW", &"hourglass", [
+		"Dagger after 1.4 s without swinging: +10 to first hit; a miss spends it",
+	], 0.9, true)
+	_all[BELL_OF_THE_VOW].max_level = 1

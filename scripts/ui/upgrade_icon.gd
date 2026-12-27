@@ -84,5 +84,10 @@ func _draw() -> void:
 			for s in [-1.0, 1.0]:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(s * k * 0.88, -k * 0.65), c + Vector2(s * k * 0.35, k * 0.20),
 					c + Vector2(-s * k * 0.10, k * 0.72)]), col)
+		&"pilgrim_censer":
+			# Incense bowl and a curling plume; not another weapon slash.
+			draw_arc(c + Vector2(0, -k * 0.02), k * 0.60, 0.15, PI - 0.15, 20, col, 4.0, true)
+			draw_line(c + Vector2(-k * 0.66, 0), c + Vector2(k * 0.66, 0), col, 3.0)
+			draw_polyline(PackedVector2Array([c + Vector2(-k * 0.12, -k * 0.18), c + Vector2(k * 0.25, -k * 0.40), c + Vector2(-k * 0.24, -k * 0.65), c + Vector2(k * 0.03, -k * 0.95)]), col, 3.0, true)
 		_:
 			draw_circle(c, k * 0.5, col)
