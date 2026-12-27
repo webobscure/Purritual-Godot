@@ -3,10 +3,12 @@ extends Node
 ## SLICE, developer mode or ordinary automated tests. PauseMenu reads this same profile.
 const Profile := preload("res://scripts/bestiary/profile.gd")
 const Catalog := preload("res://scripts/bestiary/catalog.gd")
+const Delivery := preload("res://scripts/achievements/delivery_observer.gd")
 const MAIN := "res://scenes/world/ritual_clearing.tscn"
 const CAT := "res://scenes/entities/cat.tscn"
 const ENEMY := "res://scenes/entities/enemy.tscn"
 var profile := Profile.new()
+var _delivery: Delivery
 var _test_session := false
 var _trial_launch := false
 var _loaded := false
@@ -27,6 +29,7 @@ func _ready() -> void:
 	Events.enemy_died.connect(_defeated)
 	Events.level_state_changed.connect(_state)
 	Events.boss_defeated.connect(_godfall)
+	Events.player_district_crossed.connect(_district_crossed)
 
 ## Only the explicitly isolated test driver may opt in headless; never permits the player file.
 func use_test_profile(path: String) -> bool:
@@ -47,6 +50,10 @@ func prepare() -> bool:
 	if not _loaded:
 		profile.load_local()
 		_loaded = true
+		# Separate device-local simulator, never the default player file in headless.
+		var base: String = profile._path if _test_session else ""
+		_delivery = Delivery.new(base + ".delivery.json", base + ".sink.json") if _test_session else Delivery.new()
+		_delivery.attach(profile, _genuine)
 	return true
 
 func _can_record() -> bool:
@@ -68,11 +75,16 @@ func _flush() -> void:
 	var previous := profile.last_error
 	var e := profile.flush()
 	if e != OK and previous == OK: push_warning("The field bestiary could not be saved: %s." % error_string(e))
+	var prior_regions := profile.regions.last_error
+	var region_error := profile.flush_v2()
+	if region_error != OK and prior_regions == OK: push_warning("Field region visits could not be saved: %s." % error_string(region_error))
 
 func _exit_tree() -> void:
 	if _loaded: _flush()
+	if _delivery != null: _delivery.detach()
 
 func _process(delta: float) -> void:
+	if _delivery != null: _delivery.tick(delta)
 	_until_scan -= delta
 	if _until_scan > 0.0: return
 	_until_scan = 0.35
@@ -139,3 +151,23 @@ func _godfall() -> void:
 	var id := _boss_id()
 	if not id.is_empty() and get_parent().flow.boss.health.hp == 0:
 		_mark(id, Catalog.DEFEATED)
+
+## The Player publishes just after move_and_slide. Check the source, run,
+## actual resolved displacement and map ID again before any durable mark.
+## A direct teleport or a selected gate is not a recorded region visit.
+func _district_crossed(player: CharacterBody3D, origin: Vector3, destination: Vector3, run: int) -> void:
+	if not is_instance_valid(player) or not player.is_inside_tree() or player != get_parent().player \
+			or run != _run or not _can_record() or get_parent().flow.state_name() != "HUNT" \
+			or not player.control_enabled or not player.health.is_alive() or not World.layout.expanded_run:
+		return
+	if not origin.is_finite() or not destination.is_finite() or not player.global_position.is_equal_approx(destination) \
+			or origin.distance_squared_to(destination) <= 0.000001 \
+			or player.get_position_delta().distance_squared_to(destination-origin) > 0.000025 \
+			or not World.is_inside(destination, Balance.player_radius()):
+		return
+	var before := World.zone_at(origin)
+	var after := World.zone_at(destination)
+	if before == after:return
+	if profile.mark_region_visited(after) and not _needs_flush:
+		_needs_flush=true
+		_flush.call_deferred()

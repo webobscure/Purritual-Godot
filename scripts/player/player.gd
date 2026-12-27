@@ -30,6 +30,8 @@ extends CharacterBody3D
 signal hp_changed(hp: int, max_hp: int)
 signal died
 signal interaction_interrupted(reason: String)
+## Actual accepted dash after its state/cooldown commit; no event for a rejected press.
+signal dash_committed(run_number: int, sequence: int)
 ## The catch, for its presentation (Stage D5-A). Nothing in gameplay listens: these only
 ## report what the catch code below already decided.
 signal catch_started(target: Node3D, windup_ms: float)
@@ -77,6 +79,7 @@ var _manual_aim_left: float = 0.0
 var _manual_aim_yaw: float = 0.0
 var _last_attack_was_auto: bool = false
 var _dash_left: float = 0.0
+var _accepted_dash_sequence: int = 0
 var _dash_cooldown: float = 0.0
 ## Observational HUD denominator: an upgrade cannot rewrite the already spent cooldown.
 var _dash_total_ms: float = 0.0
@@ -258,7 +261,14 @@ func _physics_process(delta: float) -> void:
 	var observing := tracing or sealing
 	var dash_from := global_position if observing else Vector3.ZERO
 	var dash_limit := Vector2(velocity.x, velocity.z).length() * delta if observing else 0.0
+	# V2 archive observes only actual resolved displacement across a real
+	# boundary, not a seal choice, teleport, random spawn or nominal input.
+	var region_from := global_position
 	move_and_slide()
+	if control_enabled and health.is_alive() and RunState.mode == RunState.Mode.RUN and World.layout.expanded_run \
+			and region_from.distance_squared_to(global_position) > 0.000001 \
+			and World.zone_at(region_from) != World.zone_at(global_position):
+		Events.player_district_crossed.emit(self, region_from, global_position, RunState.run_number)
 	if is_instance_valid(censer):
 		censer.observe_walk(walk_from, global_position, wish, delta, voluntary)
 	if observing and control_enabled and health.is_alive():
@@ -645,6 +655,10 @@ func _try_dash(travel := Vector3.ZERO) -> void:
 	if is_instance_valid(weapons):
 		weapons.begin_seal_dash(global_position)
 	_publish_dash()
+	_accepted_dash_sequence+=1
+	dash_committed.emit(RunState.run_number,_accepted_dash_sequence)
+
+func accepted_dash_sequence() -> int:return _accepted_dash_sequence
 
 ## Observer of the actual input gate (not an additional gameplay guard).
 ## Victory releases control later; a dash is legal again then, just as before.

@@ -24,6 +24,7 @@ const PilgrimMapPage := preload("res://scripts/ui/pilgrim_map_page.gd")
 const Loadout := preload("res://scripts/ui/run_loadout.gd")
 const OfferingHistory := preload("res://scripts/ui/offering_history.gd")
 const RunHistoryPage := preload("res://scripts/ui/run_history_page.gd")
+const TrialsPage := preload("res://scripts/ui/optional_challenges_page.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
 const AudioSettings := preload("res://scripts/ui/audio_settings.gd")
@@ -44,6 +45,8 @@ var _history_button: Button
 var _history: OfferingHistory
 var _run_history_button: Button
 var _run_history: RunHistoryPage
+var _trials_button: Button
+var _trials: TrialsPage
 var _large_text: CheckButton
 var _text_note: Label
 var _motion: CheckButton
@@ -103,6 +106,7 @@ func _input(event: InputEvent) -> void:
 	if _map_page.visible: PadMenu.route(event, _map_page, _close_map)
 	elif _book.visible: PadMenu.route(event, _book, _book.close)
 	elif _run_history.visible: PadMenu.route(event, _run_history, _run_history.close)
+	elif _trials.visible: PadMenu.route(event, _trials, _trials.close)
 	elif _bindings.visible: PadMenu.route(event, _bindings, _bindings.pad_back)
 	elif _loadout.visible: PadMenu.route(event, _loadout, _close_loadout)
 	elif _history.visible: PadMenu.route(event, _history, _close_history)
@@ -118,6 +122,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _map_page.visible: _close_map()
 		elif _book.visible: _book.close()
 		elif _run_history.visible: _run_history.close()
+		elif _trials.visible: _trials.close()
 		elif _loadout.visible: _close_loadout()
 		elif _history.visible: _close_history()
 		elif _bindings.visible: _close_controls()
@@ -142,8 +147,14 @@ func open() -> void:
 	_history_button.visible = RunState.is_ordinary_clearing()
 	var records:=get_parent().get_node_or_null("RunHistoryRecorder")
 	_run_history_button.visible=records!=null and records.available()
+	var challenges:=get_parent().get_node_or_null("ChallengeTracker")
+	_trials_button.visible=challenges!=null and challenges.available()
+	_map_button.focus_neighbor_right=_trials_button.get_path() if _trials_button.visible else NodePath("")
+	_bestiary.focus_neighbor_right=(_map_button if _map_button.visible else _trials_button).get_path() if _map_button.visible or _trials_button.visible else NodePath("")
+	_trials_button.focus_neighbor_left=(_map_button if _map_button.visible else _bestiary).get_path()
+	_trials_button.focus_neighbor_bottom=(_run_history_button if _run_history_button.visible else (_history_button if _history_button.visible else _equipment)).get_path()
 	_history_button.focus_neighbor_right=_run_history_button.get_path() if _run_history_button.visible else NodePath("")
-	_run_history_button.focus_neighbor_top=(_map_button if _map_button.visible else _bestiary).get_path()
+	_run_history_button.focus_neighbor_top=(_trials_button if _trials_button.visible else (_map_button if _map_button.visible else _bestiary)).get_path()
 	_equipment.focus_neighbor_right = _history_button.get_path() if _history_button.visible else NodePath("")
 	_history_button.focus_neighbor_top = (_map_button if _map_button.visible else _bestiary).get_path()
 	_guide.focus_neighbor_bottom = (_practice if _practice.visible else _bestiary).get_path()
@@ -158,6 +169,7 @@ func resume() -> void:
 	if _map_page.visible: _close_map()
 	if _book.visible: _book.close()
 	if _run_history.visible: _run_history.close()
+	if _trials.visible: _trials.close()
 	if _loadout.visible: _close_loadout()
 	if _history.visible: _close_history()
 	if _bindings.visible: _close_controls()
@@ -183,7 +195,7 @@ func _layout() -> void:
 	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
 	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
 	_title.add_theme_font_size_override("font_size", Accessibility.type_px(46 * k))
-	for b in [_resume, _guide, _practice, _bestiary, _map_button, _equipment, _history_button, _run_history_button, _settings, _restart, _replay]:
+	for b in [_resume, _guide, _practice, _bestiary, _map_button, _trials_button, _equipment, _history_button, _run_history_button, _settings, _restart, _replay]:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		b.custom_minimum_size = Vector2(300, 53) * k
 		b.add_theme_font_size_override("font_size", Accessibility.type_px(22 * k))
@@ -239,8 +251,15 @@ func _build() -> void:
 	_map_button.hide()
 	_map_button.pressed.connect(_open_map)
 	library.add_child(_map_button)
+	# Three optional folio entries in this horizontal row; no extra menu height.
+	_trials_button=_button("PERSONAL TRIALS")
+	_trials_button.name="PersonalTrialsButton"
+	_trials_button.hide()
+	_trials_button.pressed.connect(_open_trials)
+	library.add_child(_trials_button)
 	_map_button.focus_neighbor_left = _bestiary.get_path()
 	_map_button.focus_neighbor_top = _practice.get_path()
+	_trials_button.focus_neighbor_top = _practice.get_path()
 	_bestiary.focus_neighbor_right = _map_button.get_path()
 	_map_page = PilgrimMapPage.new()
 	_centre.add_child(_map_page)
@@ -319,6 +338,9 @@ func _build() -> void:
 	_run_history=RunHistoryPage.new()
 	_root.add_child(_run_history)
 	_run_history.closed.connect(_return_from_run_history)
+	_trials=TrialsPage.new()
+	_root.add_child(_trials)
+	_trials.closed.connect(_return_from_trials)
 
 # An explicit second action before throwing away a live hunt. Escape and initial
 # keyboard focus are the safe choice; this page never acquires another pause.
@@ -408,6 +430,17 @@ func _open_run_history() -> void:
 func _return_from_run_history() -> void:
 	_centre.show()
 	_run_history_button.grab_focus()
+
+func _open_trials() -> void:
+	if not is_open():return
+	var tracker:=get_parent().get_node_or_null("ChallengeTracker")
+	if tracker==null or not tracker.prepare():return
+	_centre.hide()
+	_trials.open(tracker)
+
+func _return_from_trials() -> void:
+	_centre.show()
+	_trials_button.grab_focus()
 
 func _open_guide() -> void:
 	var guide := get_tree().get_first_node_in_group("first_run_guide")

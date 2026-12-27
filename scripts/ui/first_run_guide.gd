@@ -2,6 +2,8 @@ class_name FirstRunGuide
 extends CanvasLayer
 const PadMenu := preload("res://scripts/ui/pad_menu.gd")
 const Hints := preload("res://scripts/ui/input_hints.gd")
+const CoverProfile := preload("res://scripts/ui/grimoire_cover_profile.gd")
+const CoverArt := preload("res://scripts/ui/grimoire_cover_art.gd")
 ## A short, first-run grimoire. Presentation only: one named pause reason, no run data.
 ## Saved only after Skip / Finish; replay never consumes another modal's pause.
 ## Headless tests suppress it unless running the disposable first-launch journey.
@@ -74,6 +76,11 @@ var _rule: ColorRect
 var _body_source := ""
 var _return_focus: Control
 var _replay := false
+var _cover_profile := CoverProfile.new()
+var _cover_tracker: Node
+var _cover_test_session := false
+var _cover_art: CoverArt
+var _cover_button: Button
 
 func _ready() -> void:
 	layer = 30
@@ -85,10 +92,84 @@ func _ready() -> void:
 	Accessibility.text_size_changed.connect(_layout)
 	Language.changed.connect(_refresh_hints)
 	Hints.watch_changes(_refresh_hints)
+	_bind_cover.call_deferred()
 	_auto_open.call_deferred()
 
 func _exit_tree() -> void:
 	Pause.release(REASON)
+
+## An actual ordinary challenge observer, not a second run model. The helper
+## is scene-local; test opt-in must use both independently named sidecars in
+## the disposable headless journey (never the player's profile).
+func use_test_cover_profile(path: String) -> bool:
+	var sandbox := OS.get_environment("PURRITUAL_JOURNEY_USER").simplify_path()
+	if DisplayServer.get_name() != "headless" or _cover_profile.loaded or sandbox.is_empty() or sandbox == "." \
+			or OS.get_user_data_dir().simplify_path() != sandbox or not FileAccess.file_exists("user://.disposable-journey") \
+			or path != "user://" + path.get_file() or not path.get_file().begins_with("grimoire_cover_test_") or not path.ends_with(".json"):
+		return false
+	_cover_test_session = true
+	_cover_profile = CoverProfile.new(path)
+	return true
+
+func _bind_cover() -> void:
+	if not is_inside_tree() or not is_instance_valid(get_parent()): return
+	var tracker := get_parent().get_node_or_null("ChallengeTracker")
+	if not is_instance_valid(tracker) or not tracker.has_signal("changed") or not tracker.has_method("available") or not tracker.has_method("snapshot"): return
+	_cover_tracker = tracker
+	if not tracker.changed.is_connected(_sync_cover): tracker.changed.connect(_sync_cover)
+	_sync_cover()
+
+func _cover_context() -> bool:
+	return is_inside_tree() and (_cover_test_session or DisplayServer.get_name() != "headless") and is_instance_valid(_cover_tracker) \
+		and get_tree().current_scene == get_parent() and RunState.is_ordinary_clearing() and _cover_tracker.available()
+
+func _sync_cover() -> void:
+	if not _cover_context():
+		_refresh_cover_ui()
+		return
+	if not _cover_profile.loaded: _cover_profile.load_local()
+	# Only the tracker's validated, durably saved terminal last result. Its
+	# live per-run results may already say completed, but that is not eligible.
+	var snapshot: Dictionary = _cover_tracker.snapshot()
+	if not _cover_profile.is_unlocked() and not _cover_profile.read_only and not snapshot.get("read_only", true) and snapshot.get("error", ERR_UNAVAILABLE) == OK:
+		var last: Variant = snapshot.get("last")
+		if last is Dictionary: _cover_profile.unlock_from_last(last)
+	_refresh_cover_ui()
+	if is_open(): _layout()
+
+func _toggle_cover() -> void:
+	if not is_open() or not _replay or not _cover_context() or not _cover_profile.is_unlocked(): return
+	var style := CoverProfile.ORIGINAL if _cover_profile.selected() == CoverProfile.MOONBOUND else CoverProfile.MOONBOUND
+	_cover_profile.choose(style)
+	_refresh_cover_ui()
+	_layout()
+
+func _refresh_cover_ui() -> void:
+	if not is_instance_valid(_cover_art) or not is_instance_valid(_cover_button): return
+	var context := _cover_context() and _cover_profile.loaded
+	var active := context and _cover_profile.selected() == CoverProfile.MOONBOUND
+	_cover_art.visible = active
+	_cover_button.visible = _replay and context
+	_cover_button.disabled = not context or not _cover_profile.is_unlocked()
+	if not context or _cover_profile.read_only:
+		_cover_button.text = "Cover unavailable"
+		_cover_button.tooltip_text = "Cover settings are read-only."
+	elif not _cover_profile.is_unlocked():
+		_cover_button.text = "Cover locked"
+		_cover_button.tooltip_text = "Complete the Three hand offerings trial in a finished run to unlock the Moonbound binding."
+	else:
+		_cover_button.text = "Cover: Moonbound" if active else "Cover: Original"
+		_cover_button.tooltip_text = "Return to the original binding. Cosmetic only." if active else "Equip the Moonbound binding. Cosmetic only."
+	if context and _cover_profile.last_error != OK and not _cover_profile.read_only:
+		_cover_button.tooltip_text = "Could not save your cover choice. The previous cover remains."
+	# Preserve the old focus chain exactly when this optional control is absent
+	# or disabled; otherwise insert one native focusable button in footer order.
+	var enabled := _cover_button.visible and not _cover_button.disabled
+	_previous.focus_next = _cover_button.get_path() if enabled else _next.get_path()
+	_next.focus_previous = _cover_button.get_path() if enabled else _previous.get_path()
+	_cover_button.focus_previous = _previous.get_path()
+	_cover_button.focus_next = _next.get_path()
+	_cover_art.queue_redraw()
 
 func is_open() -> bool:
 	return is_instance_valid(_root) and _root.visible
@@ -127,6 +208,7 @@ func open_guide(replay: bool = false) -> void:
 		return
 	_return_focus = get_viewport().gui_get_focus_owner()
 	_replay = replay
+	_sync_cover()
 	page_index = 0
 	Pause.request(REASON)
 	_root.show()
@@ -270,6 +352,11 @@ func _build() -> void:
 	paper.shadow_size = 24
 	_book.add_theme_stylebox_override("panel", paper)
 	_root.add_child(_book)
+	_cover_art = CoverArt.new()
+	_cover_art.name = "MoonboundBinding"
+	_cover_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cover_art.hide()
+	_book.add_child(_cover_art) # below all original text, diagram and buttons
 	_chapter = _label(_book, true)
 	_chapter.add_theme_color_override("font_color", RitualCard.GOLD)
 	_title = _label(_book, true)
@@ -312,6 +399,10 @@ func _build() -> void:
 	_language.pressed.connect(func() -> void: Language.choose("en" if Language.current == "ru" else "ru"))
 	_skip = _button("SKIP GUIDE")
 	_skip.pressed.connect(finish)
+	_cover_button = _button("Cover locked")
+	_cover_button.name = "GrimoireCoverToggle"
+	_cover_button.pressed.connect(_toggle_cover)
+	_cover_button.hide()
 	_previous.focus_next = _next.get_path()
 	_next.focus_next = _skip.get_path()
 	_skip.focus_next = _language.get_path()
@@ -406,6 +497,21 @@ func _arrange() -> void:
 	_place(_previous, Rect2(pad, h - 72, 136, 42), k)
 	_place(_next, Rect2(w - pad - 205, h - 72, 205, 42), k)
 	_place(_counter, Rect2(w * 0.5 - 55, h - 66, 110, 30), k)
+	# A single optional toggle fits in the unused footer gap; it never reflows
+	# the instructional pages or moves their primary Back/Next controls.
+	if _cover_button.visible:
+		var cover_x := pad + 144.0
+		var cover_w := maxf(1.0, minf(180.0, w * 0.5 - 63.0 - cover_x))
+		_cover_button.add_theme_font_size_override("font_size", Accessibility.type_px(11 * k))
+		var font := _cover_button.get_theme_font("font")
+		var fs := _cover_button.get_theme_font_size("font_size")
+		while fs > 1 and font.get_string_size(tr(_cover_button.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > (cover_w - 12) * k:
+			fs -= 1
+		_cover_button.add_theme_font_size_override("font_size", fs)
+		_place(_cover_button, Rect2(cover_x, h - 72, cover_w, 42), k)
+	_cover_art.position = Vector2.ZERO
+	_cover_art.size = _book.size
+	_cover_art.configure(k, Rect2(_art.position, _art.size))
 	_place(_help, Rect2(pad, h - 24, w - pad * 2, 19), k)
 	_art.queue_redraw()
 

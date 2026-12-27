@@ -22,6 +22,7 @@ var folio := 0
 var _regular := true
 var panel := Panel.new()
 var collection := Label.new()
+var v2_summary := Label.new()
 var mast := Label.new()
 var tabs: Array[Button] = []
 var rows: Array[Button] = []
@@ -56,6 +57,10 @@ func _ready() -> void:
 	_label(mast, "The Field Bestiary", true)
 	_label(collection, "", false, GOLD)
 	collection.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v2_summary.name = "AchievementV2Summary"
+	_label(v2_summary, "", false, MUTED)
+	v2_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v2_summary.hide()
 	_label(index_cap, "INDEX  /  FIELD FOLIOS", false, GOLD)
 	next_new.name = "NextUnreadFolio"
 	_button(next_new)
@@ -174,6 +179,12 @@ func _refresh() -> void:
 	collection.text = tr("%02d / %02d   ENCOUNTERED") % [profile.seen_count(), profile.catalog.pages.size()]
 	if not _regular: collection.text = "PREVIEW   /   NOT RECORDING"
 	elif profile.read_only: collection.text = "NEWER SAVE   /   READ ONLY"
+	v2_summary.visible = _regular and profile.v2_available()
+	v2_summary.text = ""
+	if v2_summary.visible:
+		var counts := profile.v2_progress()
+		var regions: String = "%d/%d" % [counts.districts, counts.district_total] if counts.regions_available else "—/%d" % counts.district_total
+		v2_summary.text = tr("V2 · Gods %d/%d · Wins %d/%d · Regions %s") % [counts.seen, counts.pantheon_total, counts.defeated, counts.pantheon_total, regions]
 	for i in tabs.size():
 		tabs[i].text = "%s   %d/%d" % [tr(Catalog.SHELVES[i]), profile.seen_count(i), profile.catalog.shelves[i].size()]
 		if not _regular or profile.read_only:
@@ -353,9 +364,9 @@ func _arrange() -> void:
 	var rw := w - right - p
 	var middle := (100.0 if detail_page else 112.0) if short else (130.0 if Accessibility.large_text else 140.0)
 	var footer := h - (50.0 if short else 67.0)
-	for control in [mast, collection, index_cap, chapter, title, tag, cat_handling, cat_gift, boss_preference, boss_prediction, legend, caution, stats, hint, back] + tabs + rows:
+	for control in [mast, collection, v2_summary, index_cap, chapter, title, tag, cat_handling, cat_gift, boss_preference, boss_prediction, legend, caution, stats, hint, back] + tabs + rows:
 		var fs := 15.0
-		if control in [collection,index_cap,chapter,tag,hint]: fs = 13
+		if control in [collection,v2_summary,index_cap,chapter,tag,hint]: fs = 13
 		elif control == mast: fs = 29 if short else (31 if compact else 37)
 		elif control == title: fs = 25 if compact else 32
 		elif control == legend: fs = (15 if compact else 18) if cat_page else (18 if compact else 21)
@@ -363,8 +374,18 @@ func _arrange() -> void:
 		elif control == boss_prediction: fs = 13 if compact else 15
 		elif control == caution or control == stats: fs = (14 if compact else 17) if cat_page else (16 if compact else 18)
 		control.add_theme_font_size_override("font_size", maxi(1, roundi(fs * k * (1.18 if Accessibility.large_text else 1.0))))
-	_put(mast,p,8 if short else 14,w-2*p-230,45 if short else 51,k)
-	_put(collection,w-p-222,18 if short else 25,222,30,k)
+	if v2_summary.visible:
+		var status_width := minf(340.0, floorf((w-p*2)*0.46))
+		var mast_width := w-p*2-status_width-8.0
+		_fit_line(mast, mast_width*k)
+		_put(mast,p,8 if short else 14,mast_width,45 if short else 51,k)
+		_fit_line(collection, status_width*k)
+		_put(collection,w-p-status_width,5 if short else 15,status_width,23 if short else 25,k)
+		_fit_line(v2_summary, status_width*k)
+		_put(v2_summary,w-p-status_width,30 if short else 41,status_width,25,k)
+	else:
+		_put(mast,p,8 if short else 14,w-2*p-230,45 if short else 51,k)
+		_put(collection,w-p-222,18 if short else 25,222,30,k)
 	var tw := (w - p * 2 - 16) / 3.0
 	for i in tabs.size(): _put(tabs[i],p + i*(tw+8),58 if short else 73,tw,38 if short else 43,k)
 	_put(index_cap,p,middle,left,22,k)

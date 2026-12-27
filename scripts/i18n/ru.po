@@ -2249,3 +2249,112 @@ msgstr "Нет доступной истории забегов."
 
 msgid "Your completed runs will appear here. Abandoned and trial runs are not saved."
 msgstr "Здесь появятся завершённые забеги. Прерванные и пробные забеги не сохраняются."
+
+
+# 075 — optional personal trials, current run locked / next run preferences
+
+# 075 — optional personal trials, current run locked / next run preferences
+msgid "PERSONAL TRIALS"
+msgstr "ЛИЧНЫЕ ИСПЫТАНИЯ"
+
+msgid "Personal trials"
+msgstr "Личные испытания"
+
+msgid "Optional goals only. Choices apply from the next run; no changes to your character or seed."
+msgstr "Необязательные цели. Выбор действует со следующего забега, не меняет героя или сид."
+
+msgid "No completed trial run yet."
+msgstr "Завершённых забегов с испытаниями пока нет."
+
+msgid "Last trial run: %s · %d/%d completed"
+msgstr "Прошлый забег: %s · выполнено %d/%d"
+
+msgid "Read-only file · choices kept"
+msgstr "Только чтение · выбор сохранён"
+
+msgid "Save failed · previous choice kept"
+msgstr "Не удалось сохранить · выбор прежний"
+
+msgid "Choose goals for the next run"
+msgstr "Выбери цели для следующего забега"
+
+msgid "Measured steps"
+msgstr "Размеренный шаг"
+
+msgid "Win a run without using a dash."
+msgstr "Победи в забеге, ни разу не совершив рывок."
+
+msgid "Three hand offerings"
+msgstr "Три дара из рук"
+
+msgid "Deliver three cats by hand. Spectral deliveries do not count."
+msgstr "Принеси трёх котов бросками из рук. Поводок не считается."
+
+msgid "Unbroken circle"
+msgstr "Нерушимый круг"
+
+msgid "Win a run without taking any accepted wound."
+msgstr "Победи в забеге, не получив ни одного ранения."
+
+msgid "This run: %s"
+msgstr "Этот забег: %s"
+
+msgid "Not selected"
+msgstr "Не выбрано"
+
+msgid "Active"
+msgstr "В процессе"
+
+msgid "Completed"
+msgstr "Выполнено"
+
+msgid "Failed"
+msgstr "Не выполнено"
+
+msgid "Dashes: %d"
+msgstr "Рывки: %d"
+
+msgid "Wounds: %d"
+msgstr "Ранения: %d"
+
+msgid "Hand deliveries: %d/%d"
+msgstr "Дары из рук: %d/%d"
+
+msgid "Last: %s"
+msgstr "Прошлый забег: %s"
+
+msgid "Next run: ON"
+msgstr "Следующий: ВКЛ"
+
+msgid "Next run: OFF"
+msgstr "Следующий: ВЫКЛ"
+
+msgid "V2 · Gods %d/%d · Wins %d/%d · Regions %s"
+msgstr "V2 · Боги %d/%d · Победы %d/%d · Районы %s"
+# Roadmap 076 — cosmetic grimoire binding
+msgid "Cover unavailable"
+msgstr "Обложка недоступна"
+
+msgid "Cover settings are read-only."
+msgstr "Настройки обложки доступны только для чтения."
+
+msgid "Cover locked"
+msgstr "Обложка закрыта"
+
+msgid "Complete the Three hand offerings trial in a finished run to unlock the Moonbound binding."
+msgstr "Заверши забег с выполненным испытанием «Три дара из рук», чтобы открыть Лунный переплёт."
+
+msgid "Cover: Moonbound"
+msgstr "Обложка: Лунная"
+
+msgid "Cover: Original"
+msgstr "Обложка: Обычная"
+
+msgid "Return to the original binding. Cosmetic only."
+msgstr "Вернуть обычную обложку. Только оформление."
+
+msgid "Equip the Moonbound binding. Cosmetic only."
+msgstr "Выбрать Лунный переплёт. Только оформление."
+
+msgid "Could not save your cover choice. The previous cover remains."
+msgstr "Не удалось сохранить выбор обложки. Осталась прежняя."

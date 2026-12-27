@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/ritual_clearing.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/world/arena.gd" id="2_arena"]
@@ -16,6 +16,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/run_recap_panel.gd" id="13_recap"]
 [ext_resource type="Script" path="res://scripts/history/run_history_recorder.gd" id="14_history"]
+[ext_resource type="Script" path="res://scripts/challenges/optional_challenge_tracker.gd" id="15_challenges"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_main"]
 sky_top_color = Color(0.016, 0.014, 0.036, 1)
@@ -245,6 +246,9 @@ script = ExtResource("12_archive")
 
 [node name="RunHistoryRecorder" type="Node" parent="."]
 script = ExtResource("14_history")
+
+[node name="ChallengeTracker" type="Node" parent="."]
+script = ExtResource("15_challenges")
 
 [node name="RunRecap" type="CanvasLayer" parent="."]
 layer = 11

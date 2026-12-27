@@ -574,7 +574,56 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "run_history_journey" =~ $ON
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$HISTORY_LOG")))
 	rm -f "$HISTORY_LOG"
 fi
+suite "ACHIEVEMENT OFFLINE OUTBOX (078)" achievement_delivery_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "achievement_delivery_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	ACHIEVEMENT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-achievement-delivery.sh" >"$ACHIEVEMENT_LOG" 2>&1; then
+		FAILED+=("ACHIEVEMENT DELIVERY FROM F5")
+		tail -50 "$ACHIEVEMENT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$ACHIEVEMENT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$ACHIEVEMENT_LOG")))
+	rm -f "$ACHIEVEMENT_LOG"
+fi
+suite "ACHIEVEMENTS V2 (077)" achievement_v2_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "achievement_v2_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	V2_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-achievement-v2.sh" >"$V2_LOG" 2>&1; then
+		FAILED+=("ACHIEVEMENTS V2 FROM F5")
+		tail -55 "$V2_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^V2 F5' "$V2_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$V2_LOG")))
+	rm -f "$V2_LOG"
+fi
 suite "FIELD BESTIARY" field_bestiary_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "ARCHIVE ROTATION PROTECTION (080)" profile_archive_protection_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "PERSONAL TRIALS PROFILE (075)" optional_challenges_profile_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "optional_challenges_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	TRIALS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-personal-trials.sh" >"$TRIALS_LOG" 2>&1; then
+		FAILED+=("PERSONAL TRIALS FROM F5")
+		tail -50 "$TRIALS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$TRIALS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$TRIALS_LOG")))
+	rm -f "$TRIALS_LOG"
+fi
+suite "GRIMOIRE COVER PROFILE (076)" grimoire_cover_profile_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "grimoire_cover_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	COVER_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-grimoire-cover.sh" >"$COVER_LOG" 2>&1; then
+		FAILED+=("GRIMOIRE COVER FROM F5")
+		tail -50 "$COVER_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$COVER_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$COVER_LOG")))
+	rm -f "$COVER_LOG"
+fi
 suite "BOSS MOVEMENT DIAGRAMS (072)" boss_movement_diagram_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "boss_diagrams_journey" =~ $ONLY ]]; then
 	echo
