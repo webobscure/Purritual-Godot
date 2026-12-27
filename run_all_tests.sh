@@ -489,6 +489,18 @@ suite "EXPERIENCE" experience_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 y
 suite "CAT FOLIO FACTS (055)" cat_folio_facts_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "DECK FAIRNESS (050)" deck_fairness_test "\[PASS\]|\[FAIL\]|DECK_SAMPLE|DECK_TAGS|checks:|RESULT:" 60 yes
 suite "UPGRADES" upgrade_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
+suite "UPGRADE INVENTORY GLYPHS (084)" upgrade_glyph_test "GLYPH_MASK|\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "upgrade_glyph_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	GLYPH_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-upgrade-glyphs.sh" >"$GLYPH_LOG" 2>&1; then
+		FAILED+=("UPGRADE GLYPHS FROM F5")
+		tail -55 "$GLYPH_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^GLYPH F5' "$GLYPH_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$GLYPH_LOG")))
+	rm -f "$GLYPH_LOG"
+fi
 suite "BELL OF THE VOW (043)" vow_bell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RUN ARMAMENTS (D17)" armaments_test "\[PASS\]|\[FAIL\]|OFFER_SAMPLE|checks:|RESULT:" 130 yes
 suite "PILGRIM CENSER (042)" pilgrim_censer_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
@@ -528,6 +540,18 @@ suite "RITUAL HARMONY / SPECTRAL DECOY (D4)" ritual_harmony_test "\[PASS\]|\[FAI
 suite "CAPTURE FEEDBACK / HUD" capture_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "READABILITY (D5-A)" readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "HOSTILE WARNING AUDIO (082)" hostile_warning_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 55 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "hostile_warning_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES+1))
+	WARN_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-hostile-warnings.sh" >"$WARN_LOG" 2>&1; then
+		FAILED+=("HOSTILE WARNINGS FROM F5")
+		tail -50 "$WARN_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$WARN_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$WARN_LOG")))
+	rm -f "$WARN_LOG"
+fi
 suite "RITUAL PRESENTATION (D5-B)" ritual_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "RITUAL OFFERING RECEIPT (D15-O)" ritual_receipt_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "COMBAT FEEDBACK (D5-C)" combat_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
@@ -956,6 +980,22 @@ fi
 rm -rf "$MAIN_DIR"
 fi
 
+# 083: real accepted thresholds, measured world-space breathing, reduced mode.
+suite "ALTAR BREATHING (083)" altar_breathing_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "altar_breathing_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== ALTAR BREATHING FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	BREATH_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-windfall.sh" AltarBreathingJourneyTree >"$BREATH_LOG" 2>&1; then
+		FAILED+=("ALTAR BREATHING FROM F5")
+		tail -50 "$BREATH_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^BREATH SAMPLE|^BREATH GEOMETRY|^BREATH REDUCED' "$BREATH_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s +0 }' "$BREATH_LOG")))
+	rm -f "$BREATH_LOG"
+fi
+
 # 057: actual accepted species gift responses, both locales, real F5.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "altar_gifts_journey" =~ $ONLY ]]; then
 	echo
@@ -1046,6 +1086,57 @@ if [[ "$(uname -s)" == Linux ]] && [[ "${ONLY:-}" == *boss_matrix* ]]; then
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$MATRIX_LOG")))
 	rm -f "$MATRIX_LOG"
 fi
+
+
+# 081 scene-local original district ambience, actual F5 and physical borders.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "district_ambience" =~ $ONLY ]]; then
+	echo
+	echo "=== DISTRICT AMBIENCE FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	AMBIENCE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-district-ambience.sh" >"$AMBIENCE_LOG" 2>&1; then
+		FAILED+=("DISTRICT AMBIENCE FROM F5")
+		tail -50 "$AMBIENCE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$AMBIENCE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$AMBIENCE_LOG")))
+	rm -f "$AMBIENCE_LOG"
+fi
+
+
+# 079 explicit local profile transfer: actual pause/settings, native picker
+# signal, before/after bytes, fresh boots, OS write failure and interruption.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "profile_transfer" =~ $ONLY ]]; then
+	echo
+	echo "=== LOCAL PROFILE TRANSFER FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	PROFILE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-profile-transfer.sh" >"$PROFILE_LOG" 2>&1; then
+		FAILED+=("LOCAL PROFILE TRANSFER FROM F5")
+		tail -55 "$PROFILE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$PROFILE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$PROFILE_LOG")))
+	rm -f "$PROFILE_LOG"
+fi
+
+
+# 080 historical D23/V1 profiles through the current native F5 and startup
+# transaction; opt-in old facts reach the local preview adapter only.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "profile_compatibility" =~ $ONLY ]]; then
+	echo
+	echo "=== HISTORICAL PROFILE COMPATIBILITY (080) ==="
+	SUITES=$((SUITES + 1))
+	COMPAT_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-profile-compatibility.sh" >"$COMPAT_LOG" 2>&1; then
+		FAILED+=("HISTORICAL PROFILE COMPATIBILITY (080)")
+		tail -65 "$COMPAT_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^COMPAT 080' "$COMPAT_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$COMPAT_LOG")))
+	rm -f "$COMPAT_LOG"
+fi
+
 
 echo
 echo "================================="

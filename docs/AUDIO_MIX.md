@@ -2,10 +2,84 @@
 
 Open **Pause → Settings → Audio** (Пауза → Настройки → Звук). Each row has minus and plus buttons, stepping by 10 percentage points. At 0% the actual bus is muted. Master changes all output without changing either group's saved level; raising Master restores that mix. Changes apply immediately. A newer, damaged or oversized preference file is left intact; a message then identifies a session-only choice.
 
-**Окружение** — звуки самой поляны: отклик алтаря на новый этап, призыв босса, мяуканье у ямы и в финале. **Звуковые эффекты** — ловля, бросок, оружие, попадания и способности. Общая громкость не меняет выбранный баланс групп. При полной тишине границы опасных зон и время атак остаются прежними.
+**Окружение** — тихие звуки четырёх районов и звуки самой поляны: отклик алтаря на новый этап, призыв босса, мяуканье у ямы и в финале. **Звуковые эффекты** — ловля, бросок, оружие, попадания и способности. Общая громкость не меняет выбранный баланс групп. При полной тишине границы опасных зон и время атак остаются прежними.
 
 ## Implementation
 
-`AudioManager` uses two child buses, `Ritual Environment` and `Ritual Effects`, sent to `Master`. Existing sound streams, relative voice levels, cap and priority, pause ownership and the master limiter are unchanged. The *caller* selects a world cue via `play_environment`; ordinary `play` selects an effect. This matters when an altar stage and an Oracle attack use the same pulse. There is no music or continuous ambient track added. Every admitted voice is assigned a bus before playing, including reused pool slots. Zero uses the mixer mute bit, not a bypass of events or combat.
+`AudioManager` uses two child buses, `Ritual Environment` and `Ritual Effects`, sent to `Master`. Existing sound streams, relative voice levels, cap and priority, pause ownership and the master limiter are unchanged. The *caller* selects a world cue via `play_environment`; ordinary `play` selects an effect. This matters when an altar stage and an Oracle attack use the same pulse. There is no music. District beds are separate, quiet nonmelodic room tone, not event voices. Every admitted voice is assigned a bus before playing, including reused pool slots. Zero uses the mixer mute bit, not a bypass of events or combat.
 
 On Linux, `ONLY=audio_mix_journey GODOT=/path/to/godot ./run_all_tests.sh` runs independent F5 launches on a disposable preferences file. It checks localized controls, real bus levels and routing, cold restart, silent vs normal telegraph geometry, attack timing and actual damage. The headless test does not measure speaker output or perceived loudness.
+
+
+## District ambience (081) · Звуковая среда районов
+
+The four districts have original low-level, nonmusical textures: air and
+foliage (forest), wet gurgles/droplets (swamp), dry gusts near stone
+(graveyard), and damp hollow air (ruins). These are filtered private-seeded
+noise, irregular rounded grains and diffuse reflections, never a sequence
+of notes or an external recording. `district_ambience_bank.gd` produces four
+8-second mono 22.05 kHz signed 16-bit streams, with a circular continuation
+crossfade, DC removal and bounded PCM level. The original generator is kept in source, and `tools/make_district_ambience.gd`
+bakes the four compressed native WAV resources. The bank loads directly
+from those resources (including the exported PCK), then is reused across
+runs. No procedural synthesis runs during startup or a border crossing.
+
+Real `World.zone_at(player.global_position)` in HUNT controls the bedding.
+A .22s dwell prevents border chatter; two scene-local players fade in/out
+over 1.35s with a linear-sum cap of 1. Reversals reuse the still-playing
+slot; a third request waits for a slot to reach zero. The clearing,
+rehearsal and summon have no district bed. Terminal and scene exit release
+both playbacks; R creates only a new two-player controller. Pause freezes
+both the mixer interpolation and the playback. These beds don't occupy or
+steal the existing eight event voices, don't emit gameplay events, and
+never sample the world/run RNG.
+
+The existing Environment volume and Master mute apply on their actual buses;
+mute leaves the loop identity intact. Reduced Effects also scales the bed
+quietly to 45% without a restart. Base gain is -22 dB before PCM level;
+an admitted LOW/MEDIUM/HIGH/CRITICAL one-shot attenuates ambience to
+52/34/23/13% (respectively), immediately on admission, with a short hold and
+smooth recovery. The strike/tell's own priority, stream, bus and volume are
+unchanged. No new setting or preference field is added.
+
+В лесу слышна листва, на болоте — бульканье воды, на кладбище — сухой ветер
+между камнями, в руинах — глухой воздух сводов. При пересечении настоящей
+границы района фон плавно сменяется; на поляне и во время призыва фон
+затихает. Громкость окружения регулируется в прежних настройках, пауза
+останавливает фон, а боевые сигналы имеют приоритет. Это оригинальный
+немелодический фон, не музыка.
+
+`ONLY=district_ambience GODOT=/path/to/godot ./run_all_tests.sh` launches
+actual F5 in EN and RU with disposable profiles. It measures the PCM,
+real physical keyboard border crossings, reuse/fade/priority, mixer mute,
+reduced effects, restart and pause. Linux headless verifies the actual
+streams and mixing graph, not speaker output or perceived loudness.
+
+
+### Verified engineering scope
+
+Actual ordinary Godot 4.7.2 F5, two locale profiles: 61 EN + 62 RU
+checks. The same 114.74 m keyboard route through the actual seed-42
+borders gave 421 positive two-bed sample ticks, no duplicate IDs, gain
+sum <= 1, maximum per-tick weight step 0.012346 and maximum actor
+step 0.108 m. The former playback remained the same object on a real
+reverse crossing; real mute/unmute, reduced effects, summon, R and
+R while paused retained/released precisely the required resources.
+A separate 19-check actual F5 terminal probe used the existing accepted
+Health path; global stop-all released an active loop, and terminal defeat
+prevented any later loop admission. Under a synthetic event storm the
+original critical voice retains -12 dB and its bus, the bed ducked to
+-39.721 dB; the real physical LMB swing also kept its original voice.
+
+A fresh Linux runtime sparse checkout includes the four `.res` files;
+the actual compiled export pack's `AudioManager` loaded all four 176400-frame
+streams with the exact authored PCM SHA-256 and forward-loop metadata.
+To reproduce after building a Linux PCK, from an isolated profile:
+
+```bash
+godot --headless --main-pack /path/PURRITUAL.pck \
+  --script /absolute/repository/tools/ci/probe-district-ambience-pack.gd
+```
+
+This is headless stream/mixer/physical-input evidence, not a headphone or
+speaker listening test. No new musical content or imported recordings.

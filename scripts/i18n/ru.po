@@ -2358,3 +2358,121 @@ msgstr "Выбрать Лунный переплёт. Только оформл�
 
 msgid "Could not save your cover choice. The previous cover remains."
 msgstr "Не удалось сохранить выбор обложки. Осталась прежняя."
+
+# 079 · explicit local profile transfer
+msgid "Local profile"
+msgstr "Локальный профиль"
+
+msgid "Export local profile…"
+msgstr "Экспорт локального профиля…"
+
+msgid "Import local profile…"
+msgstr "Импорт локального профиля…"
+
+msgid "RETURN TO SETTINGS"
+msgstr "ВЕРНУТЬСЯ В НАСТРОЙКИ"
+
+msgid "CANCEL"
+msgstr "ОТМЕНА"
+
+msgid "Replace included files and close"
+msgstr "Заменить указанные файлы и выйти"
+
+msgid "Copy saved game settings and journal data to a local JSON file. No account or network is used. Importing replaces only the included saved files."
+msgstr "Скопируйте настройки и записи журнала в локальный JSON-файл. Без аккаунта и сети. При импорте заменяются только включённые файлы."
+
+msgid "%d files included · %d changed · %d omitted (kept)"
+msgstr "Включено файлов: %d · изменений: %d · сохранится без замены: %d"
+
+msgid "Settings: %d / 4 · Archive files: %d / 3"
+msgstr "Настройки: %d / 4 · Архив: %d / 3"
+
+msgid "Stored archive marks: %d"
+msgstr "Сохранённых отметок архива: %d"
+
+msgid "Read folios: %d"
+msgstr "Прочитано страниц: %d"
+
+msgid "Visited districts: %d"
+msgstr "Посещено районов: %d"
+
+msgid "Run history: %d results"
+msgstr "История походов: %d результатов"
+
+msgid "Run history: kept"
+msgstr "История походов: без изменений"
+
+msgid "Trials / cover: %d / 2 · Offline receipts: %d / 2"
+msgstr "Испытания / обложка: %d / 2 · Локальные квитанции: %d / 2"
+
+msgid "Included files will be replaced; omitted files stay unchanged. Previous saved copies are kept for recovery. The current run ends. The game closes and applies the import next launch."
+msgstr "Включённые файлы будут заменены, остальные останутся без изменений. Прежние копии сохранятся для восстановления. Текущий поход завершится. Игра закроется и применит импорт при следующем запуске."
+
+msgid "Imported local profile loaded."
+msgstr "Импортированный профиль загружен."
+
+msgid "Import rolled back; previous profile kept."
+msgstr "Импорт отменён; прежний профиль сохранён."
+
+msgid "Import was not applied; saved files were kept."
+msgstr "Импорт не применён; сохранённые файлы не изменены."
+
+msgid "Recovery paused; unsafe files were not overwritten."
+msgstr "Восстановление приостановлено; небезопасные файлы не перезаписаны."
+
+msgid "Local profile JSON"
+msgstr "JSON локального профиля"
+
+msgid "Export local profile"
+msgstr "Экспорт локального профиля"
+
+msgid "Import local profile"
+msgstr "Импорт локального профиля"
+
+msgid "Exported %d saved files to the selected local file."
+msgstr "Экспортировано сохранённых файлов: %d."
+
+msgid "Included files already match; nothing needs replacing."
+msgstr "Включённые файлы уже совпадают; замена не нужна."
+
+msgid "No saved profile files to export, or the selected file is missing."
+msgstr "Нет сохранений для экспорта или выбранный файл отсутствует."
+
+msgid "Newer profile format; no files were changed."
+msgstr "Более новая версия профиля; файлы не изменены."
+
+msgid "A saved or recovery file cannot be safely used. Restore or reload it before retrying. No files were replaced."
+msgstr "Нельзя безопасно использовать сохранение или резервную копию. Восстановите или перезагрузите её и повторите попытку. Файлы не заменены."
+
+msgid "The selected profile is invalid or could not be saved. No files were replaced."
+msgstr "Выбранный профиль недействителен или его не удалось сохранить. Файлы не заменены."
+
+msgid "Display and audio settings"
+msgstr "Настройки экрана и звука"
+
+msgid "Controls"
+msgstr "Управление"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "First-run guide"
+msgstr "Вводное руководство"
+
+msgid "Field archive"
+msgstr "Полевой архив"
+
+msgid "Read folios"
+msgstr "Прочитанные страницы"
+
+msgid "Visited districts"
+msgstr "Посещённые районы"
+
+msgid "Grimoire cover"
+msgstr "Обложка гримуара"
+
+msgid "Offline delivery queue"
+msgstr "Очередь локальной доставки"
+
+msgid "Local acceptance receipts"
+msgstr "Квитанции локального приёма"

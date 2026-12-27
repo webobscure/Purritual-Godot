@@ -16,11 +16,20 @@ extends Node
 ## held key cannot fill the pool with one tone. Dropping is silent and costs nothing.
 
 const SAMPLE_RATE := 22050
+const WarningSfx := preload("res://scripts/audio/hostile_warning_sfx.gd")
 
 # Only routing and bus gains are settings. Never silence the event dispatcher
 # or change voice admission in response to a mute: warnings also have visuals.
 const BUS_NAMES := {&"master": &"Master", &"environment": &"Ritual Environment", &"effects": &"Ritual Effects"}
 signal volume_changed
+# Non-event district beds never occupy these eight voices. These two tiny
+# presentation hooks do not alter any one-shot admission or bus settings.
+signal voice_admitted(priority: int)
+signal all_sounds_stopped
+const DistrictBank := preload("res://scripts/presentation/district_ambience_bank.gd")
+var _district_bank: Dictionary = {}
+## Presentation-only diagnostic: exactly one request at actual visible commit.
+signal hostile_warning_committed(event: String, source: Node3D, accepted: bool)
 var _volume := {}
 var last_volume_save_error := OK
 
@@ -73,6 +82,23 @@ const RULES := {
 	"ritual_pulse": [Priority.CRITICAL, 2, 120],     # ritual stage, Decoy raised, announcements
 	"leash_unlock": [Priority.CRITICAL, 1, 0],
 	"blessing_cue": [Priority.CRITICAL, 1, 0],       # a Blessing taken (Stage D5-B)
+	# Hostile tells are committed warning transients, not additional damage.
+	# A dangerous ground/line/boss mechanic cannot lose its voice to a swing.
+	"warn_swipe": [Priority.HIGH, 2, 100],
+	"warn_lunge": [Priority.CRITICAL, 1, 100],
+	"warn_bolt": [Priority.HIGH, 2, 110],
+	"warn_cat": [Priority.HIGH, 1, 160],
+	"warn_root": [Priority.CRITICAL, 1, 100],
+	"warn_marsh": [Priority.CRITICAL, 1, 120],
+	"warn_bell": [Priority.HIGH, 1, 180],
+	"warn_paw": [Priority.CRITICAL, 1, 0],
+	"warn_charge": [Priority.CRITICAL, 1, 0],
+	"warn_leap": [Priority.CRITICAL, 1, 0],
+	"warn_counter": [Priority.CRITICAL, 1, 0],
+	"warn_disc": [Priority.CRITICAL, 1, 0],
+	"warn_ring": [Priority.CRITICAL, 1, 0],
+	"warn_arc_wide": [Priority.CRITICAL, 1, 0],
+	"warn_arc_narrow": [Priority.CRITICAL, 1, 0],
 	# HIGH — the loop's payoffs: a catch, an offering, a throw, a Leash binding.
 	"cat_meow": [Priority.HIGH, 3, 60],              # caught, sacrificed, the victory kitten
 	"ritual_accept": [Priority.HIGH, 2, 60],
@@ -136,6 +162,7 @@ func _ready() -> void:
 		_players.append(p)
 		_voices.append({})
 	_build_bank()
+	_district_bank=DistrictBank.load_baked()
 	_connect_events()
 	_limit_master()
 	Pause.changed.connect(_on_pause)
@@ -147,6 +174,8 @@ func _connect_events() -> void:
 	Events.ritual_stage_reached.connect(func(_s: int) -> void: play_environment("ritual_pulse"))
 	Events.boss_summon_started.connect(func() -> void: play_environment("boss_summon"))
 	Events.boss_defeated.connect(func() -> void: play("boss_defeat"))
+	RunState.run_started.connect(_clear_warning_voices)
+	Events.level_state_changed.connect(_warning_phase_changed)
 
 ## Eight voices at -12 dB each can still sum past full scale; a limiter on the master
 ## keeps a crowded moment from clipping. Added once, at runtime: no bus layout file.
@@ -180,6 +209,29 @@ func play(event_name: String) -> bool:
 func play_environment(event_name: String) -> bool:
 	return _play_on(event_name, &"environment")
 
+## Called only after a real attack commits its visible warning. The capped
+## one-shot pool stays the one authority for admission/mute/pausing.
+## A refused request is not delayed, queued, or replayed when a voice frees.
+func play_warning(event_name: String, source: Node3D) -> bool:
+	if not event_name in WarningSfx.NAMES or not is_instance_valid(source) \
+			or not source.is_inside_tree() or source.is_queued_for_deletion() or get_tree().paused:
+		return false
+	var accepted := play(event_name)
+	hostile_warning_committed.emit(event_name, source, accepted)
+	return accepted
+
+func _warning_phase_changed(state: String) -> void:
+	if state not in ["HUNT", "BOSS_FIGHT"]: _clear_warning_voices()
+
+func _clear_warning_voices() -> void:
+	# New scene / closed fight cannot carry old warning sound into new danger.
+	# Other payoff/release voices and 081 ambience stay untouched.
+	for i in _voices.size():
+		if String(_voices[i].get("event","")) not in WarningSfx.NAMES: continue
+		_players[i].stop()
+		_voices[i] = {}
+	for name in WarningSfx.NAMES: _last_start.erase(name)
+
 func _play_on(event_name: String, group: StringName) -> bool:
 	if not _enabled or not _bank.has(event_name):
 		return false
@@ -203,12 +255,13 @@ func _play_on(event_name: String, group: StringName) -> bool:
 	var stream: AudioStreamWAV = _bank[event_name]
 	p.bus = BUS_NAMES[group]
 	p.stream = stream
-	p.volume_db = -12.0
+	p.volume_db = -10.0 if event_name in WarningSfx.NAMES else -12.0
 	p.play()
 	_voices[slot] = {"event": event_name, "priority": priority, "start": now,
 		"end": now + (voice_ms_override if voice_ms_override >= 0 else int(stream.get_length() * 1000.0))}
 	_last_start[event_name] = now
 	admitted += 1
+	voice_admitted.emit(priority)
 	return true
 
 ## An idle voice if there is one; else the voice of the lowest-priority sound not above
@@ -263,6 +316,25 @@ func playing_events() -> Array[String]:
 			out.append(_voices[i]["event"])
 	return out
 
+## Stable read-only routing for the scene-local non-event district beds.
+func district_ambience_stream(id: StringName) -> AudioStreamWAV:
+	return _district_bank.get(id) as AudioStreamWAV
+
+func ambience_allowed() -> bool:
+	return _enabled
+
+func ambience_priority_gain(priority: int) -> float:
+	# Even a short LOW melee strike has precedence over room tone; the
+	# medium/high/critical warnings leave progressively more headroom.
+	return [.52,.34,.23,.13][clampi(priority,Priority.LOW,Priority.CRITICAL)]
+
+func ambience_duck_gain() -> float:
+	var gain:=1.0
+	var now:=_now()
+	for i in _voices.size():
+		if _busy(i,now):gain=minf(gain,ambience_priority_gain(int(_voices[i]["priority"])))
+	return gain
+
 func reset_stats() -> void:
 	admitted = 0
 	dropped = 0
@@ -277,6 +349,7 @@ func stop_all() -> void:
 		_players[i].stop()
 		_voices[i] = {}
 	_last_start.clear()
+	all_sounds_stopped.emit()
 
 ## The tree's own shutdown — a direct quit, --quit-after, or quitting while paused — still
 ## calls this before the process actually exits. Stopping every voice and releasing each
@@ -289,6 +362,7 @@ func _exit_tree() -> void:
 	stop_all()
 	for p in _players:
 		p.stream = null
+	_district_bank.clear()
 	OS.delay_msec(100)
 
 # --- procedural placeholder tones ------------------------------------------------------
@@ -331,6 +405,7 @@ func _build_bank() -> void:
 	_bank["pilgrim_censer_hit"] = _armament_sfx(1, true)
 	_bank["bell_of_the_vow_release"] = _armament_sfx(2, false)
 	_bank["bell_of_the_vow_hit"] = _armament_sfx(2, true)
+	_bank.merge(WarningSfx.build(SAMPLE_RATE))
 
 ## Six short one-shot sound effects (not music or a sequence of notes): airy
 ## blade scrape, incense crackle and bronze strike. An independent seeded

@@ -86,6 +86,15 @@ func reserve(owner: Node3D) -> bool:
 	_render(s)
 	return true
 
+## Presentation-only check: has the already reserved owner's real warning
+## view survived this tick? No reserve/revalidation/damage happens here.
+func warning_visible(owner: Node3D) -> bool:
+	for s in _sites:
+		if s.owner.get_ref()==owner and s.phase==&"warning" and is_instance_valid(s.view):
+			var mark: Node3D = s.view.get_node_or_null("Warning")
+			if is_instance_valid(mark) and mark.is_visible_in_tree():return true
+	return false
+
 ## Called only by the end of the genuine committed wind-up. Do not silently
 ## relocate the island after a hit, dodge or knockback; its announced position
 ## is locked at the start. Revalidate physical clearance at release.

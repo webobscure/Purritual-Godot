@@ -109,6 +109,10 @@ func _ready() -> void:
 	camera_rig.bind_pit(pit)
 	camera_rig.set_target(player)
 	flow.bind(pit, spawner, player)
+	var ambience:=preload("res://scripts/presentation/district_ambience.gd").new()
+	ambience.name="DistrictAmbience"
+	add_child(ambience)
+	ambience.bind(player,flow)
 	debug_overlay.bind(flow, pit)
 
 	Events.boss_defeated.connect(_on_victory)

@@ -198,6 +198,7 @@ func _begin_pulse() -> void:
 		_model.call("set_pulse_kind", _committed_annulus)
 	_play(BossModel.STATE_WINDUP, _windup_total)
 	_tell.begin(_attack_origin, _committed_annulus, Balance.ORACLE_PHASES[phase_index]["aura"])
+	if _tell.is_visible_in_tree(): AudioManager.play_warning("warn_ring" if _committed_annulus else "warn_disc",self)
 
 func _release() -> void:
 	if not _can_fight() or _state != "pulse_windup":

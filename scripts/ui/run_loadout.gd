@@ -10,6 +10,7 @@ var _section := Section.WEAPONS
 var _page := 0
 var _tabs: Array[Button] = []
 var _names: Array[Label] = []
+var _icons: Array[UpgradeIcon] = []
 var _values: Array[Label] = []
 var _rank: Label
 var _empty: Label
@@ -55,6 +56,12 @@ func _ready() -> void:
 		row.custom_minimum_size.y = 47
 		row.add_theme_constant_override("separation", 18)
 		rows.add_child(row)
+		var icon := UpgradeIcon.new()
+		icon.name = "InventoryMark%d" % i
+		icon.custom_minimum_size = Vector2(42,42)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		_icons.append(icon)
 		var caption := _label(HudStyle.BONE, 25)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -102,7 +109,7 @@ func _turn(offset: int) -> void:
 	if _next.disabled and _next.has_focus(): _prev.grab_focus()
 	elif _prev.disabled and _prev.has_focus(): _next.grab_focus()
 
-# Each entry is [translated title, value, optional tooltip]. The dagger and ritual cast have
+# Each entry is [translated title, value, optional tooltip, optional mark/rarity]. The dagger and ritual cast have
 # damage, not invented item levels. Other entries correspond to actual cards.
 func _entries() -> Array:
 	var entries := []
@@ -116,14 +123,14 @@ func _entries() -> Array:
 	if _section == Section.WEAPONS:
 		var player := get_tree().get_first_node_in_group("player")
 		if is_instance_valid(player) and is_instance_valid(player.attack_area):
-			entries.append([tr("Ritual dagger"), tr("%d damage") % player.attack_area.damage])
+			entries.append([tr("Ritual dagger"), tr("%d damage") % player.attack_area.damage, "", &"base_dagger", -1])
 		if is_instance_valid(player) and is_instance_valid(player.ritual_cast):
-			entries.append([tr("Ritual staff"), tr("%d damage") % Balance.RITUAL_CAST_DAMAGE])
+			entries.append([tr("Ritual staff"), tr("%d damage") % Balance.RITUAL_CAST_DAMAGE, "", &"base_staff", -1])
 	# all() only enumerates definitions; offers() would consume the live RNG.
 	for d: UpgradeDefinition in UpgradeRegistry.all():
 		var own := RunState.upgrades.level_of(d.id)
 		if own > 0 and (d.weapon != &"") == (_section == Section.WEAPONS):
-			entries.append([tr(d.title), _level(own, d.max_level)])
+			entries.append([tr(d.title), _level(own, d.max_level), "", d.icon, d.rarity])
 	return entries
 
 func _level(current: int, maximum: int) -> String:
@@ -141,6 +148,10 @@ func _refresh() -> void:
 		var row := _names[i].get_parent() as Control
 		row.visible = used
 		row.tooltip_text = entries[index][2] if used and entries[index].size() > 2 else ""
+		var marked: bool = used and entries[index].size() > 3
+		_icons[i].visible = marked
+		_icons[i].icon = entries[index][3] if marked else &""
+		_icons[i].colour = LevelUpScreen.RARITY_COLOURS.get(entries[index][4],RitualCard.GOLD_BRIGHT).lerp(RitualCard.GOLD_BRIGHT,.45) if marked else RitualCard.GOLD_BRIGHT
 		_names[i].text = entries[index][0] if used else ""
 		_values[i].text = entries[index][1] if used else ""
 	_empty.text = "No blessings chosen yet." if _section == Section.BLESSINGS else "No upgrades chosen yet."

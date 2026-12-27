@@ -34,6 +34,7 @@ func enter(_previous: String) -> void:
 	# same animation played faster rather than a second asset.
 	boss.model_play(BossModel.STATE_WINDUP, _left_ms)
 	boss.show_telegraph(true)
+	if boss.telegraph.is_visible_in_tree(): AudioManager.play_warning("warn_paw",boss)
 
 func exit() -> void:
 	boss.close_hitbox()

@@ -28,6 +28,7 @@ const TrialsPage := preload("res://scripts/ui/optional_challenges_page.gd")
 const ReportCard := preload("res://scripts/ui/run_report_card.gd")
 const Book := preload("res://scripts/bestiary/book.gd")
 const AudioSettings := preload("res://scripts/ui/audio_settings.gd")
+const ProfilePage := preload("res://scripts/ui/profile_transfer_page.gd")
 const REASON := &"player_pause"
 const PLAY_STATES := ["HUNT", "RITUAL_COMPLETE", "BOSS_SUMMON", "BOSS_FIGHT"]
 const AMBER := Color(1.0, 0.64, 0.26)
@@ -35,6 +36,8 @@ const STONE := Color(0.1, 0.06, 0.13, 0.97)
 
 var _sound: Button
 var _sound_page: AudioSettings
+var _profile_button: Button
+var _profile_page: ProfilePage
 var _state: String = ""
 var _root: Control
 var _resume: Button
@@ -110,6 +113,8 @@ func _input(event: InputEvent) -> void:
 	elif _bindings.visible: PadMenu.route(event, _bindings, _bindings.pad_back)
 	elif _loadout.visible: PadMenu.route(event, _loadout, _close_loadout)
 	elif _history.visible: PadMenu.route(event, _history, _close_history)
+	elif _profile_page.visible:
+		if not _profile_page.picker_open(): PadMenu.route(event, _profile_page, _profile_page.request_back)
 	elif _sound_page.visible: PadMenu.route(event, _sound_page, _close_sound)
 	elif _settings_page.visible: PadMenu.route(event, _settings_page, _close_settings)
 	elif _practice_page.visible: PadMenu.route(event, _practice_page, _close_practice)
@@ -126,6 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _loadout.visible: _close_loadout()
 		elif _history.visible: _close_history()
 		elif _bindings.visible: _close_controls()
+		elif _profile_page.visible: _profile_page.request_back()
 		elif _sound_page.visible: _close_sound()
 		elif _settings_page.visible: _close_settings()
 		elif _practice_page.visible: _close_practice()
@@ -173,6 +179,7 @@ func resume() -> void:
 	if _loadout.visible: _close_loadout()
 	if _history.visible: _close_history()
 	if _bindings.visible: _close_controls()
+	if _profile_page.visible: _close_profile()
 	if _sound_page.visible: _close_sound()
 	if _settings_page.visible: _close_settings()
 	if _practice_page.visible: _close_practice()
@@ -510,7 +517,21 @@ func _build_settings() -> void:
 	_sound.custom_minimum_size.y = 48
 	_sound.add_theme_font_size_override("font_size", 24)
 	_sound.pressed.connect(_open_sound)
-	_settings_page.add_child(_sound)
+	var local_row:=HBoxContainer.new()
+	local_row.add_theme_constant_override("separation",12)
+	_settings_page.add_child(local_row)
+	_sound.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	local_row.add_child(_sound)
+	_profile_button=_button("Local profile")
+	_profile_button.name="ProfileOptions"
+	_profile_button.custom_minimum_size.y=48
+	_profile_button.add_theme_font_size_override("font_size",24)
+	_profile_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_profile_button.pressed.connect(_open_profile)
+	local_row.add_child(_profile_button)
+	_profile_page=ProfilePage.new()
+	_centre.add_child(_profile_page)
+	_profile_page.closed.connect(_close_profile)
 	_sound_page = AudioSettings.new()
 	_centre.add_child(_sound_page)
 	_sound_page.closed.connect(_close_sound)
@@ -648,7 +669,7 @@ func _build_large_text_setting() -> void:
 func _sync_text() -> void:
 	_large_text.set_pressed_no_signal(Accessibility.large_text)
 	_text_note.visible = Accessibility.text_save_error != OK
-	for panel in [_settings_page, _practice_page, _bindings, _loadout, _history, _sound_page, _map_page]:
+	for panel in [_settings_page, _practice_page, _bindings, _loadout, _history, _sound_page, _map_page, _profile_page]:
 		Accessibility.fit_static_text(panel)
 	_layout()
 
@@ -661,3 +682,13 @@ func _close_sound() -> void:
 	_sound_page.hide()
 	_settings_page.show()
 	_sound.grab_focus()
+
+func _open_profile() -> void:
+	if not _settings_page.visible:return
+	_settings_page.hide()
+	_profile_page.open()
+
+func _close_profile() -> void:
+	_profile_page.dismiss()
+	_settings_page.show()
+	_profile_button.grab_focus()

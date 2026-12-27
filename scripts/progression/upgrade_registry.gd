@@ -147,9 +147,9 @@ static func _build() -> void:
 
 	# All three now have their complete, measured five-rank progression. Their
 	# RUN-only flag leaves the original SLICE pool unaltered.
-	_weapon(LUNAR_SICKLE, "LUNAR SICKLE", &"arc", _lunar_notes(), 0.9, true)
+	_weapon(LUNAR_SICKLE, "LUNAR SICKLE", &"lunar_sickle", _lunar_notes(), 0.9, true)
 	_weapon(PILGRIM_CENSER, "PILGRIM'S CENSER", &"pilgrim_censer", _censer_notes(), 0.9, true)
-	_weapon(BELL_OF_THE_VOW, "BELL OF THE VOW", &"hourglass", _bell_notes(), 0.9, true)
+	_weapon(BELL_OF_THE_VOW, "BELL OF THE VOW", &"bell_of_the_vow", _bell_notes(), 0.9, true)
 
 ## The actual English card keys are assembled from the same immutable tables
 ## used by combat. The ordinary Label localization resolves each complete key;

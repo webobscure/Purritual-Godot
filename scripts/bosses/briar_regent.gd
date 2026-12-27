@@ -202,6 +202,7 @@ func _begin_charge() -> void:
 		_model.set_facing(atan2(-_charge_dir.x, -_charge_dir.z), 1.0)
 	_play(BossModel.STATE_WINDUP, _left)
 	_tell.begin(_attack_origin, _attack_end, _charge_dir, Balance.BRIAR_PHASES[phase_index]["aura"])
+	if _tell.is_visible_in_tree(): AudioManager.play_warning("warn_charge",self)
 
 ## Predict on the real body rather than a centre ray. Lift above the floor skin;
 ## a glancing wall still clips the cylinder and therefore clips its warning.

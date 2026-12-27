@@ -223,6 +223,17 @@ func _update_attack_tell(enemy: Enemy) -> void:
 					_make_tether()
 				_show_tether(enemy.global_position, enemy.goal_cat().global_position, progress)
 
+## Read-only existence of the actual first-frame danger visual (not a new
+## gameplay guard). Called once on commitment, not on every enemy tick.
+func warning_visible(kind: StringName) -> bool:
+	match kind:
+		&"melee": return is_instance_valid(_ring) and _ring.is_visible_in_tree() and _ring.kind == &"melee"
+		&"snatch": return is_instance_valid(_ring) and _ring.is_visible_in_tree() and _ring.kind == &"snatch"
+		&"lunge": return is_instance_valid(_line) and _line.is_visible_in_tree() and _line.kind == &"lunge"
+		&"grab": return is_instance_valid(_tether) and _tether.is_visible_in_tree()
+		&"ranged": return is_instance_valid(_orb) and _orb.is_visible_in_tree() and _orb.scale.x>1.0
+	return false
+
 ## Called on the ordinary physics update, and synchronously when gameplay releases or
 ## cancels an attack. Does not touch the pose, lure indicator, attack timers or target.
 func clear_attack_tell() -> void:

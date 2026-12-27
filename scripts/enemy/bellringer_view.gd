@@ -84,6 +84,9 @@ func _build() -> void:
 			_runes.append(r)
 	_summon_mark.hide()
 
+func warning_visible(kind: StringName) -> bool:
+	return is_instance_valid(_summon_mark) and _summon_mark.is_visible_in_tree() if kind==&"bell_summon" else super.warning_visible(kind)
+
 func clear_attack_tell() -> void:
 	super.clear_attack_tell()
 	if is_instance_valid(_summon_mark): _summon_mark.hide()

@@ -113,6 +113,8 @@ var _ticks: int = 0
 ## Stage C2 behaviour state.
 var _ability_rng: RandomNumberGenerator
 var _windup_kind: StringName = &""
+# One cue request after the first real rendered tick of a committed wind-up.
+var _warning_pending_kind: StringName = &""
 var _dash_left: float = 0.0
 var _dash_hit: bool = false
 var goal: Goal = Goal.PLAYER
@@ -524,6 +526,7 @@ func _uncommit_pressure() -> void:
 	if is_in_group("passage_commitment"):remove_from_group("passage_commitment")
 
 func _end_attack() -> void:
+	_warning_pending_kind = &""
 	_uncommit_pressure()
 	if is_instance_valid(_root_snare): _root_snare.cancel()
 	if definition!=null and definition.attack_kind==&"marsh_lantern":
@@ -703,6 +706,7 @@ func _physics_process(delta: float) -> void:
 		look = velocity
 	_face(look, delta)
 	_view.update(self, delta)
+	if _warning_pending_kind != &"": _announce_warning()
 
 ## CHASE, by attack kind: close in and start the wind-up when the moment comes.
 func _chase(to: Vector3, dist: float, gto: Vector3, gdist: float, delta: float) -> Vector3:
@@ -800,14 +804,47 @@ func _begin(kind: StringName, toward: Vector3) -> void:
 	_strike_decoy = decoy_target() if _decoy != null and falls_for_decoy() and kind == &"melee" else null
 	_strike_at_decoy = _strike_decoy != null
 	_windup_kind = kind
+	_warning_pending_kind = kind
 	state = State.WINDUP
 	_timer = _windup_length()
 	_strike_dir = toward.normalized() if toward.length_squared() > 1e-4 else -model_root.global_transform.basis.z
 	if definition.id == &"ruins_sentinel":
 		model_root.rotation.y = atan2(-_strike_dir.x,-_strike_dir.z)
 
+## Sound observes the same actual commitment as the visual. A grey decoy
+## sector is intentionally NOT a player-danger cue. Off-screen sources and
+## cancelled, rejected or not-yet-drawn marks do not produce a late sound.
+func _announce_warning() -> void:
+	var kind := _warning_pending_kind
+	# A ranged orb first swells on the next physics tick. Do not claim its
+	# idle orb is a warning; wait exactly until the real visible charge.
+	if kind==&"ranged" and state==State.WINDUP and windup_progress()<=0.0: return
+	_warning_pending_kind = &""
+	if not active or is_stunned() or state != State.WINDUP or windup_kind() != kind \
+			or _attack_run != RunState.run_number or not is_visible_in_tree() or _strike_at_decoy:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not camera.is_position_in_frustum(global_position+Vector3.UP*.5): return
+	var key := ""
+	match kind:
+		&"root_snare":
+			if is_instance_valid(_root_snare) and _root_snare.armed and _root_snare.warning.is_visible_in_tree(): key="warn_root"
+		&"marsh_lantern":
+			var islands := _marsh_islands()
+			if is_instance_valid(islands) and islands.warning_visible(self): key="warn_marsh"
+		_:
+			if not is_instance_valid(_view) or not _view.warning_visible(kind): return
+			match kind:
+				&"melee":key="warn_swipe"
+				&"lunge":key="warn_lunge"
+				&"ranged":key="warn_bolt"
+				&"grab",&"snatch":key="warn_cat"
+				&"bell_summon":key="warn_bell"
+	if not key.is_empty(): AudioManager.play_warning(key,self)
+
 ## The end of the wind-up.
 func _release() -> void:
+	_warning_pending_kind = &""
 	if _windup_kind!=&"lunge":_uncommit_pressure()
 	# The warning describes windup, not the recovery or other release effects.
 	# Clear before callbacks that may synchronously end the run.

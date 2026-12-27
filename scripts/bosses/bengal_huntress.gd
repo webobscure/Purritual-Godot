@@ -308,6 +308,7 @@ func _begin_jump(target: Node3D, counter := false) -> bool:
 	_set_state("jump_windup")
 	if _can_fight() and _state == "jump_windup":
 		_play(BossModel.STATE_WINDUP, _windup_total)
+		if _tell.owns_commit(_landing,_impact_radius,_mark_pattern): AudioManager.play_warning("warn_counter" if counter else "warn_leap",self)
 	return true
 
 func _lift() -> void:

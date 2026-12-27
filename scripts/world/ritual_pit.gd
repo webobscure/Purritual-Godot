@@ -51,6 +51,8 @@ var _rng: RandomNumberGenerator
 ## How the ritual reads — sigils, offering, Blessing, Harmony and summon moments (Stage
 ## D5-B). It only listens; see RitualPresentation.
 var presentation: RitualPresentation
+const AltarBreath := preload("res://scripts/presentation/altar_breathing.gd")
+var breathing: AltarBreath
 
 func _ready() -> void:
 	add_to_group("ritual_pit")
@@ -58,17 +60,24 @@ func _ready() -> void:
 	target_energy = RunState.ritual_target()
 	_rng = World.layout.rng_for("pit")    # the rim stones come from the world's seed
 	_build()
+	breathing = AltarBreath.new()
+	breathing.name = "AltarBreathing"
+	add_child(breathing)
+	breathing.build(pit_radius)
 	_apply_stage_visuals(0.0)
+	_refresh_breathing(0.0)
 	presentation = RitualPresentation.new()
 	presentation.name = "RitualPresentation"
 	presentation.pit = self
 	add_child(presentation)
 	Events.level_state_changed.connect(_on_level_state)
 	Accessibility.changed.connect(func() -> void:
-		if _summoning: set_summon_progress(_summon_t))
+		if _summoning: set_summon_progress(_summon_t)
+		elif _pre_summon(): _refresh_breathing(0.0))
 
 func _on_level_state(state_name: String) -> void:
 	_level_state = state_name
+	if is_instance_valid(breathing): breathing.visible = _pre_summon()
 	var height := FIGHT_ARC_HEIGHT if state_name in ["BOSS_FIGHT", "VICTORY"] else 1.0
 	if _arc_tween != null:
 		_arc_tween.kill()
@@ -240,6 +249,7 @@ func _announce_complete() -> void:
 ## drawn inward before the boss erupts.
 func set_summon_progress(t: float) -> void:
 	_summoning = true
+	if is_instance_valid(breathing): breathing.hide()
 	_summon_t = clampf(t, 0.0, 1.0)
 	var e := _summon_t
 	var glow := e * Accessibility.flash_gain()
@@ -295,36 +305,48 @@ func _check_stage() -> void:
 			Events.camera_shake.emit(0.2 + 0.18 * float(_stage))
 	_apply_stage_visuals(f)
 
-## Escalation: runes light in groups, glow and particles rise with progress.
+## Receipt-time particle population and the legacy summon/fight spin scale.
+## Visual light, core and runtime rune transitions are applied separately from
+## the authoritative meter and cannot affect any receipt or threshold signal.
 func _apply_stage_visuals(f: float) -> void:
 	if _summoning:
 		return
 	_intensity = 1.0 + f * 3.0
-	if _pit_light != null:
-		_pit_light.light_energy = 7.5 + f * 10.5
-		_pit_light.light_color = Palette.RITUAL_WARM.lerp(Palette.RITUAL_CHARGED, f)
-	_sync_fur_light()
 	if _embers != null:
 		_embers.amount = int(60 + f * 150.0)
-	if _core_material != null:
-		_core_material.emission_energy_multiplier = 0.25 + f * 2.4
-	var lit := int(round(f * float(_runes.size())))
-	for i in range(_runes.size()):
-		var mat := _runes[i].material_override as StandardMaterial3D
-		if mat == null:
-			continue
-		mat.emission_energy_multiplier = 2.4 if i < lit else 0.15
-	for i in range(_rings.size()):
-		var rmat := _rings[i].material_override as StandardMaterial3D
-		if rmat != null:
-			rmat.emission_energy_multiplier = 0.8 + f * 2.6
 	if _column != null:
 		_column.emitting = f >= 1.0
 
+func _pre_summon() -> bool:
+	return not _summoning and _level_state in ["INTRO", "HUNT", "RITUAL_COMPLETE"]
+
+func _refresh_breathing(delta: float) -> void:
+	if not is_instance_valid(breathing): return
+	breathing.advance(delta, fraction(), Accessibility.reduced, _level_state == "HUNT")
+	if _pit_light != null:
+		_pit_light.light_energy = breathing.light_energy()
+		_pit_light.light_color = Palette.RITUAL_WARM.lerp(Palette.RITUAL_CHARGED, breathing.shown)
+	_sync_fur_light()
+	if _core_material != null:
+		_core_material.emission_energy_multiplier = breathing.core_energy()
+	for i in _rune_materials.size():
+		_rune_materials[i].emission_energy_multiplier = breathing.rune_energy(i, _rune_materials.size())
+	for ring in _rings:
+		var mat := ring.material_override as StandardMaterial3D
+		if mat != null: mat.emission_energy_multiplier = 0.8 + breathing.shown * 2.6
+
 func _process(delta: float) -> void:
+	# During ordinary play the rim, light and upright arcs breathe together.
+	# At the final hold the signal is steady; the existing cinematic and fight
+	# continue owning the legacy materials after the summon starts.
+	if _pre_summon():
+		_refresh_breathing(delta)
+		if _level_state == "HUNT" and not Accessibility.reduced:
+			for i in _rings.size():
+				var dir := 1.0 if i % 2 == 0 else -1.0
+				_rings[i].rotation.y += delta * breathing.ring_spin() * dir
+		return
 	_pulse += delta
-	# Slow counter-rotation on the rings: cheap, and it stops the pit reading as a static
-	# black circle without needing a shader.
 	var spin_boost := 1.0 + _summon_t * 14.0 if _summoning and not Accessibility.reduced else 1.0
 	for i in range(_rings.size()):
 		var dir := 1.0 if i % 2 == 0 else -1.0

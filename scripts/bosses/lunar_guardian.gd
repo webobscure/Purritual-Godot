@@ -222,6 +222,7 @@ func _begin_wave() -> void:
 	_play(BossModel.STATE_WINDUP,_left)
 	_tell.begin(_commit.origin,float(_commit.heading),float(_commit.gap_half),float(_commit.start),float(_commit.limit),
 		_wave_aura(StringName(_commit.kind)),float(_commit.thickness),StringName(_commit.kind))
+	if _tell.is_visible_in_tree(): AudioManager.play_warning("warn_arc_narrow" if _commit.kind==&"narrow" else "warn_arc_wide",self)
 
 func _release() -> void:
 	if not _can_fight() or not _wave_live or _state!="arc_windup" or get_target()==null:return
