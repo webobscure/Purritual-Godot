@@ -34,7 +34,7 @@ func _run() -> void:
 	# Ignore random seed cats in this isolated sightline fixture.
 	recorder.set_process(false)
 	check("new game has no pre-discovered entries and makes no file", p.seen_count()==0 and not FileAccess.file_exists(path))
-	check("registry parity: seven spawnable cats including Orange and Mushroom, all eight released adversaries, three released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==7 and p.catalog.pages.has("cat/mushroom_cat") and p.catalog.pages.has("cat/orange_cat") and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[1].size()==8 and EnemyRegistry.archive_v1().size()==4 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.catalog.pages.size()==18 and not p.catalog.pages.has("cat/gregory"))
+	check("registry parity: seven spawnable cats including Orange and Mushroom, all eight released adversaries, five released gods", p.catalog.shelves[0].size()==CatRegistry.spawnable().size() and p.catalog.shelves[0].size()==7 and p.catalog.pages.has("cat/mushroom_cat") and p.catalog.pages.has("cat/orange_cat") and p.catalog.shelves[1].size()==EnemyRegistry.all().size() and p.catalog.shelves[1].size()==8 and EnemyRegistry.archive_v1().size()==4 and p.catalog.shelves[2]==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT,Catalog.BENGAL,Catalog.LUNAR] and p.catalog.pages.size()==20 and not p.catalog.pages.has("cat/gregory"))
 	recorder._trial_launch = true
 	check("experimental route launch in the main scene remains ineligible", not recorder._genuine())
 	recorder._trial_launch = false
@@ -132,7 +132,7 @@ func _run() -> void:
 	main.flow._physics_process(60.0)
 	main.flow._physics_process(60.0)
 	var deity: String = recorder._boss_id()
-	check("real boss fight introduces its actual divinity", main.flow.state_name()=="BOSS_FIGHT" and deity in [Catalog.GOD,Catalog.ORACLE,Catalog.REGENT] and p.bits(deity)==1)
+	check("real boss fight introduces its actual divinity", main.flow.state_name()=="BOSS_FIGHT" and deity in [Catalog.GOD,Catalog.ORACLE,Catalog.REGENT,Catalog.BENGAL,Catalog.LUNAR] and p.bits(deity)==1)
 	if main.flow.state_name()=="BOSS_FIGHT":
 		main.flow.boss.health.apply_damage(main.flow.boss.health.max_hp,main.player)
 		check("accepted zero-HP victory stamps the right boss; v1 Godfall conditional on Fold",p.bits(deity)==9 and p.milestones().has("FIELD_GODFALL_V1")==(deity==Catalog.GOD))
@@ -217,7 +217,7 @@ func _store_tests(filename: String) -> void:
 	check("malformed facts do not award any discoveries",c.seen_count()==0)
 	for id in Profile.ARCHIVIST_V1:
 		c.stamp(id,Catalog.OFFERED if id.begins_with("cat/") else Catalog.DEFEATED)
-	check("original ten still earn all v1 achievements without seeing the Oracle or Regent", Profile.ARCHIVIST_V1.size()==10 and c.bits(Catalog.ORACLE)==0 and c.bits(Catalog.REGENT)==0 and c.milestones()==PackedStringArray(["FIELD_ARCHIVIST_V1","FIELD_FIVE_OFFERINGS_V1","FIELD_FOUR_ADVERSARIES_V1","FIELD_GODFALL_V1"]))
+	check("original ten still earn all v1 achievements without seeing the Oracle, Regent or Bengal", Profile.ARCHIVIST_V1.size()==10 and c.bits(Catalog.ORACLE)==0 and c.bits(Catalog.REGENT)==0 and c.bits(Catalog.BENGAL)==0 and c.milestones()==PackedStringArray(["FIELD_ARCHIVIST_V1","FIELD_FIVE_OFFERINGS_V1","FIELD_FOUR_ADVERSARIES_V1","FIELD_GODFALL_V1"]))
 	_clean(filename)
 
 	# v1 journals from before 039 are still the same schema; old achievement

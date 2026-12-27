@@ -18,5 +18,6 @@
 /assets/models/cats/*/export/*.png*
 /assets/models/cultist/export/cultist.glb*
 /assets/models/great_one/export/great_one.glb*
+/assets/models/great_one/bengal/bengal_coat.png*
 /assets/models/feral_hit/export/feral_hit_ash.glb*
 /assets/models/feral_readability/export/*.glb*

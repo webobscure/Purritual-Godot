@@ -64,7 +64,53 @@ suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is 
 suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "BOSS PAW TELL" boss_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 100 yes
 suite "BOSS ROSTER TRIAL" boss_roster_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 120 yes
+suite "BOSS TERRAIN PREDICTION SEEDS" boss_terrain_prediction_seed_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 180 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "boss_terrain_prediction_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	OMENS_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-boss-terrain-predictions.sh" >"$OMENS_LOG" 2>&1; then
+		FAILED+=("BOSS TERRAIN PREDICTION FROM F5")
+		tail -50 "$OMENS_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$OMENS_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$OMENS_LOG")))
+	rm -f "$OMENS_LOG"
+fi
 suite "BRIAR REGENT" briar_regent_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "lunar_guardian_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	LUNAR_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-lunar-guardian.sh" >"$LUNAR_LOG" 2>&1; then
+		FAILED+=("LUNAR GUARDIAN FROM F5")
+		tail -50 "$LUNAR_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$LUNAR_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$LUNAR_LOG")))
+	rm -f "$LUNAR_LOG"
+fi
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "lunar_rhythm_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	RHYTHM_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-lunar-rhythm.sh" >"$RHYTHM_LOG" 2>&1; then
+		FAILED+=("LUNAR RHYTHM FROM F5")
+		tail -50 "$RHYTHM_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$RHYTHM_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$RHYTHM_LOG")))
+	rm -f "$RHYTHM_LOG"
+fi
+suite "LUNAR RELEASE ROSTER (068)" lunar_roster_release_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "lunar_release_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	LUNAR_RELEASE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-lunar-release.sh" >"$LUNAR_RELEASE_LOG" 2>&1; then
+		FAILED+=("LUNAR RELEASE FROM F5")
+		tail -50 "$LUNAR_RELEASE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$LUNAR_RELEASE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$LUNAR_RELEASE_LOG")))
+	rm -f "$LUNAR_RELEASE_LOG"
+fi
 suite "CAMERA FRAMING" camera_framing_test "screen x=|\[PASS\]|\[FAIL\]|checks:|RESULT:" 16 no
 
 NEEDS_IMPORT=""
@@ -107,6 +153,8 @@ fi
 suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
 suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
 suite "BRIAR REGENT MODEL" briar_regent_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
+suite "BENGAL HUNTRESS MODEL (061)" bengal_huntress_model_test "BENGAL_PROJECT|BENGAL_POSE_SCREEN|\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+suite "LUNAR GUARDIAN MODEL (065)" lunar_guardian_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:|BREED_BOUNDS|VISIBLE_JADE" 150 yes
 suite "GREAT ONE PRESENTATION" boss_presentation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
 suite "GREAT ONE PHASES / HIT (D10-T)" boss_phase_hit_test "\[PASS\]|\[FAIL\]|\[KNOWN\]|checks:|RESULT:" 60 yes
 suite "RITUAL PIT PRESENTATION" ritual_pit_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 20 no
@@ -810,6 +858,66 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "altar_gifts_journey" =~
 	grep -E '^checks:|^RESULT:' "$GIFT_LOG"
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$GIFT_LOG")))
 	rm -f "$GIFT_LOG"
+fi
+
+# 063: real second committed Bengal mark, accepted/rejected Health and phase.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "bengal_counterjump_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== BENGAL COUNTERJUMP FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	COUNTER_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-bengal-counterjump.sh" >"$COUNTER_LOG" 2>&1; then
+		FAILED+=("BENGAL COUNTERJUMP FROM F5")
+		tail -50 "$COUNTER_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$COUNTER_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s +0 }' "$COUNTER_LOG")))
+	rm -f "$COUNTER_LOG"
+fi
+
+# 064: ordinary natural Bengal summons, real route and closing offering.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "bengal_release_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== BENGAL RELEASE FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	RELEASE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-bengal-release.sh" >"$RELEASE_LOG" 2>&1; then
+		FAILED+=("BENGAL RELEASE FROM F5")
+		tail -55 "$RELEASE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:|^BENGAL RELEASE seed=' "$RELEASE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$RELEASE_LOG")))
+	rm -f "$RELEASE_LOG"
+fi
+
+# 062 Bengal: explicit trial F5, physical player evasion and one landing.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "bengal_jump_journey" =~ $ONLY ]]; then
+	echo
+	echo "=== BENGAL JUMP TRIAL FROM F5 (EN + RU) ==="
+	SUITES=$((SUITES + 1))
+	BENGAL_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-bengal-jump.sh" >"$BENGAL_LOG" 2>&1; then
+		FAILED+=("BENGAL JUMP TRIAL FROM F5")
+		tail -45 "$BENGAL_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$BENGAL_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$BENGAL_LOG")))
+	rm -f "$BENGAL_LOG"
+fi
+
+# 069 focused ordinary Lunar outer-melee pressure regression.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "lunar_chase_pressure" =~ $ONLY ]]; then
+	echo
+	echo "=== LUNAR OUTER MELEE PRESSURE FROM F5 ==="
+	SUITES=$((SUITES + 1))
+	LUNAR_PRESSURE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-lunar-chase-pressure.sh" >"$LUNAR_PRESSURE_LOG" 2>&1; then
+		FAILED+=("LUNAR OUTER MELEE PRESSURE FROM F5")
+		tail -45 "$LUNAR_PRESSURE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$LUNAR_PRESSURE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$LUNAR_PRESSURE_LOG")))
+	rm -f "$LUNAR_PRESSURE_LOG"
 fi
 
 echo

@@ -20,6 +20,8 @@ var hud: Node
 var _oracle_seed := -1
 var _great_seed := -1
 var _regent_seed := -1
+var _bengal_seed := -1
+var _lunar_seed := -1
 var _neutral_oracle_seed := -1
 var _fresh_count := 0
 
@@ -98,7 +100,7 @@ func _packaged_route_entry() -> void:
 	var journal := main.get_node("BestiaryRecorder")
 	var path := "user://bestiary_test_trial_%d.json" % OS.get_process_id()
 	check("experimental route launch cannot write even an explicitly offered isolated profile", journal.use_test_profile(path) \
-		and not journal.prepare() and journal.profile.catalog.pages.size() == 12)
+		and not journal.prepare() and journal.profile.catalog.pages.size() == 20)
 	main.pit.add_energy(main.pit.target_energy)
 	for i in 600:
 		if main.flow.state_name() == "BOSS_FIGHT": break
@@ -115,20 +117,46 @@ func _packaged_route_entry() -> void:
 			journal._boss_id() == key and main.flow.state_name() == "VICTORY" and not journal.prepare()
 			and journal.profile.seen_count() == 0 and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"))
 
+func _reference_pick(route: StringName, zone: StringName) -> StringName:
+	# Intentional five-boss release: independently specified stable sorted
+	# ids/affinities, one exact private seeded roll. No extra production RNG.
+	var ids: Array[StringName] = [ROSTER.BENGAL, ROSTER.REGENT, ROSTER.GREAT_ONE, ROSTER.LUNAR, ROSTER.ORACLE]
+	var weights: Array[int] = [2 if zone==&"forest" else 1, 2 if zone==&"forest" else 1,
+		2 if route==&"hearth" or zone in [&"forest",&"swamp"] else 1,
+		2 if zone==&"ruins" else 1,
+		2 if route==&"whisper" or zone in [&"graveyard",&"ruins"] else 1]
+	var sum:=0
+	for weight in weights:sum+=weight
+	var rng:=RunState.make_rng(ROSTER.STREAM)
+	var roll:=rng.randi_range(0,sum-1)
+	for i in ids.size():
+		if roll<weights[i]:return ids[i]
+		roll-=weights[i]
+	return &""
+
 func _seed_roster() -> void:
-	var no_route := {ROSTER.GREAT_ONE: 0, ROSTER.ORACLE: 0, ROSTER.REGENT: 0}
+	var no_route := {ROSTER.GREAT_ONE: 0, ROSTER.ORACLE: 0, ROSTER.REGENT: 0, ROSTER.BENGAL: 0, ROSTER.LUNAR: 0}
 	var hearth := no_route.duplicate()
 	var whisper := no_route.duplicate()
 	var swamp := no_route.duplicate()
 	var stable := true
 	var independent := true
-	for seed in range(192):
+	var exact_release := true
+	for seed in range(1024):
 		RunState.begin_run(RunState.Mode.RUN, seed)
 		var other := RunState.rng(RunState.STREAM_CATS_SPAWN)
 		var before := other.state
 		var first := ROSTER.select(false)
 		independent = independent and other.state == before
 		other.randi()
+		var after_other := other.state
+		var blessings:=RunState.rng(RunState.STREAM_BLESSINGS)
+		var bless_before:=blessings.state
+		var cached:=RunState.rng(ROSTER.STREAM)
+		var cached_before:=cached.state
+		for context in [[&"",&""],[&"hearth",&"forest"],[&"hearth",&"swamp"],[&"whisper",&"graveyard"],[&"whisper",&"ruins"],[&"whisper",&"forest"],[&"",&"swamp"]]:
+			exact_release=exact_release and ROSTER.select(false,context[0],context[1])==_reference_pick(context[0],context[1])
+		independent=independent and other.state==after_other and blessings.state==bless_before and cached.state==cached_before
 		stable = stable and ROSTER.select(false) == first and ROSTER.select(true) == first
 		if first == ROSTER.ORACLE and _neutral_oracle_seed < 0:
 			_neutral_oracle_seed = seed
@@ -137,18 +165,31 @@ func _seed_roster() -> void:
 		hearth[ROSTER.select(false, &"hearth", &"forest")] += 1
 		var chosen := ROSTER.select(false, &"whisper", &"ruins")
 		whisper[chosen] += 1
+		# Ordinary journal fixtures must choose the generated gate zone, not assume all Whisper gates are ruins.
+		if not [_oracle_seed,_great_seed,_regent_seed,_bengal_seed,_lunar_seed].has(-1):continue
+		var actual_option:=RitualRoutePlan.options(WorldLayout.new(seed,true,true))[1]
+		chosen=ROSTER.select(false,actual_option.id,actual_option.zone)
 		if chosen == &"veiled_oracle" and _oracle_seed < 0:
 			_oracle_seed = seed
 		elif chosen == &"great_one" and _great_seed < 0:
 			_great_seed = seed
 		elif chosen == ROSTER.REGENT and _regent_seed < 0:
 			_regent_seed = seed
-	check("same seed replays despite other draws; all three occur without route affinity",
-		stable and no_route.values().all(func(n: int) -> bool: return n > 30), str(no_route))
-	check("selector leaves the existing cat stream untouched", independent)
-	check("forest alone boosts Regent relative to swamp on same Hearth route; all bosses stay possible",
+		elif chosen == ROSTER.BENGAL and _bengal_seed < 0:
+			_bengal_seed = seed
+		elif chosen == ROSTER.LUNAR and _lunar_seed < 0:
+			_lunar_seed=seed
+	check("same seed replays despite other draws; all five occur without route affinity",
+		stable and no_route.values().all(func(n: int) -> bool: return n > 100), str(no_route))
+	check("selector leaves cat, blessing and cached roster streams untouched", independent)
+	check("five sorted ids, 7168 exact seeded draws with preserved old affinities and Lunar ruins-only, no extra RNG", exact_release \
+		and ROSTER.eligible(false).map(func(entry:Dictionary):return entry.id)==[ROSTER.BENGAL,ROSTER.REGENT,ROSTER.GREAT_ONE,ROSTER.LUNAR,ROSTER.ORACLE] \
+		and ROSTER.definition(ROSTER.GREAT_ONE).routes==[&"hearth"] and ROSTER.definition(ROSTER.GREAT_ONE).zones==[&"forest",&"swamp"] \
+		and ROSTER.definition(ROSTER.ORACLE).routes==[&"whisper"] and ROSTER.definition(ROSTER.ORACLE).zones==[&"graveyard",&"ruins"])
+	check("forest alone boosts Regent and Bengal relative to swamp on same Hearth route; all bosses stay possible",
 		ROSTER.definition(ROSTER.REGENT).routes.is_empty() and ROSTER.definition(ROSTER.REGENT).zones == [&"forest"]
-		and hearth[ROSTER.REGENT] > swamp[ROSTER.REGENT] and hearth[ROSTER.GREAT_ONE] > no_route[ROSTER.GREAT_ONE]
+		and ROSTER.definition(ROSTER.BENGAL).routes.is_empty() and ROSTER.definition(ROSTER.BENGAL).zones==[&"forest"] \
+		and hearth[ROSTER.REGENT] > swamp[ROSTER.REGENT] and hearth[ROSTER.BENGAL] > swamp[ROSTER.BENGAL] and swamp[ROSTER.GREAT_ONE] > no_route[ROSTER.GREAT_ONE]
 		and whisper[ROSTER.ORACLE] > no_route[ROSTER.ORACLE] and hearth.values().min() > 0
 		and swamp.values().min() > 0 and whisper.values().min() > 0, "%s / %s / %s" % [hearth, swamp, whisper])
 	var overrides_ok := true
@@ -156,7 +197,7 @@ func _seed_roster() -> void:
 		overrides_ok = overrides_ok and ROSTER.select(true, &"", &"", candidate) == candidate \
 			and ROSTER.select(false, &"", &"", candidate) == ROSTER.select(false)
 	check("trial override pins each released boss, production override cannot leak", overrides_ok)
-	for exemplar in [[0, ROSTER.GREAT_ONE], [1, ROSTER.ORACLE], [2, ROSTER.REGENT]]:
+	for exemplar in [[0, ROSTER.LUNAR], [1, ROSTER.BENGAL], [2, ROSTER.GREAT_ONE], [4, ROSTER.REGENT], [17, ROSTER.ORACLE]]:
 		RunState.begin_run(RunState.Mode.RUN, int(exemplar[0]))
 		check("ordinary no-gate seed %d selects %s" % exemplar, ROSTER.select(false) == exemplar[1])
 	check("unknown explicit trial boss falls back to Great One", ROSTER.select(true, &"", &"", &"unavailable") == &"great_one")
@@ -167,11 +208,12 @@ func _seed_roster() -> void:
 	flow.boss_trial_override = &"veiled_oracle"
 	check("ordinary scene's LevelFlow still chooses original scene in SLICE", flow._choose_boss_scene() == load("res://scenes/entities/great_one.tscn"))
 	normal.free()
-	for case in [[_oracle_seed, ROSTER.ORACLE], [_great_seed, ROSTER.GREAT_ONE], [_regent_seed, ROSTER.REGENT]]:
+	for case in [[_oracle_seed, ROSTER.ORACLE], [_great_seed, ROSTER.GREAT_ONE], [_regent_seed, ROSTER.REGENT], [_bengal_seed, ROSTER.BENGAL], [_lunar_seed, ROSTER.LUNAR]]:
 		RunState.begin_run(RunState.Mode.RUN, int(case[0]))
 		var trial := TRIAL.instantiate()
 		var trial_flow := trial.get_node("LevelFlow")
-		trial_flow.set_boss_route_context(&"whisper", &"ruins")
+		var option:=RitualRoutePlan.options(WorldLayout.new(int(case[0]),true,true))[1]
+		trial_flow.set_boss_route_context(option.id, option.zone)
 		var packed: PackedScene = trial_flow._choose_boss_scene()
 		check("real trial scene factory selects %s from seed %d without override" % [case[1], case[0]],
 			trial_flow.selected_boss_id() == case[1] and packed.resource_path == ROSTER.definition(case[1]).scene)
@@ -188,7 +230,7 @@ func _ordinary_journal() -> void:
 	var previous := DevMode.override
 	DevMode.override = 0
 	var defeated: Array[String] = []
-	for sample in [[_regent_seed, ROSTER.REGENT], [_oracle_seed, ROSTER.ORACLE], [_great_seed, ROSTER.GREAT_ONE]]:
+	for sample in [[_regent_seed, ROSTER.REGENT], [_bengal_seed, ROSTER.BENGAL], [_lunar_seed, ROSTER.LUNAR], [_oracle_seed, ROSTER.ORACLE], [_great_seed, ROSTER.GREAT_ONE]]:
 		await _dispose()
 		RunState.requested_mode = RunState.Mode.RUN
 		RunState.requested_seed = sample[0]
@@ -244,6 +286,8 @@ func _ordinary_journal() -> void:
 		check("real victory persists %s only; v1 Godfall still requires Great One" % key,
 			main.flow.state_name() == "VICTORY" and disk.bits(key) == 9 and disk.bits("boss/veiled_oracle") == (9 if "boss/veiled_oracle" in defeated else 0)
 			and disk.bits("boss/briar_regent") == (9 if "boss/briar_regent" in defeated else 0)
+			and disk.bits("boss/bengal_huntress") == (9 if "boss/bengal_huntress" in defeated else 0)
+			and disk.bits("boss/lunar_guardian") == (9 if "boss/lunar_guardian" in defeated else 0)
 			and disk.bits("boss/great_one") == (9 if fold else 0) and disk.milestones().has("FIELD_GODFALL_V1") == fold
 			and disk.bits("cat/fat_cat") == 7 and disk.bits("cat/future") == 1)
 	await _dispose()

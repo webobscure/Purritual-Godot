@@ -4,6 +4,8 @@ extends RefCounted
 const GREAT_ONE := &"great_one"
 const ORACLE := &"veiled_oracle"
 const REGENT := &"briar_regent"
+const BENGAL := &"bengal_huntress"
+const LUNAR := &"lunar_guardian"
 const STREAM := &"boss_roster"
 const CATALOG := [
 	{"id": GREAT_ONE, "name": "The Great One", "breed": "Scottish Fold",
@@ -18,6 +20,14 @@ const CATALOG := [
 		"description": "A forest sovereign crowned with thorns. Step out of the lit lane before it charges.",
 		"scene": "res://scenes/entities/bosses/briar_regent.tscn", "trial_only": false,
 		"routes": [], "zones": [&"forest"]},
+	{"id": BENGAL, "name": "The Bengal Huntress", "breed": "Bengal",
+		"description": "A spotted hunter. Leave the fixed landing mark; watch for a follow-up pounce in her second phase.",
+		"scene": "res://scenes/entities/bosses/bengal_huntress.tscn", "trial_only": false,
+		"routes": [], "zones": [&"forest"]},
+	{"id": LUNAR, "name": "The Lunar Guardian", "breed": "Russian Blue",
+		"description": "A silver guardian of ancient seals. Follow the open gap in each expanding crescent; phase two alternates swift narrow waves with broad ones.",
+		"scene": "res://scenes/entities/bosses/lunar_guardian.tscn", "trial_only": false,
+		"routes": [], "zones": [&"ruins"]},
 ]
 
 static func definition(id: StringName) -> Dictionary:

@@ -2096,3 +2096,67 @@ msgstr "Тихий вдох перед погоней."
 
 msgid "After taking: each cat's first alarm on noticing you lasts 0.6 s instead of 0.18 s. A catch may still fail."
 msgstr "После выбора: когда кот впервые заметит вас, он медлит 0,6 с вместо 0,18 с. Поимка не гарантирована."
+
+
+# 062 — staged Bengal Huntress
+msgid "THE BENGAL HUNTRESS"
+msgstr "БЕНГАЛЬСКАЯ ОХОТНИЦА"
+
+msgid "The Bengal Huntress"
+msgstr "Бенгальская охотница"
+
+msgid "Pounce landing"
+msgstr "Приземление после прыжка"
+
+# 066 — staged Lunar Guardian
+msgid "THE LUNAR GUARDIAN"
+msgstr "ЛУННЫЙ СТРАЖ"
+
+msgid "The Lunar Guardian"
+msgstr "Лунный страж"
+
+msgid "Lunar crescent"
+msgstr "Лунный серп"
+
+msgid "Russian Blue"
+msgstr "Русская голубая"
+
+# Roadmap 063 - second committed Bengal pounce
+msgid "THE SECOND POUNCE"
+msgstr "ВТОРОЙ ПРЫЖОК"
+
+msgid "Counterpounce landing"
+msgstr "Приземление повторного прыжка"
+
+# 064 — released Bengal Huntress field folio
+msgid "Bengal"
+msgstr "Бенгальская кошка"
+
+msgid "A spotted hunter. Leave the fixed landing mark; watch for a follow-up pounce in her second phase."
+msgstr "Пятнистая охотница. Покиньте метку приземления; во второй фазе остерегайтесь повторного прыжка."
+
+msgid "Leave the landing mark. In phase two, watch for the second pounce."
+msgstr "Покинь метку приземления. Во второй фазе жди повторного прыжка."
+
+msgid "Her spots are the footprints of a forest that learned to hunt."
+msgstr "Её пятна — следы леса, научившегося охотиться."
+
+msgid "THE CHANGING MOON"
+msgstr "ПЕРЕМЕНЧИВАЯ ЛУНА"
+
+# 068 — released Lunar Guardian field folio
+msgid "A silver guardian of ancient seals. Follow the open gap in each expanding crescent; phase two alternates swift narrow waves with broad ones."
+msgstr "Серебристый хранитель древних печатей. Ищите разрыв каждого расширяющегося серпа; во второй фазе быстрые узкие волны чередуются с широкими."
+
+msgid "Move into the open gap of each crescent. In phase two, the faster wave has a narrower gap; read the next mark."
+msgstr "Уходи в разрыв каждого серпа. Во второй фазе у быстрой волны проход уже; следи за новой меткой."
+
+msgid "Silver fur holds the light of a moon that never set over the ruined seals."
+msgstr "Серебристая шерсть хранит свет луны, не зашедшей над разрушенными печатями."
+
+# 070 — honest authored boss terrain preferences (seen folios only)
+msgid "Favoured omen terrain: %s"
+msgstr "Предпочтения по местности знамения: %s"
+
+msgid "More likely, never guaranteed."
+msgstr "Шанс выше, но встреча не гарантирована."

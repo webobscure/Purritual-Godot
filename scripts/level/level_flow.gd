@@ -27,6 +27,7 @@ var _active_from_ms := -1
 const GREAT_ONE := preload("res://scenes/entities/great_one.tscn")
 
 const BOSS_ROSTER_PATH := "res://scripts/bosses/boss_roster.gd"
+const StagedBosses := preload("res://scripts/bosses/staged_bosses.gd")
 ## Only explicit trials allow a boss override. Ordinary RUN always uses the seeded draw.
 @export var boss_roster_trial := false
 @export var boss_trial_override: StringName = &""
@@ -258,6 +259,16 @@ func _choose_boss_scene() -> PackedScene:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--boss="):
 				override_id = StringName(arg.get_slice("=", 1))
+	# Only an EXPLICIT trial override may reach a staged encounter. Ordinary
+	# and unforced trial draws keep their original released-only pool/RNG.
+	var staged_entry := StagedBosses.definition(override_id) if experimental else {}
+	if not staged_entry.is_empty():
+		var staged := load(staged_entry["scene"]) as PackedScene
+		if staged != null:
+			_committed_boss_id = override_id
+			return staged
+		push_warning("Staged boss trial unavailable; using Great One.")
+		return GREAT_ONE
 	var roster = load(BOSS_ROSTER_PATH)
 	if roster == null:
 		push_warning("Boss roster unavailable; using Great One.")

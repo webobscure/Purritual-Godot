@@ -7,6 +7,8 @@ const Catalog := preload("res://scripts/bestiary/catalog.gd")
 const Profile := preload("res://scripts/bestiary/profile.gd")
 const Emblem := preload("res://scripts/bestiary/engraving.gd")
 const CatFacts := preload("res://scripts/bestiary/cat_folio_facts.gd")
+const Roster := preload("res://scripts/bosses/boss_roster.gd")
+const DistrictNames := preload("res://scripts/world/pilgrim_map_state.gd")
 const BONE := Color("f1e7d3")
 const GOLD := Color("eccb8e")
 const MUTED := Color("d0c0af")
@@ -25,6 +27,8 @@ var title := Label.new()
 var tag := Label.new()
 var cat_handling := Label.new()
 var cat_gift := Label.new()
+var boss_preference := Label.new()
+var boss_prediction := Label.new()
 var legend := Label.new()
 var caution := Label.new()
 var stats := Label.new()
@@ -56,6 +60,12 @@ func _ready() -> void:
 	_label(cat_gift, "", false, GOLD)
 	cat_handling.hide()
 	cat_gift.hide()
+	boss_preference.name = "BossTerrainPreference"
+	boss_prediction.name = "BossTerrainPrediction"
+	_label(boss_preference, "", false, GOLD)
+	_label(boss_prediction, "", false, MUTED)
+	boss_preference.hide()
+	boss_prediction.hide()
 	_label(legend, "", true)
 	_label(caution, "", false)
 	_label(stats, "", false, GOLD)
@@ -148,6 +158,15 @@ func _refresh() -> void:
 	cat_gift.text = ""
 	cat_handling.hide()
 	cat_gift.hide()
+	# Preference is authored metadata, not a remembered cause of this encounter.
+	# Clear hidden contents as well as visibility so a sealed folio, other shelf,
+	# or non-recording preview cannot disclose the previous boss or terrain.
+	boss_preference.text = ""
+	boss_prediction.text = ""
+	boss_preference.hide()
+	boss_prediction.hide()
+	if discovered and shelf == 2 and _regular:
+		_show_boss_preference(StringName(entry.raw))
 	if discovered and shelf == 0:
 		var species := CatRegistry.get_species(StringName(entry.raw))
 		var facts := CatFacts.from_species(species)
@@ -180,6 +199,24 @@ func _refresh() -> void:
 		order[i].focus_next = order[(i+1) % order.size()].get_path()
 		order[i].focus_previous = order[posmod(i-1, order.size())].get_path()
 	_layout()
+
+## Only an already-seen, released boss's *declared* terrain affinities. Names
+## come from the normal map legend; don't surface unchosen/sealed route IDs,
+## a staged trial or the current district as evidence of what caused a summon.
+func _show_boss_preference(id: StringName) -> void:
+	var definition := Roster.definition(id)
+	if definition.is_empty() or bool(definition.get("trial_only", true)):
+		return
+	var names := PackedStringArray()
+	for zone in definition.get("zones", []):
+		if DistrictNames.DISTRICT_NAMES.has(zone):
+			var terrain_name := tr(String(DistrictNames.DISTRICT_NAMES[zone]))
+			if not names.has(terrain_name): names.append(terrain_name)
+	if names.is_empty(): return
+	boss_preference.text = tr("Favoured omen terrain: %s") % " · ".join(names)
+	boss_prediction.text = tr("More likely, never guaranteed.")
+	boss_preference.show()
+	boss_prediction.show()
 
 func _yes(flag: int) -> String:
 	return tr("Yes") if flag else tr("No")
@@ -245,8 +282,10 @@ func _arrange() -> void:
 	var k := 1.0 / maxf(get_viewport().get_final_transform().get_scale().x, 0.01)
 	var screen := get_viewport().get_visible_rect().size / k
 	var cat_page := cat_handling.visible
-	var w := minf(1050.0, screen.x - (18 if cat_page else 26))
-	var h := minf(626.0, screen.y - (16 if cat_page else 24))
+	var boss_page := boss_preference.visible
+	var detail_page := cat_page or boss_page
+	var w := minf(1050.0, screen.x - (18 if detail_page else 26))
+	var h := minf(626.0, screen.y - (16 if detail_page else 24))
 	var short := h < 520
 	var compact := w < 850 or h < 570
 	var p := 18.0 if short else (21.0 if compact else 36.0)
@@ -254,18 +293,19 @@ func _arrange() -> void:
 	panel.size = Vector2(w, h) * k
 	# Eight adversaries share the index. On smaller displays, give their longer
 	# names more width and use the vertical space won above and below the tabs.
-	var left := floorf((w - p * 2.0) * ((0.31 if compact else 0.30) if cat_page else (0.36 if compact else 0.32)))
+	var left := floorf((w - p * 2.0) * ((0.31 if compact else 0.30) if detail_page else (0.36 if compact else 0.32)))
 	var right := left + p + (22.0 if short else 26.0)
 	var rw := w - right - p
-	var middle := (100.0 if cat_page else 112.0) if short else (130.0 if Accessibility.large_text else 140.0)
+	var middle := (100.0 if detail_page else 112.0) if short else (130.0 if Accessibility.large_text else 140.0)
 	var footer := h - (50.0 if short else 67.0)
-	for control in [mast, collection, index_cap, chapter, title, tag, cat_handling, cat_gift, legend, caution, stats, hint, back] + tabs + rows:
+	for control in [mast, collection, index_cap, chapter, title, tag, cat_handling, cat_gift, boss_preference, boss_prediction, legend, caution, stats, hint, back] + tabs + rows:
 		var fs := 15.0
 		if control in [collection,index_cap,chapter,tag,hint]: fs = 13
 		elif control == mast: fs = 29 if short else (31 if compact else 37)
 		elif control == title: fs = 25 if compact else 32
 		elif control == legend: fs = (15 if compact else 18) if cat_page else (18 if compact else 21)
-		elif control in [cat_handling, cat_gift]: fs = 14 if compact else 16
+		elif control in [cat_handling, cat_gift, boss_preference]: fs = 14 if compact else 16
+		elif control == boss_prediction: fs = 13 if compact else 15
 		elif control == caution or control == stats: fs = (14 if compact else 17) if cat_page else (16 if compact else 18)
 		control.add_theme_font_size_override("font_size", maxi(1, roundi(fs * k * (1.18 if Accessibility.large_text else 1.0))))
 	_put(mast,p,8 if short else 14,w-2*p-230,45 if short else 51,k)
@@ -288,21 +328,24 @@ func _arrange() -> void:
 	# whole translated title visible. The actual lore/hint remain wrapped.
 	_fit_line(title, title_width * k)
 	_put(art,w-p-seal,middle+6,seal,seal,k)
-	var stats_top := footer-(28.0 if short and cat_page else (36.0 if short else 38.0))
-	if cat_page:
-		# The cat folio keeps both old pieces of prose, while its factual
-		# lines get measured wrapped heights. Borrow space from the title
-		# block/decorative whitespace, not by clipping or shrinking values.
+	var stats_top := footer-(28.0 if short and detail_page else (36.0 if short else 38.0))
+	if detail_page:
+		# Both cat and seen boss folios keep the old prose while their facts
+		# get measured wrapped heights. Borrow space from decoration, not
+		# by clipping the actual tactical or preference text.
 		var title_y := middle + ceilf(chapter.size.y / k) + 2.0
 		_put(title,right,title_y,title_width,1,k)
 		var title_h := ceilf(title.get_minimum_size().y/k)
 		_put(title,right,title_y,title_width,title_h,k)
 		var cursor := title_y+title_h+(2.0 if short else 3.0)
 		var gap_detail := 2.0 if short else 5.0
-		for label: Label in [tag, cat_handling, cat_gift, legend, caution]:
-			_put(label,right,cursor,rw,1,k)
+		var facts: Array = [tag, cat_handling, cat_gift] if cat_page else [tag, boss_preference, boss_prediction]
+		facts.append_array([legend, caution])
+		for label: Label in facts:
+			var line_width := title_width if boss_page and cursor < middle+6.0+seal else rw
+			_put(label,right,cursor,line_width,1,k)
 			var line_h := ceilf(label.get_minimum_size().y / k)
-			_put(label,right,cursor,rw,line_h,k)
+			_put(label,right,cursor,line_width,line_h,k)
 			cursor += line_h + gap_detail
 	else:
 		_put(title,right,middle+24,title_width,39.0 if short else 54.0,k)
@@ -320,7 +363,7 @@ func _arrange() -> void:
 		first = clampf(first, need_legend, maxf(need_legend, usable-need_caution))
 		_put(legend,right,prose_top,rw,first,k)
 		_put(caution,right,prose_top+first+8.0,rw,usable-first,k)
-	_put(stats,right,stats_top,rw,28 if short and cat_page else 36,k)
+	_put(stats,right,stats_top,rw,28 if short and detail_page else 36,k)
 	var back_w := 213.0 if Accessibility.large_text else 185.0
 	var hint_w := w-p*2-back_w-8
 	_put(hint,p,footer+(7.0 if short else 11.0),hint_w,38,k)

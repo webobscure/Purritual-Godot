@@ -8,12 +8,16 @@ const DEFEATED := 8
 const GOD := "boss/great_one" # Frozen v1 Godfall credit.
 const ORACLE := "boss/veiled_oracle"
 const REGENT := "boss/briar_regent"
+const BENGAL := "boss/bengal_huntress"
+const LUNAR := "boss/lunar_guardian"
 ## Only playable encounters. Key by the packed scene actually used by LevelFlow, not node
 ## names or display text. A multi-variant boss roster can supply definitions at this seam.
 const BOSS_FOLIOS := {
 	"res://scenes/entities/great_one.tscn": {"id": &"great_one", "title": "The Great One"},
 	"res://scenes/entities/bosses/veiled_oracle.tscn": {"id": &"veiled_oracle", "title": "The Veiled Oracle"},
-	"res://scenes/entities/bosses/briar_regent.tscn": {"id": &"briar_regent", "title": "The Briar Regent"}
+	"res://scenes/entities/bosses/briar_regent.tscn": {"id": &"briar_regent", "title": "The Briar Regent"},
+	"res://scenes/entities/bosses/bengal_huntress.tscn": {"id": &"bengal_huntress", "title": "The Bengal Huntress"},
+	"res://scenes/entities/bosses/lunar_guardian.tscn": {"id": &"lunar_guardian", "title": "The Lunar Guardian"}
 }
 const SHELVES := ["Familiars", "Adversaries", "Divinities"]
 const HINTS := {
@@ -34,7 +38,9 @@ const HINTS := {
 	"ruins_sentinel": "The front shield lessens damage. Step around the committed swing and hit the exposed back.",
 	"great_one": "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands.",
 	"veiled_oracle": "When the disc lights up, step outside it. When only the ring lights up, the middle is safe.",
-	"briar_regent": "When the strip lights up, step aside. Strike while the Regent recovers from its charge."
+	"briar_regent": "When the strip lights up, step aside. Strike while the Regent recovers from its charge.",
+	"bengal_huntress": "Leave the landing mark. In phase two, watch for the second pounce.",
+	"lunar_guardian": "Move into the open gap of each crescent. In phase two, the faster wave has a narrower gap; read the next mark."
 }
 const NOTES := {
 	"shadow_creature": "The ash kept the shape of the animal after the animal had gone.",
@@ -47,7 +53,9 @@ const NOTES := {
 	"ruins_sentinel": "Stone prays with its face turned away. Beneath the broken back, a heart remembers fire.",
 	"great_one": "Pilgrims call the clearing empty. The thing asleep beneath it disagrees.",
 	"veiled_oracle": "No one saw the Sphynx draw its first circle. The stone remembers every one since.",
-	"briar_regent": "Its crown takes root wherever its paws break the earth."
+	"briar_regent": "Its crown takes root wherever its paws break the earth.",
+	"bengal_huntress": "Her spots are the footprints of a forest that learned to hunt.",
+	"lunar_guardian": "Silver fur holds the light of a moon that never set over the ruined seals."
 }
 
 var pages: Dictionary = {}

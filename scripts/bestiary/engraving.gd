@@ -81,6 +81,51 @@ func _draw() -> void:
 			line([c+Vector2(0,12), c+Vector2(8*d,12), c+Vector2(9*d,7), c+Vector2(5*d,5)], DUST, 1.4)
 		line([Vector2(35,33),Vector2(32,23),Vector2(42,27),Vector2(43,18),
 			Vector2(50,25),Vector2(57,18),Vector2(58,27),Vector2(68,23),Vector2(65,33)], INK, 1.8)
+	elif key == "bengal_huntress":
+		# A low, long Bengal in profile with rounded ears, small muzzle,
+		# stretched forepaws, athletic hindquarters and a dark ringed tail.
+		# Broken rosettes distinguish the spotted coat from all other gods.
+		line([Vector2(12,48),Vector2(18,43),Vector2(20,35),Vector2(23,31),
+			Vector2(27,30),Vector2(31,35),Vector2(34,39),Vector2(42,34),
+			Vector2(55,34),Vector2(67,37),Vector2(76,45),Vector2(75,53),
+			Vector2(69,57),Vector2(77,66),Vector2(84,69),Vector2(84,73),
+			Vector2(75,73),Vector2(64,62),Vector2(57,59),Vector2(44,59),
+			Vector2(36,64),Vector2(24,73),Vector2(16,73),Vector2(16,69),
+			Vector2(28,60),Vector2(30,53),Vector2(21,54),Vector2(15,51),Vector2(12,48)], INK, 2.0)
+		line([Vector2(74,44),Vector2(81,40),Vector2(87,35),Vector2(90,37),
+			Vector2(90,43),Vector2(87,48),Vector2(82,49)], DUST, 2.2)
+		for a in [Vector2(80,40),Vector2(85,37),Vector2(89,41)]:
+			line([a+Vector2(-1,1),a+Vector2(1,3)], INK, 1.6)
+		line([Vector2(42,59),Vector2(31,69),Vector2(23,77),Vector2(17,77)], DUST, 1.5)
+		line([Vector2(20,45),Vector2(25,42),Vector2(29,43)], INK, 1.7)
+		draw_circle(Vector2(24,44),1.6,INK)
+		line([Vector2(30,45),Vector2(35,51),Vector2(38,53)], DUST, 2.0)
+		line([Vector2(30,48),Vector2(34,54)], INK, 1.2)
+		for spot: Vector2 in [Vector2(43,43),Vector2(54,41),Vector2(65,46),Vector2(48,52),Vector2(60,54)]:
+			draw_arc(spot,3.8,.35,TAU-.75,14,DUST,2.1,true)
+			draw_circle(spot+Vector2(-.8,.2),1.05,INK)
+		# The low landing seal: the hunter leaps toward a marked footprint.
+		draw_arc(Vector2(44,76),17,.18,PI-.18,24,DUST,1.5,true)
+		line([Vector2(38,78),Vector2(44,81),Vector2(50,78)],INK,1.5)
+	elif key == "lunar_guardian":
+		# A narrow wedge face, pointed ears, almond eyes, silver brow moon.
+		# Open-ended offset strokes below depict two distinct crescent gaps.
+		var silver := Color("c4d7e3")
+		var jade := Color("92d7b4")
+		line([Vector2(50,72),Vector2(36,60),Vector2(30,46),Vector2(28,24),
+			Vector2(40,35),Vector2(50,32),Vector2(60,35),Vector2(72,24),
+			Vector2(70,46),Vector2(64,60),Vector2(50,72)], silver, 2.2)
+		for d in [-1,1]:
+			line([c+Vector2(18*d,-17),c+Vector2(15*d,-9),c+Vector2(20*d,-3)],DUST,1.3)
+			line([c+Vector2(4*d,0),c+Vector2(14*d,-3),c+Vector2(11*d,3),c+Vector2(4*d,0)],jade,2.1)
+			line([c+Vector2(11*d,12),c+Vector2(24*d,9)],silver,1.1)
+			line([c+Vector2(10*d,15),c+Vector2(24*d,16)],DUST,1.0)
+		draw_arc(Vector2(51,41),6,-1.7,1.5,23,silver,1.8,true)
+		line([Vector2(46,60),Vector2(50,63),Vector2(54,60),Vector2(50,59),Vector2(46,60)],silver,1.6)
+		line([Vector2(50,63),Vector2(50,66),Vector2(46,67)],DUST,1.4)
+		draw_arc(c,34,.45,2.30,28,silver,1.8,true)
+		draw_arc(c,39,.80,2.83,33,DUST,2.2,true)
+
 	elif key == "forest_rootsnarer":
 		# Forked timber crown, carved mask and splayed roots; no horns or feline face.
 		line([Vector2(38,63),Vector2(34,40),Vector2(42,32),Vector2(57,32),Vector2(66,40),Vector2(62,63),Vector2(50,70),Vector2(38,63)])

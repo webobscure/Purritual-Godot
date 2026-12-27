@@ -169,6 +169,55 @@ const BRIAR_PHASES: Array[Dictionary] = [
 		"windup": 0.98, "charge_speed": 13.0, "recovery": 1.10, "aura": Color(0.88, 0.38, 0.49)},
 ]
 
+# 062 staged Bengal Huntress: actual grounded body, fixed disc and one
+# touchdown. The long tail is presentation, not an extra damage collider.
+const BENGAL_HP := 3400
+const BENGAL_RADIUS := 1.85
+const BENGAL_HEIGHT := 2.8
+const BENGAL_DAMAGE := 1
+const BENGAL_PREFERRED := 3.25
+const BENGAL_CHASE_AT := 3.70
+const BENGAL_MAX_JUMP := 6.0
+const BENGAL_LANDING_RADIUS := 2.30
+const BENGAL_PHASES: Array[Dictionary] = [
+	{"name": "THE BENGAL HUNTRESS", "hp_fraction": 1.0, "speed": 2.45, "interval": 1.70,
+		"windup": 0.96, "flight": 0.52, "peak": 1.55, "recovery": 1.15,
+		"aura": Color(0.96, 0.64, 0.35)},
+	{"name": "THE SECOND POUNCE", "hp_fraction": 0.55, "speed": 2.55, "interval": 1.80,
+		"windup": 0.96, "flight": 0.52, "peak": 1.55, "recovery": 1.15,
+		"aura": Color(0.30, 0.82, 0.86), "counter": true},
+]
+## A second, separate legal commit after the full primary recovery, never a
+## second hit from the same animation. Its radius is still larger than the body.
+const BENGAL_COUNTER := {"windup": 1.10, "flight": 0.60, "peak": 2.00, "recovery": 1.45,
+	"radius": 2.05, "aura": Color(0.26, 0.89, 0.96)}
+
+# Lunar Guardian (trial-only 066/067). The released first-phase wide profile
+# remains exact; the new rhythm selects and freezes a separate narrow profile.
+const LUNAR_GUARDIAN_HP := 3400
+const LUNAR_GUARDIAN_RADIUS := 2.10
+const LUNAR_GUARDIAN_HEIGHT := 3.65
+const LUNAR_GUARDIAN_PREFERRED := 3.25
+const LUNAR_GUARDIAN_CHASE_AT := 3.65
+# The movement standoff is not an attack lockout. Basic contact and even
+# maximum legal Wide Swing reach (2.10 + 1.92*1.48 = 4.9416 m) can threaten
+# the Guardian while it chases. Commit in this range using the SAME wave.
+const LUNAR_GUARDIAN_COMMIT_AT := 5.10
+const LUNAR_GUARDIAN_DAMAGE := 1
+const LUNAR_GUARDIAN_SPEED := 2.2
+const LUNAR_GUARDIAN_AURA := Color(.48,.79,.96)
+const LUNAR_GUARDIAN_WAVE := {"kind": &"wide", "start": 2.35, "thickness": .85,
+	"limit": 9.0, "speed": 5.2, "gap_half": deg_to_rad(43.0),
+	"windup": 1.20, "recovery": .90, "interval": 2.0}
+const LUNAR_GUARDIAN_RHYTHM_HP := .65
+const LUNAR_GUARDIAN_RHYTHM_NAME := "THE CHANGING MOON"
+const LUNAR_GUARDIAN_NARROW_AURA := Color(.70,.65,.98)
+# The shorter 60-degree candidate walk is screened by the same real capsule
+# route test; the narrower ±34-degree gap never removes the stock safe path.
+const LUNAR_GUARDIAN_NARROW_WAVE := {"kind": &"narrow", "start": 2.35, "thickness": .44,
+	"limit": 9.0, "speed": 8.0, "gap_half": deg_to_rad(34.0), "gap_offset": deg_to_rad(60.0),
+	"windup": 1.05, "recovery": .72, "interval": 1.60}
+
 # PawSwipe, from Boss.ts: reach = bodyRadius + 210, PAW_SPREAD = 0.62 rad
 const PAW_SWIPE_REACH_PX: float = 150.0 + 210.0
 const PAW_SWIPE_SPREAD_RAD: float = 0.62
