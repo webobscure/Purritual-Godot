@@ -86,3 +86,19 @@ with a continuous shoulder seam. Tested exterior sleeve/cape contact across
 239 actual poses, including LMB/RMB, catch/carry, throw, Shift and measured
 90-degree turn: zero sampled exterior intersections. Internal torso/sleeve
 seam intersections are not a fully simulated cloth collision guarantee.
+
+### Native cinematic follow-up
+
+Original soundtrack and actual updated project rigs are used live in Godot 4.7.2.
+The prologue uses distance-driven step sampling across speed changes, not a
+loop restarted on every speed bin. On measured straight approach/carry,
+loaded foot planar displacement P95 1.225 mm/frame at 60 Hz (not absolute
+foot lock; turning samples have greater displacement). Both hands support
+the same cat, the second enemy is in front of the vigil stone at impact,
+and the boss reveal is a single camera move. Focused source checks: 35/35.
+Victory now stages the actual breed-specific defeat at fixed model scale,
+cuts via a broken ritual seal, and reveals the corresponding ordinary cat
+after the boss is hidden. Four contact shadows, weight-shift gesture, and
+separate cursed/ordinary lighting avoid floating/overexposed subjects. Old
+first launch, replay/skip, reduced effects, victory outcome and R semantics
+are preserved. No prerecording or third-party visual media is in the game.

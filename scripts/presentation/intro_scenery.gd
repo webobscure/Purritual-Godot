@@ -32,14 +32,14 @@ func build() -> void:
 	env.ambient_light_energy = .35
 	env.fog_enabled = true
 	env.fog_light_color = Color("393448")
-	env.fog_density = .019
+	env.fog_density = .012
 	env.fog_aerial_perspective = .12
 	env.fog_sky_affect = .18
 	world.environment = env
 	add_child(world)
 	var key := DirectionalLight3D.new()
-	key.light_color = Color("deb699")
-	key.light_energy = .83
+	key.light_color = Color("e7ccb5")
+	key.light_energy = 1.07
 	key.rotation_degrees = Vector3(-49,-29,0)
 	key.shadow_enabled = true
 	key.directional_shadow_max_distance = 23
@@ -94,11 +94,22 @@ func build() -> void:
 		_block(col,Vector3(0,2.0,.49),Vector3(.06,2.85,.03),BRASS,.2)
 	# Nested steps end in a broad undamaged top on which the cats can stand.
 	var center := Vector3(.35,0,-.32)
-	_cylinder(self,center+Vector3.UP*.10,1.05,1.17,.20,12,BASALT)
-	_cylinder(self,center+Vector3.UP*.27,.90,1.00,.20,12,SLATE)
-	_cylinder(self,center+Vector3.UP*.40,.94,.83,.09,12,BRASS)
-	_cylinder(self,center+Vector3.UP*.506,.91,.94,.15,12,Color("57525d"))
-	ring(self,center+Vector3.UP*.585,.78,.015,BRASS,.10)
+	_cylinder(self,center+Vector3.UP*.08,.84,.93,.16,12,BASALT)
+	_cylinder(self,center+Vector3.UP*.235,.78,.85,.17,12,SLATE)
+	_cylinder(self,center+Vector3.UP*.338,.80,.77,.055,12,BRASS)
+	_cylinder(self,center+Vector3.UP*.438,.79,.80,.15,12,Color("57525d"))
+	ring(self,center+Vector3.UP*.517,.72,.012,BRASS,.10)
+	# A broken vigil stone at hand height, and a continuous low stone ramp
+	# with a real top plane beneath the second pilgrim's paws all the way up.
+	_block(self,Vector3(-2.27,.276,-.69),Vector3(.57,.553,.47),BASALT)
+	_block(self,Vector3(-2.27,.568,-.69),Vector3(.66,.05,.51),SLATE)
+	var low := Vector3(1.70,.038,-1.72)
+	var high := Vector3(.59,.515,-.60)
+	var rise := (high-low).normalized()
+	var across := Vector3.UP.cross(rise).normalized()
+	var normal := rise.cross(across).normalized()
+	var ramp := _block(self,(low+high)*.5-normal*.047,Vector3(.58,.094,low.distance_to(high)),SLATE)
+	ramp.basis = Basis(across,normal,rise)
 	for side: int in [-1,1]:
 		var at := Vector3(side*1.47+.35,0,-1.52)
 		_cylinder(self,at+Vector3.UP*.31,.11,.21,.64,8,BASALT)

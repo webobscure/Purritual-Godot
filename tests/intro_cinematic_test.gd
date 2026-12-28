@@ -74,6 +74,97 @@ func _ready() -> void:
 	check(not film.running and Pause.holds(&"intro_cinematic_test_hold"),"skip never releases another system's pause")
 	Pause.release(&"intro_cinematic_test_hold")
 	check(original==[RunState.run_number,RunState.run_seed,RunState.ledger,RunState.experience,RunState.upgrades,RunState._streams.duplicate()] and files == _profile(),"no run start, seed stream, progression object, or durable profile mutation")
+	await _physical_story(film)
 	print("checks: ", checks)
 	print("RESULT: ", "ALL PASS" if failures==0 else "FAIL")
 	TestExit.quit(get_tree(),0 if failures==0 else 1)
+
+## Audit rendered attachments and articulation at the authored events. These tests
+## intentionally inspect GAME geometry/rig sockets, not root positions alone.
+func _physical_story(film) -> void:
+	film.start(false)
+	film.set_process(false)
+	var s = film.stage
+	var best_hit := INF
+	var blade_low := INF
+	var grip_error := 0.0
+	var solved := 0
+	var held_samples := 0
+	var hand_gap := 0.0
+	var max_reveal_step := 0.0
+	var last_eye := Vector3.ZERO
+	var min_carry_foot_x := INF
+	var max_carry_foot_x := -INF
+	var sheath_frames := 0
+	var ramp_error := 0.0
+	var stone: Array[MeshInstance3D] = []
+	var magic_clear := true
+	var planted_deltas := PackedFloat32Array()
+	var last_boot := {}
+	for block: MeshInstance3D in s.land.find_children("*","MeshInstance3D",true,false):
+		if block.mesh is BoxMesh and Vector2(block.position.x,block.position.z).distance_to(Vector2(-2.27,-.69))<.025:
+			stone.append(block)
+	var ramp: MeshInstance3D
+	for m: MeshInstance3D in s.land.find_children("*","MeshInstance3D",true,false):
+		if m.mesh is BoxMesh and absf(m.basis.z.y)>.15 and absf((m.mesh as BoxMesh).size.x-.58)<.001:
+			ramp=m
+			break
+	check(ramp!=null,"inclined walkway is an actual stage mesh")
+	for f in 1008:
+		var t := f/60.0
+		s.pose(t,false)
+		await get_tree().process_frame
+		if t>=3.96 and t<=4.36:
+			var sk: Skeleton3D = s.foes[1].find_children("*","Skeleton3D",true,false)[0]
+			for landmark in ["Head","Chest","Pelvis"]:
+				var point := sk.to_global(sk.get_bone_global_pose(sk.find_bone(landmark)).origin)
+				for block in stone:
+					if block.mesh.get_aabb().intersects_segment(block.to_local(s.camera.global_position),block.to_local(point))!=null:
+						magic_clear=false
+		var distance: float = s._road(t) if t<5.65 else s._carry_path(t)
+		var rate: float = (s._road(t+.001)-s._road(t-.001))*500 if t<5.65 else (s._carry_path(t+.001)-s._carry_path(t-.001))*500
+		for side in ["foot_L","foot_R"]:
+			var sk: Skeleton3D=s.rig
+			var boot := sk.to_global(sk.get_bone_global_pose(sk.find_bone(side)).origin)
+			var phase := fposmod(distance/PlayerView.RUN_STANCE_SPEED+.0625-(0.0 if side=="foot_L" else 1./6.),1./3.)
+			if side in last_boot and rate>.1 and .0167<phase and phase<.105 and t<8.03 and not (t>5.20 and t<5.65 or t>6.05 and t<6.56):
+				planted_deltas.append(boot.distance_to(last_boot[side]))
+			last_boot[side]=boot
+		if s.blade.is_visible_in_tree():
+			var grip: Vector3 = s.blade.global_position
+			var edge: Vector3 = s.blade.to_global(Vector3(.091,.894,0))
+			blade_low = minf(blade_low,edge.y-s.FLOOR)
+			if t>=1.91 and t<=1.98:
+				var feral: Skeleton3D = s.foes[0].find_children("*","Skeleton3D",true,false)[0]
+				var neck := feral.to_global(feral.get_bone_global_pose(feral.find_bone("Neck")).origin)
+				best_hit = minf(best_hit,Geometry3D.get_closest_point_to_segment(neck,grip,edge).distance_to(neck))
+			var left_wrist: Vector3 = s.staff.to_global(PlayerView.WeaponGrip.LEFT_WRIST)
+			grip_error = maxf(grip_error,left_wrist.distance_to(s.hero.staff_hand_position()))
+		if t>=6.16 and t<=7.97:
+			held_samples += 1
+			var a: PackedVector3Array = s.hero.cradle.rendered_wrists
+			var b: PackedVector3Array = s.hero.cradle.rendered_surface
+			if a.size()==2 and b.size()==2:
+				solved += 1
+				hand_gap = maxf(hand_gap,maxf(a[0].distance_to(b[0]),a[1].distance_to(b[1])))
+			if s.hero.back_rack.is_visible_in_tree() and s.hero.travelling_staff.mode == s.Staff.Mode.STOWED and not s.staff.visible:
+				sheath_frames += 1
+			var foot := (s.rig as Skeleton3D).get_bone_global_pose(s.rig.find_bone("foot_L")).origin
+			min_carry_foot_x = minf(min_carry_foot_x,foot.z)
+			max_carry_foot_x = maxf(max_carry_foot_x,foot.z)
+		if ramp != null and t>=6.80 and t<9.60:
+			var top := (ramp.mesh as BoxMesh).size.y*.5
+			ramp_error = maxf(ramp_error,absf(ramp.to_local(s.cats[1].global_position).y-top))
+		if t>10.9:max_reveal_step=maxf(max_reveal_step,s.camera.position.distance_to(last_eye))
+		last_eye = s.camera.position
+	planted_deltas.sort()
+	check(planted_deltas.size()>135 and planted_deltas[int(planted_deltas.size()*.95)]<.004,"loaded steps on straight approach and carry: P95 boot displacement below four millimetres per 60 Hz frame")
+	check(stone.size()==2 and magic_clear,"both parts of the vigil stone clear the camera-to-foe sightline throughout the second hit")
+	check(blade_low>=.01 and best_hit<.12,"planted cut: actual katana tip clears the road, blade crosses Feral neck")
+	check(grip_error<.025,"the moulded left cuff lands against the staff glove throughout armed shots")
+	check(solved == held_samples and solved>90 and hand_gap<.043,"both palms support animated cat chest/hindquarters on every measured carry frame")
+	check(sheath_frames==held_samples and max_carry_foot_x-min_carry_foot_x>.21,"sheathed weapons leave both hands free while boots keep striding under the carry")
+	check(ramp_error<.006,"second pilgrim crosses the actual inclined mesh surface, not a ballistic tween")
+	check(s.cats[0].position.distance_to(s.cats[1].position)>.60,"cats have separate landing places")
+	check(max_reveal_step<.012,"finale of the prologue is one continuous camera move, no giant face cut")
+	film.skip()

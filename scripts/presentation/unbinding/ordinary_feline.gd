@@ -15,6 +15,7 @@ const LOOK := {
 	&"bengal_huntress": [3,"#b98b60","#99714e","#4e433d","#aabc84",Vector3(.91,.99,1.11),PIGMENT+"bengal_pigment.png"],
 	&"lunar_guardian": [4,"#89929c","#87909a","#838b98","#82a98d",Vector3(.90,1.025,1.05),TABBY],
 }
+var cinematic := false
 var boss_id:StringName
 var age:=0.
 var rig:Node
@@ -61,15 +62,16 @@ func _ready()->void:
 		if not ocular:body=mi
 	skeleton=rig.find_children("*","Skeleton3D",true,false)[0]
 	if int(spec[0])==2:_longhair(base)
-	pose=Bony.new();pose.name="BreedPosture";pose.configure(skeleton,int(spec[0]));skeleton.add_child(pose)
+	pose=Bony.new();pose.name="BreedPosture";pose.configure(skeleton,int(spec[0]));pose.cinematic=cinematic;skeleton.add_child(pose)
 
 func _process(dt:float)->void:
-	age+=dt;pose.moment=age
+	# A live released cat keeps its ordinary gait and its own clock. The
+	# portrait instead follows the director exactly once per frame.
+	if not cinematic:
+		age+=dt;pose.moment=age
 
 func gesture(t:float)->void:
 	pose.moment=t
-	if boss_id==&"bengal_huntress" and existing_view==null:
-		rig.set_pose(CatPose.WALK if t>3.70 and t<4.85 and not Accessibility.reduced else CatPose.IDLE,.24)
 
 ## Guard-hair forms rooted in the original +Z C2 rest-space skin. The
 ## hair bends back from the temples/ears. No collar, spikes or ornaments.

@@ -101,7 +101,16 @@ func _journey()->void:
 			Input.parse_input_event(e);Input.flush_buffered_events();await ticks(2)
 	else:
 		var frame:=0
+		var start_scale:Vector3=film._god.scale
+		var anatomy_ok:=true
+		var saw_fall:=false
+		var saw_cut:=false
+		var saw_cat:=false
 		while is_instance_valid(film) and not film.done and frame<980:
+			anatomy_ok=anatomy_ok and not (film._god.visible and film._cat.visible) and film._god.scale.is_equal_approx(start_scale) and film._cat.scale.is_equal_approx(Vector3.ONE)
+			saw_fall=saw_fall or (film._god.visible and film._god.current_state()=="defeat")
+			saw_cut=saw_cut or (film._shard_insert and not film._god.visible and not film._cat.visible)
+			saw_cat=saw_cat or film._cat.visible
 			if rendering and (film.age*8.>=captures):
 				await RenderingServer.frame_post_draw
 				if is_instance_valid(film) and not film.done:
@@ -114,6 +123,7 @@ func _journey()->void:
 				if not await click(film._skip):return
 				break
 			await ticks(1); frame+=1
+		if not expect(anatomy_ok and saw_fall and saw_cat and saw_cut==(how!="quiet"),"fixed-size native anatomical fall and restored cat never overlap; only normal mode inserts the in-world seal"):return
 	await ticks(6)
 	if not expect(beats==["fall","summoned","kitten","release","end"] and game.flow.terminal_snapshot()==snap and terminal_count==1 and hist.saved==1,"one ordered complete release for skip, continue and natural ending; same snapshot"):return
 	if not expect(game.player.control_enabled and not paused and not root.disable_3d and not game.has_node("UnbindingEpilogue") and game.get_node("RunRecap").visible and game._kitten.is_physics_processing(),"released player, same gameplay kitten, recap entry"):return
