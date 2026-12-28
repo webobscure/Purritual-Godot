@@ -265,7 +265,9 @@ func set_layout_scale(scale_k: float) -> void:
 	_col.offset_right = -_col.offset_left
 	_col.offset_top = ((38.0 if blessing else 15.0) if large else (50.0 if blessing else 26.0)) * k
 	_col.offset_bottom = (-10.0 if large else -20.0) * k
-	_col.add_theme_constant_override("separation", int(((2.0 if large else (4.0 if ru else 7.0)) if blessing else (2.0 if large else (3.0 if ru else 4.0))) * k))
+	# Large text keeps its compact section gaps for long owned-combination notes.
+	var section_gap := 2.0 if large else (4.0 if blessing and ru else 7.0)
+	_col.add_theme_constant_override("separation", int(section_gap * k))
 	# Upgrade guidance gets its room from decoration, not reduced text sizes.
 	var holder_h := (36.0 if large else (73.0 if ru else 92.0)) if blessing else (30.0 if large else (58.0 if ru else 68.0))
 	_icon_holder.custom_minimum_size = Vector2(0, holder_h * k)
@@ -280,7 +282,11 @@ func set_layout_scale(scale_k: float) -> void:
 	if not blessing:
 		_rank_strip.add_theme_constant_override("separation", int(13.0 * k))
 		_direction.add_theme_font_size_override("font_size", Accessibility.type_px(16.0 * k))
-	_text.add_theme_font_size_override("font_size", Accessibility.type_px((17.0 if blessing else 20.0) * k))
+	var body_px := Accessibility.type_px((17.0 if blessing else 20.0) * k)
+	_text.add_theme_font_size_override("font_size", body_px)
+	# Give wrapped effects a quarter-em of leading at the actual text size.
+	# The arched blessings use their own, denser treatment for longer lore.
+	_text.add_theme_constant_override("line_spacing", 1 if blessing else maxi(2, roundi(body_px * 0.25)))
 	_flavor.add_theme_font_size_override("font_size", Accessibility.type_px((14.0 if blessing else 16.0) * k))
 	_key.add_theme_font_size_override("font_size", Accessibility.type_px(17.0 * k))
 	_key.custom_minimum_size = Vector2(0, 30.0 * k)
@@ -322,7 +328,6 @@ func _build() -> void:
 	else:
 		_level = _label("Level", INK_SOFT)
 	_text = _label("Text", INK)
-	_text.add_theme_constant_override("line_spacing", 1)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_flavor = _label("Flavor", INK_SOFT)

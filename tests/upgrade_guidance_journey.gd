@@ -165,6 +165,11 @@ func _check_card(card: Button, label: String, on_screen: bool) -> bool:
 	var max_ratio := maxf(ratio,width_ratio)
 	if max_ratio>worst:worst=max_ratio;culprit=label
 	var ok := max_ratio<=1.001
+	# Wrapped effect lines need visible leading at the actual card scale. The
+	# longest rank/owned notes must still fit, without clipping off a final line.
+	var body: Label = card.description_label()
+	ok = ok and body.get_theme_constant("line_spacing") >= maxi(2, roundi(body.get_theme_font_size("font_size") * 0.2))
+	ok = ok and body.get_visible_line_count() >= body.get_line_count()
 	var bounds := card.get_global_rect().grow(1)
 	if on_screen:
 		ok = ok and root.get_visible_rect().encloses(bounds)
