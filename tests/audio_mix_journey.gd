@@ -3,8 +3,8 @@ extends "res://tests/gamepad_menu_journey.gd"
 ## Separate disposable processes boot the real F5 project. Compare the same
 ## production Oracle encounter at default volume and master-muted. No audio
 ## capture in headless mode: verify the actual mixing graph, not the speakers.
-const SOUND_IDS := [&"master", &"environment", &"effects"]
-const SOUND_BUSES := [&"Master", &"Ritual Environment", &"Ritual Effects"]
+const SOUND_IDS := [&"master", &"environment", &"effects", &"music"]
+const SOUND_BUSES := [&"Master", &"Ritual Environment", &"Ritual Effects", &"Ritual Music"]
 var mix: Node
 var menu: Node
 var stage: String
@@ -36,7 +36,7 @@ func _journey() -> void:
 	events = root.get_node("Events")
 	var acc: Node = root.get_node("Accessibility")
 	var raw_save := FileAccess.get_file_as_string(acc.FILE)
-	var initial: Array = [0,60,80] if stage == "muted" else [100,100,100]
+	var initial: Array = [0,60,80,70] if stage == "muted" else [100,100,100,100]
 	if not expect(_levels() == initial and _buses_match(), "actual bus levels restored before the first sound"): return
 	await press(START)
 	if not await reach(menu._settings): return
@@ -45,7 +45,12 @@ func _journey() -> void:
 	var ru: bool = stage in ["set","future","invalid"]
 	if ru != (lang.current == "ru"):
 		if not await click(menu._russian if ru else menu._english): return
-	if not await reach(menu._sound): return
+	# Audio shares a horizontal row with Graphics and Local profile.
+	# D-pad down now lands on the centre column; move left within that row.
+	for j in 16:
+		if menu._sound.has_focus() or menu._graphics_button.has_focus() or menu._profile_button.has_focus(): break
+		await press(DOWN)
+	if not await reach(menu._sound, LEFT, 3): return
 	await press(A)
 	var panel: Control = menu._sound_page
 	var lower := []
@@ -69,27 +74,29 @@ func _journey() -> void:
 			var rect := row.get_global_rect().grow(1)
 			fits = fits and title.size.x >= ink - 1 and rect.encloses(lower[i].get_global_rect()) and rect.encloses(raise[i].get_global_rect()) and not title.get_global_rect().intersects(lower[i].get_global_rect()) and value.text == "%d%%" % initial[i]
 		var first: Label = rows[0].get_child(0)
-		if not expect(fits and first.tr(first.text) == ("Общая громкость" if ru else "Master volume"), "localized rows, labels, buttons and figures fit %s" % size): return
+		if not expect(fits and panel.tr("Music") == ("Музыка" if ru else "Music") and first.tr(first.text) == ("Общая громкость" if ru else "Master volume"), "localized rows, labels, buttons and figures fit %s" % size): return
 
 	if stage == "corrupt":
 		if not expect(raw_save==FileAccess.get_file_as_string(acc.FILE+".bak") and FileAccess.get_file_as_string(acc.FILE+".corrupt")=="partial", "corrupt audio current restored from previous exact valid bytes; original retained"):return
 		await press(A)
-		if not expect(_levels() == [90,100,100] and _buses_match() and not panel._note.visible and FileAccess.get_file_as_string(acc.FILE)!=raw_save and FileAccess.get_file_as_string(acc.FILE+".bak")==raw_save, "recovered settings remain writable and audio changes durably"): return
+		if not expect(_levels() == [90,100,100,100] and _buses_match() and not panel._note.visible and FileAccess.get_file_as_string(acc.FILE)!=raw_save and FileAccess.get_file_as_string(acc.FILE+".bak")==raw_save, "recovered settings remain writable and audio changes durably"): return
 		_finish()
 		return
 	if stage in ["future","oversize"]:
 		await press(A)
-		if not expect(_levels() == [90,100,100] and _buses_match() and panel._note.is_visible_in_tree() and FileAccess.get_file_as_string(acc.FILE) == raw_save, "unwritable configuration preserved; audio still changes for this session"): return
+		if not expect(_levels() == [90,100,100,100] and _buses_match() and panel._note.is_visible_in_tree() and FileAccess.get_file_as_string(acc.FILE) == raw_save, "unwritable configuration preserved; audio still changes for this session"): return
+		var music_error: int = mix.choose_volume(&"music",0)
+		if not expect(music_error != OK and mix.volume(&"music")==0 and AudioServer.is_bus_mute(AudioServer.get_bus_index(SOUND_BUSES[3])) and FileAccess.get_file_as_string(acc.FILE)==raw_save, "music remains session-mutable without overwriting protected future/oversize profile bytes"): return
 		_finish()
 		return
 	if stage == "invalid":
 		await press(A)
-		if not expect(_levels() == [90,100,100] and _buses_match() and not panel._note.visible, "invalid field uses safe default; valid v1 remains writable"): return
+		if not expect(_levels() == [90,100,100,100] and _buses_match() and not panel._note.visible, "invalid field uses safe default; valid v1 remains writable"): return
 		_finish()
 		return
 	if stage == "set":
 		for _i in 10: await press(A)
-		if not expect(_levels() == [0,100,100] and lower[0].has_focus() and _buses_match(), "master mute keeps child levels, mute truly silences even while paused"): return
+		if not expect(_levels() == [0,100,100,100] and lower[0].has_focus() and _buses_match(), "master mute keeps child levels, mute truly silences even while paused"): return
 		await press(DOWN)
 		if not expect(lower[1].has_focus(), "environment minus reached by D-pad"): return
 		for _i in 4: await press(A)
@@ -97,8 +104,11 @@ func _journey() -> void:
 		if not expect(lower[2].has_focus(), "effects minus reached by D-pad"): return
 		for _i in 3: await press(A)
 		await press(RIGHT); await press(A)
+		await press(LEFT); await press(DOWN)
+		if not expect(lower[3].has_focus(), "music minus reached by D-pad"): return
+		for _i in 3: await press(A)
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(acc.FILE))
-		if not expect(_levels() == [0,60,80] and _buses_match() and data.get("extras") == "keep" and not panel._note.visible, "independent bus gains saved without overwriting existing v1 options"): return
+		if not expect(_levels() == [0,60,80,70] and _buses_match() and data.get("extras") == "keep" and not panel._note.visible, "independent bus gains saved without overwriting existing v1 options"): return
 		await key(KEY_ESCAPE)
 		if not expect(paused and menu._sound.has_focus() and menu._settings_page.visible, "Escape returns to the Audio launcher in Settings"): return
 		_finish()

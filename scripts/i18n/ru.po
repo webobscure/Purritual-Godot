@@ -1691,6 +1691,9 @@ msgstr "Звук"
 msgid "Master volume"
 msgstr "Общая громкость"
 
+msgid "Music"
+msgstr "Музыка"
+
 msgid "Environment"
 msgstr "Окружение"
 

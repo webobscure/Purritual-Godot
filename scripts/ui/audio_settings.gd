@@ -2,8 +2,8 @@ extends PanelContainer
 ## Child of the existing pause, never a new pause owner. The mixer changes now,
 ## not when the panel closes; channels at zero use a real bus mute.
 signal closed
-const GROUPS := [&"master", &"environment", &"effects"]
-const CAPTIONS := ["Master volume", "Environment", "Sound effects"]
+const GROUPS := [&"master", &"environment", &"effects", &"music"]
+const CAPTIONS := ["Master volume", "Environment", "Sound effects", "Music"]
 const STEP := 10
 var _numbers: Array[Label] = []
 var _first: Button

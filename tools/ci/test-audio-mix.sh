@@ -16,7 +16,7 @@ printf '%s\n' '{"version":1,"extras":"keep"}' > "$file"
 for stage in normal set muted invalid future oversize corrupt; do
 	export PURRITUAL_AUDIO_STAGE="$stage"
 	case "$stage" in
-		invalid) printf '%s\n' '{"version":1,"volume_master":"0","volume_environment":1.5,"volume_effects":110}' > "$file";;
+		invalid) printf '%s\n' '{"version":1,"volume_master":"0","volume_environment":1.5,"volume_effects":110,"volume_music":-1}' > "$file";;
 		future) printf '%s\n' '{"version":2,"untouched":true}' > "$file";;
 		oversize) python3 -c 'import json;print(json.dumps({"version":3,"x":"x"*16400}))' > "$file";;
 		corrupt) printf 'partial' > "$file";;

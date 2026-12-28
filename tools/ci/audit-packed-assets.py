@@ -21,7 +21,9 @@ verifier=importlib.util.module_from_spec(spec);spec.loader.exec_module(verifier)
 CC='CC BY 3.0 source derivative; credit Jonas Dichelle; see CREDITS_LICENSE_AUDIT.md; original LICENSE.html preservation outstanding'
 PROJECT='Project-authored procedural asset; repository design/build provenance (not independent authorship certification)'
 LOGO='assets/ui/purritual_mark.svg.import'
+SCORE={f'assets/audio/score/{name}.ogg.import' for name in ('threshold','ashen_crown','first_breath')}
 ASSETS={
+ **{path:PROJECT+'; original score, additive synthesis and composed events in tools/audio/render_ritual_score.py; no external samples' for path in SCORE},
  LOGO:PROJECT+'; exact original landing-page mark, see TITLE_MENU.md',
  'assets/models/cats/c2_cat/export/c2_cat.glb.import':CC,
  'assets/models/cats/c2_cat/export/c2_coat_mask.png.import':CC+' (source calico-zone mask)',
@@ -43,7 +45,7 @@ ASSETS={
  'assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import':PROJECT+'; original boss art revision',
  **{f'assets/audio/districts/{name}.res':PROJECT+'; AUDIO_MIX.md, original nonmusical generated PCM' for name in ('forest','graveyard','ruins','swamp')},
 }
-HISTORICAL_MISSING={LOGO,'assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}
+HISTORICAL_MISSING=SCORE|{LOGO,'assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}
 
 
 def entries(data):

@@ -33,3 +33,6 @@
 
 # Original website sigil, exact logo only.
 /assets/ui/purritual_mark.svg*
+
+# Original scored Ogg/Vorbis streams and importer configuration.
+/assets/audio/score/*.ogg*

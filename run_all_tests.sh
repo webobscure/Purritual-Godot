@@ -805,6 +805,21 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "audio_mix_journey" =~ $
 	rm -f "$MIX_LOG"
 fi
 
+# Original authored score, real master PCM/mute, loop decode and transitions.
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "ritual_score" =~ $ONLY ]]; then
+	echo
+	echo "=== RITUAL SCORE ==="
+	SUITES=$((SUITES + 1))
+	SCORE_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" "$HERE/tools/ci/test-ritual-score.sh" >"$SCORE_LOG" 2>&1; then
+		FAILED+=("RITUAL SCORE")
+		tail -40 "$SCORE_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$SCORE_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$SCORE_LOG")))
+	rm -f "$SCORE_LOG"
+fi
+
 # Persistent large cursor uses native hotspots and unchanged real input coordinates.
 if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "cursor_journey" =~ $ONLY ]]; then
 	echo

@@ -20,11 +20,14 @@ const WarningSfx := preload("res://scripts/audio/hostile_warning_sfx.gd")
 
 # Only routing and bus gains are settings. Never silence the event dispatcher
 # or change voice admission in response to a mute: warnings also have visuals.
-const BUS_NAMES := {&"master": &"Master", &"environment": &"Ritual Environment", &"effects": &"Ritual Effects"}
+const BUS_NAMES := {&"master": &"Master", &"environment": &"Ritual Environment", &"effects": &"Ritual Effects", &"music": &"Ritual Music"}
 signal volume_changed
 # Non-event district beds never occupy these eight voices. These two tiny
 # presentation hooks do not alter any one-shot admission or bus settings.
 signal voice_admitted(priority: int)
+## Music only yields to an admitted high-priority cue on an audible SFX bus.
+signal score_duck_requested(priority: int)
+signal audio_enabled_changed(enabled: bool)
 signal all_sounds_stopped
 const DistrictBank := preload("res://scripts/presentation/district_ambience_bank.gd")
 var _district_bank: Dictionary = {}
@@ -262,6 +265,8 @@ func _play_on(event_name: String, group: StringName) -> bool:
 	_last_start[event_name] = now
 	admitted += 1
 	voice_admitted.emit(priority)
+	if priority >= Priority.HIGH and volume(group) > 0:
+		score_duck_requested.emit(priority)
 	return true
 
 ## An idle voice if there is one; else the voice of the lowest-priority sound not above
@@ -341,7 +346,9 @@ func reset_stats() -> void:
 	stolen = 0
 
 func set_enabled(on: bool) -> void:
+	if on == _enabled: return
 	_enabled = on
+	audio_enabled_changed.emit(on)
 
 ## Every sound stopped at once (a test's exit: see tests/test_exit.gd).
 func stop_all() -> void:
