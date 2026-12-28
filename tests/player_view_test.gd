@@ -82,6 +82,27 @@ func _alone() -> void:
 		ok_clips = ok_clips and good
 		if not good: detail.append(c)
 	check("nine clips with their lengths; the five cycles loop, the four one-shots do not", ok_clips, str(detail))
+	# Read the actual imported run track, not constants copied from the build.
+	# During the weighted contact segment the foot must counter the normal
+	# 6 m/s body without oscillating the stage at the old 6.9 cycles/s.
+	var run := v.anim_player.get_animation("run")
+	var stride_ok := true
+	for side in ["foot_L","foot_R"]:
+		var track := run.find_track(NodePath("%s:%s" % [PlayerView.SKEL,side]), Animation.TYPE_POSITION_3D)
+		if track < 0:
+			stride_ok = false
+			continue
+		var start := 0.0 if side == "foot_L" else 4.0/24.0
+		var first := run.position_track_interpolate(track,start)
+		var prev := first
+		for i in range(1,7):
+			var at := run.position_track_interpolate(track,start+float(i)/48.0)
+			var ground_speed := at.distance_to(prev)*48.0*PlayerView.RUN_TIME_SCALE
+			stride_ok = stride_ok and absf(ground_speed-6.0)<0.12
+			prev=at
+		stride_ok = stride_ok and prev.distance_to(first)>.60
+	check("both imported stance tracks cancel ordinary body travel without frantic cycling",
+		stride_ok and PlayerView.RUN_TIME_SCALE/run.length<4.0)
 	var skinned := v._model.find_children("*", "MeshInstance3D", true, false)
 	check("8 original skinned body parts", skinned.size() == 8 and skinned.all(func(m: MeshInstance3D) -> bool: return m.skin != null), "%d" % skinned.size())
 	check("one rigid staff and two equipped gloves, not a changed skin", v.find_children("*", "MeshInstance3D", true, false).size() == 11 \
@@ -305,6 +326,9 @@ func _in_game() -> void:
 	await _phys(20)
 	check("…and runs carrying, at the carry speed", view.carrying and view.pose == PlayerView.POSE_MOVE
 		and absf(Vector2(p.velocity.x, p.velocity.z).length() - speed0 * p._carry_factor()) < 0.05)
+	var carry_cadence := float(view.tree.get("parameters/loco_speed/scale"))
+	check("carrying sets cadence from actual movement, not the unladen maximum",
+		absf(carry_cadence*PlayerView.RUN_STANCE_SPEED-Vector2(p.velocity.x,p.velocity.z).length()) < .12)
 	_hold("move_left", false)
 	await _phys(30)
 	# D12-B3.1/B3.2: the cat is drawn in the hands, the gameplay cat stays on the anchor; the

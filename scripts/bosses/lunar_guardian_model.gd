@@ -123,6 +123,8 @@ var _sigil:StandardMaterial3D
 var _supports:Array=[]
 var _foot_supports:Array=[]
 var _spheres:Array=[]
+const STRIDE_M := 1.47
+var _measured_stride := false
 var _state:=STATE_IDLE
 var _age:=0.
 var _duration:=.75
@@ -396,6 +398,9 @@ func _set_pose(delta:float)->void:
 		STATE_CHASE:
 			step=sin(_age*8.9)*.26;lift=absf(sin(_age*8.9))*.018
 			pitch=-.032;tail_turn*=1.8
+			if _measured_stride:
+				lift = 0.
+				tail_turn = sin(ground_stride.phase*TAU)*.15*ground_stride.weight
 		STATE_WINDUP:
 			var brace:=smoothstep(0.,.90,u)
 			stretch=1.-(.105 if wide else .075)*brace
@@ -427,9 +432,30 @@ func _set_pose(delta:float)->void:
 		var active:=fore and (wide or i==1)
 		var a:=step*paired-(sweep if active else 0.)
 		var b:float=-maxf(0.,step*paired)*.55+(fold if active else 0.)
-		_upper[i].rotation.x=lerpf(_upper[i].rotation.x,a,k)
+		if _measured_stride and _state == STATE_CHASE:
+			var foot := ground_stride.paw(i, STRIDE_M, .17)
+			# Solve a two-link sagittal chain. The hind legs flex opposite
+			# the forelegs, rather than all four knees cycling together.
+			var knee := _lower[i].position
+			var ankle := Vector3(0.,-1.025,-.13 if fore else .12)
+			var rest := knee + ankle
+			var target := Vector2(rest.z + foot.x, -rest.y-foot.y)
+			var l1 := Vector2(knee.z,knee.y).length()
+			var l2 := Vector2(ankle.z,ankle.y).length()
+			var d := clampf(target.length(), absf(l1-l2)+.001, l1+l2-.001)
+			var along := (l1*l1-l2*l2+d*d)/(2.*d)
+			var bend := sqrt(maxf(0.,l1*l1-along*along))*(-1. if fore else 1.)
+			var dir := target.normalized()
+			var pivot := dir*along + Vector2(-dir.y,dir.x)*bend
+			var shin := dir*d-pivot
+			a = atan2(knee.z,-knee.y)-atan2(pivot.x,pivot.y)
+			b = atan2(ankle.z,-ankle.y)-atan2(shin.x,shin.y)-a
+			_upper[i].rotation.x=a
+			_lower[i].rotation.x=b
+		else:
+			_upper[i].rotation.x=lerpf(_upper[i].rotation.x,a,k)
+			_lower[i].rotation.x=lerpf(_lower[i].rotation.x,b,k)
 		_upper[i].rotation.z=lerpf(_upper[i].rotation.z,(-1. if i%2 else 1.)*spread if active else 0.,k)
-		_lower[i].rotation.x=lerpf(_lower[i].rotation.x,b,k)
 	_tail[0].rotation.y=lerpf(_tail[0].rotation.y,tail_turn,k)
 	_tail[0].rotation.x=lerpf(_tail[0].rotation.x,tail_pitch,k)
 	_tail[1].rotation.y=lerpf(_tail[1].rotation.y,-tail_turn*.58,k)
@@ -454,6 +480,7 @@ func _fall(delta:float)->void:
 
 func _process(delta:float)->void:
 	delta=maxf(0.,delta);_age+=delta
+	_measured_stride = sample_ground_stride(_state == STATE_CHASE, delta, STRIDE_M)
 	if _state==STATE_DEFEAT:
 		_fall(delta)
 	else:_set_pose(delta)

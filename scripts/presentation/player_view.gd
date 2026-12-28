@@ -73,10 +73,12 @@ const RITUAL_HOLD_S := 0.07
 const RITUAL_END_S := 0.22
 const RITUAL_LIBRARY := &"ritual_gesture"
 enum RitualGesturePhase { IDLE, WINDUP, RELEASED }
-## Locomotion speeds up to this much at full speed. The run's planted foot sweeps 0.44 m in
-## 5 frames at 24 fps (2.11 m/s); x2.3 puts it at 4.9 m/s under a body moving at 6 m/s
-## (D12-B2.1: measured in the game, see docs/reports/D12-B2.1-CULTIST-ANIMATION-POLISH.md).
-const RUN_TIME_SCALE := 2.3
+## The authored run sweeps the stance foot 0.64 m in 3/24 s. At ordinary
+## 6 m/s the visual clip needs only 1.172x rather than frantic 2.3x. Sample
+## the actual body speed for carry and speed builds: the view is a reader
+## only, and the animations cannot move the CharacterBody or change its hits.
+const RUN_STANCE_SPEED := 0.64 * 24.0 / 3.0
+const RUN_TIME_SCALE := 6.0 / RUN_STANCE_SPEED
 ## The damage flash: colour, the first strong beat and its strength, then the pulse.
 const FLASH := Color(1.0, 0.36, 0.22)
 const FLASH_HIT_S := 0.15
@@ -128,6 +130,7 @@ var ritual_gesture_weight: float = 0.0
 var ritual_pose_weight: float = 0.0
 var ritual_gesture_uses_head: bool = false
 
+var _motion_owner: CharacterBody3D
 var _last_pos := Vector3.INF
 var _last_yaw := 0.0
 var _eye_fade := 1.0
@@ -151,6 +154,10 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
+	var owner_node := get_parent()
+	while owner_node != null and not owner_node is CharacterBody3D:
+		owner_node = owner_node.get_parent()
+	_motion_owner = owner_node as CharacterBody3D
 	anim_player = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	for n in LOOPS:
@@ -573,8 +580,17 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	var moving := pose == POSE_MOVE
 	var blend := speed01 if moving else 0.0
+	var cadence := lerpf(1.0, RUN_TIME_SCALE, blend)
+	if moving and is_instance_valid(_motion_owner):
+		var planar := Vector2(_motion_owner.velocity.x, _motion_owner.velocity.z).length()
+		# speed01 is relative to the *unladen* speed. At 4–5 m/s with a
+		# cat this is still a full stride; slow the same gait instead of
+		# ghosting the short walk and long run clips together.
+		blend = maxf(blend, smoothstep(1.0, 3.05, planar))
+		var sprint := clampf(planar / RUN_STANCE_SPEED, 0.46, 1.95)
+		cadence = lerpf(cadence, sprint, smoothstep(0.65, 1.0, blend))
 	tree.set("parameters/loco/blend_position", blend)
-	tree.set("parameters/loco_speed/scale", lerpf(1.0, RUN_TIME_SCALE, blend))
+	tree.set("parameters/loco_speed/scale", cadence)
 	_approach("parameters/dash_mix/blend_amount", 1.0 if pose == POSE_DASH else 0.0, 14.0, delta)
 	_approach("parameters/carry_mix/blend_amount", 1.0 if carrying else 0.0, 10.0, delta)
 	advance_ritual_gesture(delta)
@@ -586,7 +602,7 @@ func _process(delta: float) -> void:
 	if dead:
 		_eye_fade = maxf(0.0, _eye_fade - delta * 0.8)
 		for m in _eye_materials:
-			m.emission_energy_multiplier = 2.5 * _eye_fade
+			m.emission_energy_multiplier = EYE_ENERGY * _eye_fade
 
 func _apply_glow() -> void:
 	super._apply_glow()

@@ -2,6 +2,10 @@ extends "res://scripts/enemy/enemy_view.gd"
 ## Stone pilgrim turned fortress: a wide bronze-rimmed slab on the front and an
 ## exposed hexagonal heart in the rear. The two sides differ in outline as
 ## well as colour. Local -Z is precisely the gameplay shield direction.
+const DistrictMotion:=preload("res://scripts/enemy/district_actor_motion.gd")
+var _gait:=DistrictMotion.new()
+var _legs:Array[MeshInstance3D]=[]
+var _boots:Array[MeshInstance3D]=[]
 var _shield_face: MeshInstance3D
 var _shield_ink: Material
 var _shield_flash := 0.0
@@ -31,8 +35,8 @@ func _build() -> void:
 		shoulder.rotation.z = side*.16
 		_box(_pivot,"Arm"+suffix,Vector3(.26,.65,.38),Vector3(side*.62,.89,-.06),stone)
 		_box(_pivot,"Gauntlet"+suffix,Vector3(.33,.31,.4),Vector3(side*.61,.62,-.13),pale)
-		_box(_pivot,"Leg"+suffix,Vector3(.39,.48,.42),Vector3(side*.26,.29,.03),stone)
-		_box(_pivot,"Foot"+suffix,Vector3(.43,.19,.63),Vector3(side*.26,.105,-.07),dark)
+		_legs.append(_box(_pivot,"Leg"+suffix,Vector3(.39,.48,.42),Vector3(side*.26,.29,.03),stone))
+		_boots.append(_box(_pivot,"Foot"+suffix,Vector3(.43,.19,.63),Vector3(side*.26,.105,-.07),dark))
 		var eye := _box(_pivot,"Eye"+suffix,Vector3(.15,.06,.045),Vector3(side*.15,1.64,-.28),heart)
 		_eyes.append(eye)
 		# Rear ribs expose a hollow middle and the protruding heart.
@@ -110,9 +114,26 @@ func guard_flash(_saved: int) -> void:
 
 func update(enemy: Enemy, delta: float) -> void:
 	super.update(enemy,delta)
-	# Heavy, grounded movement instead of the default airborne, rubbery bob.
-	_pivot.position.y *= .28
-	_pivot.rotation.x *= .55
+	if _dying:return
+	# Rock the armour over its support, rather than translating two stationary
+	# block feet up and down along with the entire shield.
+	_gait.walk(enemy,delta,1.02,_phase/TAU)
+	var w:=enemy.windup_progress() if enemy.state==Enemy.State.WINDUP else 0.
+	var cycle:=_gait.phase*TAU
+	var detail:=0.0 if Accessibility.reduced else 1.0
+	_pivot.scale=Vector3.ONE
+	_pivot.position=Vector3(.045*sin(cycle)*_gait.gait_weight*detail,-.033*w+.017*cos(2*cycle)*_gait.gait_weight*detail,0)
+	_pivot.rotation=Vector3(.046*w,0,-.026*sin(cycle)*_gait.gait_weight*detail)
+	var inverse:=_pivot.transform.affine_inverse()
+	for i in 2:
+		var s:=-1. if i==0 else 1.
+		var step:=_gait.step(.5*i,.115)
+		var feet:=Vector3(s*.26,.095,-.07)+step
+		var knee:=_pivot.transform*Vector3(s*.26,.538,.025)
+		var ankle:=feet+Vector3(0,.034,.07)
+		_boots[i].transform=inverse*Transform3D(Basis.IDENTITY,feet)
+		var d:=knee-ankle
+		_legs[i].transform=inverse*Transform3D(Basis(Quaternion(Vector3.UP,d.normalized())).scaled_local(Vector3(1,d.length()/.48,1)),(knee+ankle)*.5)
 	if _shield_flash > 0.0:
 		_shield_flash -= delta
 		if _shield_flash <= 0.0 or Accessibility.reduced or not enemy.active: _reset_shield()

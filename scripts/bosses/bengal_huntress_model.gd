@@ -18,6 +18,8 @@ const EYE := Color("#a9bc73")
 const HIP_AT := [Vector3(-.57,1.92,-1.02),Vector3(.57,1.92,-1.02),Vector3(-.58,1.82,1.12),Vector3(.58,1.82,1.12)]
 const PAW_AT := [Vector3(-.65,.16,-1.43),Vector3(.65,.16,-1.28),Vector3(-.65,.16,1.38),Vector3(.65,.16,1.57)]
 const STRIDE_S := .70
+const STRIDE_M := 1.55
+var _measured_stride := false
 const HIT_S := .17
 
 class Sculpt:
@@ -337,6 +339,14 @@ func _pose_for(state:String,u:float)->Dictionary:
 			for i in 4:
 				var phase:=_age*TAU/STRIDE_S+(0. if i in [0,3] else PI)
 				feet[i]+=Vector3(0,.20*maxf(0.,sin(phase)),.28*cos(phase))
+			if _measured_stride:
+				var settle := ground_stride.weight
+				p.lower = -.04 * settle
+				p.pitch = -.018 * settle
+				p.tail_yaw = .10 * sin(ground_stride.phase * TAU) * settle
+				for i in 4:
+					var contact := ground_stride.paw(i, STRIDE_M, .23)
+					feet[i] = PAW_AT[i] + Vector3(0,contact.y,contact.x)
 		STATE_WINDUP:
 			var q:=smoothstep(0.,1.,u)
 			p.lower=-.37*q;p.pitch=-.10*q;p.head=-.16*q;p.neck_z=-.12*q;p.tail_pitch=.20*q;p.tail_yaw=-.08*q
@@ -432,6 +442,7 @@ func _ground_fall()->void:
 
 func _process(delta:float)->void:
 	delta=maxf(0.,delta);_age+=delta
+	_measured_stride = sample_ground_stride(_state == STATE_CHASE, delta, STRIDE_M)
 	var u:=clampf(_age/_duration,0.,1.)
 	var wanted:=_pose_for(_state,u)
 	var blend:=smoothstep(0.,.21,u) if _state not in [STATE_CHASE,STATE_IDLE] else clampf(_age/.16,0.,1.)

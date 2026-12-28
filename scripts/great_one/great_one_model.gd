@@ -48,12 +48,19 @@ var _fur_materials: Array[BaseMaterial3D] = []
 var _eye_materials: Array[BaseMaterial3D] = []
 var _flash_left: float = 0.0
 var _current_state: String = ""
+const CHASE_STRIDE_M := 1.85
 
 func _ready() -> void:
 	_build()
 	play_state(STATE_IDLE)
 
 func _process(delta: float) -> void:
+	var chasing := _current_state == STATE_CHASE
+	if sample_ground_stride(chasing, delta, CHASE_STRIDE_M) and chasing and _anim != null:
+		# The Fold keeps its authored GLB shuffle. Only its playback cadence
+		# follows the real closing distance; a committed attack never does.
+		var duration := _anim.get_animation(STATE_CHASE).length
+		_anim.speed_scale = clampf(ground_stride.speed*duration/CHASE_STRIDE_M, 0., 3.)
 	if _flash_left <= 0.0:
 		return
 	_flash_left = maxf(0.0, _flash_left - delta * 1000.0)
@@ -69,6 +76,7 @@ func play_state(state: String, duration_ms: float = 0.0) -> void:
 	if _anim == null or not _anim.has_animation(state):
 		return
 	_current_state = state
+	_anim.speed_scale = 1.0
 	var speed := 1.0
 	if duration_ms > 0.0:
 		var clip := _anim.get_animation(state)

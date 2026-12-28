@@ -141,9 +141,13 @@ static func _build(wrist: Vector3, radius: float, knife: bool) -> ArrayMesh:
 	# an opposing thumb crossing diagonally on the other (not a torus/fist).
 	_loft(st,[wrist,wrist.lerp(palm,0.52),palm],[0.021,0.031,0.033],[0.022,0.030,0.040],Vector3.UP,LEATHER,8)
 	_loft(st,[wrist.lerp(palm,0.28),wrist.lerp(palm,0.36)],[0.028,0.030],[0.028,0.029],Vector3.UP,SEAM,8)
-	for i in 3:
-		var widths := PackedFloat32Array([0.012,0.014,0.012,0.0105]) if i < 2 else PackedFloat32Array([0.011,0.013,0.011,0.009])
-		_finger(st,normal,across,radius+0.006,0.021-i*0.022,-0.004,[22,71,122,168-i*7],widths,FINGERS)
+	# Four staggered fingers, an opposing thumb, and a tapered little finger:
+	# knuckles wrap the existing handle without moving either weapon socket.
+	for i in 4:
+		var gauge := [0.0112,0.0118,0.0105,0.0086]
+		var g: float = gauge[i]
+		var widths := PackedFloat32Array([g,g*1.14,g*.96,g*.79])
+		_finger(st,normal,across,radius+0.006,0.023-i*0.0178,-0.004,[22,71,122,168-i*7],widths,FINGERS)
 	_finger(st,normal,across,radius+0.009,0.034,-0.024,[-8,-53,-98,-142],[0.015,0.016,0.014,0.010],THUMB)
 	st.commit(mesh)
 	if knife:

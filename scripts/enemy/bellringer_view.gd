@@ -1,6 +1,9 @@
 extends "res://scripts/enemy/enemy_view.gd"
 ## Distinct low-poly ossuary figure, with an articulated bell hand. A crescent
 ## of separate mint glyphs identifies invocation, not a red damage area.
+const DistrictMotion:=preload("res://scripts/enemy/district_actor_motion.gd")
+var _load_swing:=DistrictMotion.new()
+var _clapper:MeshInstance3D
 var _arm: Node3D
 var _bell: Node3D
 var _summon_mark: Node3D
@@ -60,7 +63,7 @@ func _build() -> void:
 	_piece(_bell,"FlaredBronze",Resources.cylinder(.16,.29,.29,10),Vector3(0,-.365,0),brass)
 	_piece(_bell,"ThickLip",Resources.cylinder(.30,.305,.06,10),Vector3(0,-.525,0),edge)
 	_piece(_bell,"Mouth",Resources.cylinder(.25,.25,.014,10),Vector3(0,-.560,0),hollow)
-	_piece(_bell,"Clapper",Resources.sphere(.075,6,8),Vector3(0,-.574,0),edge)
+	_clapper=_piece(_bell,"Clapper",Resources.sphere(.075,6,8),Vector3(0,-.574,0),edge)
 	_tail=_piece(_pivot,"UnusedTail",Resources.box(Vector3(.05,.05,.05)),Vector3.ZERO,cloak)
 	_tail.hide()
 	_eye_material=_eyes[0].material_override
@@ -110,4 +113,11 @@ func update(enemy: Enemy,dt: float) -> void:
 	var w := enemy.windup_progress() if enemy.windup_kind()==&"bell_summon" else 0.0
 	var lift := lerpf(0.0,-1.15,w)
 	_arm.rotation.x=lerpf(_arm.rotation.x,lift,minf(dt*14.0,1.0))
-	_bell.rotation.z=sin(_t*12.0)*.20*w if not Accessibility.reduced else 0.0
+	# The hand lifts the loop; a weighted bell hangs below it. The clapper
+	# trails the shell so the old whole-object side-to-side wiggle is gone.
+	var local_velocity:=enemy.model_root.global_basis.inverse()*enemy.velocity
+	var rest:=Vector2(-_pivot.rotation.x-_arm.rotation.x,0)*.66
+	var angles:=_load_swing.hang(local_velocity,dt,rest,Vector2(.065*sin(_t*11.0)*w,.10*sin(_t*9.0)*w),Accessibility.reduced)
+	_bell.rotation=Vector3(angles.x,0,angles.y)
+	var tip:=Vector3(_load_swing.swing_speed.y*.025,0,-_load_swing.swing_speed.x*.025).limit_length(.072) if not Accessibility.reduced else Vector3.ZERO
+	_clapper.position=Vector3(0,-.574,0)+tip

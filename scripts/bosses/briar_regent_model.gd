@@ -106,7 +106,9 @@ class Carve:
 
 var _rig: Node3D
 var _head: Node3D
+const STRIDE_M := 1.48
 var _legs: Array[Node3D] = []
+var _hip_heights: Array[float] = []
 var _tail: Array[Node3D] = []
 var _paw: Node3D
 var _fur: StandardMaterial3D
@@ -322,6 +324,7 @@ func _make_legs() -> void:
 		var joint := _joint(_rig,["FrontLeft","FrontRight","BackLeft","BackRight"][i],
 				Vector3(side*(0.61 if front else 0.65),1.97,-0.86 if front else 0.98))
 		_legs.append(joint)
+		_hip_heights.append(joint.position.y)
 		var leg := Carve.new()
 		if front:
 			leg.sweep([Vector3(0,0.41,0.12),Vector3(0,0.0,0),Vector3(side*0.06,-0.50,0.13),
@@ -428,6 +431,7 @@ func body_points() -> Array[Vector4]:
 func _process(delta: float) -> void:
 	delta = maxf(0.0,delta)
 	_age += delta
+	var measured := sample_ground_stride(_state == STATE_CHASE, delta, STRIDE_M)
 	var t := clampf(_age/_duration,0,1)
 	var pulse := sin(_age*2.35)
 	var lift := 0.0; var neck := 0.0; var step := 0.0; var reach := 0.0; var stretch := 1.0
@@ -438,6 +442,9 @@ func _process(delta: float) -> void:
 		STATE_CHASE:
 			step = sin(_age*8.6)*0.22; lift = absf(sin(_age*8.6))*0.038
 			neck = -0.035; tail_yaw *= 2.2
+			if measured:
+				lift = 0.0
+				tail_yaw = sin(ground_stride.phase*TAU) * .10 * ground_stride.weight
 		STATE_WINDUP:
 			var brace := smoothstep(0.0,0.86,t)
 			stretch -= 0.10*brace; neck = -0.22*brace
@@ -457,7 +464,9 @@ func _process(delta: float) -> void:
 		var roll := smoothstep(0.0,1.0,(_age-0.16)/0.82)
 		_rig.scale = Vector3.ONE; _rig.rotation.z = -1.40*roll
 		_head.rotation = Vector3.ZERO
-		for leg in _legs: leg.rotation = Vector3.ZERO
+		for i in _legs.size():
+			_legs[i].rotation = Vector3.ZERO
+			_legs[i].position.y = _hip_heights[i]
 		for tail in _tail: tail.rotation = Vector3.ZERO
 		if _age-delta < 1.01:
 			# Actual vertices, not a guessed root offset: the shoulder/hip meets the
@@ -480,7 +489,14 @@ func _process(delta: float) -> void:
 		for i in _legs.size():
 			var sign_v := 1.0 if i in [0,3] else -1.0
 			var angle := sign_v*step + (reach if i == 1 else -0.14*reach if i == 0 else 0.0)
-			_legs[i].rotation.x = lerpf(_legs[i].rotation.x,angle,k)
+			if measured and _state == STATE_CHASE:
+				var foot := ground_stride.paw(i, STRIDE_M, .125)
+				angle = -asin(clampf(foot.x/1.76, -.6, .6))
+				_legs[i].rotation.x = angle
+				_legs[i].position.y = _hip_heights[i] + foot.y - 1.76*(1.-cos(angle))
+			else:
+				_legs[i].rotation.x = lerpf(_legs[i].rotation.x,angle,k)
+				_legs[i].position.y = lerpf(_legs[i].position.y, _hip_heights[i], k)
 		for i in _tail.size():
 			_tail[i].rotation.y = lerpf(_tail[i].rotation.y,tail_yaw*(1.0-0.12*i),k)
 			_tail[i].rotation.x = lerpf(_tail[i].rotation.x,tail_pitch*(1.0-0.23*i),k)

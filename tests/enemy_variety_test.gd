@@ -439,7 +439,9 @@ func _kinds_log(seed: int, cats: bool) -> Array:
 	Events.enemy_spawned.connect(on_spawn)
 	var most := {}
 	var guard := 0
-	while log.size() < 40 and guard < 4800:
+	# Later native rosters can take more than 80 simulated seconds to reach
+	# forty actual births. Preserve the forty-event replay check and caps.
+	while log.size() < 40 and guard < 7200:
 		await get_tree().physics_frame
 		guard += 1
 		var count := {}

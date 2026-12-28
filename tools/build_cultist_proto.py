@@ -468,6 +468,115 @@ def build_boots(coll, mats):
     return objs
 
 
+
+def production_tailoring(objs):
+    """Tailor the bind pose, keeping the original hand/weapon/carry coordinates.
+    Edging and its cloth get the same transform to keep seams closed."""
+    hood = {"Hood", "HoodTrim", "FaceShadow", "EyeL", "EyeR"}
+    for obj in objs:
+        part = obj.name.removeprefix(PREFIX + "_")
+        for v in obj.data.vertices:
+            q = v.co
+            if part in hood:
+                neck = smoothstep(.760, .885, q.z)
+                crown = smoothstep(1.02, 1.28, q.z)
+                # Reduce helmet volume; the offset, falling peak reads as cloth.
+                if part == "Hood":
+                    # Long biased fabric darts meet at the back crown; soften
+                    # the hollow between rolls without denting the face opening.
+                    ang = math.atan2(q.x, -(q.y - .012))
+                    mask = smoothstep(.87, 1.22, abs(ang))
+                    vertical = smoothstep(.805,.865,q.z) * smoothstep(1.286,1.18,q.z)
+                    a = abs(ang) - (1.63 + 1.9*(q.z - .89))
+                    dart = .023*math.exp(-((a+.18)/.19)**2) - .028*math.exp(-(a/.17)**2)
+                    b = abs(ang) - (2.70 - 1.5*(q.z - .98))
+                    dart += .016*math.exp(-((b+.16)/.21)**2) - .020*math.exp(-(b/.21)**2)
+                    length = math.hypot(q.x,q.y-.012)
+                    if length > .01:
+                        q.x += q.x/length * mask * vertical * dart
+                        q.y += (q.y-.012)/length * mask * vertical * dart
+                q.x *= 1.0 - .235 * neck
+                q.y = .012 + (q.y - .012) * (1.0 - .185 * neck)
+                q.x += .048 * crown
+                q.y += .038 * crown
+                q.z -= .089 * crown + .025 * neck
+            elif part in {"Robe", "HemTrim", "Amulet", "AmuletGem", "AmuletCord"}:
+                # A fitted shoulder/chest under the split mantle. The lower
+                # belt/hem stay put; a separate loose sleeve should meet the
+                # torso at the armhole, not vanish halfway into a barrel.
+                chest = smoothstep(.446,.535,q.z) * smoothstep(.788,.685,q.z)
+                q.x *= 1.-.29*chest
+                if q.y < 0:
+                    q.y *= 1.-.30*chest
+                if part not in {"Robe", "HemTrim"}:
+                    continue
+                hem = smoothstep(.425, .075, q.z)
+                front = smoothstep(.03, -.19, q.y)
+                q.x *= 1.0 - .090 * hem
+                q.y *= 1.0 - .135 * hem
+                q.z += (.082 + .096 * front + .030 * smoothstep(.05,.20,abs(q.x))) * hem
+            elif part in {"SleeveL", "SleeveR", "CuffL", "CuffR"}:
+                side = -1 if part.endswith("L") else 1
+                sh = SH_L if side < 0 else SH_R
+                hand = HAND_L if side < 0 else HAND_R
+                axis = hand - sh
+                t = max(0., min(1., (q-sh).dot(axis)/axis.length_squared))
+                centre = sh + axis * t
+                bulge = math.sin(math.pi*t)**2
+                # Taper the sleeve and articulate the back of the elbow between
+                # unchanged wrist/shoulder: no offset to the actual held prop.
+                q[:] = centre + (q-centre)*(1.-.235*t) + Vector((side*.022, .034, .008))*bulge
+        obj.data.update()
+
+
+def build_hood_welts(coll, mats, hood):
+    """Two low sewn panel edges, projected onto the actual tailored hood.
+    The welt shares the hood's weight rule and follows its spring animation.
+    Not a floating gold ornament or a new material/draw surface."""
+    objs = []
+    center = Vector((0, .020, .958))
+    for sign in (-1, 1):
+        path = []
+        # From the upper brow, over the side of the crown, folding to the nape.
+        for i in range(19):
+            u = i/18.
+            arc = math.radians(42. + 161.*u)
+            side = sign*(.44*math.sin(math.pi*u)**.65 + .20)
+            direction = Vector((side,-math.cos(arc),math.sin(arc))).normalized()
+            hit, at, normal, _ = hood.ray_cast(center+direction*1.5, -direction, distance=1.65)
+            if hit:
+                path.append(at + normal*.0015)
+        if len(path)<8:
+            raise RuntimeError("Hood panel projection missed its cloth")
+        bm = bmesh.new()
+        taper = [min(1.,.28 + min(i,len(path)-1-i)*.30) for i in range(len(path))]
+        sweep(bm,path,[.008*t for t in taper],[.004*t for t in taper],
+              up_hint=Vector((1,0,0)),ring=5)
+        o = _new_obj(coll, "HoodWelt" + ("L" if sign<0 else "R"),bm)
+        o.data.materials.append(mats["boot"])
+        objs.append(o)
+    return objs
+
+
+def build_gaiters(coll, mats):
+    """Instep, ankle, calf and cuff match each flat sole. Calf blends back
+    into the pelvis rather than sliding a detached boot below the robe."""
+    objs = []
+    for side in (-1, 1):
+        cx = side * .095
+        sections = [(.034,-.057,.042,.054), (.066,-.040,.049,.059),
+                    (.094,-.014,.042,.043), (.109,-.011,.044,.042),
+                    (.142,-.006,.052,.044), (.178,-.002,.054,.047),
+                    (.185,-.001,.056,.049), (.196,0.,.053,.047),
+                    (.234,.009,.046,.039), (.285,.018,.042,.037)]
+        bm = bmesh.new()
+        mk.loft(bm, [(Vector((cx,y,z)),w,d,1.) for z,y,w,d in sections],
+                axis="z",cap_start=True,cap_end=True,ring_count=12)
+        obj = _new_obj(coll, "Gaiter" + ("L" if side < 0 else "R"), bm)
+        obj.data.materials.append(mats["boot"])
+        objs.append(obj)
+    return objs
+
 def build_capelet(coll, mats):
     """A short cape over the shoulders, open at the front so the amulet shows."""
     sections = [
@@ -504,6 +613,113 @@ def build_capelet(coll, mats):
     t = trim(coll, "CapeletTrim", edge, 0.011, True, mats, keep=lambda p: p.z < 0.765)
     solidify(obj, 0.014)
     return [obj, t]
+
+
+def build_split_yoke(coll, mats):
+    """A centre-back mantle cut away around the sleeve openings.
+    The front neckline is sewn into the existing scarf. The two outer
+    shoulder pieces are made around each moving sleeve below."""
+    objs = []
+    # Back panel is narrower than the shoulder joint separation. It covers the
+    # centre back, not the swept volume of each sleeve. Its upper edge is hidden
+    # by the collar and its spine-weighted gold border follows the cloth.
+    bm = bmesh.new()
+    grid = []
+    for z, width, deep in [(0.810,.125,.146), (.775,.143,.206), (.715,.151,.263), (.655,.153,.283), (.585,.152,.298)]:
+        row=[]
+        for i in range(13):
+            u=(i-6)/6.
+            fold=math.cos(3.0*math.pi*u+.35)
+            row.append(bm.verts.new((width*u,deep-.051*u*u+.006*(1.-u*u)*fold,
+                                     z+.022*u*u+.007*fold*smoothstep(.72,.585,z))))
+        grid.append(row)
+    for a,b in zip(grid[:-1],grid[1:]):
+        for i in range(len(a)-1):bm.faces.new((a[i],b[i],b[i+1],a[i+1]))
+    o=_new_obj(coll,"YokeBack",bm)
+    o.data.materials.append(mats["hood"])
+    loop=max(boundary_loops(o),key=len)
+    edge=trim(coll,"YokeBackTrim",loop,.009,True,mats,keep=lambda p:p.z<.769,step=.030)
+    solidify(o,.013)
+    objs.extend([o,edge])
+    # The scarf itself is the front collar; a hidden pinned seam should
+    # not reintroduce a rigid plate across the overhead throw.
+    return objs
+
+
+def build_shoulder_mantles(coll,mats,objs):
+    """A real split upper mantle, open on its underarm side. Its lower edge
+    inherits the sleeve's exact rigid transform, not the stationary torso.
+    Construct the curved outer panel from the sleeve's radius in bind space;
+    no sleeve can re-emerge through this panel because both share a bone."""
+    out=[]
+    for sign,suffix in ((-1,"L"),(1,"R")):
+        sh=SH_L if sign<0 else SH_R
+        hand=HAND_L if sign<0 else HAND_R
+        axis=(hand-sh).normalized()
+        outward=(Vector((sign,0,0))-axis*axis.dot(Vector((sign,0,0)))).normalized()
+        fore=Vector((0,-1,0));fore=(fore-axis*fore.dot(axis)-outward*fore.dot(outward)).normalized()
+        sleeve=next(o for o in objs if o.name==PREFIX+"_Sleeve"+suffix)
+        # Exact envelope of the existing tailored sleeve. Conservative maximum
+        # radius retains true thickness even on a flexed arm, independent of
+        # the wrist and animation phase.
+        coords=[((v.co-sh).dot(axis),(v.co-sh)-axis*(v.co-sh).dot(axis)) for v in sleeve.data.vertices]
+        bm=bmesh.new();rows=[]
+        for i in range(7):
+            u=i/6.
+            t=(-.025+.168*u)
+            near=[r.length for a,r in coords if abs(a-t)<.032]
+            radius=max(near or [.084])+.013+.014*u
+            if i==0:radius*=.76
+            row=[]
+            for j in range(13):
+                v=(j-6)/6.
+                # A broad flap over the shoulder, hanging down the outside.
+                arc=v*(1.71+0.12*u)
+                direction=outward*math.cos(arc)+fore*math.sin(arc)
+                flutes=(.004*math.cos(4.5*arc+.4)+.003*math.sin(7*arc))*u
+                # t ranges only over the upper sleeve, leaving a deliberate,
+                # rounded sleeve opening rather than trying to simulate collisions.
+                at=t-.026*v*v*u
+                row.append(bm.verts.new(sh+axis*at+direction*(radius+flutes)))
+            rows.append(row)
+        # Sew the exterior cloth into the actual shoulder socket below the
+        # loose sleeve's swept volume. Relax the seam into the moving outer
+        # shoulder. This is continuous fabric, not a detached shoulder pad.
+        # A fixed extended collar would intersect an overhead throw.
+        shoulder=rows[0]
+        bridge=[]
+        pins={}
+        for u,w in [(0.,0.),(.25,.72),(.55,.96),(.80,1.)]:
+            row=[]
+            for j,v in enumerate(shoulder):
+                theta=(j-6)/6.*1.71
+                collar=sh+Vector((-sign*(.021+.006*math.cos(theta)),
+                                   -.019*math.sin(theta),.023+.004*math.cos(theta)))
+                point=collar.lerp(v.co,u)
+                # A shallow gathering fold at the pinned neckline.
+                point.z += .012*math.sin(math.pi*u)*(1.+.25*math.cos(3.*theta))
+                q=bm.verts.new(point);row.append(q);pins[q]=w
+            bridge.append(row)
+        rows=bridge+rows
+        for a,b in zip(rows[:-1],rows[1:]):
+            for j in range(12):
+                # Correct outward normals on each mirrored arm.
+                order=(a[j],b[j],b[j+1],a[j+1])
+                bm.faces.new(order if sign<0 else tuple(reversed(order)))
+        bm.verts.index_update()
+        weights=[pins.get(v,1.) for v in bm.verts]
+        o=_new_obj(coll,"Mantle"+suffix,bm);o.data.materials.append(mats["hood"])
+        pin=o.data.attributes.new("mantle_weight","FLOAT","POINT")
+        for i,w in enumerate(weights):pin.data[i].value=w
+        # The curved sampled cloth grid needs no subdivision. Retain the same
+        # part/material count and a single transform per shoulder.
+        # Border the hanging end and its two slit edges; omit the shoulder seam.
+        loop=max(boundary_loops(o),key=len)
+        edge=trim(coll,"MantleTrim"+suffix,loop,.0075,True,mats,
+                  keep=lambda p:(p-sh).dot(axis)>.005,step=.024)
+        solidify(o,.007)
+        out.extend([o,edge])
+    return out
 
 
 def build_hood(coll, mats):
@@ -611,7 +827,12 @@ def build_hood(coll, mats):
     for side in (-1, 1):
         bm = bmesh.new()
         c = Vector((side * 0.088, -0.262, 0.968))
-        vs = ellipsoid(bm, c, (0.050, 0.020, 0.032), 6, 12)
+        vs = ellipsoid(bm, c, (.045,.014,.017) if RIG else (.050,.020,.032), 6, 12)
+        if RIG:
+            for v in vs:
+                dx = v.co.x - c.x
+                # A shallow watchful amber almond instead of a round lamp.
+                v.co.z = c.z + (v.co.z-c.z) * (1.-.28*min(1.,abs(dx)/.045)) + side*dx*.12
         o = _new_obj(coll, "Eye%s" % ("L" if side < 0 else "R"), bm)
         o.data.materials.append(mats["eye"])
         eyes.append(o)
@@ -892,6 +1113,9 @@ def _seg_param(p, pts):
 def _weights_for(name, co):
     """{bone: weight} for one vertex of the part `name` (weights are normalised later)."""
     n = name.replace(f"{PREFIX}_", "")
+    if n in ("GaiterL", "GaiterR"):
+        planted = 1.0 - smoothstep(.105, .285, co.z)
+        return {"foot_" + n[-1]: planted, "hips": 1. - planted}
     if n in ("BootL",):
         return {"foot_L": 1.0}
     if n in ("BootR",):
@@ -906,7 +1130,13 @@ def _weights_for(name, co):
         return {"hips": 1.0}
     if n in ("Robe", "HemTrim"):
         w = smoothstep(0.42, 0.64, co.z)
-        return {"hips": 1.0 - w, "spine": w}
+        # Small local lift over a boot, with the centre seam anchored.
+        leg = .25 * smoothstep(.34, .095, co.z) * smoothstep(.014,.12,abs(co.x)) if RIG else 0.
+        return {"hips": max(0., 1.0-w-leg), "spine": w, ("foot_L" if co.x<0 else "foot_R"): leg}
+    if n.startswith("Yoke"):
+        return {"spine": 1.0}
+    if n.startswith("Mantle"):
+        return {"arm_" + n[-1]:1.0}
     if n in ("Capelet", "CapeletTrim"):
         # The capelet's sides give a little to the arms, so a raised arm lifts its edge.
         side = smoothstep(0.22, 0.33, abs(co.x)) * smoothstep(0.72, 0.60, co.z) * 0.25
@@ -915,7 +1145,7 @@ def _weights_for(name, co):
         return {"spine": 1.0}
     if n in ("FaceShadow", "EyeL", "EyeR", "HoodTrim"):
         return {"head": 1.0}
-    if n == "Hood":
+    if n in {"Hood","HoodWeltL","HoodWeltR"}:
         neck = smoothstep(0.86, 0.78, co.z)
         tip = smoothstep(1.08, 1.24, co.z) * 0.75
         back = smoothstep(0.10, 0.17, co.y) * smoothstep(0.98, 1.12, co.z) * 0.35    # the liripipe
@@ -934,12 +1164,20 @@ def _weights_for(name, co):
     return {"spine": 1.0}
 
 
+def weights_for_vertex(obj, v):
+    pin=obj.data.attributes.get("mantle_weight")
+    if pin is not None:
+        w=pin.data[v.index].value
+        return {"spine":1.-w,"arm_"+obj.name[-1]:w}
+    return _weights_for(obj.name,v.co)
+
+
 def bind_by_rules(objs, arm):
     unweighted = 0
     for o in objs:
         groups = {}
         for v in o.data.vertices:
-            w = {b: x for b, x in _weights_for(o.name, v.co).items() if x > 1e-4}
+            w = {b: x for b, x in weights_for_vertex(o,v).items() if x > 1e-4}
             total = sum(w.values())
             if total <= 0:
                 unweighted += 1
@@ -979,8 +1217,8 @@ def K(*entries):
 
 
 RUN_FRAMES = 8
-RUN_STRIDE = 0.22        # half a step: the foot travels +/- this far, fore and aft
-RUN_STANCE = 5           # frames of the 8 a foot spends on the ground
+RUN_STRIDE = 0.32        # half a step: the foot travels +/- this far, fore and aft
+RUN_STANCE = 3           # frames of the 8 a foot spends on the ground
 
 
 def _foot_at(k):
@@ -993,7 +1231,7 @@ def _foot_at(k):
         return s - 2.0 * s * k / RUN_STANCE, 0.0
     # In the air: lifted, carried forward.
     u = (k - RUN_STANCE) / (RUN_FRAMES - RUN_STANCE)
-    return -s + 2.0 * s * (u * u * (3 - 2 * u)), 0.07 * math.sin(math.pi * u)
+    return -s + 2.0 * s * (u * u * (3 - 2 * u)), 0.109 * math.sin(math.pi * u)
 
 
 def run_keys():
@@ -1063,9 +1301,9 @@ def clips():
         # The swing: the arm cocks back (anticipation), slashes across, then settles.
         "attack": (10, [
             (0, K(("arm_R", "X", 0), ("arm_R", "Z", 0), ("spine", "Y", 0), ("spine", "X", 0), ("head", "Y", 0))),
-            (1, K(("arm_R", "X", -40), ("arm_R", "Z", 25), ("spine", "Y", 14), ("spine", "X", -4), ("head", "Y", -6))),
-            (3, K(("arm_R", "X", 85), ("arm_R", "Z", -30), ("spine", "Y", -18), ("spine", "X", 9), ("head", "Y", 8))),
-            (5, K(("arm_R", "X", 70), ("arm_R", "Z", -34), ("spine", "Y", -16), ("spine", "X", 7), ("head", "Y", 6))),
+            (1, K(("arm_R", "X", -29), ("arm_R", "Z", 20), ("spine", "Y", 18), ("spine", "X", -4), ("head", "Y", -6))),
+            (3, K(("arm_R", "X", 78), ("arm_R", "Z", -26), ("spine", "Y", -21), ("spine", "X", 9), ("head", "Y", 8))),
+            (5, K(("arm_R", "X", 57), ("arm_R", "Z", -33), ("spine", "Y", -16), ("spine", "X", 7), ("head", "Y", 6))),
             (10, K(("arm_R", "X", 0), ("arm_R", "Z", 0), ("spine", "Y", 0), ("spine", "X", 0), ("head", "Y", 0))),
         ], False),
         # Hit: thrown back a step, arms flung out, a shake of the head.
@@ -1214,7 +1452,7 @@ def main():
     objs += build_robe(coll, mats)
     objs += build_belt(coll, mats)
     objs += build_sleeves(coll, mats)
-    objs += build_capelet(coll, mats)
+    objs += (build_split_yoke(coll,mats) if RIG else build_capelet(coll, mats))
     objs += build_amulet(coll, mats)
     objs += build_lantern(coll, mats)
     objs += build_scarf(coll, mats)
@@ -1222,6 +1460,11 @@ def main():
     objs += build_back_sigil(coll, mats)
     if RIG:
         objs += build_dagger(coll, mats)
+        objs += build_gaiters(coll, mats)
+        production_tailoring(objs)
+        objs += build_shoulder_mantles(coll,mats,objs)
+        hood = next(o for o in objs if o.name == PREFIX + "_Hood")
+        objs += build_hood_welts(coll, mats, hood)
     for o in objs:
         bpy.context.view_layer.objects.active = o
         o.select_set(True)
@@ -1248,6 +1491,19 @@ def main():
         arm = build_rig(coll)
         bind_by_rules(objs, arm)
         mk.author_clips(arm, clips(), FPS, "CULTIST")
+        # A planted boot moves backwards in actor space at a CONSTANT speed.
+        # Easing the first & last part of the authored contact recreates
+        # foot skate, especially at sub-frame animation times.
+        run = bpy.data.actions["run"]
+        for curve in mk.action_fcurves(run):
+            left = curve.data_path == 'pose.bones["foot_L"].location'
+            right = curve.data_path == 'pose.bones["foot_R"].location'
+            if not (left or right):
+                continue
+            for point in curve.keyframe_points:
+                phase = (round(point.co.x)+(0 if left else RUN_FRAMES//2)) % RUN_FRAMES
+                if phase < RUN_STANCE:
+                    point.interpolation = "LINEAR"
         objs = merge_by_material(objs, keep=set())
         for o in objs:
             # A join keeps one Armature modifier per source; one is enough.
@@ -1257,7 +1513,7 @@ def main():
         print(f"  merged into {len(objs)} skinned objects: " + ", ".join(o.name for o in objs))
         check_deform(arm, objs)
         os.makedirs(os.path.dirname(ANIM_EXPORT_PATH), exist_ok=True)
-        bpy.ops.wm.save_as_mainfile(filepath=ANIM_SOURCE_PATH)
+        bpy.ops.wm.save_as_mainfile(filepath=ANIM_SOURCE_PATH, compress=True)
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs:
             o.select_set(True)

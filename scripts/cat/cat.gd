@@ -605,6 +605,8 @@ func _animate(_delta: float) -> void:
 	if _view == null:
 		return
 	var planar := Vector3(velocity.x, 0.0, velocity.z).length()
+	var real := get_real_velocity()
+	_view.observe_floor_speed(Vector2(real.x, real.z).length())
 	var speed01: float = clampf(planar / maxf(flee_speed, 0.001), 0.0, 1.0)
 	match state:
 		State.ALERT:

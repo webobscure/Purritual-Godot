@@ -17,6 +17,10 @@ extends Node3D
 var model: StringName = CatVisualModel.CAT_VISUAL_MODEL
 
 ## Playback rate range for locomotion, driven by speed01 from cat.gd.
+const Footfalls: AnimationLibrary = preload("res://assets/models/cats/c2_cat/export/ground_footfalls.res")
+static var _grounded_library: AnimationLibrary
+var _original_library: AnimationLibrary
+var _uses_footfalls := false
 const SLOWEST := 0.75
 const FASTEST := 1.45
 
@@ -42,6 +46,11 @@ var _tree: AnimationTree
 var _switch: AnimationNodeTransition
 var _player: AnimationPlayer
 var _pose: String = CatPose.IDLE
+# Only a live cat supplies metres travelled/second; studio pose previews
+# and held/thrown animals must keep the authored clock.
+var _ground_speed := -1.0
+const STEP_LENGTH_M := {"walk":.43, "run":.79, "flee":.79, "tired":.37}
+const MAX_HZ := {"walk":2.35, "run":3.55, "flee":3.65, "tired":1.55}
 var _active: bool = true
 const TemperamentModifier := preload("res://scripts/presentation/cat_temperament_modifier.gd")
 const TemperamentStyle := preload("res://scripts/presentation/cat_temperament_style.gd")
@@ -112,11 +121,26 @@ func is_reacting() -> bool:
 
 # --- construction -----------------------------------------------------------------------
 
+func observe_floor_speed(metres_per_second: float) -> void:
+	_ground_speed = metres_per_second
+
 func _set_rate(pose: String, speed01: float) -> void:
 	var rate := 1.0
 	if pose in CatPose.LOCOMOTION:
 		rate = lerpf(SLOWEST, FASTEST, clampf(speed01, 0.0, 1.0))
-	_tree.set("parameters/speed/scale", rate * _rate_multiplier)
+	var authored_rate := rate * _rate_multiplier
+	_tree.set("parameters/speed/scale", authored_rate)
+	var correction := 1.0
+	if not STEP_LENGTH_M.has(pose): return
+	if _uses_footfalls and _ground_speed >= 0.:
+		var length_scale := maxf(.5, global_basis.z.length())
+		var hz := minf(_ground_speed / (float(STEP_LENGTH_M[pose])*length_scale), float(MAX_HZ[pose]))
+		# Keep the catch one-shot outside the distance correction. A slower,
+		# heavier gait stays slower even when the cycle ceiling is reached.
+		var clip := _player.get_animation(pose)
+		if clip != null:
+			correction = clampf(hz * clip.length / maxf(.01,rate), 0., 3.)
+	_tree.set("parameters/"+pose+"_steps/scale", correction)
 
 # --- species look ---------------------------------------------------------------------------
 #
@@ -229,6 +253,7 @@ func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 	var palette := CatC2Look.palette(look, look_id)
 	var key := CatC2Look.palette_key(look, look_id)
 	var feline := CatC2Look.feline_style(look, look_id)
+	_select_ground_clips(not feline.is_empty())
 	var cast_shadow := bool(palette.get("shadow", true)) and bool(look.get("shadow", true))
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
@@ -266,6 +291,19 @@ func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 	# Each cat bobs on its own phase, from its identity rather than a gameplay stream.
 	_hover_time = float(get_instance_id() % 997) * 0.1
 	set_process(_active and _hovers())
+
+## Select once per actor/look. No runtime edits to the immutable original GLB.
+## The optional catalogue creature and Common Cat rollback keep their old takes.
+func _select_ground_clips(enabled: bool) -> void:
+	if _original_library == null or _uses_footfalls == enabled: return
+	if enabled and _grounded_library == null:
+		_grounded_library = AnimationLibrary.new()
+		for clip_name in _original_library.get_animation_list():
+			var source := Footfalls if Footfalls.has_animation(clip_name) else _original_library
+			_grounded_library.add_animation(clip_name,source.get_animation(clip_name))
+	_player.remove_animation_library(&"")
+	_player.add_animation_library(&"", _grounded_library if enabled else _original_library)
+	_uses_footfalls = enabled
 
 func _hovers() -> bool:
 	return _hover > 0.0 and _lift != null
@@ -312,6 +350,9 @@ func _build() -> void:
 		push_error("CatModelView: no AnimationPlayer in %s" % glb)
 		return
 
+	if model == CatVisualModel.C2:
+		_original_library = _player.get_animation_library(&"")
+
 	# glTF carries no loop flag. Every pose loops; the capture startle plays once. Loop
 	# mode is a property of the clip and the same for every cat, so the shared imported
 	# clip is the right place for it — nothing per-cat is written into shared resources.
@@ -349,7 +390,16 @@ func _build_graph() -> AnimationNodeBlendTree:
 		var clip := AnimationNodeAnimation.new()
 		clip.animation = CatPose.ALL[i]
 		graph.add_node(CatPose.ALL[i], clip, Vector2(80, 40 + i * 70))
-		graph.connect_node("pose", i, CatPose.ALL[i])
+		var id: String = CatPose.ALL[i]
+		if STEP_LENGTH_M.has(id):
+			# Time only the contact clip, not its crossfade, capture startle,
+			# or any other input. Zero travel never traps the state switch.
+			var step_clock := AnimationNodeTimeScale.new()
+			graph.add_node(id+"_steps",step_clock,Vector2(245,40+i*70))
+			graph.connect_node(id+"_steps",0,id)
+			graph.connect_node("pose",i,id+"_steps")
+		else:
+			graph.connect_node("pose", i, id)
 
 	var react := AnimationNodeOneShot.new()
 	react.fadein_time = REACT_FADE_IN

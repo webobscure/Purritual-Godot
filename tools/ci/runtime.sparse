@@ -16,6 +16,7 @@
 /shaders/
 /assets/models/cats/*/export/*.glb*
 /assets/models/cats/*/export/*.png*
+/assets/models/cats/c2_cat/export/ground_footfalls.res
 /assets/models/cultist/export/cultist.glb*
 /assets/models/great_one/export/great_one.glb*
 /assets/models/great_one/export/boss_feline_anatomy.res
@@ -36,3 +37,6 @@
 
 # Original scored Ogg/Vorbis streams and importer configuration.
 /assets/audio/score/*.ogg*
+
+# Original processional enemy baked geometry.
+/assets/models/processional/export/actors.res

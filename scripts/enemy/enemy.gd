@@ -184,6 +184,8 @@ func _ready() -> void:
 		$Collision.position.y = hull.height * .5
 		health.damage_modifier = _ruins_guard_damage
 		health.damage_mitigated.connect(Callable(_view, &"guard_flash"))
+	elif definition.look.get("shape") in [&"slim", &"skeleton", &"imp"]:
+		_view = preload("res://scripts/enemy/processional_enemy_view.gd").new()
 	else:
 		_view = EnemyView.new()
 	if definition.attack_kind == &"bell_summon":

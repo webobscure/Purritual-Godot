@@ -29,13 +29,14 @@ extends Node3D
 
 ## The build names every material with this prefix.
 const MATERIAL_PREFIX := "CultistProto_"
-const ROBE := Color("34253f")
-const HOOD := Color("45335a")
-const GOLD := Color("d6a85c")
-const SCARF := Color("b04a2c")
-const LEATHER := Color("2a1f22")
+const ROBE := Color("37323b")
+const HOOD := Color("514957")
+const GOLD := Color("c4a475")
+const SCARF := Color("a14d37")
+const LEATHER := Color("3b3031")
 const VOID := Color("060409")
-const EYES := Color("ffe08a")
+const EYES := Color("f5c27b")
+const EYE_ENERGY := 1.65
 const CANDLE := Color("ffbd5c")
 ## Must match CLOTH_GAIN in tools/build_cultist_proto.py.
 const CLOTH_GAIN := 1.3
@@ -95,12 +96,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if glow:
-		var e := 2.5 + sin(_t * 2.3) * 0.25
+		var e := EYE_ENERGY + sin(_t * 2.3) * 0.14
 		for m in _eye_materials:
 			m.emission_energy_multiplier = e
 
 func _materials() -> Dictionary:
-	var eyes := _emissive(EYES, 2.5)
+	var eyes := _emissive(EYES, EYE_ENERGY)
 	_eye_materials.append(eyes)
 	var candle := _emissive(CANDLE, 1.1)
 	_candle_materials.append(candle)
@@ -166,10 +167,10 @@ func _gold() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = GOLD
 	m.metallic = 0.3
-	m.roughness = 0.45
-	m.metallic_specular = 0.6
+	m.roughness = 0.59
+	m.metallic_specular = 0.49
 	m.rim_enabled = true
-	m.rim = 0.3
+	m.rim = 0.20
 	m.rim_tint = 0.8
 	return m
 

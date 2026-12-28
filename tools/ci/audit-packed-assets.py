@@ -26,6 +26,7 @@ ASSETS={
  **{path:PROJECT+'; original score, additive synthesis and composed events in tools/audio/render_ritual_score.py; no external samples' for path in SCORE},
  LOGO:PROJECT+'; exact original landing-page mark, see TITLE_MENU.md',
  'assets/models/cats/c2_cat/export/c2_cat.glb.import':CC,
+ 'assets/models/cats/c2_cat/export/ground_footfalls.res':CC+'; four non-destructive gait takes, see FELINE_FOOTFALLS.md',
  'assets/models/cats/c2_cat/export/c2_coat_mask.png.import':CC+' (source calico-zone mask)',
  'assets/models/cats/c2_cat/export/orange_tabby_mask.png.import':PROJECT+'; adapted to C2 source UV layout',
  'assets/models/cats/c2_cat/export/ritual_feline_detail.png.import':PROJECT+'; adapted to C2 source UV layout',
@@ -33,6 +34,7 @@ ASSETS={
  'assets/models/cats/unbinding/export/sphynx_pigment.png.import':PROJECT+'; original procedural Sphynx skin pigment adapted to documented C2 UV, build_unbinding_masks.py',
  'assets/models/cats/common_cat/export/common_cat.glb.import':PROJECT+'; COMMON_CAT_RIG.md',
  'assets/models/cultist/export/cultist.glb.import':PROJECT+'; D12 cultist design/build reports',
+ 'assets/models/processional/export/actors.res':PROJECT+'; original processional_sculpt.gd geometry, baked by bake_processional_meshes.gd',
  'assets/models/feral_hit/export/feral_hit_ash.glb.import':PROJECT+'; D13 Feral refinement/build reports',
  'assets/models/feral_readability/export/feral_ash.glb.import':PROJECT+'; D13 Feral variants',
  'assets/models/feral_readability/export/feral_crowd.glb.import':PROJECT+'; D13 Feral variants',
@@ -45,7 +47,7 @@ ASSETS={
  'assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import':PROJECT+'; original boss art revision',
  **{f'assets/audio/districts/{name}.res':PROJECT+'; AUDIO_MIX.md, original nonmusical generated PCM' for name in ('forest','graveyard','ruins','swamp')},
 }
-HISTORICAL_MISSING=SCORE|{LOGO,'assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}
+HISTORICAL_MISSING=SCORE|{LOGO,'assets/models/cats/c2_cat/export/ground_footfalls.res','assets/models/processional/export/actors.res','assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}
 
 
 def entries(data):

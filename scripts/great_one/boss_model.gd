@@ -55,3 +55,23 @@ func flash_hit() -> void:
 ## model without a skeleton answers with one sphere round itself.
 func body_points() -> Array[Vector4]:
 	return [Vector4(global_position.x, global_position.y + 2.0, global_position.z, 2.5)]
+
+# Shared visual data only. Standalone turntables have no moving body and
+# keep their authored clock; production actors always use measured travel.
+const GroundStride := preload("res://scripts/presentation/feline_ground_stride.gd")
+var ground_stride := GroundStride.new()
+var _walking_body: CharacterBody3D
+var _checked_walking_body := false
+
+func sample_ground_stride(chasing: bool, delta: float, length_m: float) -> bool:
+	if not _checked_walking_body:
+		_checked_walking_body = true
+		var node := get_parent()
+		while node != null:
+			if node is CharacterBody3D:
+				_walking_body = node as CharacterBody3D
+				break
+			node = node.get_parent()
+	if not is_instance_valid(_walking_body): return false
+	ground_stride.update(_walking_body.global_position, chasing, delta, length_m)
+	return true

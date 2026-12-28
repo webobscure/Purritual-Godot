@@ -16,7 +16,7 @@ uniform float roughness_value = 0.92;
 uniform float specular_value = 0.15;
 uniform vec3 emission_colour = vec3(0.0);   // sRGB, as authored
 uniform float emission_energy = 0.0;
-uniform float see_through_radius = 1.5;
+uniform float see_through_radius = 2.0;
 
 varying vec3 world_position;
 
@@ -43,12 +43,17 @@ void fragment() {
 	if (t < 0.96 && world_position.y > 0.35) {
 		float keep = smoothstep(see_through_radius * 0.45, see_through_radius, d);
 		ivec2 cell = ivec2(FRAGCOORD.xy) % 4;
-		if (keep < BAYER[cell.y * 4 + cell.x]) {
+		// Fully remove the innermost cover; the old zero threshold kept one
+		// opaque stipple per tile over the player. Preserve the outer silhouette.
+		if (keep <= 0.001 || keep < BAYER[cell.y * 4 + cell.x]) {
 			discard;
 		}
 	}
-	ALBEDO = srgb_to_linear(use_vertex_colour ? COLOR.rgb : albedo_colour);
+	vec3 authored_colour = use_vertex_colour ? COLOR.rgb : albedo_colour;
+	// Compatibility shades in sRGB; Forward+ / Mobile shade in linear.
+	// These colours are authored in display sRGB, not linear energy.
+	ALBEDO = OUTPUT_IS_SRGB ? authored_colour : srgb_to_linear(authored_colour);
 	ROUGHNESS = roughness_value;
 	SPECULAR = specular_value;
-	EMISSION = srgb_to_linear(emission_colour) * emission_energy;
+	EMISSION = (OUTPUT_IS_SRGB ? emission_colour : srgb_to_linear(emission_colour)) * emission_energy;
 }

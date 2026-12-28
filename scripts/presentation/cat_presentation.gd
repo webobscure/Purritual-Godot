@@ -51,7 +51,13 @@ func _ready() -> void:
 	if look.has("sparkle"):
 		_sparkle = _motes(look["sparkle"], 14, 1.1, 0.25, true)
 
-## The only call cat.gd makes. Forwarded to whichever view is showing.
+## Actual motion is observed after move_and_slide(). Intent and visual
+## cadence never feed back into the character or the catch simulation.
+func observe_floor_speed(metres_per_second: float) -> void:
+	if is_instance_valid(_rigged) and _active == _rigged:
+		_rigged.observe_floor_speed(metres_per_second)
+
+## Forward the state pose to whichever view is showing.
 func set_pose(pose: String, speed01: float = 0.0) -> void:
 	if pose in [CatPose.TIRED,CatPose.CARRIED,CatPose.THROWN]:
 		clear_temperament()

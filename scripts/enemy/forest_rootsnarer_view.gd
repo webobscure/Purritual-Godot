@@ -7,6 +7,11 @@ const BARK := Color("564337")
 const WOOD := Color("987448")
 const MOSS := Color("728253")
 const PALE := Color("cad5a6")
+const DistrictMotion:=preload("res://scripts/enemy/district_actor_motion.gd")
+var _gait:=DistrictMotion.new()
+var _roots:Array[MeshInstance3D]=[]
+var _root_anchors:Array[Vector3]=[]
+var _tips:Array[Vector3]=[]
 var _arms: Array[Node3D]=[]
 
 func _build() -> void:
@@ -55,8 +60,8 @@ func _build() -> void:
 		_branch(arm,palm,palm+Vector3(-s*.10,-.13,-.18),.050,.01,WOOD)
 		_arms.append(arm)
 		# Four spreading root feet distinguish it from a humanoid skeleton.
-		_branch(_pivot,Vector3(s*.22,.30,0),Vector3(s*.40,.10,-.24),.135,.045,BARK)
-		_branch(_pivot,Vector3(s*.23,.24,.055),Vector3(s*.34,.065,.32),.105,.02,WOOD)
+		_ground_root(Vector3(s*.22,.30,0),Vector3(s*.40,.018,-.24),.135,.045,BARK)
+		_ground_root(Vector3(s*.23,.24,.055),Vector3(s*.34,.012,.32),.105,.020,WOOD)
 	_tail=_piece(_pivot,"TrailingRoot",Resources.cylinder(.04,.11,.53,5),Vector3(0,.22,.29),BARK)
 	_tail.rotation.x=1.05
 	_eye_material=_eyes[0].material_override
@@ -69,6 +74,10 @@ func _piece(parent:Node3D,node_name:String,mesh:Mesh,at:Vector3,col:Color) -> Me
 	n.position=at
 	parent.add_child(n)
 	return n
+
+func _ground_root(a:Vector3,b:Vector3,r0:float,r1:float,col:Color)->void:
+	var root:=_branch(_pivot,a,b,r0,r1,col)
+	_roots.append(root); _root_anchors.append(a); _tips.append(b)
 
 func _branch(parent:Node3D,a:Vector3,b:Vector3,r0:float,r1:float,col:Color) -> MeshInstance3D:
 	var dir:Vector3=a.direction_to(b)
@@ -88,7 +97,18 @@ func update(enemy:Enemy,delta:float) -> void:
 		var s:float=-1.0 if i==0 else 1.0
 		var angles:=Vector3(-.72*w,0,s*.60*w)
 		_arms[i].rotation=angles if Accessibility.reduced else _arms[i].rotation.lerp(angles,minf(1.0,delta*14.0))
-	if Accessibility.reduced:
-		_pivot.position.y=.045
-		_pivot.rotation.x=0.0
-		_pivot.scale=Vector3.ONE
+	_gait.walk(enemy,delta,.83,_phase/TAU)
+	var detail:=0. if Accessibility.reduced else 1.
+	_pivot.scale=Vector3.ONE
+	_pivot.position=Vector3(.02*sin(_gait.phase*TAU)*_gait.gait_weight*detail,.025*w,0)
+	_pivot.rotation=Vector3(.039*w,0,-.022*sin(_gait.phase*TAU)*_gait.gait_weight*detail)
+	var inverse:=_pivot.transform.affine_inverse()
+	for i in _roots.size():
+		# Diagonal roots return together. A long root inclines at its actual
+		# trunk socket and keeps its tip planted through the supporting sweep.
+		var foot:=_tips[i]+_gait.step(0.0 if i in [0,3] else .5,.088)
+		var a:=_pivot.transform*_root_anchors[i]
+		var d:=foot-a
+		var rest_length:=_tips[i].distance_to(_root_anchors[i])
+		var b:=Basis(Quaternion(Vector3.UP,d.normalized())).scaled_local(Vector3(1,d.length()/rest_length,1))
+		_roots[i].transform=inverse*Transform3D(b,(a+foot)*.5)

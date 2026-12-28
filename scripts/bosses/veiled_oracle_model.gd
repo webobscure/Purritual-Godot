@@ -7,7 +7,9 @@ const GLB := preload("res://assets/models/great_one/oracle/oracle_natural.glb")
 var _rig: Node3D
 var _head: Node3D
 var _tail: Node3D
+const STRIDE_M := 1.66
 var _legs: Array[Node3D] = []
+var _hip_heights: Array[float] = []
 var _ears: Array[Node3D] = []
 var _spheres: Array = []
 var _paw: Node3D
@@ -61,6 +63,7 @@ func _ready() -> void:
 			var paw := _anchor(hip, "Paw", foot + Vector3(0, 0, -.14), .44)
 			if fore and side > 0.: _paw = paw
 			_legs.append(hip)
+			_hip_heights.append(hip.position.y)
 	_tail = _pivot(_rig, "WhipTail", Vector3(0, 1.82, 1.57))
 	var path := [Vector3.ZERO, Vector3(.10,-.28,.54), Vector3(.45,-.55,1.), Vector3(.86,-.45,1.19), Vector3(1.06,-.06,1.10), Vector3(.93,.27,.88), Vector3(.65,.43,.78)]
 	for i in path.size()-1:
@@ -151,6 +154,7 @@ func body_points() -> Array[Vector4]:
 
 func _process(delta: float) -> void:
 	_elapsed += maxf(delta, 0.0)
+	var measured := sample_ground_stride(_state == STATE_CHASE, delta, STRIDE_M)
 	var u := clampf(_elapsed / _total, 0.0, 1.0)
 	var k := 1.0 - exp(-13.0 * delta)
 	var head_pitch := 0.0
@@ -166,6 +170,9 @@ func _process(delta: float) -> void:
 			lift = absf(sin(_elapsed * 9.0)) * 0.035
 			leg_step = sin(_elapsed * 9.0) * 0.20
 			head_pitch = 0.04
+			if measured:
+				lift = 0.
+				tail_turn = .14 * sin(ground_stride.phase*TAU) * ground_stride.weight
 		STATE_WINDUP:
 			var charge := smoothstep(0.0, 1.0, u)
 			head_pitch = (-0.23 if _annulus else 0.24) * charge
@@ -191,8 +198,9 @@ func _process(delta: float) -> void:
 		_rig.scale = Vector3.ONE
 		_head.rotation.x = lerpf(_head.rotation.x, 0.0, k)
 		_tail.rotation.y = lerpf(_tail.rotation.y, 0.0, k)
-		for leg in _legs:
-			leg.rotation.x = lerpf(leg.rotation.x, 0.0, k)
+		for i in _legs.size():
+			_legs[i].rotation.x = lerpf(_legs[i].rotation.x, 0.0, k)
+			_legs[i].position.y = _hip_heights[i]
 	else:
 		_rig.rotation.z = 0.0
 		_rig.position.y = lerpf(_rig.position.y, lift, k)
@@ -202,7 +210,15 @@ func _process(delta: float) -> void:
 		for i in _legs.size():
 			var phase := 1.0 if i in [0, 3] else -1.0
 			var angle := leg_step * phase if _state == STATE_CHASE else leg_step if i < 2 else 0.0
-			_legs[i].rotation.x = lerpf(_legs[i].rotation.x, angle, k)
+			if measured and _state == STATE_CHASE:
+				var foot := ground_stride.paw(i, STRIDE_M, .12)
+				var leg_length := _hip_heights[i] - .19
+				angle = -asin(clampf(foot.x/leg_length, -.65, .65))
+				_legs[i].rotation.x = angle
+				_legs[i].position.y = _hip_heights[i] + foot.y - leg_length*(1.-cos(angle))
+			else:
+				_legs[i].rotation.x = lerpf(_legs[i].rotation.x, angle, k)
+				_legs[i].position.y = lerpf(_legs[i].position.y, _hip_heights[i], k)
 		for i in _ears.size():
 			_ears[i].rotation.z = lerpf(_ears[i].rotation.z, ears * (-1.0 if i == 0 else 1.0), k)
 	# Skin joints follow exactly the same presentation pivots used for clearance.
@@ -210,6 +226,9 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_skeleton):
 		for i in _bones.size():
 			_skeleton.set_bone_pose_rotation(_bones[i], _drivers[i].quaternion)
+			if i >= 3 and i <= 6:
+				var height := _legs[i-3].position.y - _hip_heights[i-3]
+				_skeleton.set_bone_pose_position(_bones[i], _skeleton.get_bone_rest(_bones[i]).origin + Vector3.UP*height)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		var intensity := _flash / (Balance.BOSS_HIT_REACTION_MS / 1000.0)

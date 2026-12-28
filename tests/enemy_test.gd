@@ -245,11 +245,22 @@ func _death() -> void:
 	Events.enemy_died.connect(on_death)
 	await _frames(3)
 	_player.model_root.rotation.y = 0.0
+	# Time-scaled hit-stop and the physics-clock cooldown need not expire on
+	# a half-second SceneTree timer. Issue three genuine accepted swings,
+	# without forcing the cooldown or asserting on an actor after its fade.
+	var accepted: Array = []
+	_player.attack_started.connect(func(_yaw: float, _target: Node3D) -> void: accepted.append(true))
 	for i in 3:
-		_player._try_attack()
-		await get_tree().create_timer(0.5).timeout
+		for tick in 90:
+			if _player._attack_cooldown <= 0.0: break
+			await get_tree().physics_frame
+		if not is_instance_valid(e) or e.is_dead(): break
 		e.global_position = Vector3(0, 0, -1.2)
-	var dead := is_instance_valid(e) and e.is_dead()
+		_player._try_attack()
+		for tick in 24:
+			await get_tree().physics_frame
+			if not rewards.is_empty() or (not _player.is_swinging() and tick>0): break
+	var dead := accepted.size()==3 and is_instance_valid(e) and e.is_dead()
 	var again := is_instance_valid(e) and e.health.apply_damage(30, _player)
 	await get_tree().create_timer(0.6).timeout
 	Events.enemy_died.disconnect(on_death)

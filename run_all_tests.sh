@@ -77,6 +77,7 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "boss_terrain_prediction_jou
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$OMENS_LOG")))
 	rm -f "$OMENS_LOG"
 fi
+suite "FELINE FOOTFALLS" feline_ground_stride_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "BRIAR REGENT" briar_regent_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "lunar_guardian_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
@@ -380,6 +381,7 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "bellringer_journey" =~ $ONL
 	rm -f "$FORK_LOG"
 fi
 
+suite "DISTRICT ACTOR WEIGHT AND SUPPORT" district_actor_motion_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 yes
 suite "MARSH LANTERN (032)" marsh_lantern_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 90 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "marsh_lantern_journey" =~ $ONLY ) ]]; then
 	SUITES=$((SUITES + 1))
@@ -556,6 +558,7 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "reroll_journey" =~ $ONLY ) 
 	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$FORK_LOG")))
 	rm -f "$FORK_LOG"
 fi
+suite "PROCESSIONAL ENEMY SCULPTS AND STEPS" processional_actor_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
 suite "ENEMY VARIETY" enemy_variety_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "TINY DEMON / CAT THREATS" tiny_demon_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
 suite "GAME TIME (D0)" game_time_test "\[PASS\]|\[FAIL\]|LOOP|checks:|RESULT:" 40 yes
