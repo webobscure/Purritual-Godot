@@ -82,7 +82,9 @@ func assemble() -> void:
 	var fold := boss as GreatOne
 	fold._layer.active = false
 	fold.set_process(false)
-	for aura in fold._aura_lights: aura.visible = false
+	# Keep the real first-phase aura on the earth (the game excludes fur
+	# from its cull mask). Low, steady amber, not a new halo or a flash.
+	for aura in fold._aura_lights: aura.light_energy = .76
 	fold.get_node("FurKey").light_energy = 1.65
 	boss.position = Vector3(.6, -.045, -6.7)
 	boss.scale = Vector3.ONE * 1.02
@@ -274,33 +276,36 @@ func pose(t: float, reduced: bool) -> void:
 	slash.visible = not reduced and t>=1.91 and t<2.01
 	slash.position = hero.position+Vector3(.58,.53,.17)
 	slash.rotation = Vector3(-.65,2.58+(t-1.91)*7,-.4)
-	land.rim.light_energy = .66 if not reveal else .77
+	land.rim.light_energy = .34 if not reveal else .40
 	_frame(t,reduced,hx)
 
 func _frame(t: float, reduced: bool, hx: float) -> void:
 	var eye: Vector3
 	var look: Vector3
 	if t<5.65:
-		var widen := smoothstep(.48,1.56,t)
-		eye = Vector3(hx+1.94,1.11+widen*.33,2.37+widen*.75)
-		look = Vector3(hx+.32+widen*.26,.60,-.20)
-		camera.fov = 43
+		# Enter from the same three-quarter side and 46° lens as the run.
+		# Keep some lead space for the first Feral rather than orbit the hand.
+		var open := 1.0 if reduced else 1.0-smoothstep(.35,1.62,t)
+		eye = Vector3(hx+.82,3.35+open*1.12,3.43+open*.85)
+		look = Vector3(hx+.67,.60,-.18)
+		camera.fov = 46.0
 		if reduced:
-			eye = Vector3(-6.60,2.37,8.34)
-			look = Vector3(-6.65,.58,-.16)
-			camera.fov = 52
+			eye = Vector3(-6.60,6.20,7.40)
+			look = Vector3(-6.55,.55,-.16)
+			camera.fov = 50.0
 	elif t<10.85:
+		# Still on the path side; the lower camera lets the two-hand catch
+		# read inside an identifiable clearing instead of against a wall.
 		var a := .64 if reduced else smoothstep(5.65,8.8,t)
-		var close := 0.0 if reduced else smoothstep(6.39,7.23,t)*(1.0-smoothstep(8.13,9.24,t))
-		eye = Vector3(-1.36+a*.92,1.15+a*.15,2.44+a*.30-close*.41)
-		look = Vector3(-1.51+a*1.28,.61,-.32)
-		camera.fov = 42
+		eye = Vector3(-.84+a*.80,2.27+a*.22,2.64+a*.51)
+		look = Vector3(-1.43+a*1.16,.60,-.35)
+		camera.fov = 46.0
 	else:
-		# Single unbroken reverse shot. Start behind the hero at human height;
-		# drift past his shoulder, never cut to an abruptly magnified boss.
+		# Looking across the same clearing, start with the run's warm circle
+		# in the foreground and make one continuous drift into the reveal.
 		var a := .26 if reduced else smoothstep(10.85,16.35,t)
-		eye = Vector3(-1.44+a*.80,1.38+a*.59,2.72-a*.70)
-		look = Vector3(-.02+a*.42,1.58+a*.99,-4.75)
-		camera.fov = 50-a*3.0
+		eye = Vector3(-1.80+a*.68,2.25+a*.34,4.52-a*.71)
+		look = Vector3(-.10+a*.50,1.33+a*.89,-4.96)
+		camera.fov = 46.0
 	camera.position = eye
 	camera.look_at(look)

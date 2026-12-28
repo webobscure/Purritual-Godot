@@ -274,20 +274,23 @@ func _stage_unbinding(boss: Node3D) -> void:
 	var result = flow.terminal_snapshot()
 	var film := Unbinding.new()
 	film.name = "UnbindingEpilogue"
-	film.configure(result.boss_id, _boss_model(boss).get_script())
+	_prepare_unbinding_kitten(result.boss_id)
+	film.configure(result.boss_id, self, _boss_model(boss), _kitten)
 	film.unveiled.connect(func() -> void: Events.victory_beat.emit("summoned"), CONNECT_ONE_SHOT)
 	film.restored.connect(func() -> void:
 		AudioManager.play_environment("cat_meow")
 		Events.victory_beat.emit("kitten"), CONNECT_ONE_SHOT)
-	film.finished.connect(_return_from_unbinding.bind(result.boss_id,boss), CONNECT_ONE_SHOT)
+	film.finished.connect(_return_from_unbinding.bind(boss), CONNECT_ONE_SHOT)
 	add_child(film)
 
-func _return_from_unbinding(id: StringName, boss: Node3D) -> void:
+func _prepare_unbinding_kitten(id: StringName) -> void:
 	# Hand back the same one ordinary gameplay kitten as in the original sequence.
 	# Its coat, not its definition/serial/ownership or attributes, now depicts the breed.
 	var at: Vector3 = kitten_spot().land
 	_kitten = CAT_SCENE.instantiate()
+	_kitten.hide()
 	add_child(_kitten)
+	_kitten.set_physics_process(false)
 	_kitten.global_position = at
 	_kitten.scale = Vector3.ONE * KITTEN_SCALE
 	_kitten.model_root.rotation.y = PI + KITTEN_TURN
@@ -295,9 +298,28 @@ func _return_from_unbinding(id: StringName, boss: Node3D) -> void:
 	var coat := OrdinaryFeline.new()
 	coat.name = "RestoredBreed"
 	coat.configure(id)
+	coat.cinematic = true
 	coat.existing_view = presentation.active_view() if presentation.is_rigged() else null
 	if coat.existing_view == null: presentation.hide()
 	_kitten.model_root.add_child(coat)
+	# The existing pit's upper and lower lights use separate render layers.
+	# Show the same living coat in the gentler layer, as in the slice ending.
+	for visual in _kitten.find_children("*", "VisualInstance3D", true, false):
+		_kitten_layers[visual] = visual.layers
+	_set_kitten_layers(func(_v: VisualInstance3D) -> int: return GreatOneModel.FUR_LAYER)
+	pit.fade_arcs(ARC_FADE, ARC_FADE_S)
+
+func _return_from_unbinding(boss: Node3D) -> void:
+	var coat: Node3D = _kitten.get_node("ModelRoot/RestoredBreed")
+	coat.cinematic = false
+	coat.pose.cinematic = false
+	coat.show()
+	_kitten.show()
+	_kitten.set_physics_process(true)
+	_set_kitten_layers(func(v: VisualInstance3D) -> int: return _kitten_layers[v])
+	_kitten_layers.clear()
+	camera_rig.release(Accessibility.reduced)
+	pit.fade_arcs(1.0, VICTORY_RETURN_S)
 	var old := _boss_model(boss)
 	if old != null: old.hide()
 	Events.victory_beat.emit("release")
@@ -314,7 +336,7 @@ func _on_victory() -> void:
 	var boss: Node3D = flow.boss
 	Events.victory_beat.emit("fall")
 	if _unbinding_eligible(boss):
-		_stage_unbinding(boss)
+		_stage_unbinding.call_deferred(boss)
 		return
 	if boss != null and is_instance_valid(boss):
 		camera_rig.showcase(Vector3(boss.global_position.x, VICTORY_FALL_FOCUS_HEIGHT, boss.global_position.z))

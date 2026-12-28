@@ -55,6 +55,8 @@ var _stains: Array = []     # [centre (fraction of size), radius] — the page's
 var _col: VBoxContainer
 var _top: Label
 var _icon_holder: CenterContainer
+var _icon_base_h := 0.0
+var _body_margin: MarginContainer
 var _upgrade_icon: UpgradeIcon
 var _rune: BlessingRune
 var _title: Label
@@ -237,6 +239,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_t += delta / maxf(Engine.time_scale, 0.001)        # real time: the game is paused
+	_fit_decoration_spacing()
 	if Accessibility.reduced:
 		position = home
 		rotation = 0.0
@@ -270,7 +273,8 @@ func set_layout_scale(scale_k: float) -> void:
 	_col.add_theme_constant_override("separation", int(section_gap * k))
 	# Upgrade guidance gets its room from decoration, not reduced text sizes.
 	var holder_h := (36.0 if large else (73.0 if ru else 92.0)) if blessing else (30.0 if large else (58.0 if ru else 68.0))
-	_icon_holder.custom_minimum_size = Vector2(0, holder_h * k)
+	_icon_base_h = holder_h * k
+	_icon_holder.custom_minimum_size = Vector2(0, _icon_base_h)
 	var icon_size := Vector2.ONE * ((32.0 if large else (63.0 if ru else 78.0)) if blessing else (28.0 if large else (50.0 if ru else 60.0))) * k
 	_upgrade_icon.custom_minimum_size = icon_size
 	_upgrade_icon.size = icon_size
@@ -290,6 +294,39 @@ func set_layout_scale(scale_k: float) -> void:
 	_flavor.add_theme_font_size_override("font_size", Accessibility.type_px((14.0 if blessing else 16.0) * k))
 	_key.add_theme_font_size_override("font_size", Accessibility.type_px(17.0 * k))
 	_key.custom_minimum_size = Vector2(0, 30.0 * k)
+
+## Spend only spare text-column height on the two ornamental gaps. Wrapped label
+## minima depend on the resolved width, locale and font, so measure live minima
+## rather than predict line counts from the copy. A densely populated card may
+## keep its compact fit, without clipping a rank or reducing any type size.
+func _fit_decoration_spacing() -> void:
+	if _body_margin == null:
+		return # Blessing tablets have their own arched layout.
+	var room := size.y - _col.offset_top + _col.offset_bottom
+	var required := 0.0
+	var rows := 0
+	for child: Control in _col.get_children():
+		if not child.visible:
+			continue
+		rows += 1
+		if child == _icon_holder:
+			required += _icon_base_h
+		elif child == _body_margin:
+			required += _text.get_combined_minimum_size().y
+		else:
+			required += child.get_combined_minimum_size().y
+	required += maxi(0, rows - 1) * _col.get_theme_constant("separation")
+	var spare := maxi(0, floori(room - required - 3.0 * k))
+	var icon_goal := roundi(24.0 * k)
+	var divider_goal := roundi(16.0 * k)
+	var fraction := minf(1.0, float(spare) / (icon_goal + divider_goal))
+	var icon_pad := floori(icon_goal * fraction)
+	var divider_pad := floori(divider_goal * fraction)
+	var holder_size := Vector2(0, _icon_base_h + icon_pad)
+	if _icon_holder.custom_minimum_size != holder_size:
+		_icon_holder.custom_minimum_size = holder_size
+	if _body_margin.get_theme_constant("margin_top") != divider_pad:
+		_body_margin.add_theme_constant_override("margin_top", divider_pad)
 
 func _build() -> void:
 	_col = VBoxContainer.new()
@@ -327,7 +364,15 @@ func _build() -> void:
 		_direction.autowrap_mode = TextServer.AUTOWRAP_OFF
 	else:
 		_level = _label("Level", INK_SOFT)
-	_text = _label("Text", INK)
+	if kind == Kind.UPGRADE:
+		_body_margin = MarginContainer.new()
+		_body_margin.name = "Effect"
+		_body_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_body_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_col.add_child(_body_margin)
+		_text = _label("Text", INK, _body_margin)
+	else:
+		_text = _label("Text", INK)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_flavor = _label("Flavor", INK_SOFT)
@@ -446,16 +491,25 @@ func _draw_medallion(gold: Color, glow: float, breath: float) -> void:
 	if _icon_holder == null:
 		return
 	var c := _col.position + _icon_holder.position + _icon_holder.size * 0.5
-	var r := _icon_holder.custom_minimum_size.y * 0.5
+	var r := _icon_base_h * 0.5
+	var limit := r * 1.2
+	if kind == Kind.UPGRADE:
+		# On an exceptionally dense card the available halo can be narrower.
+		# Keep the glyph/ring, shortening only the outer engraving if necessary.
+		var top_end := _col.position.y + _top.position.y + _top.size.y
+		var title_start := _col.position.y + _title.position.y
+		limit = maxf(r, minf(limit, minf(c.y - top_end, title_start - c.y) - maxf(1.0, k)))
 	draw_circle(c, r, Color(0.05, 0.03, 0.03, 0.55))
 	draw_arc(c, r, 0.0, TAU, 48, Color(gold, 0.85), maxf(1.0, 1.6 * k), true)
-	draw_arc(c, r * 1.12, 0.0, TAU, 48, Color(GOLD_DIM, 0.6 + 0.3 * glow), maxf(1.0, 1.0 * k), true)
+	draw_arc(c, minf(r * 1.12, limit), 0.0, TAU, 48, Color(GOLD_DIM, 0.6 + 0.3 * glow), maxf(1.0, 1.0 * k), true)
 	# Twelve ticks turning slowly, a little faster under the hand.
 	var spin := _t * (0.12 + 0.35 * glow)
 	for i in 12:
 		var a := spin + TAU * i / 12.0
 		var dir := Vector2(cos(a), sin(a))
-		draw_line(c + dir * r * 1.04, c + dir * r * (1.2 if i % 3 == 0 else 1.12), Color(gold, 0.75), maxf(1.0, 1.2 * k), true)
+		var tip := minf(limit, r * (1.2 if i % 3 == 0 else 1.12))
+		if tip > r * 1.04:
+			draw_line(c + dir * r * 1.04, c + dir * tip, Color(gold, 0.75), maxf(1.0, 1.2 * k), true)
 	if kind == Kind.BLESSING:
 		draw_circle(c, r * 0.9, Color(accent, 0.06 + 0.06 * breath + 0.1 * glow))
 
@@ -463,12 +517,19 @@ func _draw_divider(gold: Color) -> void:
 	if _level == null:
 		return
 	var row: Control = _rank_strip if kind == Kind.UPGRADE else _level
-	var y := _col.position.y + row.position.y + row.size.y + 3.0 * k
+	var row_end := _col.position.y + row.position.y + row.size.y
+	var y := row_end + 3.0 * k
+	var d := 4.0 * k
+	if _body_margin != null:
+		# Center the engraving in the actual gap instead of anchoring it to the
+		# bottom of the rank. Even with tight Large Text it never overlaps prose.
+		var gap := maxf(0.0, _col.position.y + _body_margin.position.y + _text.position.y - row_end)
+		y = row_end + gap * 0.5
+		d = minf(d, gap * 0.4)
 	var cx := size.x * 0.5
 	var half := size.x * 0.28
 	draw_line(Vector2(cx - half, y), Vector2(cx - 7.0 * k, y), Color(gold, 0.6), maxf(1.0, 1.0 * k), true)
 	draw_line(Vector2(cx + 7.0 * k, y), Vector2(cx + half, y), Color(gold, 0.6), maxf(1.0, 1.0 * k), true)
-	var d := 4.0 * k
 	draw_colored_polygon(PackedVector2Array([Vector2(cx, y - d), Vector2(cx + d, y), Vector2(cx, y + d), Vector2(cx - d, y)]), Color(gold, 0.85))
 
 func _draw_key_seal(gold: Color, glow: float) -> void:

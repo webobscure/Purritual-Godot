@@ -2655,3 +2655,67 @@ msgstr "Охотница крадётся за пылинкой."
 
 msgid "Silver fur catches the first light."
 msgstr "Первый луч серебрит шерсть."
+
+# The five guardians: story, rescued folios and campaign ending.
+msgid "The stolen dawn."
+msgstr "Украденный рассвет."
+
+msgid "Five cats once guarded this land. When demons possessed them, morning never came. Now people call them gods.\n\nBring cats to the pit to draw a demon out. Break all five seals to bring back the dawn."
+msgstr "Пять котов оберегали эту землю. Однажды в них вселились демоны, и утро не наступило. Теперь их зовут богами.\n\nПринеси котов к яме, чтобы выманить демона. Сними все пять печатей, и рассвет вернётся."
+
+msgid "FIVE GUARDIANS. FIVE SEALS."
+msgstr "ПЯТЬ ХРАНИТЕЛЕЙ. ПЯТЬ ПЕЧАТЕЙ."
+
+msgid "Break the seal."
+msgstr "Сними печать."
+
+msgid "Find the freed guardians in the Bestiary."
+msgstr "Ищи спасённых хранителей в бестиарии."
+
+msgid "BROKEN SEALS LEAVE ECHOES"
+msgstr "ДАЖЕ У СНЯТОЙ ПЕЧАТИ ЕСТЬ ЭХО"
+
+msgid "Avoid the paw. Leave a filled disc, enter a hollow ring or sidestep a charge. Strike when the mark fades. A fallen demon leaves a living cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing."
+msgstr "Уйди из-под лапы, из сплошного круга или с пути рывка. У кольца безопасна середина. Бей, когда метка погаснет. Демон падёт, а кот выживет.\n\nДля второй охоты поднеси меченого кота и получи первое благословение."
+
+msgid "I   /   Five demons stole the dawn."
+msgstr "I   /   Пять демонов украли рассвет."
+
+msgid "II   /   An offering draws one out."
+msgstr "II   /   Подношение выманит демона."
+
+msgid "III   /   Break the seal. Free the cat."
+msgstr "III   /   Сними печать. Освободи кота."
+
+msgid "It folds its ears at the clink of a bowl. The paw that shook the earth now fits in your palm."
+msgstr "Кот прижимает уши на звон миски. Лапа, от которой дрожала земля, теперь умещается на ладони."
+
+msgid "The voices under the stone fall silent. The Sphynx curls up against a warm wrist."
+msgstr "Голоса под камнем смолкли. Сфинкс сворачивается клубком у тёплого запястья."
+
+msgid "The Maine Coon sits still while you comb the last thorn from its ruff."
+msgstr "Мейн-кун сидит смирно, пока ты вычёсываешь из гривы последний шип."
+
+msgid "Something stirs beneath a leaf. For once the Bengal watches without giving chase."
+msgstr "Под листком кто-то шуршит. На этот раз бенгалка провожает его взглядом и не бросается следом."
+
+msgid "The silver cat blinks. For the first time, its eyes hold an ordinary moon."
+msgstr "Серебристая кошка медленно моргает. В её глазах впервые отражается обычная луна."
+
+msgid "Seen %d/%d · Freed %d/%d · Regions %s"
+msgstr "Встречено %d/%d · Спасено %d/%d · Районы %s"
+
+msgid "Freed guardian · %s"
+msgstr "Спасённый хранитель · %s"
+
+msgid "Dawn returns · %d/%d"
+msgstr "Рассвет вернулся · %d/%d"
+
+msgid "Guardians freed · %d/%d"
+msgstr "Свободно хранителей: %d/%d"
+
+msgid "Dawn restored · Hunt the echoes"
+msgstr "Рассвет вернулся · Охота на эхо"
+
+msgid "Seal broken: %s"
+msgstr "Печать снята: %s"

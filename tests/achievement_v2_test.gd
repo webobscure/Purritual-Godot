@@ -34,6 +34,7 @@ func _ready()->void:
 	var v1:=PackedStringArray(OLD)
 	check("old four V1 API IDs exactly preserved; no V2 victory or visit fabricated",a.milestones()==v1 and a.durable_milestones()==v1 and a.milestones_v2().is_empty() and a.v2_progress().seen==1 and a.v2_progress().defeated==1 and a.v2_progress().districts==0 and FileAccess.get_file_as_string(BASE)==old and not FileAccess.file_exists(SIDE))
 	check("fixed cohort stable five IDs / four district IDs, future is not included",V2.PANTHEON==[Catalog.GOD,Catalog.ORACLE,Catalog.REGENT,Catalog.BENGAL,Catalog.LUNAR] and V2.DISTRICTS==[&"forest",&"swamp",&"graveyard",&"ruins"] and V2.region_id(&"clearing")=="" and V2.region_id(&"future_zone")=="")
+	check("campaign credits historical durable cats only, never opaque, unseen or unknown bosses", a.guardian_freed(Catalog.GOD) and not a.guardian_freed(Catalog.ORACLE) and not a.guardian_freed("boss/future_god") and not a.guardian_freed("cat/normal_cat"))
 	var seen_events:Array=[]
 	var v1_events:Array=[]
 	a.v2_checkpoint_saved.connect(func(keys:PackedStringArray):seen_events.append(keys))
@@ -45,8 +46,10 @@ func _ready()->void:
 	for id in V2.PANTHEON:
 		if id!=Catalog.GOD:a.stamp(id,Catalog.DEFEATED)
 	check("pending defeat facts do not count as durable wins",a.v2_progress().defeated==1 and a.milestones_v2().size()==1)
+	check("unwritten frees never leak a rescue story",not a.guardian_freed(Catalog.ORACLE))
 	var boss_ids:=PackedStringArray([V2.PANTHEON_SEEN,V2.PANTHEON_DEFEATED])
 	check("all five actually recorded defeated adds only second V2 ID",a.flush()==OK and a.milestones_v2()==boss_ids and a.v2_progress().defeated==5 and seen_events.size()==2 and seen_events[-1]==boss_ids and v1_events.size()==2 and v1_events[-1]==v1)
+	check("all and only five rescued guardian pages survive the durable checkpoint",V2.PANTHEON.all(func(id):return a.guardian_freed(id)))
 	check("repeat stamp/flush emits neither duplicate checkpoint nor re-award",not a.stamp(Catalog.LUNAR,Catalog.DEFEATED) and a.flush()==OK and a.flush_v2()==OK and v1_events.size()==2 and seen_events.size()==2)
 	var file_before:=FileAccess.get_file_as_string(BASE)
 	var a2:=Profile.new(BASE);a2.load_local()
@@ -89,6 +92,7 @@ func _ready()->void:
 	var main_future:='{"version":2,"stamps":{"boss/great_one":9}}'
 	_write(BASE,main_future);a2.load_local()
 	check("future main archive disables all V2 guarantees and region writes",a2.read_only and not a2.v2_available() and a2.durable_milestones().is_empty() and not a2.mark_region_visited(&"forest") and FileAccess.get_file_as_string(BASE)==main_future and FileAccess.get_file_as_string(SIDE)==valid_side)
+	check("future archive does not reveal a rescue or dawn", not a2.guardian_freed(Catalog.GOD))
 	_write(BASE,file_before);_clean(SIDE);a2.load_local()
 	check("pending visits initially unavailable to bridge",a2.mark_region_visited(&"swamp") and a2.v2_progress().districts==0)
 	_write(BASE,main_future)

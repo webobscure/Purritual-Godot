@@ -16,11 +16,11 @@ const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 const MAIN_SCENE := "res://scenes/world/ritual_clearing.tscn"
 const PAGES := [
 	{
-		"chapter": "I  /  THE CLEARING", "title": "A ritual, not a rescue.",
-		"body": "The altar is hungry. Offer cats to the central pit to awaken one of the cat gods.\n\nWant a second hunt? Offer your marked cat and reach the first blessing threshold.",
+		"chapter": "I  /  THE CLEARING", "title": "The stolen dawn.",
+		"body": "Five cats once guarded this land. When demons possessed them, morning never came. Now people call them gods.\n\nBring cats to the pit to draw a demon out. Break all five seals to bring back the dawn.",
 		"key": "{move_spaced}", "action": "Explore the four districts",
 		"note": "Stand still on an omen seal to choose a hunt. Your last choice tips the odds of which god wakes.",
-		"caption": "THE PIT ANSWERS"
+		"caption": "FIVE GUARDIANS. FIVE SEALS."
 	},
 	{
 		"chapter": "II  /  THE OFFERING", "title": "Catch. Carry. Offer.",
@@ -44,11 +44,11 @@ const PAGES := [
 		"caption": "NO TWO PILGRIMAGES NEED BE ALIKE"
 	},
 	{
-		"chapter": "V  /  THE AWAKENING", "title": "Face the awakened god.",
-		"body": "Read the mark on the ground. Step away from a paw, outside a filled circle, inside a hollow ring, or sideways out of a charge lane.\n\nWhen the mark fades, strike with your dagger or cast from afar.",
-		"key": "YOU ARE READY", "action": "Catch cats. Feed the pit. Survive.",
+		"chapter": "V  /  THE AWAKENING", "title": "Break the seal.",
+		"body": "Avoid the paw. Leave a filled disc, enter a hollow ring or sidestep a charge. Strike when the mark fades. A fallen demon leaves a living cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing.",
+		"key": "YOU ARE READY", "action": "Find the freed guardians in the Bestiary.",
 		"note": "During a hunt, press {pause}. Choose Practice Clearing to train or How to Play to reread the grimoire.",
-		"caption": "LET THE PURRITUAL BEGIN"
+		"caption": "BROKEN SEALS LEAVE ECHOES"
 	}
 ]
 

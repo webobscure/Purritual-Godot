@@ -155,6 +155,6 @@ func _present() -> void:
 		_ornament.plate = shot
 		_ornament.queue_redraw()
 		match shot:
-			0: chapter.text = tr("I   /   The ash road")
-			1: chapter.text = tr("II   /   The offering")
-			2: chapter.text = tr("III   /   Beyond the gate")
+			0: chapter.text = tr("I   /   Five demons stole the dawn.")
+			1: chapter.text = tr("II   /   An offering draws one out.")
+			2: chapter.text = tr("III   /   Break the seal. Free the cat.")

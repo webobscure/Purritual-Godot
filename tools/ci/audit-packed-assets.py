@@ -88,7 +88,7 @@ def audit(pck, historical=False):
         verifier.require({'scripts/ui/credits_page.gd.remap','scripts/ui/credits_page.gdc','scripts/ui/pause_menu.gdc','scripts/ui/title_menu.gdc','scenes/ui/title_menu.tscn.remap','scenes/presentation/intro_cinematic.tscn.remap',
                           'scripts/weapons/ash_katana.gdc','scripts/presentation/ash_katana_mesh.gdc',
                           'scripts/presentation/unbinding/unbinding.gdc','scripts/presentation/unbinding/ordinary_feline.gdc',
-                          'scripts/presentation/unbinding/breed_pose.gdc','scripts/presentation/unbinding/stage_floor.gdshader',
+                          'scripts/presentation/unbinding/breed_pose.gdc','scripts/presentation/unbinding/broken_seal.gdc',
                           'scripts/presentation/unbinding/sphynx_skin.gdshader'}<=files.keys(),'credits, title, prologue, katana or breed epilogue not packaged')
     return {'historical_reference':historical,'pck_sha256':structural['sha256'],'entries':structural['entries'],'compiled_scripts':structural['compiled_scripts'],'compiled_scenes':structural['compiled_scenes'],
             'credits_present':'scripts/ui/credits_page.gdc' in files,'logical_assets':len(assets),'import_targets':len(import_targets),'assets':assets,

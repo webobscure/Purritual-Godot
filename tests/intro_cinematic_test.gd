@@ -30,6 +30,19 @@ func _ready() -> void:
 	check(film.stage.find_children("*","CollisionObject3D",true,false).is_empty(),"no hitbox, pickup or gameplay bodies in the cinematic")
 	check(film.stage.right_socket.bone_name=="dagger" and film.stage.left_socket.bone_name=="arm_L" and film.stage.right_socket!=film.stage.left_socket,"two different native rig sockets")
 	check(film.stage.blade.is_visible_in_tree() and film.stage.staff.is_visible_in_tree(),"katana and staff visible together in the opening run")
+	var stage = film.stage
+	var floor_view: MeshInstance3D = stage.land.get_node_or_null("ForestFloor")
+	check(floor_view!=null and floor_view.mesh is ArrayMesh and floor_view.material_override is StandardMaterial3D and floor_view.material_override.vertex_color_use_as_albedo,"actual vertex-coloured district ground instead of theatre flagstones")
+	var environment: WorldEnvironment = stage.land.get_node("WorldEnvironment")
+	var moon: DirectionalLight3D = stage.land.get_node("Moonlight")
+	check(environment.environment.sky!=null and environment.environment.fog_enabled and moon.light_color.is_equal_approx(Palette.MOONLIGHT),"clearing's outdoor sky, fog and moonlight reach the private cinematic world")
+	var native_kit := true
+	for id in ["pine","log","path_stone","candles_glow","broken_pillar","grass"]:
+		var batches: MultiMeshInstance3D = stage.land.get_node_or_null("ForestApproach/"+id)
+		if batches==null or batches.multimesh.instance_count<1 or batches.material_override.shader!=WorldBuilder.DECOR_SHADER: native_kit=false
+	check(native_kit,"forest, trail and ruined clearing use the exact game decor geometry/material families")
+	var axis: Vector3 = -stage.camera.global_basis.z
+	check(is_equal_approx(stage.camera.fov,46.0) and rad_to_deg(asin(-axis.y))>37 and rad_to_deg(asin(-axis.y))<43,"opening establishes the playable three-quarter viewpoint and lens")
 	var old_x: float = film.stage.hero.position.x
 	film._process(2.01)
 	check(film.stage.hero.position.x>old_x+2.0 and film.stage._players[film.stage.foes[0]].assigned_animation=="death","forward travel plus contact death, first Feral")
@@ -157,6 +170,24 @@ func _physical_story(film) -> void:
 			ramp_error = maxf(ramp_error,absf(ramp.to_local(s.cats[1].global_position).y-top))
 		if t>10.9:max_reveal_step=maxf(max_reveal_step,s.camera.position.distance_to(last_eye))
 		last_eye = s.camera.position
+	# In the establishing second of the reverse shot, a cat and the lower
+	# edge of the hood are not a stand-in for an actual two-character scene.
+	# Check projected rig joints against the matte, not just 3D frustum flags.
+	for viewport_size: Vector2i in [Vector2i(1024,576),Vector2i(800,600)]:
+		film.cinema.size = viewport_size
+		var two_shot := true
+		for k in 6:
+			s.pose(10.85+k*.14,false)
+			var anchors: Array[Vector3] = []
+			for joint in ["head","arm_L","arm_R"]:
+				anchors.append(s.rig.to_global(s.rig.get_bone_global_pose(s.rig.find_bone(joint)).origin))
+			var model = s.boss as GreatOneModel
+			anchors.append(model._skeleton.to_global(model._skeleton.get_bone_global_pose(model._skeleton.find_bone("Head")).origin))
+			for cat in s.cats: anchors.append(cat.global_position+Vector3.UP*.18)
+			for mark in anchors:
+				var uv: Vector2 = s.camera.unproject_position(mark)/Vector2(viewport_size)
+				if s.camera.is_position_behind(mark) or uv.y<.075 or uv.y>.875 or uv.x<.07 or uv.x>.93: two_shot=false
+		check(two_shot,"reveal opens with boss, both cats and actual hero shoulders inside the safe picture at %s"%viewport_size)
 	planted_deltas.sort()
 	check(planted_deltas.size()>135 and planted_deltas[int(planted_deltas.size()*.95)]<.004,"loaded steps on straight approach and carry: P95 boot displacement below four millimetres per 60 Hz frame")
 	check(stone.size()==2 and magic_clear,"both parts of the vigil stone clear the camera-to-foe sightline throughout the second hit")

@@ -94,6 +94,23 @@ func _journey() -> void:
 	game.spawner.set_enabled(false)
 	if not await _open([CENSER, BELL, SICKLE]): return
 	if not expect(run_state.upgrades.owned().is_empty() and _all_match({}), "real restart removes all prior owned links; no stale reused card state"): return
+	# Lunar Sickle is short enough to use the full ornament budget. Verify the
+	# extra air on the real offer, including the largest type at the small window.
+	for dims in [Vector2i(800, 600), Vector2i(1280, 720)]:
+		root.size = dims
+		for large in [false, true]:
+			access.large_text = large
+			access.text_size_changed.emit()
+			await ticks(6)
+			var card: Button = _card(SICKLE)
+			var icon: Control = card._icon_holder
+			var center := icon.get_global_rect().get_center().y
+			var outer_radius: float = card._icon_base_h * 0.6
+			var icon_top_gap: float = center - outer_radius - card._top.get_global_rect().end.y
+			var icon_bottom_gap: float = card._title.get_global_rect().position.y - center - outer_radius
+			var divider_gap: float = card._text.get_global_rect().position.y - card._rank_strip.get_global_rect().end.y
+			if not expect(_current_fit() and icon_top_gap >= 8.0 * card.k and icon_bottom_gap >= 8.0 * card.k and divider_gap >= 15.0 * card.k,
+					"Lunar Sickle has breathing room around icon and divider at %s large=%s (%.1f/%.1f/%.1f)" % [dims, large, icon_top_gap, icon_bottom_gap, divider_gap]): return
 	print("checks: %d    failures: 0\nRESULT: ALL PASS (%d)" % [checks, seed_id])
 	quit(0)
 

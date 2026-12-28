@@ -132,17 +132,32 @@ func _on_level_state(state_name: String) -> void:
 
 ## Points the rig at `point`. `boom` is the camera's distance from it in metres; leave it
 ## negative to keep the current fight pull-back (used to hold the falling god in frame).
-func showcase(point: Vector3, boom: float = -1.0) -> void:
+func showcase(point: Vector3, boom: float = -1.0, locked := false) -> void:
 	_showcase_point = point
 	_showcase_boom = boom
+	if locked:
+		# Reduced-motion cut: arrive on a fixed frame before it is drawn.
+		global_position = point
+		if boom >= 0.0:
+			_distance_offset = boom - sqrt(height * height + distance * distance)
+			camera.position.z = boom
+		pivot.position = Vector3.ZERO
+		_shake = 0.0
 	_mode = Mode.SHOWCASE
 	_returning = false
 
 ## Ends a showcase: back to the player, at the showcase rate.
-func release() -> void:
+func release(locked := false) -> void:
 	if _mode == Mode.SHOWCASE:
 		_mode = Mode.PLAYER
 		_returning = true
+		if locked and is_instance_valid(_target):
+			_distance_offset = 0.0
+			_focus_blend = 0.0
+			_look_ahead_offset = Vector3.ZERO
+			global_position = _focus_point()
+			camera.position.z = sqrt(height * height + distance * distance)
+			_returning = false
 
 func is_showcasing() -> bool:
 	return _mode == Mode.SHOWCASE

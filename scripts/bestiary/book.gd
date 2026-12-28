@@ -10,6 +10,13 @@ const CatFacts := preload("res://scripts/bestiary/cat_folio_facts.gd")
 const BossDiagram := preload("res://scripts/bestiary/boss_movement_diagram.gd")
 const Roster := preload("res://scripts/bosses/boss_roster.gd")
 const DistrictNames := preload("res://scripts/world/pilgrim_map_state.gd")
+const FREED_NOTES := {
+	"boss/great_one": "It folds its ears at the clink of a bowl. The paw that shook the earth now fits in your palm.",
+	"boss/veiled_oracle": "The voices under the stone fall silent. The Sphynx curls up against a warm wrist.",
+	"boss/briar_regent": "The Maine Coon sits still while you comb the last thorn from its ruff.",
+	"boss/bengal_huntress": "Something stirs beneath a leaf. For once the Bengal watches without giving chase.",
+	"boss/lunar_guardian": "The silver cat blinks. For the first time, its eyes hold an ordinary moon.",
+}
 const BONE := Color("f1e7d3")
 const GOLD := Color("eccb8e")
 const MUTED := Color("d0c0af")
@@ -183,8 +190,12 @@ func _refresh() -> void:
 	v2_summary.text = ""
 	if v2_summary.visible:
 		var counts := profile.v2_progress()
+		# All five were rescued, including on an older compatible save. Later
+		# runs are echoes, not a second capture of a freed guardian.
+		if shelf == 2 and counts.defeated == counts.pantheon_total:
+			collection.text = tr("Dawn restored · Hunt the echoes")
 		var regions: String = "%d/%d" % [counts.districts, counts.district_total] if counts.regions_available else "—/%d" % counts.district_total
-		v2_summary.text = tr("V2 · Gods %d/%d · Wins %d/%d · Regions %s") % [counts.seen, counts.pantheon_total, counts.defeated, counts.pantheon_total, regions]
+		v2_summary.text = tr("Seen %d/%d · Freed %d/%d · Regions %s") % [counts.seen, counts.pantheon_total, counts.defeated, counts.pantheon_total, regions]
 	for i in tabs.size():
 		tabs[i].text = "%s   %d/%d" % [tr(Catalog.SHELVES[i]), profile.seen_count(i), profile.catalog.shelves[i].size()]
 		if not _regular or profile.read_only:
@@ -239,10 +250,16 @@ func _refresh() -> void:
 		cat_handling.show()
 		cat_gift.show()
 	legend.text = entry.lore if discovered else "Pressed between these leaves is a blank slip. There is room for a name."
+	if discovered and _regular and shelf == 2 and profile.guardian_freed(entry.id):
+		var breed: String = Roster.definition(StringName(entry.raw)).get("breed", "")
+		tag.text = tr("Freed guardian · %s") % tr(breed)
+		legend.text = FREED_NOTES[entry.id]
 	caution.text = entry.hint if discovered else "Encounter this creature during a regular run to make its entry legible."
 	if discovered:
 		if shelf == 0:
 			stats.text = tr("Caught: %s     Offered: %s") % [_yes(flags & Catalog.CAUGHT), _yes(flags & Catalog.OFFERED)]
+		elif shelf == 2:
+			stats.text = tr("Seal broken: %s") % _yes(flags & Catalog.DEFEATED)
 		else:
 			stats.text = tr("Defeated: %s") % _yes(flags & Catalog.DEFEATED)
 	else: stats.text = "No field marks yet"
@@ -351,7 +368,10 @@ func _arrange() -> void:
 	var boss_page := boss_preference.visible
 	var detail_page := cat_page or boss_page
 	var w := minf(1050.0, screen.x - (18 if detail_page else 26))
-	var h := minf(626.0, screen.y - (16 if detail_page else 24))
+	# Give the short, large-type guardian sheet four extra pixels at each
+	# outer edge rather than shrinking text or crowding its final field mark.
+	var inset_y := 8 if boss_page and Accessibility.large_text and screen.y < 536.0 else (16 if detail_page else 24)
+	var h := minf(626.0, screen.y - inset_y)
 	var short := h < 520
 	var compact := w < 850 or h < 570
 	var p := 18.0 if short else (21.0 if compact else 36.0)

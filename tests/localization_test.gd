@@ -82,7 +82,7 @@ func _test() -> void:
 	_click(guide._language)
 	await _frames()
 	check("first-run switch applies RU on this page and keeps its pause + focus", Language.current == "ru" and guide.is_open() and guide.page_index == 0 and Pause.holds(guide.REASON) and guide._language.has_focus())
-	check("Russian title actually shaped by engine, not merely present in catalog", guide._title.tr(guide._title.text) == "Ритуал, а не спасение." and guide._title.get_total_character_count() == "Ритуал, а не спасение.".length())
+	check("Russian title actually shaped by engine, not merely present in catalog", guide._title.tr(guide._title.text) == "Украденный рассвет." and guide._title.get_total_character_count() == "Украденный рассвет.".length())
 	var fonts: Array[Font] = [guide._body.get_theme_font("font"), guide._title.get_theme_font("font"), RitualCard.serif(true)]
 	var glyphs := true
 	for f in fonts:

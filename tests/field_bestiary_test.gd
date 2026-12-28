@@ -309,6 +309,25 @@ func _layout(book: Control) -> void:
 								fits = false
 								print("ROW FOLIO ",group,"/",i," ",row.text," width ",width,"/",row.size.x," height ",row.size.y)
 				check("%s %s large=%s: all %d illustrated folios and index rows fit" % [str(res),locale,str(large),book.profile.catalog.pages.size()],fits)
+	# Seen-only fixtures cannot reveal the longer post-rescue field notes.
+	# Use isolated durable wins at our tightest supported large-type size.
+	var rescued := Profile.new(path + ".rescued-layout")
+	_clean(rescued._path)
+	rescued.load_local()
+	for id: String in rescued.catalog.shelves[2]: rescued.stamp(id, Catalog.DEFEATED)
+	check("isolated rescued-guardian layout fixture committed", rescued.flush() == OK)
+	book.profile = rescued
+	Accessibility.large_text = true
+	Accessibility.text_size_changed.emit()
+	get_window().size = Vector2i(850, 480)
+	await _frames(3)
+	book._chapter_to(2)
+	for i in rescued.catalog.shelves[2].size():
+		book._folio_to(i)
+		await _frames(3)
+		var id: String = rescued.catalog.shelves[2][i]
+		check("large RU rescue note, hint and seal fit: " + id, book.legend.text == book.FREED_NOTES[id] and book.legend.get_visible_line_count() >= book.legend.get_line_count() and book.legend.get_rect().end.y + 1 <= book.caution.position.y and book.caution.get_rect().end.y + 1 <= book.stats.position.y and book.panel.get_global_rect().encloses(book.stats.get_global_rect()))
+	_clean(rescued._path)
 	Accessibility.large_text = original_large
 	Accessibility.text_size_changed.emit()
 	Language._apply(original_locale)

@@ -22,7 +22,7 @@ var before_milestones:PackedStringArray
 var beats:Array[String]=[]
 var move_m:=0.
 func _prior_save()->bool:
-	before_facts={"boss/future_variant":1,"boss/great_one":9 if requested_language=="en" else 1,"boss/veiled_oracle":9,"boss/briar_regent":1,"boss/bengal_huntress":9}
+	before_facts={"boss/future_variant":1,"boss/great_one":9 if requested_language=="en" else 1,"boss/veiled_oracle":9,"boss/briar_regent":9 if requested_language=="en" else 1,"boss/bengal_huntress":9}
 	for id in profile_type.ARCHIVIST_V1:
 		if id.begins_with("cat/"):before_facts[id]=7
 		elif id.begins_with("enemy/"):before_facts[id]=9
@@ -54,7 +54,12 @@ func _show_page(expected:int)->bool:
 		var legend:String=book.legend.tr(book.legend.text)
 		var label:String="Лунный страж" if requested_language=="ru" else "The Lunar Guardian"
 		var expected_hint:String="Уходи в разрыв каждого серпа. Во второй фазе у быстрой волны проход уже; следи за новой меткой." if requested_language=="ru" else "Move into the open gap of each crescent. In phase two, the faster wave has a narrower gap; read the next mark."
-		if not expect(title==label and hint==expected_hint and legend!="" and (requested_language=="en" or legend!=book.legend.text) and book.art.key=="lunar_guardian" and book.stats.text==tr("Defeated: %s")%tr("Yes" if expected==9 else "No"),"real localized silver wedge-face folio shows correct narrow/quick safe-gap hint and independent defeat stamp"):return false
+		if not expect(title==label and hint==expected_hint and legend!="" and (requested_language=="en" or legend!=book.legend.text) and book.art.key=="lunar_guardian" and book.stats.text==tr("Seal broken: %s")%tr("Yes" if expected==9 else "No"),"real localized silver wedge-face folio shows correct narrow/quick safe-gap hint and independent defeat stamp"):return false
+		if expected == 9:
+			if not expect(profile.guardian_freed(PAGE) and book.tag.text == tr("Freed guardian · %s") % tr("Russian Blue") and book.legend.text == book.FREED_NOTES[PAGE], "durably freed breed unlocks its living-cat portrait note"): return false
+			if not expect((book.collection.text == tr("Dawn restored · Hunt the echoes")) == (requested_language == "en"), "only the completed collection reframes future runs as echoes"): return false
+		else:
+			if not expect(not profile.guardian_freed(PAGE) and book.legend.text != book.FREED_NOTES[PAGE], "mere sighting does not reveal the rescued cat"): return false
 		for large in [false,true]:
 			root.get_node("Accessibility").choose_large_text(large)
 			for dimensions in [Vector2i(800,600),Vector2i(850,480),Vector2i(1280,720)]:
@@ -173,6 +178,10 @@ func _journey()->void:
 	if not expect(beats==["fall","summoned","kitten","release","end"] and is_instance_valid(game._kitten) and game._kitten.is_physics_processing() and game._kitten.scene_file_path=="res://scenes/entities/cat.tscn" and p.control_enabled and b.wave_attempts==attempts,"one actual complete kitten reward beat and control restored; no stale wave"):return
 	var recap:Node=game.get_node("RunRecap")
 	if not expect(recap.visible and recap._values[4].text==("Лунный страж" if requested_language=="ru" else "The Lunar Guardian"),"real terminal recap localized name from released roster"):return
+	await key(KEY_TAB)
+	var story := (tr("Dawn returns · %d/%d") % [5,5]) if requested_language == "en" else (tr("Guardians freed · %d/%d") % [3,5])
+	if not expect(recap._card.visible and recap._title.text == story, "real recap distinguishes the fifth unique liberation from a partial collection"): return
+	await key(KEY_TAB)
 	await key(KEY_R);await ticks(12)
 	game=await arrival(MAIN)
 	if game==null or not await hunt(game):return

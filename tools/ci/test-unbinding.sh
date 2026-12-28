@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 godot="${GODOT:-godot}"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
-specs=('great_one 2 natural en' 'veiled_oracle 17 escape en' 'briar_regent 4 quiet ru' 'bengal_huntress 1 pad ru' 'lunar_guardian 0 natural ru' 'great_one 2 restart en' 'great_one 2 defeat en' 'great_one 2 abandon en' 'great_one 2 practice en' 'lunar_guardian 0 trial en' 'bengal_huntress 1 dev en')
+specs=('great_one 2 natural en' 'veiled_oracle 17 escape en' 'briar_regent 4 quiet ru' 'bengal_huntress 1 pad ru' 'lunar_guardian 0 natural ru' 'great_one 2 restart en' 'great_one 2 restart_close en' 'bengal_huntress 1 escape_close ru' 'bengal_huntress 1 shadows_off ru' 'great_one 2 defeat en' 'great_one 2 abandon en' 'great_one 2 practice en' 'lunar_guardian 0 trial en' 'bengal_huntress 1 dev en')
 for spec in "${specs[@]}"; do
   read -r UNBINDING_BOSS seed UNBINDING_CASE UNBINDING_LANGUAGE <<<"$spec"
   export UNBINDING_BOSS UNBINDING_CASE UNBINDING_LANGUAGE

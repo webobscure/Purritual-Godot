@@ -187,6 +187,12 @@ func v2_available() -> bool:
 func v2_progress() -> Dictionary:
 	return V2.progress(_durable_facts if not read_only else {}, regions.durable_ids(), v2_available() and regions.available())
 
+## The campaign reads the same frozen, durable cohort as V2. A sighting, a
+## pending write, a trial or an opaque expansion folio cannot free a guardian.
+func guardian_freed(id: String) -> bool:
+	var required := Catalog.SEEN | Catalog.DEFEATED
+	return v2_available() and id in V2.PANTHEON and (int(_durable_facts.get(id, 0)) & required) == required
+
 func milestones_v2() -> PackedStringArray:
 	if read_only:return PackedStringArray()
 	return V2.earned(_durable_facts, regions.durable_ids(), v2_available() and regions.available())

@@ -60,7 +60,7 @@ func _close_book()->bool:
 	return expect(not paused and not menu.is_open(),"close book and resume actual hunt")
 
 func _summary(seen:int,wins:int,regions:int)->String:
-	var template:="V2 · Боги %d/5 · Победы %d/5 · Районы %d/4" if requested_language=="ru" else "V2 · Gods %d/5 · Wins %d/5 · Regions %d/4"
+	var template:="Встречено %d/5 · Спасено %d/5 · Районы %d/4" if requested_language=="ru" else "Seen %d/5 · Freed %d/5 · Regions %d/4"
 	return template%[seen,wins,regions]
 
 func _geometry(expected:String)->bool:
