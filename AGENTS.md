@@ -3,7 +3,7 @@
 ## Project Structure & Module Organization
 PURRITUAL is an isolated Godot 4.7 3D prototype using GDScript, with no third-party addons or C# dependencies.
 
-- `project.godot` defines autoloads and the main scene, `scenes/world/ritual_clearing.tscn`.
+- `project.godot` defines autoloads and the main scene, `scenes/ui/title_menu.tscn`; Play enters `scenes/world/ritual_clearing.tscn`.
 - `scripts/` groups gameplay by domain: `core/`, `player/`, `cat/`, `combat/`, `ritual/`, `progression/`, and others. Presentation code lives in `presentation/`.
 - `scenes/` contains world, entity, and development scenes; `shaders/` contains rendering code.
 - `tests/` contains standalone regression scenes and their GDScript drivers.

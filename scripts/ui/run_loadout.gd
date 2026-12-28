@@ -18,6 +18,7 @@ var _pages: Label
 var _prev: Button
 var _next: Button
 var _back: Button
+var _switch_blade: Button
 
 func _ready() -> void:
 	name = "RunLoadout"
@@ -72,6 +73,10 @@ func _ready() -> void:
 		_values.append(value)
 	_empty = _label(HudStyle.BONE_DIM, 25)
 	rows.add_child(_empty)
+	_switch_blade = _button("")
+	_switch_blade.name = "SwitchBlade"
+	_switch_blade.pressed.connect(_switch_primary)
+	col.add_child(_switch_blade)
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
 	col.add_child(footer)
@@ -123,7 +128,10 @@ func _entries() -> Array:
 	if _section == Section.WEAPONS:
 		var player := get_tree().get_first_node_in_group("player")
 		if is_instance_valid(player) and is_instance_valid(player.attack_area):
-			entries.append([tr("Ritual dagger"), tr("%d damage") % player.attack_area.damage, "", &"base_dagger", -1])
+			var base_damage := RunState.value(RunState.ATTACK_DAMAGE)
+			entries.append([tr("Ritual dagger"), tr("%d damage") % roundi(base_damage), "", &"base_dagger", -1])
+			if is_instance_valid(player.katana) and player.katana.owned:
+				entries.append([tr("Ash katana · Ultra-rare"),tr("%d damage") % roundi(base_damage * Balance.KATANA_DAMAGE_MULT),tr("Heavy stroke, slower recovery, narrower arc."), &"ash_katana", -1])
 		if is_instance_valid(player) and is_instance_valid(player.ritual_cast):
 			entries.append([tr("Ritual staff"), tr("%d damage") % Balance.RITUAL_CAST_DAMAGE, "", &"base_staff", -1])
 	# all() only enumerates definitions; offers() would consume the live RNG.
@@ -133,12 +141,21 @@ func _entries() -> Array:
 			entries.append([tr(d.title), _level(own, d.max_level), "", d.icon, d.rarity])
 	return entries
 
+func _switch_primary() -> void:
+	var p := get_tree().get_first_node_in_group("player")
+	if is_instance_valid(p) and is_instance_valid(p.katana) and p.katana.owned:
+		p.katana.choose(not p.katana.selected)
+		_refresh()
+
 func _level(current: int, maximum: int) -> String:
 	return tr("Rank %d/%d") % [current, maximum]
 
 func _refresh() -> void:
 	if not is_visible_in_tree(): return
 	_rank.text = tr("LEVEL %d") % RunState.experience.level
+	var player := get_tree().get_first_node_in_group("player")
+	_switch_blade.visible = _section == Section.WEAPONS and is_instance_valid(player) and is_instance_valid(player.katana) and player.katana.owned
+	if _switch_blade.visible: _switch_blade.text = tr("Equip ritual dagger") if player.katana.selected else tr("Equip ash katana")
 	var entries := _entries()
 	var count := maxi(1, ceili(float(entries.size()) / PAGE_SIZE))
 	_page = clampi(_page, 0, count - 1)

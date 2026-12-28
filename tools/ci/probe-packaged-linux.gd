@@ -3,6 +3,7 @@ extends SceneTree
 ## extracted PCK in an empty directory; no project/source/test is mounted.
 ## This is packed gameplay/UI input, not a claim of native GUI on the
 ## release executable (that binary is separately booted by export-desktop).
+const TITLE := "res://scenes/ui/title_menu.tscn"
 const MAIN := "res://scenes/world/ritual_clearing.tscn"
 var checks:=0
 var committed:=0
@@ -128,20 +129,38 @@ func _journey()->void:
 		if a.begins_with("--pack-revision="):revision=a.get_slice("=",1)
 		elif a.begins_with("--pack-stage="):stage=a.get_slice("=",1)
 	if not expect(_isolated() and revision.length()==12 and stage in ["first","relaunch"],"verified isolated packed host with binary project/no source or test resources"):return
-	if not expect(ProjectSettings.get_setting("application/run/main_scene")==MAIN,"actual packed project main scene configured"):return
+	if not expect(ProjectSettings.get_setting("application/run/main_scene")==TITLE,"actual packed project main scene configured"):return
 	state=root.get_node("RunState");language=root.get_node("Language")
 	var expected:="en" if stage=="first" else "ru"
-	if not expect(language.current==expected and state.run_seed==42,"actual packed autoload loaded "+expected+" preference and fixed seed"):return
+	if not expect(language.current==expected and state.requested_seed==-1,"actual packed autoload loaded "+expected+" preference, ordinary unseeded launch"):return
 	root.size=Vector2i(1280,720)
-	# Absolute external main-loop script doesn't load a separate source
-	# project. Load only the configured actual packed scene if needed.
+	# The external same-version host loads the normal configured entry point.
+	# Supply a deterministic seed for the *subsequent* game only, not a bypass flag.
 	if current_scene==null:
-		if not expect(change_scene_to_file(MAIN)==OK,"load configured packed main scene"):return
+		if not expect(change_scene_to_file(TITLE)==OK,"load configured packed title"):return
+	for i in 45:
+		if current_scene!=null and current_scene.scene_file_path==TITLE:break
+		await ticks(1)
+	var title:=current_scene
+	if not expect(is_instance_valid(title) and title.scene_file_path==TITLE and title._play.is_visible_in_tree() and root.get_node("World")!=null and get_nodes_in_group("player").is_empty(),"real packed title, Play visible, no running player"):return
+	await ticks(4)
+	if not await click(title._settings_button):return
+	if not expect(title._settings.is_visible_in_tree(),"real title settings open"):return
+	if not await click(title._russian if expected=="en" else title._english):return
+	if not expect(language.current!=expected,"title language changes immediately"):return
+	if not await click(title._english if expected=="en" else title._russian):return
+	await key(KEY_ESCAPE)
+	if not expect(title._play.is_visible_in_tree() and not title._settings.visible,"return to title with keyboard"):return
+	state.requested_seed=42
+	if not await click(title._play):return
+	if stage=="first":
+		if not expect(is_instance_valid(title._cinematic) and title._cinematic.visible,"cold Play opens actual packed prologue"):return
+		await key(KEY_ESCAPE)
 	for i in 300:
 		if current_scene!=null and current_scene.scene_file_path==MAIN:break
 		await ticks(1)
 	game=current_scene
-	if not expect(game!=null and game.scene_file_path==MAIN,"actual packed main scene entered"):return
+	if not expect(game!=null and game.scene_file_path==MAIN and state.run_seed==42,"Play entered actual packed clearing with exact seed"):return
 	for i in 550:
 		if game.flow.state_name()=="HUNT":break
 		await ticks(1)

@@ -59,6 +59,8 @@ const ATTACK_ACTIVE_MS := 90.0                 # [SLICE]
 ## click one short chance to choose that next swing, never an additional swing.
 const MANUAL_AIM_BUFFER_S := 0.5
 # Explicit dependencies: a checkout may have a class cache from before D15.
+const AshKatana := preload("res://scripts/weapons/ash_katana.gd")
+var katana: AshKatana
 const DaggerSweepScript := preload("res://scripts/presentation/dagger_sweep.gd")
 const DashTrailScript := preload("res://scripts/presentation/dash_trail_view.gd")
 const OfferingAimScript := preload("res://scripts/presentation/offering_aim_view.gd")
@@ -179,6 +181,10 @@ func _ready() -> void:
 	weapons.player = self
 	add_child(weapons)
 	_view.bind_field_armaments(weapons)
+	katana = AshKatana.new()
+	katana.name = "KatanaRelic"
+	katana.player = self
+	add_child(katana)
 	_apply_attack_stats()
 	RunState.stat_changed.connect(_on_stat_changed)
 	RunState.run_started.connect(_on_run_started)
@@ -338,6 +344,9 @@ func _unhandled_input(_event: InputEvent) -> void:
 				var aim := GamepadControls.aim(_camera_yaw)
 				if aim != Vector3.ZERO: model_root.rotation.y = atan2(-aim.x, -aim.z)
 			_throw_cat()
+		elif katana.try_take():
+			get_viewport().set_input_as_handled()
+			return
 		else:
 			_try_catch()
 	# A fresh attack press, not another event arriving while attack is held. Keyboard
@@ -431,6 +440,7 @@ func _tick_timers(delta: float) -> void:
 		_attack_active -= ms
 		if _attack_active <= 0.0:
 			attack_area.close()
+			if is_instance_valid(katana): katana.apply_selection()
 
 	if _dash_left > 0.0:
 		_dash_left -= ms
@@ -508,7 +518,7 @@ func _apply_max_hp() -> void:
 	_publish_hp(health.hp)
 
 func _apply_attack_stats() -> void:
-	attack_area.damage = maxi(0, roundi(RunState.value(RunState.ATTACK_DAMAGE)))
+	attack_area.damage = maxi(0, roundi(RunState.value(RunState.ATTACK_DAMAGE) * (Balance.KATANA_DAMAGE_MULT if is_instance_valid(katana) and katana.equipped else 1.0)))
 	_configure_attack_area(RunState.value(RunState.ATTACK_RANGE))
 
 # --- attack ------------------------------------------------------------------------------
@@ -516,7 +526,7 @@ func _apply_attack_stats() -> void:
 func _configure_attack_area(reach: float) -> void:
 	# Range 96 px = 1.92 m by default, arc 110 degrees. A box approximates the arc.
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(reach * 2.0 * sin(deg_to_rad(Balance.PLAYER_ATTACK_ARC_DEG) * 0.5), 2.0, reach)
+	shape.size = Vector3(reach * 2.0 * sin(deg_to_rad(Balance.KATANA_ARC_DEG if is_instance_valid(katana) and katana.equipped else Balance.PLAYER_ATTACK_ARC_DEG) * 0.5), 2.0, reach)
 	var collision := attack_area.get_node("CollisionShape3D") as CollisionShape3D
 	collision.shape = shape
 	collision.position = Vector3(0.0, 1.0, -reach * 0.5)
@@ -618,7 +628,11 @@ func _try_attack(yaw: float = NAN, target: Node3D = null) -> void:
 	attack_started.emit(attack_yaw, target)
 	# 2D floors attack speed at 0.2/s so a debuff can never stop attacks altogether.
 	_attack_cooldown = 1000.0 / maxf(0.2, RunState.value(RunState.ATTACK_SPEED))
-	_attack_windup = ATTACK_WINDUP_MS
+	if is_instance_valid(katana) and katana.equipped:
+		_attack_cooldown *= Balance.KATANA_COOLDOWN_MULT
+		_attack_windup = Balance.KATANA_WINDUP_MS
+	else:
+		_attack_windup = ATTACK_WINDUP_MS
 	if _dagger_sweep != null and health.is_alive():
 		_dagger_sweep.configure(RunState.value(RunState.ATTACK_RANGE), is_carrying())
 		_dagger_sweep.begin_windup(global_position, attack_yaw, self)

@@ -23,25 +23,29 @@ def texture(im,uv):
  h,w=im.shape[:2];x=np.clip(uv[...,0],0,1)*(w-1);y=np.clip(uv[...,1],0,1)*(h-1);x0=np.floor(x).astype(int);y0=np.floor(y).astype(int);x1=np.minimum(x0+1,w-1);y1=np.minimum(y0+1,h-1);tx=x-x0;ty=y-y0
  return mix(mix(im[y0,x0],im[y0,x1],tx),mix(im[y1,x0],im[y1,x1],tx),ty)
 
-def material(mesh,pal,uv,new,species):
- if not mesh['cat']:
+def material(mesh,pal,uv,new,species,natural=False):
+ if not mesh['cat'] or mesh['mesh']=='FelineWhiskers':
   return np.broadcast_to(np.array(mesh['color'][:3]),(*uv.shape[:-1],3))
  if mesh['mesh'].startswith('MushroomMantle'):
   # Actual distinct procedural accessory carries vertex-colour pigment.
   return lin_to_srgb(uv[...,4:7])*np.array(mesh['color'][:3])
  if mesh['mesh'].startswith('Eye'):
-  q=uv[...,2:4]*2-1;q[...,1]*=-1;r=np.linalg.norm(q,axis=-1);front=1-smooth(.45,.55,uv[...,1]);ir=.88 if new else .66;pr=.30 if new else .26;slit=.92 if new else .45
+  q=uv[...,2:4]*2-1;q[...,1]*=-1;r=np.linalg.norm(q,axis=-1);front=1-smooth(.45,.55,uv[...,1]);ir=(.94 if natural else .88) if new else .66;pr=(.29 if natural else .30) if new else .26;slit=(.98 if natural else .92) if new else .45
   iris=(1-smooth(ir-.03,ir+.03,r))*front
   pupil=(1-smooth(pr-.03,pr+.03,np.linalg.norm(q/np.array([1-.7*slit,1+.25*slit]),axis=-1)))*front
   pigment=mix(np.array(pal['iris_inner']),np.array(pal['iris']),smooth(0,ir,r));pigment=mix(pigment,np.array([.06,.05,.04]),smooth(ir-.12,ir-.02,r)*.85)
-  color=mix(np.array([.204,.157,.133]) if new else np.array([.80,.78,.72]),pigment,iris);return mix(color,np.array([.02,.02,.025]),pupil)
- m=texture(ORANGE if species=='orange_cat' else COAT,uv[...,:2]); c=mix(np.array(pal['fur']),np.array(pal['marking']),m[...,0]);c=mix(c,np.array(pal['patch']),m[...,1])
+  color=mix(np.array([.165,.118,.098] if natural else [.204,.157,.133]) if new else np.array([.80,.78,.72]),pigment,iris);return mix(color,np.array([.02,.02,.025]),pupil)
+ source=ORANGE if species=='orange_cat' else COAT;m=texture(source,uv[...,:2]);d=texture(DETAIL,uv[...,:2]) if new else None
+ if natural and new:
+  shift=(1.8+1.3*d[...,2]);dx=np.stack([shift/source.shape[1],np.zeros_like(shift)],axis=-1);dy=np.stack([np.zeros_like(shift),shift/source.shape[0]],axis=-1);soft=(texture(source,uv[...,:2]+dx)+texture(source,uv[...,:2]-dx)+texture(source,uv[...,:2]+dy)+texture(source,uv[...,:2]-dy))*.25;m=.36*m+.64*soft;m=np.clip(m+(d[...,2]-.5)[...,None]*.62*4*m*(1-m),0,1)
+ c=mix(np.array(pal['fur']),np.array(pal['marking']),m[...,0]);c=mix(c,np.array(pal['patch']),m[...,1])
  for name,col in [('socks',4),('muzzle',5),('chest',6)]:c=mix(c,np.array(pal[name][:3]),uv[...,col]*pal[name][3])
  if new:
-  d=texture(DETAIL,uv[...,:2]);c=c*(1+(d[...,2]-.5)*.32)[...,None];c=mix(c,np.array(pal['ear']),d[...,1]*.56);c=mix(c,np.array(pal['nose']),d[...,0]*.95)
+  c=c*(1+(d[...,2]-.5)*(.46 if natural else .32))[...,None];c=mix(c,np.array(pal['ear']),d[...,1]*(.52 if natural else .56));c=mix(c,np.array(pal['nose']),d[...,0]*(.96 if natural else .95))
+  if natural and d.shape[-1]>3:c=mix(c,np.array([.24,.19,.16]),d[...,3]*.76)
  return c
 
-def render(row,new,output,S=3,detail=False):
+def render(row,new,output,S=3,detail=False,natural=False):
  width,height=850,480;variant='new' if new else 'old';bounds=np.concatenate([np.array(m[variant])[:,:2] for m in row['meshes']]);lo=np.maximum(np.floor(bounds.min(0)).astype(int)-9,[0,0]);hi=np.minimum(np.ceil(bounds.max(0)).astype(int)+10,[width,height]);
  # Render only the actor bounds at 3x antialias resolution, then combine with
  # the same approximate dark-floor field in a full native 850x480 image.
@@ -49,6 +53,7 @@ def render(row,new,output,S=3,detail=False):
  if min(ww,hh)<=0:raise ValueError('offscreen actor')
  image=np.zeros((hh,ww,3),float);alpha=np.zeros((hh,ww),float);depth=np.full((hh,ww),np.inf)
  for mesh in row['meshes']:
+  if not new and mesh.get('art_only',False):continue
   v=np.asarray(mesh[variant],dtype=float);pix=(v[:,:2]-lo)*S;z=v[:,2];norm=v[:,3:6];uv=np.asarray(mesh['uv'],dtype=float);tri=np.asarray(mesh['triangles']).reshape(-1,3)
   # Vectorized triangle blocks: same perspective-correct barycentric
   # calculation with actual z-buffer, without allocating a Python meshgrid
@@ -70,13 +75,14 @@ def render(row,new,output,S=3,detail=False):
    if not len(choice):continue
    idx=idx[choice];persp=persp[choice];x=x[choice];y=y[choice];dep=dep[choice]
    vuv=np.einsum('ij,ijk->ik',persp,uv[idx]);nn=np.einsum('ij,ijk->ik',persp,norm[idx]);nn/=np.maximum(np.linalg.norm(nn,axis=-1)[:,None],1e-9)
-   base=srgb_to_lin(np.clip(material(mesh,row['palettes'][int(new)],vuv,new,row['species']),0,1))
+   base=srgb_to_lin(np.clip(material(mesh,row['palettes'][int(new)],vuv,new,row['species'],natural),0,1))
    # Approximate the real clearing's cool moon (.5,.707,.5), fill and weak
    # warm pit reflection. This does not claim exact environment/shadows.
    moon=np.maximum(0,nn@np.array([.5,.7071,.5]));fill=np.maximum(0,nn@np.array([0,.5,.866]));ambient=np.array([.30,.31,.36]);direct=moon[:,None]*np.array([.62,.68,.82])+fill[:,None]*np.array([.18,.21,.30]);warm=np.maximum(0,nn@np.array([-.45,.68,-.58]))[:,None]*np.array([.12,.08,.04]);rgb=lin_to_srgb(base*(ambient+direct+warm))
    if mesh['cat'] and mesh['mesh'].startswith('Eye') and row['species'] in ('black_cat','ghost_cat'):rgb=np.clip(rgb*1.12,0,1)
    opacity=1.0
-   if row['species']=='ghost_cat' and mesh['cat'] and not mesh['mesh'].startswith('Eye'):
+   if mesh['mesh']=='FelineWhiskers':opacity=mesh['color'][3]
+   elif row['species']=='ghost_cat' and mesh['cat'] and not mesh['mesh'].startswith('Eye'):
     # Approximate the original solid-ghost Fresnel transparency for the
     # offline preview only; native gameplay uses its exact live shader.
     fres=(1-np.clip(nn@np.array([0.,.65,.76]),0,1))**2;opacity=.32+.58*fres
@@ -95,12 +101,12 @@ def render(row,new,output,S=3,detail=False):
 def fonts(size,bold=False):
  return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if bold else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',size)
 
-def compose(rows,images,out,species):
+def compose(rows,images,out,species,paired=False):
  # Side-by-side pairs from the identical 850x480 projection. Every crop is
  # fitted at the same magnification for old/new; full native frames supplied.
  W,H=max(1800,34+len(species)*580+34),1810;sheet=Image.new('RGB',(W,H),(17,19,24));d=ImageDraw.Draw(sheet);white=(226,221,210);muted=(159,163,162);accent=(206,168,103)
  d.text((34,25),'PURRITUAL  /  ORDINARY CAT ANATOMY',font=fonts(35,True),fill=accent)
- d.text((34,74),'Exact Godot posed vertices and 850×480 projection · offline matched lighting / zoomed detail',font=fonts(21),fill=muted)
+ d.text((34,74),'Actual F5 poses and 850×480 projection · same seed/setup, prior and refined captures' if paired else 'Exact Godot posed vertices and 850×480 projection · offline matched lighting / zoomed detail',font=fonts(21),fill=muted)
  # One exact native 850×480 pair at 1:1 (unzoomed), with a subtle outline
  # to locate the tiny carried cat. Below are enlarged matched pose crops.
  representative=next(r for r in rows if r['species']==species[0] and r['pose']=='carried')
@@ -123,7 +129,7 @@ def compose(rows,images,out,species):
     xx=x+15+side*278;yimg=y+40;d.text((xx,yimg), 'BEFORE' if side==0 else 'AFTER',font=fonts(15,True),fill=muted if side==0 else accent)
     crop=img.crop(box).resize((256,256),Image.Resampling.NEAREST);sheet.paste(crop,(xx,yimg+23))
    d.text((x+15,y+rh-42),f'Native crop {extent}×{extent}px, matched {256/extent:.1f}× enlargement',font=fonts(15),fill=muted)
- d.text((34,H-38),'Geometry and animation captured in real F5; approximate CPU display, not a Godot GPU screenshot.',font=fonts(18),fill=muted)
+ d.text((34,H-38),'Separate genuine F5 captures; real carried pose/ghost hover may differ slightly. Approximate CPU lighting, not a GPU screenshot.' if paired else 'Geometry and animation captured in real F5; approximate CPU display, not a Godot GPU screenshot.',font=fonts(18),fill=muted)
  sheet.save(out)
 
 if __name__=='__main__':

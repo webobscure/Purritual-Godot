@@ -159,7 +159,9 @@ func _ready()->void:
 	add_child(shadow);shadow.position=Vector3(0,.08,.19)
 	# Only the model's special render layer sees these warm rim/key lamps;
 	# no light on the playfield or a decorative hazard footprint.
-	for spec in [["HuntressWarmKey",Vector3(-2.2,5.1,-3.3),Color("#fff0cc"),1.75],["HuntressEdge",Vector3(3.1,3.8,1.8),Color("#e6b07d"),.67]]:
+	# Counter-light the dark copper coat from both sides of the stance. These
+	# close, local keys cannot brighten the floor, player or amber landing mark.
+	for spec in [["HuntressWarmKey",Vector3(-2.2,5.1,-3.3),Color("#f9e3ca"),51.1],["HuntressEdge",Vector3(3.1,3.8,1.8),Color("#c6ae9b"),21.7]]:
 		var key:=OmniLight3D.new();key.name=spec[0];key.position=spec[1];key.light_color=spec[2];key.light_energy=spec[3]
 		key.omni_range=10.;key.light_cull_mask=FUR_LAYER;key.shadow_enabled=false;add_child(key)
 	set_phase_aura(_phase)
@@ -167,12 +169,18 @@ func _ready()->void:
 
 ## Retain actual geometry for conservative victory-clearance spheres. Tail and
 ## long body segmented by extent so narrow appendages never become one huge ball.
+const NaturalBreedSkin = preload("res://scripts/bosses/natural_breed_skin.gd")
+
 func _retain(parent:Node3D,label:String,art:Sculpt,mat:StandardMaterial3D,divisions:=1)->MeshInstance3D:
 	var m:=MeshInstance3D.new();m.name=label;m.mesh=art.bake();m.material_override=mat;m.layers=FUR_LAYER;parent.add_child(m)
+	var original_box := m.mesh.get_aabb()
+	m.mesh = NaturalBreedSkin.mesh_for("bengal", parent.name, label, m.mesh)
+	if mat == _fur: NaturalBreedSkin.apply_coat(mat, m.mesh)
 	var seen:Dictionary={}
 	for p in art.v:seen[p]=true
-	var points:=PackedVector3Array(seen.keys());_support.append([m,points])
-	var box:=m.mesh.get_aabb();var axis:=box.size.max_axis_index();var buckets:Array[PackedVector3Array]=[]
+	var points:=PackedVector3Array(seen.keys())
+	_support.append([m,points])
+	var box:=original_box;var axis:=box.size.max_axis_index();var buckets:Array[PackedVector3Array]=[]
 	for i in divisions:buckets.append(PackedVector3Array())
 	for p in points:
 		var bucket:=clampi(int((p[axis]-box.position[axis])/maxf(.001,box.size[axis])*divisions),0,divisions-1)
@@ -400,7 +408,7 @@ func set_facing(yaw:float,delta:float)->void:
 func set_phase_aura(colour:Color)->void:
 	_phase=colour
 	if _eyes!=null:
-		_eyes.emission=EYE.lerp(colour,.20);_eyes.emission_energy_multiplier=1.0
+		_eyes.emission=EYE.lerp(colour,.20);_eyes.emission_energy_multiplier=.085
 func flash_hit()->void:
 	if _state!=STATE_DEFEAT:_flash=maxf(.04,Balance.BOSS_HIT_REACTION_MS*.001)
 func paw_tip_position()->Vector3:return _paw.global_position if is_instance_valid(_paw) else global_position

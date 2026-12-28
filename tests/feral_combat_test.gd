@@ -186,15 +186,33 @@ func _obstacle_case() -> void:
 	var enemy: Enemy = lab.spawner.alive()[0]
 	var chosen := Vector3.ZERO
 	var found := false
-	for obstacle: Vector3 in World.obstacles_near(Vector3(-15,0,7), 8):
+	# The old 8m query around (-15, 7) no longer contains a usable
+	# obstacle on the current expanded seed. Search actual registered
+	# solids, closest to that original region first; do not create or
+	# substitute an obstacle. Keep the original +/- (radius + .8) setup.
+	var registered := World.obstacles_near(Vector3.ZERO, maxf(64.0, World.distance_to_edge(Vector3.ZERO) + 4.0))
+	registered.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		var da := Vector2(a.x+15.0,a.y-7.0).length_squared()
+		var db := Vector2(b.x+15.0,b.y-7.0).length_squared()
+		if da != db: return da < db
+		if a.x != b.x: return a.x < b.x
+		return a.y < b.y)
+	var room := maxf(.5, enemy.definition.body_radius())
+	for obstacle: Vector3 in registered:
+		if obstacle.z <= 0.0: continue
 		var centre := Vector3(obstacle.x,0,obstacle.y)
-		var offset := Vector3(obstacle.z+.8,0,0)
-		if World.is_free(centre-offset,.5) and World.is_free(centre+offset,.5):
-			chosen = obstacle
-			lab.player.global_position = centre-offset
-			enemy.global_position = centre+offset
-			found = true
-			break
+		for direction in 8:
+			var angle := TAU * direction / 8.0
+			var offset := Vector3(cos(angle),0,sin(angle)) * (obstacle.z+.8)
+			if World.is_free(centre-offset,room) and World.is_free(centre+offset,room) and not World.segment_clear(centre-offset,centre+offset,enemy.definition.body_radius()):
+				chosen = obstacle
+				lab.player.global_position = centre-offset
+				enemy.global_position = centre+offset
+				found = true
+				break
+		if found: break
+	var blocked := found and registered.has(chosen) and not World.segment_clear(lab.player.global_position,enemy.global_position,enemy.definition.body_radius())
+	check("registered obstacle, both original-offset endpoints free and direct path genuinely blocked", blocked and World.is_free(lab.player.global_position,room) and World.is_free(enemy.global_position,room), "registered %d chosen %s" % [registered.size(),chosen])
 	var start := enemy.global_position
 	var min_clearance := 100.0
 	for tick in 240:
@@ -202,7 +220,7 @@ func _obstacle_case() -> void:
 		var gap := Vector2(enemy.global_position.x-chosen.x,enemy.global_position.z-chosen.y).length()-chosen.z-enemy.definition.body_radius()
 		min_clearance = minf(min_clearance,gap)
 	check("pursuit steers around an existing world obstacle", found and enemy.global_position.distance_to(start)>1 and min_clearance>=-.02, "gap %.4fm obstacle %s" % [min_clearance,chosen])
-	evidence.append({"case":"existing_obstacle","obstacle":str(chosen),"min_body_clearance_m":min_clearance,"travel_m":enemy.global_position.distance_to(start)})
+	evidence.append({"case":"existing_obstacle","obstacle":str(chosen),"registered_count":registered.size(),"direct_path_blocked":blocked,"min_body_clearance_m":min_clearance,"travel_m":enemy.global_position.distance_to(start)})
 	await _clear(lab)
 
 func _slow_and_freeze() -> void:

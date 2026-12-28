@@ -66,3 +66,11 @@ notice, and keep `86110 - LICENSE.html` with the source assets.
 The earlier entries describe the October verification state. The current [Blend Swap listing #18519](https://blendswap.com/blend/18519) has the exact title “Rigged and animated Cat”, uploader **JonasDichelle**, and exact Skater Cat film/video ID `dsc3bmn9UdI` recorded above. The independent [2018 published article](https://skrolli.fi/content/uploads/2018/12/Pelimoottori_harrastusprojektina_Skrolli20184.html) identifies old #86110, Jonas Dichelle and CC BY 3.0. The same source title, old URL, current corroborating URL, Jonas Dichelle (JonasDichelle), CC BY 3.0 deed, modification and non-endorsement notice are now available in the offline in-game Settings → Credits. Subsequent modifications include Orange tabby art and seven-type grounded anatomy/face material work. No new source ZIP or author contact occurred.
 
 This addresses the historical absent-credit issue with strong corroboration. The actual original `86110 - LICENSE.html` and source ZIP remain absent from the inspected cloud copy. Preserve the genuine original in the source-asset records before commercial distribution; this note and UI are not a substitute for that evidence or a guarantee of legal clearance. See [Credits and distribution audit](../../../../docs/CREDITS_LICENSE_AUDIT.md).
+
+## Breed epilogues
+The epilogue uses this same shipped C2 rig and its ordinary animation clips.
+Original additional work consists of per-breed post-clip ear/head/tail shapes
+and gestures, and procedural Bengal and Sphynx pigment baked against the rig’s
+UVs. No new external source or modified copy of the GLB is distributed.
+The existing source/author, CC BY 3.0 and modification notices remain available
+offline in Settings → Credits.

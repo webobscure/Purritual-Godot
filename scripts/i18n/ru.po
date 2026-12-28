@@ -2563,3 +2563,92 @@ msgstr "Скопировано"
 
 msgid "Text selected"
 msgstr "Текст выделен"
+
+msgid "The midnight grimoire"
+msgstr "Полуночный гримуар"
+
+msgid "The altar waits. The shadows are already hunting."
+msgstr "Алтарь ждёт. Тени уже вышли на охоту."
+
+msgid "Begin the ritual"
+msgstr "Начать ритуал"
+
+msgid "Watch the prologue"
+msgstr "Смотреть пролог"
+
+msgid "Back to title"
+msgstr "В главное меню"
+
+msgid "Changes apply for this session only."
+msgstr "Изменения действуют только до выхода из игры."
+
+msgid "The prologue could not be opened."
+msgstr "Не удалось открыть пролог."
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Quit game"
+msgstr "Выйти из игры"
+
+msgid "An ash katana fell nearby"
+msgstr "Рядом выпала пепельная катана"
+
+msgid "{interact}  Take ash katana"
+msgstr "{interact}  Взять пепельную катану"
+
+msgid "Ash katana acquired · Switch blades in Equipment"
+msgstr "Пепельная катана у тебя. Сменить клинок можно в снаряжении."
+
+msgid "Ash katana · Ultra-rare"
+msgstr "Пепельная катана · Ультраредкая"
+
+msgid "Heavy stroke, slower recovery, narrower arc."
+msgstr "Мощный удар, дольше замах, уже дуга."
+
+msgid "Equip ritual dagger"
+msgstr "Взять ритуальный кинжал"
+
+msgid "Equip ash katana"
+msgstr "Взять пепельную катану"
+
+# Engraved chapter plates in the silent opening film.
+msgid "I   /   The ash road"
+msgstr "I   /   Пепельный тракт"
+
+msgid "II   /   The offering"
+msgstr "II   /   Подношение"
+
+msgid "III   /   Beyond the gate"
+msgstr "III   /   За вратами"
+
+msgid "Skip film"
+msgstr "Пропустить ролик"
+
+# Breed-specific terminal epilogues
+msgid "EPILOGUE"
+msgstr "ЭПИЛОГ"
+
+msgid "Skip scene"
+msgstr "Пропустить сцену"
+
+msgid "Continue"
+msgstr "Продолжить"
+
+msgid "The seal breaks."
+msgstr "Печать распадается."
+
+msgid "A small paw tests the cold stone."
+msgstr "Маленькая лапа осторожно касается холодного камня."
+
+msgid "The oracle listens. The voices have gone."
+msgstr "Оракул прислушивается. Голоса умолкли."
+
+msgid "The forest king shakes the last thorn loose."
+msgstr "Лесной король стряхивает последний шип."
+
+msgid "The huntress follows a speck of dust."
+msgstr "Охотница крадётся за пылинкой."
+
+msgid "Silver fur catches the first light."
+msgstr "Первый луч серебрит шерсть."

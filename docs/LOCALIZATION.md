@@ -1,6 +1,6 @@
 # English / Русский
 
-In a run, **Esc → Settings → Interface language**. Both native names remain legible.
+Before a run: **Settings → Interface language**. During a run: **Esc → Settings → Interface language**. Both native names remain legible.
 The language button on the first-run grimoire works before the first hunt. The selection
 applies immediately, independently of the current run, and survives relaunches in
 `user://language.cfg`. Without a valid saved choice, Russian-system players start in

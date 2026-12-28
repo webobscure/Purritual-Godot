@@ -99,7 +99,11 @@ var lag: CultistLagModifier
 var cradle: CradleRig
 var ritual_staff: RitualStaffScript
 var staff_hand: MeshInstance3D
+const KatanaModel := preload("res://scripts/presentation/ash_katana_mesh.gd")
 var dagger_hand: MeshInstance3D
+var _original_grip: ArrayMesh
+var _plain_grip: ArrayMesh
+var katana_blade: MeshInstance3D
 var field_armaments: FieldMounts
 var _field_walking := false
 var _staff_arm: int = -1
@@ -187,6 +191,23 @@ func _ready() -> void:
 	skeleton.add_child(cradle)
 	skeleton.skeleton_updated.connect(_place_staff)
 	_place_staff()
+
+## Exchange only the rigid weapon surface on the animated right hand. The
+## original leather glove, corrective wrist, carry visibility and left staff stay intact.
+func set_katana_visible(yes: bool) -> void:
+	if not is_instance_valid(dagger_hand): return
+	if yes and not is_instance_valid(katana_blade):
+		_original_grip = dagger_hand.mesh
+		_plain_grip = ArrayMesh.new()
+		_plain_grip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_original_grip.surface_get_arrays(0))
+		_plain_grip.surface_set_material(0,_original_grip.surface_get_material(0))
+		katana_blade = MeshInstance3D.new()
+		katana_blade.name = "HeldAshKatana"
+		katana_blade.mesh = KatanaModel.geometry()
+		dagger_hand.add_child(katana_blade)
+	if is_instance_valid(katana_blade):
+		katana_blade.visible = yes
+		dagger_hand.mesh = _plain_grip if yes else _original_grip
 
 ## The real run's loadout is bound only after its owning Player has created it.
 ## Standalone model previews retain the original staff, dagger and 11 meshes.

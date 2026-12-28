@@ -89,6 +89,6 @@ func _ready()->void:
 				if iou>max_iou:max_iou=iou;pair=[a,b]
 		print("GLYPH_MASK px=",px," pairs=",count," min coverage=",min_mass," max coverage=",max_mass," max IoU=",max_iou," pair=",pair)
 		check("%d px: all silhouettes preserve occupied mass yet open space"%px,min_mass>=.06 and max_mass<=.42)
-		check("%d px: all 190 monochrome pair masks distinct, worst IoU < .63"%px,max_iou<.63 and count==190)
+		check("%d px: all 210 monochrome pair masks distinct, worst IoU < .63"%px,max_iou<.63 and count==210)
 	print("checks: %d    failures: %d\nRESULT: %s"%[checks,failures,"ALL PASS" if failures==0 else "FAILURES PRESENT"])
 	TestExit.quit(get_tree(),0 if failures==0 else 1)

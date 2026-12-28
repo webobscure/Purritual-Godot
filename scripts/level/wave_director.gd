@@ -380,7 +380,7 @@ func _spawn_one() -> Enemy:
 	_record_birth()
 	spawned += 1
 	spawned_by_kind[definition.id] = int(spawned_by_kind.get(definition.id, 0)) + 1
-	var e := _spawner.spawn(definition, at)
+	var e := _spawner.spawn(definition, at, -1, allowed_kinds.is_empty())
 	e.watch_candidate = not _watch_assigned and allowed_kinds.is_empty() and not World.layout.graveyard_watch.is_empty() \
 		and definition.id == EnemyRegistry.SHADOW_CREATURE
 	return e

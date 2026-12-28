@@ -39,7 +39,7 @@ provenance](CREDITS_LICENSE_AUDIT.md).
 
 After the native Linux executable boots, an external QA script mounts the
 **extracted, distributed PCK** in an empty directory using the pinned same-version
-Godot host (no game source or embedded test backdoor). It exercises a real
+Godot host (no game source or embedded test backdoor). It opens the actual title and its language settings, starts Play through the first-view prologue, and exercises a real
 Shift dash and movement, Escape pause with frozen cooldown, actual Settings
 copy-report, offline credits and all bundled engine-license notices, and language selection, and a fresh second launch which must read
 the saved Russian setting; it returns to English and resumes. Any assertion

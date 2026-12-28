@@ -2,8 +2,9 @@
 // parameters. Matte like the game's Stylized materials; a soft lighter belly from the surface
 // normal; rim light for edge readability; optional fresnel alpha for the Ghost.
 uniform sampler2D coat_mask : hint_default_black, filter_linear_mipmap, repeat_disable;
-// Optional original anatomical pilot atlas (nose pigment, inner-ear pigment,
-// fine static coat grain). UVs and existing calico/tabby masks are unchanged.
+// Original natural feline UV atlas (nose/lip/follicle/lid pigment, inner ear,
+// directional geometry-mapped coat grain). Existing UVs and calico/tabby
+// masks are unchanged; extra boundary grain is visual-only.
 uniform bool feline_style = false;
 uniform sampler2D feline_detail : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform vec4 nose_color : source_color = vec4(0.31, 0.22, 0.22, 1.0);
@@ -42,6 +43,21 @@ void vertex() {
 
 void fragment() {
 	vec3 m = texture(coat_mask, UV).rgb;
+	vec4 detail = vec4(0.0, 0.0, 0.5, 0.0);
+	if (feline_style) {
+		detail = texture(feline_detail, UV);
+		// Individual pigment flecks soften hard fur patch transitions without
+		// erasing recognizable tabby bars. Mipmaps filter this at game scale.
+		float edge_noise = (detail.b - 0.5) * 0.62;
+		vec2 texel = 1.0 / vec2(textureSize(coat_mask, 0));
+		vec2 shift = texel * (1.8 + 1.3 * detail.b);
+		vec2 soft = (texture(coat_mask, UV + vec2(shift.x,0.0)).rg
+			+ texture(coat_mask, UV - vec2(shift.x,0.0)).rg
+			+ texture(coat_mask, UV + vec2(0.0,shift.y)).rg
+			+ texture(coat_mask, UV - vec2(0.0,shift.y)).rg) * 0.25;
+		vec2 pigment = mix(m.rg, soft, 0.64);
+		m.rg = clamp(pigment + edge_noise * 4.0 * pigment * (1.0 - pigment), vec2(0.0), vec2(1.0));
+	}
 	vec3 c = mix(fur_color.rgb, marking_color.rgb, m.r);
 	c = mix(c, patch_color.rgb, m.g);
 	float under = smoothstep(0.1, -0.6, world_normal.y);            // faces looking down
@@ -51,14 +67,17 @@ void fragment() {
 	c = mix(c, socks_color.rgb, zones.r * socks_amount);
 	float surface_roughness = roughness_value;
 	if (feline_style) {
-		vec3 detail = texture(feline_detail, UV).rgb;
 		float grain = (detail.b - 0.5) * 2.0;
 		// Fine mipmapped coat flecks, restrained enough not to shimmer at the
 		// actual gameplay camera. Small nose/ear pigmentation follows the UVs.
-		c *= 1.0 + grain * 0.16;
-		c = mix(c, inner_ear_color.rgb, detail.g * 0.56);
-		c = mix(c, nose_color.rgb, detail.r * 0.95);
-		surface_roughness = clamp(roughness_value + grain * 0.055 - detail.r * 0.17, 0.40, 0.97);
+		c *= 1.0 + grain * 0.23;
+		c = mix(c, inner_ear_color.rgb, detail.g * 0.52);
+		c = mix(c, nose_color.rgb, detail.r * 0.96);
+		// Distinct dark lip/philtrum, follicle and skin-lid pigment. Alpha
+		// channel is data only: never changes the coat's physical opacity.
+		vec3 crease = mix(patch_color.rgb, vec3(0.065,0.043,0.034),0.66);
+		c = mix(c, crease, detail.a * 0.76);
+		surface_roughness = clamp(roughness_value + grain * 0.10 - detail.r * 0.17, 0.40, 0.97);
 	}
 	ALBEDO = c;
 	ROUGHNESS = surface_roughness;

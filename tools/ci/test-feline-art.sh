@@ -6,6 +6,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 godot="${GODOT:-godot}"
 [[ "$(uname -s)" == Linux ]] || exit 2
 python3 "$root/tools/ci/check-feline-source.py"
+python3 "$root/tools/ci/check-natural-feline.py"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 for seed in 42 83; do

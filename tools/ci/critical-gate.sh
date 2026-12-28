@@ -36,6 +36,7 @@ scene_test() {
 }
 # Storage safety first, then two compact ordinary native F5 journeys.
 scene_test profile_archive_protection_test
+GODOT="$godot" bash "$root/tools/ci/test-title-menu.sh"
 for seed in 14 31; do
   export XDG_DATA_HOME="$work/critical-$seed/data" XDG_CONFIG_HOME="$work/critical-$seed/config" XDG_CACHE_HOME="$work/critical-$seed/cache"
   export PURRITUAL_JOURNEY_USER="$XDG_DATA_HOME/godot/app_userdata/PURRITUAL 3D Slice"

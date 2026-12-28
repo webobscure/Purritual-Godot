@@ -21,10 +21,11 @@ func _ready() -> void:
 	add_to_group("enemy_spawner")
 	Events.level_state_changed.connect(_on_level_state)
 
-func spawn(definition: EnemyDefinition, at: Vector3, xp_override: int = -1) -> Enemy:
+func spawn(definition: EnemyDefinition, at: Vector3, xp_override: int = -1, natural_wave := false) -> Enemy:
 	var enemy: Enemy = ENEMY.instantiate()
 	enemy.definition = definition
 	enemy.xp_value_override = xp_override
+	enemy.wave_loot_run = RunState.run_number if natural_wave else -1
 	enemy.serial = RunState.next_serial(&"enemy")
 	get_tree().current_scene.add_child(enemy)
 	enemy.global_position = Vector3(at.x, 0.0, at.z)

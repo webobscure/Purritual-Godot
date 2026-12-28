@@ -30,12 +30,12 @@ const FUR_MATERIALS := ["GreatOne_Cream", "GreatOne_Apricot", "GreatOne_Pale", "
 const EYE_MATERIAL := "GreatOne_Eye"
 
 ## The boss's meshes draw on this render layer and no other. The arena is lit blue, which
-## turns the cream fur lilac; a warm key that lights only this layer brings the cream back,
+## can swamp the smoke undercoat; a warm key that lights only this layer preserves its detail,
 ## and the phase aura lights everything BUT this layer, so the fur is never tinted — the
 ## aura shows on the ground around the boss and in the eyes. Cameras see every layer and
 ## the arena's own lights reach every layer, so nothing else changes.
 const FUR_LAYER := 1 << 11
-const FUR_KEY_ENERGY := 2.6
+const FUR_KEY_ENERGY := 4.9
 const FUR_KEY_RANGE := 11.0
 const FUR_KEY_POSITION := Vector3(-1.0, 4.4, -4.5)   # above, in front, a little to the left
 
@@ -119,7 +119,7 @@ func set_phase_aura(colour: Color) -> void:
 	for light in _aura_lights:
 		light.light_color = colour
 	for mat in _eye_materials:
-		# Eyes stay amber; the phase colour only bleeds in. Tinting the cream fur would
+		# Eyes stay amber; the phase colour only bleeds in. Tinting the smoke fur would
 		# destroy the likeness — the same rule the 2D build and the placeholder follow.
 		mat.emission = Palette.GREAT_ONE_EYES.lerp(colour, 0.35)
 
@@ -213,21 +213,19 @@ func _own_materials(node: Node) -> void:
 				if source == null:
 					continue
 				var key := source.resource_name
-				if key in FUR_MATERIALS or key == EYE_MATERIAL:
+				var colored := mesh_node.mesh is ArrayMesh and \
+					((mesh_node.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR) != 0
+				if colored or key in FUR_MATERIALS or key == EYE_MATERIAL:
 					var own := source.duplicate() as BaseMaterial3D
-					# The sculpt stores linear pigment ratios in glTF COLOR_0.
-					# 4.7.2 can import that array without enabling its material flag.
-					# Opt in only on the owned, colored Cream body, never the shared
-					# imported material or another surface's original palette.
-					if key == "GreatOne_Cream" and mesh_node.name == &"GreatOne_Body" \
-						and mesh_node.mesh is ArrayMesh \
-						and ((mesh_node.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR) != 0:
+					# The sculpt stores linear pigment in glTF COLOR_0; own
+					# all colored materials, including the nose and pupils.
+					if colored:
 						own.vertex_color_use_as_albedo = true
 						own.vertex_color_is_srgb = false
 					mesh_node.set_surface_override_material(i, own)
 					if key == EYE_MATERIAL:
 						_eye_materials.append(own)
-					else:
+					elif key in FUR_MATERIALS:
 						_fur_materials.append(own)
 	for child in node.get_children():
 		_own_materials(child)

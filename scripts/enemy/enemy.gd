@@ -61,6 +61,9 @@ var definition: EnemyDefinition
 ## Per-instance only: a called Shadow uses ordinary HP and behaviour, but
 ## emits zero XP without touching the shared registry definition.
 var xp_value_override := -1
+# Set before enemy_spawned; only native ordinary waves qualify for the one-off relic.
+var wave_loot_run := -1
+var loot_checked := false
 var bell_summon: BELL_SUMMON_SCRIPT
 var pressure_denials := 0
 var bell_casts := 0

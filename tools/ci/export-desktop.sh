@@ -44,7 +44,7 @@ python3 - "$root" <<'PY'
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
 bad = set()
-pattern = re.compile(r'''res://([^"'\n]+?\.(?:gd|tscn|tres|res|po|gdshader|gdshaderinc|glb|png|ogg|wav))["']''')
+pattern = re.compile(r'''res://([^"'\n]+?\.(?:gd|tscn|tres|res|po|gdshader|gdshaderinc|glb|png|svg|ogg|wav))["']''')
 files = [root / "project.godot", *(f for d in ("scripts", "shaders", "scenes")
          for f in (root / d).rglob("*") if f.suffix in {".gd", ".tscn", ".gdshader", ".gdshaderinc"})]
 for f in files:
@@ -132,7 +132,7 @@ for stage in first relaunch; do
       PURRITUAL_PACK_USER="$pack_user" PURRITUAL_PACK_EMPTY="$work/empty" \
       "$godot" --headless --path . --main-pack "$work/unpacked/PURRITUAL.pck" \
       --script "$root/tools/ci/probe-packaged-linux.gd" --fixed-fps 60 --quit-after 6000 -- \
-      --run-seed=42 "--pack-revision=${revision:0:12}" "--pack-stage=$stage")
+      "--pack-revision=${revision:0:12}" "--pack-stage=$stage")
   grep -Fq "RESULT: ALL PASS ($stage), packed input host" "$work/pack-$stage.log"
 done
 for f in "$lin" "$win" "$mac"; do mv "$work/packages/$f" "$out/$f"; done

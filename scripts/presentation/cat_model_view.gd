@@ -45,6 +45,7 @@ var _pose: String = CatPose.IDLE
 var _active: bool = true
 const TemperamentModifier := preload("res://scripts/presentation/cat_temperament_modifier.gd")
 const TemperamentStyle := preload("res://scripts/presentation/cat_temperament_style.gd")
+const NaturalWhiskers := preload("res://scripts/presentation/feline_whiskers.gd")
 var _temperament: TemperamentModifier
 
 func _ready() -> void:
@@ -144,7 +145,7 @@ func apply_look(look: Dictionary, look_id: StringName) -> void:
 	var per_cat := _base_alpha < 1.0
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
-		if mi.name.begins_with("MushroomMantle"): continue
+		if mi.name.begins_with("MushroomMantle") or mi.name=="FelineWhiskers": continue
 		if not bool(look.get("shadow", true)):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in mi.mesh.get_surface_count():
@@ -204,6 +205,8 @@ func set_solidity(amount: float) -> void:
 		mat.albedo_color.a = lerpf(_base_alpha * 0.22, _base_alpha, amount)
 	if _own_coat != null:
 		_own_coat.set_shader_parameter("solidity", amount)
+	if _own_whiskers != null:
+		_own_whiskers.albedo_color.a = lerpf(.12,.50,clampf(amount,0.,1.))
 
 # --- C2 species look ------------------------------------------------------------------------
 #
@@ -216,6 +219,7 @@ func set_solidity(amount: float) -> void:
 
 static var _c2_materials: Dictionary = {}
 var _own_coat: ShaderMaterial
+var _own_whiskers: StandardMaterial3D
 var _hover: float = 0.0
 var _hover_time: float = 0.0
 var _lift: Node3D
@@ -228,7 +232,7 @@ func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 	var cast_shadow := bool(palette.get("shadow", true)) and bool(look.get("shadow", true))
 	for node in find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
-		if mi.name.begins_with("MushroomMantle"): continue
+		if mi.name.begins_with("MushroomMantle") or mi.name=="FelineWhiskers": continue
 		if not cast_shadow:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var eye := mi.name.begins_with("Eye")
@@ -253,6 +257,11 @@ func _apply_c2_look(look: Dictionary, look_id: StringName) -> void:
 		var anatomy := mi.find_blend_shape_by_name(&"ritual_feline")
 		if anatomy >= 0:
 			mi.set_blend_shape_value(anatomy, 0.0 if feline.is_empty() else 1.0)
+	if feline.is_empty():
+		NaturalWhiskers.hide_whiskers(self)
+		_own_whiskers=null
+	else:
+		_own_whiskers=NaturalWhiskers.mount(self,look_id,palette.has("alpha_center"))
 	_hover = float(palette.get("hover", 0.0))
 	# Each cat bobs on its own phase, from its identity rather than a gameplay stream.
 	_hover_time = float(get_instance_id() % 997) * 0.1

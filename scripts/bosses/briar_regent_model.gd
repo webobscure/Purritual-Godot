@@ -134,7 +134,7 @@ func _ready() -> void:
 	add_child(shadow); shadow.position = Vector3(0,0.09,0.11)
 	var key := OmniLight3D.new()
 	key.name = "RuffKey"; key.position = Vector3(-2.2,5.1,-3.3)
-	key.omni_range = 10.0; key.light_energy = 1.7; key.light_color = Color("#ffeed6")
+	key.omni_range = 10.0; key.light_energy = 4.25; key.light_color = Color("#f0e2d7")
 	key.light_cull_mask = FUR_LAYER; key.shadow_enabled = false; add_child(key)
 	set_phase_aura(_phase)
 
@@ -153,19 +153,25 @@ static func _joint(parent: Node3D, label: String, at: Vector3) -> Node3D:
 
 ## Determine conservative clearance volumes from the mesh itself. Split long parts
 ## by their principal extent so the victory kitten isn't excluded by one giant sphere.
+const NaturalBreedSkin = preload("res://scripts/bosses/natural_breed_skin.gd")
+
 func _retain(parent: Node3D, label: String, art: Carve, mat: StandardMaterial3D, divisions: int = 1) -> void:
 	var m := MeshInstance3D.new()
 	m.name = label; m.mesh = art.bake(); m.material_override = mat; m.layers = FUR_LAYER
 	parent.add_child(m)
+	var reference_mesh := m.mesh
+	m.mesh = NaturalBreedSkin.mesh_for("regent", parent.name, label, m.mesh)
+	if mat == _fur: NaturalBreedSkin.apply_coat(mat, m.mesh)
 	var seen := {}
 	for p in art.v:
 		seen[p] = true
 	var points := PackedVector3Array(seen.keys())
 	# Victory exclusion retains exact old envelope and partitions regardless
-	# of visual refinement. Actual visible vertices still ground the corpse.
-	var visual_points:PackedVector3Array=m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	# of visual refinement. Keep the original reference contact for gameplay;
+	# production mesh tests independently measure the new visible contact.
+	var reference_points:PackedVector3Array=reference_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var actual:Dictionary={}
-	for p in visual_points:actual[p]=true
+	for p in reference_points:actual[p]=true
 	_supports.append([m,PackedVector3Array(actual.keys())])
 	var box:=AABB(points[0],Vector3.ZERO)
 	for p in points:box=box.expand(p)
@@ -397,7 +403,7 @@ func set_phase_aura(colour: Color) -> void:
 	_phase = colour
 	if _eyes != null:
 		_eyes.emission = EYE.lerp(colour,0.20)
-		_eyes.emission_energy_multiplier = 0.72
+		_eyes.emission_energy_multiplier = 0.085
 
 
 func flash_hit() -> void:

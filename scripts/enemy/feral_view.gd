@@ -15,6 +15,16 @@ const StaticDecor := preload("res://scripts/presentation/static_decor_batch.gd")
 ## were read from; read again when the arena changes (a restart builds a new one).
 static var _arena: WeakRef = null
 static var _patches: Array[Vector4] = []
+## Broadphase only: conservative bounds for the same original world-space
+## circular supports. Every bucket retains original record order and exact
+## Vector4 radius/top. If authored geometry is exceptional, use the complete
+## original list rather than approximate it or allocate an unbounded grid.
+const SUPPORT_CELL := 4.0
+const SUPPORT_MARGIN := .001
+const SUPPORT_MAX_COORD := 16384.0
+const SUPPORT_MAX_REACH := 64.0
+static var _patch_grid: Dictionary = {}
+static var _grid_safe := true
 
 func _ready() -> void:
 	probe = _support_floor_at
@@ -41,17 +51,46 @@ func die() -> void:
 ## As the D13-C scene's support_floor_at: a paw's 10 cm footprint on a raised patch stands
 ## on the patch; elsewhere the floor is 0.
 func _support_floor_at(at: Vector3) -> float:
+	var candidates: Array = _patches
+	if _grid_safe and is_finite(at.x) and is_finite(at.z) and absf(at.x) <= SUPPORT_MAX_COORD and absf(at.z) <= SUPPORT_MAX_COORD:
+		var cell := Vector2i(floori(at.x / SUPPORT_CELL), floori(at.z / SUPPORT_CELL))
+		if not _patch_grid.has(cell): return 0.0
+		candidates = _patch_grid[cell]
 	var top := 0.0
-	for patch in _patches:
+	for patch: Vector4 in candidates:
 		if Vector2(at.x - patch.x, at.z - patch.y).length() < patch.z + .10: top = maxf(top, patch.w)
 	return top
+
+func _index_patch(patch: Vector4) -> void:
+	if not _grid_safe: return
+	# Keep the entire original list for exceptional geometry or queries.
+	if not patch.is_finite():
+		_grid_safe = false
+		return
+	# The old maximum starts at zero; a finite nonpositive top never raises it.
+	if patch.w <= 0.0: return
+	var reach := patch.z + .10 + SUPPORT_MARGIN
+	if reach <= 0.0 or reach > SUPPORT_MAX_REACH or absf(patch.x) + reach > SUPPORT_MAX_COORD or absf(patch.y) + reach > SUPPORT_MAX_COORD:
+		_grid_safe = false
+		return
+	# Expand beyond each exact radius+0.10 before flooring cell boundaries.
+	# The final circle test above is still the authoritative support decision.
+	for x in range(floori((patch.x - reach) / SUPPORT_CELL), floori((patch.x + reach) / SUPPORT_CELL) + 1):
+		for z in range(floori((patch.y - reach) / SUPPORT_CELL), floori((patch.y + reach) / SUPPORT_CELL) + 1):
+			var cell := Vector2i(x, z)
+			if not _patch_grid.has(cell): _patch_grid[cell] = []
+			_patch_grid[cell].append(patch)
 
 func _read_ground() -> void:
 	var scene := get_tree().current_scene
 	var arena: Node = _arena.get_ref() if _arena != null else null
-	if arena != null and arena.is_inside_tree():
+	# The original cache is arena-scoped; not valid merely because an old
+	# arena still lives for a deferred scene handoff.
+	if arena != null and arena.is_inside_tree() and scene != null and scene.is_ancestor_of(arena):
 		return
 	_patches.clear()
+	_patch_grid.clear()
+	_grid_safe = true
 	_arena = null
 	arena = scene.find_child("Arena", true, false) if scene != null else null
 	if arena == null or not arena.has_node("Ground"):
@@ -63,4 +102,6 @@ func _read_ground() -> void:
 			# Ground also contains grass cones: their tips are not floor surfaces.
 			if absf(cylinder.top_radius - cylinder.bottom_radius) > .00001: continue
 			var at:Vector3=record.transform.origin
-			_patches.append(Vector4(at.x,at.z,cylinder.top_radius,at.y+cylinder.height*.5))
+			var patch := Vector4(at.x,at.z,cylinder.top_radius,at.y+cylinder.height*.5)
+			_patches.append(patch)
+			_index_patch(patch)

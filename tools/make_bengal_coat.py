@@ -36,7 +36,17 @@ def paint(mask, col):
     a=np.clip(mask,0,1)[...,None]
     img=img*(1-a)+np.array(col)*a
 
-for uc,vc,rx,ry,rot,ph in MARKS:
+# Hand-directed irregular rosettes in staggered tracks rather than enormous
+# graphic circles. Rows gradually diminish to isolated belly/haunch spots.
+new_marks=[]
+for row in range(8):
+    for col in range(7):
+        a=row*.126+.056*(col%2)+.012*np.sin(2.6*row+1.5*col)
+        w=.019+.011*(.5+.5*np.sin(row*1.71+col*.819))
+        if .57<a%1<.91:w*=.62
+        ph=(row*3.13+col*1.84)%6.28
+        new_marks.append((a%1,.102+col*.124+.020*np.sin(row*2.7+col),w,.029+.020*(.5+.5*np.cos(ph)),.43*np.sin(1.8*row+col),ph))
+for uc,vc,rx,ry,rot,ph in new_marks:
     x=((u-uc+.5)%1-.5)/rx; y=(v-vc)/ry
     X=x*np.cos(rot)-y*np.sin(rot);Y=x*np.sin(rot)+y*np.cos(rot)
     t=np.arctan2(Y,X); r=np.hypot(X,Y)
@@ -44,11 +54,11 @@ for uc,vc,rx,ry,rot,ph in MARKS:
     w=1+.17*np.sin(3*t+ph)+.092*np.sin(5*t-1.2*ph)+.031*np.sin(9*t+2.3*ph)
     d=r/w
     outer=np.clip((1.04-d)/.077,0,1)
-    inner=np.clip((.73-d)/.118,0,1)
+    inner=np.clip((.65-d)/.138,0,1)
     # Warm umber center, then a strong near-black incomplete rim. Two small
     # breaks on varying angles preserve the recognizable Bengal rosette.
     paint(outer,[118,82,52]); paint(inner*.72,[154,116,76])
-    gap=np.maximum(np.maximum(0,(np.cos(t-ph)-.91)/.075),np.maximum(0,(np.cos(t-ph-2.55)-.96)/.040))
+    gap=np.maximum(np.maximum(0,(np.cos(t-ph)-.72)/.18),np.maximum(0,(np.cos(t-ph-2.55)-.83)/.11))
     rim=outer*(1-inner)*(1-np.clip(gap,0,1))
     paint(rim,[52,37,29])
 

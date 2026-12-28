@@ -256,6 +256,53 @@ const PLAYER_LENS_CLEARANCE := 1.7
 var _victory_started: bool = false
 var _kitten: Node3D
 var _kitten_layers := {}
+const Unbinding := preload("res://scripts/presentation/unbinding/unbinding.gd")
+const OrdinaryFeline := preload("res://scripts/presentation/unbinding/ordinary_feline.gd")
+
+## Only the genuine runtime clearing, actual actor and frozen victory snapshot can open
+## this presentation. Practice, dev shortcuts, staged overrides and reported deaths
+## of a still-living actor never opt in. Legacy slice staging remains untouched.
+func _unbinding_eligible(boss: Node3D) -> bool:
+	var result = flow.terminal_snapshot()
+	return get_tree().current_scene == self and RunState.is_ordinary_clearing() and not flow.boss_roster_trial \
+		and result != null and result.outcome == &"VICTORY" and result.run_seed == RunState.run_seed \
+		and result.run_mode == RunState.Mode.RUN and result.boss_id == flow.selected_boss_id() \
+		and Unbinding.Sheet.has(result.boss_id) and is_instance_valid(boss) and is_ancestor_of(boss) \
+		and boss.has_node("Health") and not boss.get_node("Health").is_alive() and _boss_model(boss) != null
+
+func _stage_unbinding(boss: Node3D) -> void:
+	var result = flow.terminal_snapshot()
+	var film := Unbinding.new()
+	film.name = "UnbindingEpilogue"
+	film.configure(result.boss_id, _boss_model(boss).get_script())
+	film.unveiled.connect(func() -> void: Events.victory_beat.emit("summoned"), CONNECT_ONE_SHOT)
+	film.restored.connect(func() -> void:
+		AudioManager.play_environment("cat_meow")
+		Events.victory_beat.emit("kitten"), CONNECT_ONE_SHOT)
+	film.finished.connect(_return_from_unbinding.bind(result.boss_id,boss), CONNECT_ONE_SHOT)
+	add_child(film)
+
+func _return_from_unbinding(id: StringName, boss: Node3D) -> void:
+	# Hand back the same one ordinary gameplay kitten as in the original sequence.
+	# Its coat, not its definition/serial/ownership or attributes, now depicts the breed.
+	var at: Vector3 = kitten_spot().land
+	_kitten = CAT_SCENE.instantiate()
+	add_child(_kitten)
+	_kitten.global_position = at
+	_kitten.scale = Vector3.ONE * KITTEN_SCALE
+	_kitten.model_root.rotation.y = PI + KITTEN_TURN
+	var presentation: Node = _kitten.model_root.get_node("Presentation")
+	var coat := OrdinaryFeline.new()
+	coat.name = "RestoredBreed"
+	coat.configure(id)
+	coat.existing_view = presentation.active_view() if presentation.is_rigged() else null
+	if coat.existing_view == null: presentation.hide()
+	_kitten.model_root.add_child(coat)
+	var old := _boss_model(boss)
+	if old != null: old.hide()
+	Events.victory_beat.emit("release")
+	Events.victory_beat.emit("end")
+
 
 func _on_victory() -> void:
 	# The god can still be struck down after the player has fallen (nothing stops its HP
@@ -266,6 +313,9 @@ func _on_victory() -> void:
 	_victory_started = true
 	var boss: Node3D = flow.boss
 	Events.victory_beat.emit("fall")
+	if _unbinding_eligible(boss):
+		_stage_unbinding(boss)
+		return
 	if boss != null and is_instance_valid(boss):
 		camera_rig.showcase(Vector3(boss.global_position.x, VICTORY_FALL_FOCUS_HEIGHT, boss.global_position.z))
 	var contact := Balance.BOSS_DEFEAT_COLLAPSE_MS / 1000.0 * VICTORY_CONTACT_SHARE

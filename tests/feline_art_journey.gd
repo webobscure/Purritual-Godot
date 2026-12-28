@@ -80,17 +80,22 @@ func _mesh_snapshot(m:MeshInstance3D, is_cat:bool)->Array[Dictionary]:
 				tex.append([t.x,t.y,t2.x,t2.y,c.r,c.g,c.b])
 		var material:=m.get_active_material(s);var matcolor:=Color("625969")
 		if material is StandardMaterial3D:matcolor=material.albedo_color
-		result.append({"mesh":String(m.name),"cat":is_cat,"old":old,"new":new,"uv":tex,"triangles":Array(indices) if export_geometry else [],"color":[matcolor.r,matcolor.g,matcolor.b,matcolor.a]})
+		result.append({"mesh":String(m.name),"cat":is_cat,"art_only":m.name=="FelineWhiskers","old":old,"new":new,"uv":tex,"triangles":Array(indices) if export_geometry else [],"color":[matcolor.r,matcolor.g,matcolor.b,matcolor.a]})
 	return result
 func _bounds(meshes:Array, change:String)->Rect2:
 	var lo:=Vector2.INF;var hi:=-Vector2.INF
 	for mesh in meshes:
-		if not mesh.cat:continue
+		if not mesh.cat or (change=="old" and mesh.get("art_only",false)):continue
 		for v in mesh[change]:
 			var at:=Vector2(v[0],v[1]);lo=lo.min(at);hi=hi.max(at)
 	return Rect2(lo,hi-lo)
 func _capture_picture(cat:Node3D,pose:String)->bool:
 	var view:Node=cat.presentation().active_view()
+	var whiskers:=view.find_child("FelineWhiskers",true,false) as MeshInstance3D
+	var attach:=whiskers.get_parent() as BoneAttachment3D
+	var rig:=attach.get_parent() as Skeleton3D
+	var expected:=rig.global_transform*rig.get_bone_global_pose(rig.find_bone("Head"))*whiskers.transform
+	if not expect(expected.origin.distance_to(whiskers.global_position)<.006 and expected.basis.is_equal_approx(whiskers.global_basis),"native Head whiskers follow exact animated %s bone transform"%pose):return false
 	var meshes:Array[Dictionary]=[]
 	for m:MeshInstance3D in view.find_children("*","MeshInstance3D",true,false):
 		if m.is_visible_in_tree() and m.mesh!=null:meshes.append_array(_mesh_snapshot(m,true))
@@ -154,7 +159,7 @@ func _journey()->void:
 		await _place_throw(true)
 		var cat:=_new_cat(id);await ticks(1)
 		var view:Node=cat.presentation().active_view();var body:MeshInstance3D=view.find_child("Body",true,false)
-		if not expect(is_zero_approx(body.get_blend_shape_value(body.find_blend_shape_by_name(&"ritual_feline"))) and body.get_surface_override_material(0).get_shader_parameter("feline_style")!=true,"non-pilot %s retains original style"%id):return
+		if not expect(is_zero_approx(body.get_blend_shape_value(body.find_blend_shape_by_name(&"ritual_feline"))) and body.get_surface_override_material(0).get_shader_parameter("feline_style")!=true and view.find_child("FelineWhiskers",true,false)==null,"non-pilot %s retains original style"%id):return
 		cat.queue_free();await ticks(3)
 	for id in RELEASED:
 		await _place_throw(true)
@@ -171,7 +176,7 @@ func _journey()->void:
 		var eye:MeshInstance3D=view.find_child("Eye_0",true,false)
 		var coat:ShaderMaterial=body.get_surface_override_material(0)
 		var iris:ShaderMaterial=eye.get_surface_override_material(0)
-		if not expect(coat.get_shader_parameter("fur_color")==effective.fur and coat.get_shader_parameter("marking_color")==effective.marking and coat.get_shader_parameter("feline_detail")!=null and is_equal_approx(float(iris.get_shader_parameter("iris_radius")),.88) and is_equal_approx(float(iris.get_shader_parameter("highlight")),.23),"actual authored muted coat, face detail and restrained feline eye %s"%id):return
+		if not expect(coat.get_shader_parameter("fur_color")==effective.fur and coat.get_shader_parameter("marking_color")==effective.marking and coat.get_shader_parameter("feline_detail")!=null and is_equal_approx(float(iris.get_shader_parameter("iris_radius")),.94) and is_equal_approx(float(iris.get_shader_parameter("highlight")),.16) and iris.get_shader_parameter("natural_iris")==true,"actual authored muted coat, face detail and restrained feline eye %s"%id):return
 		if id==&"orange_cat":
 			if not expect(coat.get_shader_parameter("coat_mask").resource_path.ends_with("orange_tabby_mask.png"),"Orange preserves exact original UV tabby stripe pattern"):return
 		elif id==&"golden_cat":
@@ -181,6 +186,9 @@ func _journey()->void:
 		elif id==&"mushroom_cat":
 			var fungi:=view.find_children("MushroomMantle*","MeshInstance3D",true,false)
 			if not expect(fungi.size()==2 and fungi.all(func(m):return m.get_parent() is BoneAttachment3D and m.find_blend_shape_by_name(&"ritual_feline")<0),"Mushroom mantle remains two distinct original bone attachments outside anatomy morph"):return
+		var whiskers:=view.find_child("FelineWhiskers",true,false) as MeshInstance3D
+		if not expect(is_instance_valid(whiskers) and whiskers.get_parent() is BoneAttachment3D and whiskers.get_parent().bone_name=="Head" and whiskers.mesh.get_surface_count()==1 and whiskers.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"%s has one real tapered native Head-attached whisker mesh, no shadow or collision"%id):return
+		if id==&"ghost_cat" and not expect(view._own_whiskers==whiskers.material_override and view._own_whiskers.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and view._own_whiskers.albedo_color.a<=.50,"Ghost whiskers use own transparent material matching existing phase"):return
 		var before:=[cat.collision_layer,cat.collision_mask,cat.wander_speed,cat.flee_speed,cat.energy_value,cat.presentation().scale]
 		view.sync_pose(CatPose.IDLE,0.0);await ticks(28)
 		if not _capture_picture(cat,CatPose.IDLE):return

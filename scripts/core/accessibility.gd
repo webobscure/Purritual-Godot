@@ -137,3 +137,6 @@ func stored_volume(id: StringName) -> int:
 
 func store_volume(id: StringName, percentage: int) -> Error:
 	return _save_option("volume_" + String(id), percentage)
+
+func _exit_tree() -> void:
+	CursorAppearance.release_window()

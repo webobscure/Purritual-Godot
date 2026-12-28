@@ -1,5 +1,7 @@
 # Full ordinary feline direction / Единый облик обычных котов
 
+Historical first seven-type pass: the later adult naturalistic anatomy/whisker/coat refinement is in [RITUAL_FELINE_NATURAL_PASS.md](RITUAL_FELINE_NATURAL_PASS.md).
+
 The owner approved the Normal/Fat/Black studio pilot (“это уже лучше”). The same reversible anatomical morph is now enabled for **all seven released ordinary cats**, without another GLB modification or any gameplay/rig change. The original C2 appearance and per-species palettes remain available at zero target weight; unreleased catalogue fixtures keep their original art by default.
 
 | Released type | Grounded variant and retained identity / Вид |

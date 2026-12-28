@@ -203,8 +203,10 @@ func _run()->void:
 	var layered:=true
 	for m:MeshInstance3D in meshes:
 		layered=layered and m.layers==MODEL.FUR_LAYER and m.mesh.get_surface_count()==1 and m.material_override is StandardMaterial3D and m.material_override.vertex_color_use_as_albedo
-		layered=layered and m.material_override.albedo_texture==null
-	check("single boss-layer surface per joint, original vertex-color mats only",layered)
+		if m.material_override==model._fur or m.material_override==model._mask:
+			layered=layered and m.material_override.albedo_texture!=null and m.material_override.albedo_texture.resource_name=="lunar_original_coat_atlas"
+		else:layered=layered and m.material_override.albedo_texture==null
+	check("single boss-layer surface per joint, original grade and authored embedded pigment only",layered)
 	check("Russian Blue cool silver-tipped actual pigment",_palette())
 	check("both jade almond lenses visible to frontal observer",_eyes_visible())
 	check("vertex-derived clearance spheres cover upright anatomy",_covered(upright))

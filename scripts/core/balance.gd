@@ -42,6 +42,14 @@ const PLAYER_TURN_SPEED: float = 16.0         # rad/s toward movement direction
 const PLAYER_ATTACK_DAMAGE: int = 12          # attackDamage 12
 const PLAYER_ATTACK_SPEED: float = 2.2        # attackSpeed 2.2 per second
 const PLAYER_ATTACK_RANGE_PX: float = 96.0    # attackRange 96 px
+# An ordinary HUNT enemy can leave one run-only sidegrade. More damage per
+# opening, a narrower (not longer) sweep and a slower recovery at every build.
+const KATANA_DROP_DENOMINATOR := 2000
+const KATANA_TAKE_RADIUS_M := 1.5
+const KATANA_DAMAGE_MULT := 1.75
+const KATANA_COOLDOWN_MULT := 1.60
+const KATANA_WINDUP_MS := 130.0
+const KATANA_ARC_DEG := 92.0
 const PLAYER_ATTACK_ARC_DEG: float = 110.0    # attackArcDegrees 110
 
 # --- manual ritual magic (D15-B): independent of the basic attack and upgrades --------

@@ -18,6 +18,8 @@
 /assets/models/cats/*/export/*.png*
 /assets/models/cultist/export/cultist.glb*
 /assets/models/great_one/export/great_one.glb*
+/assets/models/great_one/export/boss_feline_anatomy.res
+/assets/models/great_one/oracle/oracle_natural.glb*
 /assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png*
 /assets/models/great_one/bengal/bengal_coat.png*
 /assets/models/feral_hit/export/feral_hit_ash.glb*
@@ -28,3 +30,6 @@
 
 # Offline playtest instructions, excluded from game PCK (096).
 /docs/playtest/
+
+# Original website sigil, exact logo only.
+/assets/ui/purritual_mark.svg*

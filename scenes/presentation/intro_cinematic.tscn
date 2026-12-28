@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/intro_cinematic.gd" id="1"]
+
+[node name="IntroCinematic" type="CanvasLayer"]
+layer = 108
+visible = false
+script = ExtResource("1")

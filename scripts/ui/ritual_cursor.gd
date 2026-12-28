@@ -194,3 +194,16 @@ static func set_active(on: bool) -> void:
 
 static func is_active() -> bool:
 	return _active
+
+## Release the platform's cursor images before the renderer is destroyed.
+## Without this, closing from a live large-cursor menu leaves both native
+## images referenced until after RenderingServer shutdown on OpenGL.
+static func release_window() -> void:
+	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND, Input.CURSOR_IBEAM]:
+		Input.set_custom_mouse_cursor(null, shape)
+	_large_textures.clear()
+	_texture = null
+	_texture_scale = 0
+	_applied_scale = 0
+	_active = false
+	_large = false

@@ -152,7 +152,7 @@ func _ready() -> void:
 	add_child(shadow);shadow.position=Vector3(0,.07,.10)
 	var key:=OmniLight3D.new();key.name="SilverCoatKey"
 	key.position=Vector3(-1.7,4.9,-3.0);key.omni_range=9.
-	key.light_color=Color("#dcecf6");key.light_energy=1.65;key.light_cull_mask=FUR_LAYER
+	key.light_color=Color("#dcecf6");key.light_energy=3.78;key.light_cull_mask=FUR_LAYER
 	key.shadow_enabled=false;add_child(key)
 	set_phase_aura(_phase)
 	_set_pose(0.)
@@ -165,17 +165,22 @@ static func _material(label:String,roughness:float)->StandardMaterial3D:
 	m.roughness=roughness;m.vertex_color_use_as_albedo=true;m.vertex_color_is_srgb=false
 	return m
 
+const NaturalBreedSkin = preload("res://scripts/bosses/natural_breed_skin.gd")
+
 func _retain(parent:Node3D,label:String,art:Loom,mat:StandardMaterial3D,divisions:int=1,foot:bool=false)->MeshInstance3D:
 	var m:=MeshInstance3D.new()
 	m.name=label;m.mesh=art.bake();m.layers=FUR_LAYER;m.material_override=mat
 	parent.add_child(m)
+	var original_bounds := m.mesh.get_aabb()
+	m.mesh = NaturalBreedSkin.mesh_for("lunar", parent.name, label, m.mesh)
+	if mat == _fur or mat == _mask: NaturalBreedSkin.apply_coat(mat, m.mesh)
 	var seen:Dictionary={}
 	for p in art.points:seen[p]=true
 	var unique:=PackedVector3Array(seen.keys())
 	var entry:Array=[m,unique]
 	_supports.append(entry)
 	if foot:_foot_supports.append(entry)
-	var bounds:=m.mesh.get_aabb()
+	var bounds:=original_bounds
 	var axis:int=bounds.size.max_axis_index()
 	var buckets:Array=[]
 	for i in divisions:buckets.append(PackedVector3Array())
@@ -346,9 +351,9 @@ func set_facing(yaw:float,delta:float)->void:
 func set_phase_aura(colour:Color)->void:
 	_phase=colour
 	if is_instance_valid(_eyes):
-		_eyes.emission=JADE.lerp(colour,.12);_eyes.emission_energy_multiplier=.59
+		_eyes.emission=JADE.lerp(colour,.12);_eyes.emission_energy_multiplier=.065
 	if is_instance_valid(_sigil):
-		_sigil.emission=MOON.lerp(colour,.22);_sigil.emission_energy_multiplier=.44
+		_sigil.emission=MOON.lerp(colour,.22);_sigil.emission_energy_multiplier=.16
 
 func flash_hit()->void:
 	if _state!=STATE_DEFEAT:_flash=maxf(.04,Balance.BOSS_HIT_REACTION_MS*.001)

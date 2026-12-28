@@ -16,7 +16,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 # The game's main scene. The MAIN SCENE step fails if project.godot says otherwise — it
 # never corrects the file.
-EXPECTED_MAIN_SCENE="res://scenes/world/ritual_clearing.tscn"
+EXPECTED_MAIN_SCENE="res://scenes/ui/title_menu.tscn"
 
 FAILED=()
 SUITES=0
@@ -61,6 +61,7 @@ suite() {
 suite "SLICE TESTS" slice_tests "\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 no
 suite "SOAK TEST" soak_test "node count:|\[PASS\]|\[FAIL\]|checks:|RESULT:" 10 no
 suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is terminal" 15 no "PawSwipe cycle ran: +true"
+suite "TITLE FILM: ASH ROAD" intro_cinematic_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
 suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "BOSS PAW TELL" boss_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 100 yes
 suite "BOSS ROSTER TRIAL" boss_roster_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 120 yes
@@ -166,6 +167,7 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "cat_temperament_journey" =~
 fi
 suite "COMMON CAT MODEL REVIEW" model_review_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 8 no
 suite "GREAT ONE MODEL" boss_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 32 no
+suite "NATURAL BOSS BREED MESH LIBRARY" boss_breed_library_test "\[PASS\]|\[FAIL\]|BREED_|BOSS_BREED_LIBRARY|checks:|RESULT:" 40 yes
 suite "BRIAR REGENT MODEL" briar_regent_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "BENGAL HUNTRESS MODEL (061)" bengal_huntress_model_test "BENGAL_PROJECT|BENGAL_POSE_SCREEN|\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "LUNAR GUARDIAN MODEL (065)" lunar_guardian_model_test "\[PASS\]|\[FAIL\]|checks:|RESULT:|BREED_BOUNDS|VISIBLE_JADE" 150 yes
@@ -625,6 +627,17 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "history_recovery_journey" =
 	rm -f "$RECOVERY_LOG"
 fi
 suite "ENGLISH / РУССКИЙ" localization_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "unbinding_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	FINAL_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-unbinding.sh" >"$FINAL_LOG" 2>&1; then
+		FAILED+=("BREED EPILOGUES FROM F5")
+		tail -45 "$FINAL_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$FINAL_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s + 0 }' "$FINAL_LOG")))
+	rm -f "$FINAL_LOG"
+fi
 suite "RUN HISTORY PROFILE (073)" run_history_profile_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "RUN HISTORY LAYOUT (073)" run_history_layout_test "HISTORY_LAYOUT|\[PASS\]|\[FAIL\]|checks:|RESULT:" 30 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "run_history_journey" =~ $ONLY ) ]]; then
@@ -739,6 +752,18 @@ if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "native_bestiary_journey" =~
 fi
 suite "RITUAL CARDS (D11-UI)" ritual_cards_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "HUD AND CHOICE POINTER (D14-A)" hud_d14_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "ASH KATANA LOOT STREAM" ash_katana_rng_test "\[PASS\]|\[FAIL\]|checks:|RESULT:|KATANA_RATES" 60 yes
+if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "ash_katana_journey" =~ $ONLY ) ]]; then
+	SUITES=$((SUITES + 1))
+	KATANA_LOG="$(mktemp)"
+	if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-ash-katana.sh" >"$KATANA_LOG" 2>&1; then
+		FAILED+=("ASH KATANA FROM F5")
+		tail -45 "$KATANA_LOG"
+	fi
+	grep -E '^checks:|^RESULT:' "$KATANA_LOG"
+	CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$KATANA_LOG")))
+	rm -f "$KATANA_LOG"
+fi
 suite "CURRENT RUN EQUIPMENT" run_loadout_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 80 yes
 suite "HUD READABLE HIERARCHY" hud_redesign_test "\[PASS\]|\[FAIL\]|LAYOUT|checks:|RESULT:" 30 yes
 suite "FERAL ANIMATION PROTOTYPE (D13-B)" feral_animation_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
@@ -1031,6 +1056,18 @@ if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "full_access_audit" =~ $
 	rm -f "$FULL_ACCESS_LOG"
 fi
 
+if [[ "$(uname -s)" == Linux ]] && [[ -z "${ONLY:-}" || "title_menu" =~ $ONLY ]]; then
+  SUITES=$((SUITES+1))
+  TITLE_LOG="$(mktemp)"
+  if ! GODOT="$GODOT" bash "$HERE/tools/ci/test-title-menu.sh" >"$TITLE_LOG" 2>&1; then
+    FAILED+=("TITLE MENU AND PLAY")
+    tail -60 "$TITLE_LOG"
+  fi
+  grep -E '^checks:|^RESULT:' "$TITLE_LOG"
+  CHECKS=$((CHECKS + $(awk '/^checks:/ { s += $2 } END { print s+0 }' "$TITLE_LOG")))
+  rm -f "$TITLE_LOG"
+fi
+
 if [ -z "${ONLY:-}" ] || [[ "main" =~ $ONLY ]]; then
 echo
 echo "=== MAIN SCENE (4000 frames) ==="
@@ -1048,6 +1085,9 @@ MAIN_DIR="$(mktemp -d)"
 "$GODOT" --headless --path "$HERE" --scene "$EXPECTED_MAIN_SCENE" --log-file "$MAIN_DIR/godot.log" \
 	--quit-after 4000 > "$MAIN_DIR/out.log" 2>&1
 MAIN_CODE=$?
+# Keep original clearing smoke in addition to default title.
+"$GODOT" --headless --path "$HERE" --scene res://scenes/world/ritual_clearing.tscn \
+  --log-file "$MAIN_DIR/clearing.log" --quit-after 4000 >> "$MAIN_DIR/out.log" 2>&1 || MAIN_CODE=$?
 # A test scene in its place would print its tally: that is a failure, not a pass.
 grep -qE "^checks:|RESULT:" "$MAIN_DIR/out.log" && MAIN_WHY="$MAIN_WHY a test scene ran instead of the game;"
 # Count, never head: a truncated grep looks identical to a clean run.

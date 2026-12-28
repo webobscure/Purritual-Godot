@@ -268,6 +268,8 @@ func _check_species() -> void:
 
 	var untextured: Array[String] = []
 	var attached:=0
+	var whiskered:=0
+	var whisker_mesh: Mesh
 	for id in SPECIES:
 		for n:MeshInstance3D in (views[id] as Node).find_children("*", "MeshInstance3D", true, false):
 			if id==&"mushroom_cat" and n.name.begins_with("MushroomMantle"):
@@ -275,9 +277,15 @@ func _check_species() -> void:
 				if mat!=null and mat.vertex_color_use_as_albedo and n.get_parent() is BoneAttachment3D:
 					attached+=1
 				else:untextured.append("bad attached fungus %s"%n.name)
+			elif n.name=="FelineWhiskers":
+				var whisker_mat:=n.material_override as StandardMaterial3D
+				if whisker_mesh==null:whisker_mesh=n.mesh
+				if whisker_mat!=null and n.get_parent() is BoneAttachment3D and n.get_parent().bone_name=="Head" and n.mesh==whisker_mesh and n.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					whiskered+=1
+				else:untextured.append("bad true whiskers %s"%id)
 			elif not (n.get_surface_override_material(0) is ShaderMaterial):
 				untextured.append("%s/%s" % [id, n.name])
-	check("all seven species retain the C2 coat/eye shaders; Mushroom adds two separate materialled bone attachments", untextured.is_empty() and attached==2, str(untextured))
+	check("all seven species retain C2 coat/eye shaders; two original fungi and seven shared materialled Head whiskers", untextured.is_empty() and attached==2 and whiskered==7, str(untextured))
 
 	var normal := _body(views[&"normal_cat"])
 	var twin := _body(normal_twin)

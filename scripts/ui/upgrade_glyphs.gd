@@ -8,7 +8,7 @@ const ICONS: Array[StringName] = [
 	&"blade",&"frenzy",&"feet",&"heart",&"arc",&"hourglass",
 	&"paw",&"hand",&"arms",&"magnet",&"sigil",&"bolt",&"pulse",
 	&"grave_seal",&"oathfang",&"lunar_sickle",&"pilgrim_censer",&"bell_of_the_vow",
-	&"base_dagger",&"base_staff"
+	&"base_dagger",&"base_staff",&"ash_katana"
 ]
 
 static var _cache: Dictionary = {}
@@ -90,6 +90,9 @@ static func _make(id: StringName) -> Array:
 		&"bell_of_the_vow": # broad bell, flared lip, and hanging clapper
 			return [_p([-.18,-.75,.18,-.75,.18,-.58,.39,-.46,.48,-.17,.54,.11,.73,.40,.73,.53,-.73,.53,-.73,.40,-.54,.11,-.48,-.17,-.39,-.46,-.18,-.58]),
 				_oval(Vector2(0,.71),Vector2(.19,.13)),_p([-.36,.28,.36,.28,.36,.40,-.36,.40],false)]
+		&"ash_katana":
+			return [_p([-.57,.66,-.40,.77,-.17,.37,.09,.43,.13,.29,-.06,.20,.14,-.12,.34,-.53,.39,-.85,.21,-.57,-.03,-.20,-.26,.12,-.45,.02,-.52,.15,-.36,.27]),
+				_p([-.58,.52,-.65,.45,-.78,.57,-.67,.66])]
 		&"base_dagger":
 			return [_p([.70,-.71,.54,-.10,.01,.21,.18,.39,.01,.56,-.17,.39,-.52,.73,-.72,.54,-.38,.20,-.55,.02,-.38,-.15,-.20,.02,.34,-.52])]
 		&"base_staff":

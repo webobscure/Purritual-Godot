@@ -2,6 +2,7 @@ extends SceneTree
 ## External QA host. NOT a game entry point: only run with an immutable shipped PCK,
 ## empty cwd, pinned editor host, explicit --dev and disposable profile.
 ## Records actual Input calls once; replay uses the same tape without steering.
+const TITLE := "res://scenes/ui/title_menu.tscn"
 const MAIN := "res://scenes/world/ritual_clearing.tscn"
 const NORMAL := &"normal_cat"
 const SEED := 42
@@ -271,13 +272,13 @@ func _journey()->void:
 	mode=OS.get_environment("PURRITUAL_PACKED_MODE");tape_path=OS.get_environment("PURRITUAL_PACKED_TAPE");result_path=OS.get_environment("PURRITUAL_PACKED_RESULT")
 	if not expect(_isolated() and mode in ["record","replay"] and tape_path.is_absolute_path() and result_path.is_absolute_path() \
 		and not FileAccess.file_exists("user://first_run_guide.cfg") and not FileAccess.file_exists("user://field_bestiary.json"),"isolated empty fresh profiles, external packed host"):return
-	if not expect(ProjectSettings.get_setting("application/config/name")=="PURRITUAL 3D Slice" and ProjectSettings.get_setting("application/run/main_scene")==MAIN,"configured main from packed project"):return
+	if not expect(ProjectSettings.get_setting("application/config/name")=="PURRITUAL 3D Slice" and ProjectSettings.get_setting("application/run/main_scene")==TITLE,"configured main from packed project"):return
 	state=root.get_node("RunState");events=root.get_node("Events");w=root.get_node("World")
 	events.cat_spawned.connect(_birth);events.cat_captured.connect(_capture);events.cat_thrown.connect(_throw);events.cat_sacrificed.connect(_accept)
 	events.offering_made.connect(_receipt);events.level_state_changed.connect(_phase);events.boss_spawned.connect(_boss)
 	root.size=SIZE
 	if current_scene==null:
-		if not expect(change_scene_to_file(MAIN)==OK,"load configured main scene from PCK"):return
+		if not expect(change_scene_to_file(TITLE)==OK,"load configured main scene from PCK"):return
 	for i in 250:
 		if is_instance_valid(current_scene) and current_scene.scene_file_path==MAIN:break
 		await ticks(1)
