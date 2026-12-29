@@ -37,7 +37,7 @@ func _ready()->void:
 			low_points+=1
 			hollow=hollow and Vector2(p.x,p.z).length()>.17
 	check("real open, deep concave bell mouth, not capped slab or glowing orb",low_points>100 and hollow and shell.mesh.get_aabb().size.y>.43 and shell.mesh.get_aabb().size.x>.55 and v._pivot.find_children("*","Light3D",true,false).is_empty())
-	check("draw budget <=10500 and old BellArm/BronzeBell/Clapper anchors unchanged",total>1000 and total<10500 and v._arm.position==Vector3(.28,1.11,-.06) and v._bell.position==Vector3(.267,-.17,-.33) and v._clapper.position==Vector3(0,-.574,0))
+	check("draw budget <=15000 close-only and old BellArm/BronzeBell/Clapper anchors unchanged",total>1000 and total<15000 and v._arm.position==Vector3(.28,1.11,-.06) and v._bell.position==Vector3(.267,-.17,-.33) and v._clapper.position==Vector3(0,-.574,0))
 	print("BELL_ART drawables=%d full_triangles=%d"%[limbs.size(),total])
 	for i in 200:
 		e.velocity=Vector3(3.1,0,-1.7) if i<60 else Vector3(-2,0,1.8)

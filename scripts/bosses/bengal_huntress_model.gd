@@ -139,6 +139,99 @@ var _phase:=Color("#e3b45e")
 var _rest_head:=Vector3(0,2.06,-1.40)
 var _pose:Dictionary={}
 var _from:Dictionary={}
+# Model-side support points only. Never feed into flight, collision or attack logic.
+var _walk_ready := false
+var _walk_xf := Transform3D.IDENTITY
+var _walk_phase := 0.
+var _walk_weight := 0.
+var _walk_turn := 0.
+var _walk_anchor:Array[Vector3]=[]
+var _walk_world:Array[Vector3]=[]
+var _walk_goal:Array[Vector3]=[]
+var _walk_local:Array[Vector3]=[]
+
+func _step_ground_walk(delta:float)->void:
+	var eligible := _measured_stride and _state in [STATE_IDLE,STATE_CHASE]
+	if not eligible:
+		_walk_ready=false
+		_walk_weight=0.
+		_walk_turn=0.
+		return
+	var xf:=global_transform
+	var prev:=_walk_xf
+	_walk_xf=xf
+	if not _walk_ready or delta<=.00001 or delta>.30 or prev.origin.distance_to(xf.origin)>maxf(.75,12.*delta):
+		# New approach, spawn or teleport: no residual trail across the world.
+		_walk_ready=true
+		_walk_phase=0.
+		_walk_weight=0.
+		_walk_turn=0.
+		_walk_anchor.clear();_walk_world.clear();_walk_goal.clear();_walk_local.clear()
+		for i in 4:
+			var at:Vector3=PAW_AT[i]
+			if not _pose.is_empty():at=_pose.feet[i]
+			_walk_world.append(xf*at)
+			_walk_goal.append(xf*Vector3(at.x,PAW_AT[i].y,at.z))
+			_walk_anchor.append(xf*Vector3(at.x,PAW_AT[i].y,at.z))
+			_walk_local.append(at)
+		return
+
+	var shift:=xf.origin-prev.origin
+	shift.y=0.
+	var yaw_step:=angle_difference(prev.basis.get_euler().y,xf.basis.get_euler().y)
+	var travel:=0.
+	for foot:Vector3 in PAW_AT:
+		var step:=xf*foot-prev*foot
+		travel=maxf(travel,Vector2(step.x,step.z).length())
+	# A stationary turn consumes stride on the outside of the curve, not a clock.
+	# Near-zero measured motion lets the raised paw settle without treadmill steps.
+	# A blocked physics body may oscillate by fractions of a millimetre
+	# while the collision margin is resolved. Never turn that jitter into a swing.
+	var moving:=travel>maxf(.00015,.06*delta)
+	var gain:=1.-exp(-14.*delta)
+	_walk_weight=lerpf(_walk_weight,smoothstep(.04,.90,travel/delta) if moving else 0.,gain)
+	_walk_turn=lerpf(_walk_turn,clampf(yaw_step/delta,-2.5,2.5),gain)
+	var old:=_walk_phase
+	if moving:_walk_phase=fposmod(_walk_phase+minf(.30,travel/STRIDE_M),1.)
+	var inv:=xf.affine_inverse()
+	for i in 4:
+		var phase:=fposmod(_walk_phase+float(ground_stride.OFFSETS[i]),1.)
+		var was:=fposmod(old+float(ground_stride.OFFSETS[i]),1.)
+		var rest:Vector3=PAW_AT[i]
+		var at:=_walk_world[i]
+		if moving:
+			# Predict the middle of the next support arc, including yaw and
+			# lateral steering. A paw already in support remains world-fixed.
+			var ahead:float=((maxf(0.,1.-phase) if phase>ground_stride.STANCE else 0.)+ground_stride.STANCE*.5)*STRIDE_M
+			var seconds:=minf(.55,ahead/maxf(.25,travel/delta))
+			var next_yaw:=clampf(yaw_step/delta*seconds,-.68,.68)
+			var destination:=xf.origin+shift*(seconds/delta)+(Basis(Vector3.UP,next_yaw)*xf.basis)*rest
+			if phase<=ground_stride.STANCE:
+				if was>ground_stride.STANCE:
+					_walk_anchor[i]=_walk_goal[i]
+				at=_walk_anchor[i]
+			else:
+				var u:float=(phase-ground_stride.STANCE)/(1.-ground_stride.STANCE)
+				# Commit a swing goal; gently adapt it during a turn. In
+				# particular the touchdown uses this goal, never a new extrapolation.
+				if was<=ground_stride.STANCE:
+					_walk_goal[i]=destination
+				else:
+					_walk_goal[i]=_walk_goal[i].move_toward(destination,delta*2.7)
+				at=_walk_anchor[i].lerp(_walk_goal[i],smoothstep(0.,1.,u))
+				at.y=xf.origin.y+rest.y+.22*(16.*u*u*(1.-u)*(1.-u))*_walk_weight
+		else:
+			at.y=move_toward(at.y,xf.origin.y+rest.y,delta*.9)
+		var local:=inv*at
+		# Keep paw placement inside the actual two-link reach and on its side.
+		# These caps only matter after abrupt reversals/blocked steps.
+		local.x=clampf(local.x,rest.x-.34,rest.x+.34)
+		local.z=clampf(local.z,rest.z-.68,rest.z+.68)
+		local.y=clampf(local.y,rest.y,rest.y+.24)
+		_walk_world[i]=xf*local
+		_walk_local[i]=local
+		if phase<=ground_stride.STANCE:_walk_anchor[i]=_walk_world[i]
+
 
 static func _mat(rough:float)->StandardMaterial3D:
 	var m:=StandardMaterial3D.new();m.roughness=rough
@@ -327,7 +420,7 @@ func _make_tail()->void:
 		_retain(pivot,"RingedWhip",art,_fur)
 
 func _neutral()->Dictionary:
-	return {"lower":0.,"pitch":0.,"head":0.,"neck_z":0.,"tail_yaw":0.,"tail_pitch":0.,"feet":PAW_AT.duplicate()}
+	return {"lower":0.,"pitch":0.,"roll":0.,"head":0.,"head_y":0.,"neck_z":0.,"tail_yaw":0.,"tail_pitch":0.,"feet":PAW_AT.duplicate()}
 
 func _pose_for(state:String,u:float)->Dictionary:
 	var p:=_neutral();var feet:Array=p.feet
@@ -371,11 +464,21 @@ func _pose_for(state:String,u:float)->Dictionary:
 		STATE_DEFEAT:
 			p.lower=-.10;p.head=.13;p.neck_z=.07;p.tail_yaw=-.22;p.tail_pitch=.12
 			feet[0]+=Vector3(.03,0,.38);feet[1]+=Vector3(-.03,0,.21);feet[2]+=Vector3(0,0,-.32);feet[3]+=Vector3(0,0,-.22)
+	if _walk_ready:
+		var wave:=_walk_phase*TAU
+		# Low, weighted shoulders and counterbalancing head/tail, not a vertical bounce.
+		p.lower = lerpf(float(p.lower),(-.08+.025*cos(2.*wave)),_walk_weight)
+		p.pitch = lerpf(float(p.pitch),-.025+.025*sin(2.*wave),_walk_weight)
+		p.roll = .028*sin(wave)*_walk_weight
+		p.head_y = -.04*_walk_weight
+		p.head = lerpf(float(p.head),-.045-.018*sin(2.*wave),_walk_weight)
+		p.tail_yaw = lerpf(float(p.tail_yaw),.10*sin(wave-.75)-.065*_walk_turn,_walk_weight)
+		feet = _walk_local.duplicate()
 	p.feet=feet;return p
 
 func _blend_pose(a:Dictionary,b:Dictionary,k:float)->Dictionary:
 	var p:=_neutral()
-	for key in ["lower","pitch","head","neck_z","tail_yaw","tail_pitch"]:p[key]=lerpf(float(a[key]),float(b[key]),k)
+	for key in ["lower","pitch","roll","head","head_y","neck_z","tail_yaw","tail_pitch"]:p[key]=lerpf(float(a[key]),float(b[key]),k)
 	for i in 4:p.feet[i]=(a.feet[i] as Vector3).lerp(b.feet[i],k)
 	return p
 
@@ -397,8 +500,8 @@ func _solve_leg(entry:Dictionary,wanted:Vector3)->void:
 	(entry.pad as Node3D).position=ankle
 
 func _apply(p:Dictionary)->void:
-	_body.position.y=float(p.lower);_body.rotation.x=float(p.pitch)
-	_head.position=_rest_head+Vector3(0,0,float(p.neck_z));_head.rotation.x=float(p.head)
+	_body.position.y=float(p.lower);_body.rotation.x=float(p.pitch);_body.rotation.z=float(p.roll)
+	_head.position=_rest_head+Vector3(0,float(p.head_y),float(p.neck_z));_head.rotation.x=float(p.head)
 	for i in 4:_solve_leg(_legs[i],p.feet[i])
 	for i in _tail.size():
 		_tail[i].rotation.y=float(p.tail_yaw)*(1.-.105*i)
@@ -443,6 +546,7 @@ func _ground_fall()->void:
 func _process(delta:float)->void:
 	delta=maxf(0.,delta);_age+=delta
 	_measured_stride = sample_ground_stride(_state == STATE_CHASE, delta, STRIDE_M)
+	_step_ground_walk(delta)
 	var u:=clampf(_age/_duration,0.,1.)
 	var wanted:=_pose_for(_state,u)
 	var blend:=smoothstep(0.,.21,u) if _state not in [STATE_CHASE,STATE_IDLE] else clampf(_age/.16,0.,1.)
