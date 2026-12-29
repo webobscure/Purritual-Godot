@@ -50,6 +50,23 @@ var _flash_left: float = 0.0
 var _current_state: String = ""
 const CHASE_STRIDE_M := 1.85
 
+# Current 25-bone realism sculpt retained the old authored defeat translation.
+# Full imported-skin measurements (120 Hz) reveal a ~20 cm gap at the 0.98 s
+# contact beat. Apply ONLY vertical offsets on the existing native Hips keys.
+# Zero at the attack→defeat blend and at the final still. No gameplay or new
+# skeleton, no GLB edit, no scanning vertices each frame. See review proof.
+const FALL_CONTACT_SIGNATURE := "050565e28774fd24e3b47c848881acb4c01711d56e0a1af984ee8abb2e874a35"
+const FALL_CONTACT_Y := [
+	0.0000000, 0.0000000, 0.0000000, 0.0000000, 0.0000000, 0.0000000, -0.0012983,
+	-0.0186198, -0.0007980, 0.0018932, 0.0051043, 0.0051270, -0.0063259, 0.0012850,
+	0.0005643, 0.0015275, 0.0117159, 0.0122794, 0.0191885, 0.0269163, 0.0259763,
+	0.0025332, -0.0199760, -0.0316739, -0.0393573, -0.0527007, -0.0920068, -0.1435645,
+	-0.1875682, -0.1952434, -0.1635796, -0.1101716, -0.1102630, -0.1278527, -0.1598688,
+	-0.1713602, -0.1108657, -0.0647105, -0.0223014, 0.0116246, 0.0231184, 0.0229910,
+	0.0267934, 0.0250063, 0.0165367, -0.0340410, -0.0621748, -0.0740274, -0.0736298,
+	-0.0628093, -0.0219975, 0.0040946, 0.0000000, 0.0000000,
+]
+
 func _ready() -> void:
 	_build()
 	play_state(STATE_IDLE)
@@ -171,6 +188,7 @@ func _build() -> void:
 
 	_own_materials(model)
 	_set_fur_layer(model)
+	_install_defeat_contact_clip(model)
 
 	# Head tracking, cheek lag and the idle ear twitch, applied after the clips each frame.
 	if _skeleton != null:
@@ -207,6 +225,73 @@ func _build() -> void:
 		add_child(light)
 		light.position = Vector3(1.6 * side, 1.4, -0.5)
 		_aura_lights.append(light)
+
+# This replacement happens before any playback, so the real attack/defeat
+# cross-fade is still owned by AnimationPlayer. The shared imported resource
+# must never be edited: clone only the defeat animation and use a local library.
+func _install_defeat_contact_clip(art: Node3D) -> void:
+	if _skeleton == null or _skeleton.get_bone_count() != 25 or _anim == null or not _anim.has_animation(STATE_DEFEAT):
+		return
+	var clip := _anim.get_animation(STATE_DEFEAT)
+	var track := -1
+	for i in clip.get_track_count():
+		if clip.track_get_type(i) == Animation.TYPE_POSITION_3D and String(clip.track_get_path(i)).ends_with(":Hips"):
+			track = i
+			break
+	if track < 0 or clip.track_get_key_count(track) != FALL_CONTACT_Y.size(): return
+	if _defeat_contact_signature(art, _skeleton, clip, track) != FALL_CONTACT_SIGNATURE:
+		return # Never apply this exact-sculpt correction to a different rig or skin.
+	var corrected := clip.duplicate() as Animation
+	for i in FALL_CONTACT_Y.size():
+		if FALL_CONTACT_Y[i] == 0.: continue
+		var p: Vector3 = corrected.track_get_key_value(track, i)
+		p.y += float(FALL_CONTACT_Y[i])
+		corrected.track_set_key_value(track, i, p)
+	var imported := _anim.get_animation_library(&"")
+	var local := AnimationLibrary.new()
+	for name in imported.get_animation_list():
+		local.add_animation(name, corrected if name == STATE_DEFEAT else imported.get_animation(name))
+	_anim.remove_animation_library(&"")
+	_anim.add_animation_library(&"", local)
+
+# Tie the offline correction to the exact original imported skin, complete
+# transform clip and local placement. Reject any other defeat track type
+# (including value tracks with a different update mode) rather than guessing.
+static func _defeat_contact_signature(art: Node3D, skeleton: Skeleton3D, clip: Animation, track: int) -> String:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(var_to_bytes([clip.length, clip.loop_mode, clip.step, clip.get_track_count(), track]))
+	for t in clip.get_track_count():
+		var kind := clip.track_get_type(t)
+		if kind not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]: return ""
+		digest.update(var_to_bytes([kind, clip.track_get_path(t), clip.track_get_interpolation_type(t),
+			clip.track_get_interpolation_loop_wrap(t), clip.track_is_enabled(t), clip.track_is_imported(t),
+			clip.track_is_compressed(t), clip.track_get_key_count(t)]))
+		for key in clip.track_get_key_count(t):
+			digest.update(var_to_bytes([clip.track_get_key_time(t, key), clip.track_get_key_value(t, key),
+				clip.track_get_key_transition(t, key)]))
+	# Only local transforms, never the character's current world position/yaw.
+	# The fixed Facing and model mounts also matter to the fitted contact.
+	var mount := art.get_parent() as Node3D
+	if mount == null or not mount.get_parent() is Node3D: return ""
+	digest.update(var_to_bytes([art.transform, mount.transform, (mount.get_parent() as Node3D).transform]))
+	for node: Node3D in art.find_children("*", "Node3D", true, false):
+		if node is SkeletonModifier3D: continue # Runtime PoseLayer is not imported art.
+		digest.update(var_to_bytes([art.get_path_to(node), node.transform, node.visible]))
+	for bone in skeleton.get_bone_count():
+		digest.update(var_to_bytes([skeleton.get_bone_name(bone), skeleton.get_bone_parent(bone), skeleton.get_bone_rest(bone),
+			skeleton.get_bone_pose_position(bone), skeleton.get_bone_pose_rotation(bone), skeleton.get_bone_pose_scale(bone)]))
+	for mesh: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null: continue
+		digest.update(var_to_bytes([String(mesh.name), mesh.mesh.get_surface_count(), mesh.skeleton, mesh.layers, mesh.visible]))
+		if mesh.skin != null:
+			for bind in mesh.skin.get_bind_count():
+				digest.update(var_to_bytes([mesh.skin.get_bind_bone(bind), mesh.skin.get_bind_name(bind), mesh.skin.get_bind_pose(bind)]))
+		for i in mesh.mesh.get_surface_count():
+			var a := mesh.mesh.surface_get_arrays(i)
+			digest.update(var_to_bytes([mesh.mesh.surface_get_primitive_type(i), a[Mesh.ARRAY_VERTEX],
+				a[Mesh.ARRAY_BONES], a[Mesh.ARRAY_WEIGHTS], a[Mesh.ARRAY_INDEX]]))
+	return digest.finish().hex_encode()
 
 ## The hit flash and the phase tint change materials at runtime. Imported materials are
 ## shared by every instance of the GLB, so each one this model will change is duplicated
