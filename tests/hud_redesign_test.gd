@@ -57,6 +57,7 @@ func _ready() -> void:
 	main.leash.refusal = "Golden must be carried"
 	main.harmony.refusal = "Offer 3 species, including 2 by hand"
 	main.player.set_physics_process(false) # hold known observation events during layout
+	await _ability_marks()
 	Events.player_carry_changed.emit(true)
 	Events.offering_aim_changed.emit(&"adjust")
 	Events.dash_changed.emit(0.35, 0.9, false, true)
@@ -146,3 +147,49 @@ func _ready() -> void:
 	print("checks: %d    failures: %d" % [checks, failures])
 	print("RESULT: %s" % ("ALL PASS" if failures == 0 else "FAILURES PRESENT"))
 	TestExit.quit(get_tree(), 0 if failures == 0 else 1)
+
+
+## Verify colors are not the only cue and the geometry never bounces between
+## available, recharging and unavailable. Exercise the real shipping HUD.
+func _ability_marks() -> void:
+	var checkpoint := get_window().size
+	var previous_pad := GamepadControls.pad_active
+	var previous_lang := Language.current
+	var previous_large := Accessibility.large_text
+	for px in [Vector2i(850, 480), Vector2i(1280, 720)]:
+		get_window().size = px
+		for lang in ["ru", "en"]:
+			Language.choose(lang)
+			for large in [false, true]:
+				Accessibility.choose_large_text(large)
+				for pad in [false, true]:
+					GamepadControls.pad_active = pad
+					await settle()
+					var initial: Rect2 = hud._cast_plate.get_global_rect()
+					var ok := true
+					for choice in range(3):
+						var available := choice == 2
+						var t := 0.6 if choice == 1 else 0.0
+						Events.ritual_cast_changed.emit(t, 2.4, available)
+						Events.dash_changed.emit(t, 0.9, available, false)
+						await settle(3)
+						for meter: HudStyle.AbilityMeter in [hud._cast_bar, hud._dash_bar]:
+							var bg := meter.get_theme_stylebox("background")
+							var fill := meter.get_theme_stylebox("fill")
+							ok = ok and meter.mark == choice and meter.is_visible_in_tree()
+							if choice == 1:
+								ok = ok and bg is StyleBoxFlat and fill is StyleBoxFlat and meter.value > 0 and meter.value < 1
+							else:
+								ok = ok and bg is HudStyle.AbilityEtching and bg.sealed == available and fill is StyleBoxEmpty
+						for label: Label in [hud._cast_status, hud._dash_status, hud._cast_name, hud._dash_name]:
+							var font := label.get_theme_font("font")
+							var words := String(TranslationServer.translate(label.text))
+							var needed := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+							ok = ok and label.is_visible_in_tree() and needed <= label.size.x + 1 and initial.encloses(label.get_global_rect())
+						ok = ok and hud._cast_plate.get_global_rect().is_equal_approx(initial)
+					check("%s %s large=%s pad=%s: three truthful meter shapes; stable bounds; four labels fit" % [px,lang,large,pad], ok)
+	get_window().size = checkpoint
+	GamepadControls.pad_active = previous_pad
+	Accessibility.choose_large_text(previous_large)
+	Language.choose(previous_lang)
+	await settle()

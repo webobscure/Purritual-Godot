@@ -56,7 +56,7 @@ const CAST_DIM := Color(0.64, 0.66, 0.69)
 var _cast_plate: PanelContainer
 var _cast_name: Label
 var _cast_status: Label
-var _cast_bar: ProgressBar
+var _cast_bar: HudStyle.AbilityMeter
 var _cast_sigil: HudStyle.Sigil
 var _dash_sigil: HudStyle.Sigil
 var _ability_stack: VBoxContainer
@@ -70,7 +70,7 @@ const DASH_SHORT := Color(0.77, 0.72, 0.88)
 var _dash_name: Label
 var _dash_carry: Label
 var _dash_status: Label
-var _dash_bar: ProgressBar
+var _dash_bar: HudStyle.AbilityMeter
 var _dash_gap: Control
 var _dash_available := false
 ## D15-M: current offering advice borrows the carry line, not another popup.
@@ -816,17 +816,10 @@ func _build_cast_plate() -> void:
 	_on_dash_changed(0.0, 1.0, false, false)
 	_cast_plate.hide()
 
-func _ability_bar(node_name: String, fill: Color, lit: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
+func _ability_bar(node_name: String, fill: Color, lit: Color) -> HudStyle.AbilityMeter:
+	var bar := HudStyle.AbilityMeter.new()
 	bar.name = node_name
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.show_percentage = false
-	bar.max_value = 1.0
-	bar.step = 0.0
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var styles := HudStyle.bar_styles(fill, lit)
-	bar.add_theme_stylebox_override("background", styles[0])
-	bar.add_theme_stylebox_override("fill", styles[1])
+	bar.configure(fill, lit)
 	return bar
 
 func _build_dash_section(stack: VBoxContainer) -> void:
@@ -901,7 +894,7 @@ func _on_cast_changed(remaining: float, total: float, available: bool) -> void:
 	# Player can enter the tree before the HUD; the first physics tick supplies current state.
 	if _cast_status == null:
 		return
-	_cast_bar.value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
+	_cast_bar.reflect(remaining, total, available)
 	var status := "READY" if available else (tr("%.1fs") % remaining if remaining > 0.0 else "LOCKED")
 	if _cast_status.text != status:
 		_cast_status.text = status
@@ -912,7 +905,7 @@ func _on_cast_changed(remaining: float, total: float, available: bool) -> void:
 func _on_dash_changed(remaining: float, total: float, available: bool, carrying: bool) -> void:
 	if _dash_status == null:
 		return
-	_dash_bar.value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
+	_dash_bar.reflect(remaining, total, available)
 	# The last fraction of a tenth must not look ready until gameplay says so.
 	var status := "READY" if available else (tr("%.1fs") % maxf(remaining, 0.1) if remaining > 0.0 else "LOCKED")
 	if _dash_status.text != status:

@@ -85,6 +85,60 @@ static func bar_styles(colour: Color, lit: Color) -> Array[StyleBoxFlat]:
 	fg.set_corner_radius_all(2)
 	return [bg, fg]
 
+## The ability dock is quiet when there is no progress to read. A completed
+## seal is a fine copper rule ending in a diamond; a barred action is only a
+## blind incision. These are native shapes, not a texture with baked-in text.
+class AbilityEtching extends StyleBox:
+	var sealed: bool
+	func _init(complete := false) -> void:
+		sealed = complete
+
+	func _draw(to: RID, rect: Rect2) -> void:
+		if rect.size.x < 10.0 or rect.size.y < 2.0: return
+		var c := rect.get_center()
+		var weight := clampf(rect.size.y * 0.18, 1.0, 1.5)
+		if not sealed:
+			RenderingServer.canvas_item_add_line(to, Vector2(rect.position.x + 1.0, c.y),
+				Vector2(minf(rect.end.x - 1.0, rect.position.x + 12.0), c.y), HudStyle.COPPER_DIM, weight, true)
+			return
+		var r := minf(4.0, rect.size.y * 0.48)
+		var seal := Vector2(rect.end.x - r - 1.0, c.y)
+		RenderingServer.canvas_item_add_line(to, Vector2(rect.position.x + 1.0, c.y),
+			seal - Vector2(r, 0), HudStyle.COPPER_DIM, weight, true)
+		RenderingServer.canvas_item_add_polygon(to, PackedVector2Array([seal - Vector2(0, r),
+			seal + Vector2(r, 0), seal + Vector2(0, r), seal - Vector2(r, 0)]), PackedColorArray([HudStyle.COPPER]))
+
+## Still a real ProgressBar: the model, fill fraction and timing never change.
+## Allocate styles only once, not every physics tick. No pulsing or new nodes.
+class AbilityMeter extends ProgressBar:
+	enum Mark { LOCKED, RECOVERING, READY }
+	var mark := -1
+	var _charge: Array[StyleBoxFlat]
+	var _sealed := AbilityEtching.new(true)
+	var _barred := AbilityEtching.new(false)
+	var _no_fill := StyleBoxEmpty.new()
+
+	func configure(fill: Color, lit: Color) -> void:
+		_charge = HudStyle.bar_styles(fill, lit)
+		show_percentage = false
+		max_value = 1.0
+		step = 0.0
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reflect(0.0, 1.0, false)
+
+	func reflect(remaining: float, total: float, available: bool) -> void:
+		value = clampf(1.0 - remaining / maxf(total, 0.001), 0.0, 1.0)
+		var next := Mark.READY if available else (Mark.RECOVERING if remaining > 0 else Mark.LOCKED)
+		if next == mark: return
+		mark = next
+		if mark == Mark.RECOVERING:
+			add_theme_stylebox_override("background", _charge[0])
+			add_theme_stylebox_override("fill", _charge[1])
+		else:
+			add_theme_stylebox_override("background", _sealed if mark == Mark.READY else _barred)
+			add_theme_stylebox_override("fill", _no_fill)
+
 ## Tiny etched emblems, distinct at the actual 800px game window.
 ## No font/texture dependency, no gameplay state of their own.
 class Sigil extends Control:

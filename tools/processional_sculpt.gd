@@ -83,11 +83,40 @@ func _mesh()->ArrayMesh:
 
 static func part(shape:StringName,what:StringName,side:int=1)->Mesh:
 	var key:="%s/%s/%d"%[shape,what,side]
+	if shape==&"skeleton" and not parts.has(key):
+		# V3 original Blender-authored sculpt. Data is source, not a release PCK
+		# dependency: the existing MeshLibrary is baked offline.
+		parts[key]=_acolyte_part(key)
 	if not parts.has(key):
 		var g=new()
 		g.build(shape,what,float(side))
 		parts[key]=g._mesh()
 	return parts[key]
+
+static var _acolyte_data: Dictionary = {}
+static func _acolyte_part(key: String) -> ArrayMesh:
+	if _acolyte_data.is_empty():
+		_acolyte_data=JSON.parse_string(FileAccess.get_file_as_string("res://tools/acolyte_v3/acolyte_meshes.json"))
+	assert(_acolyte_data.has(key))
+	var row: Dictionary=_acolyte_data[key]
+	var pos:=PackedVector3Array()
+	var normal:=PackedVector3Array()
+	var pigment:=PackedColorArray()
+	for i in row.p.size():
+		var p: Array=row.p[i]; var n: Array=row.n[i]; var c: Array=row.c[i]
+		pos.append(Vector3(p[0],p[1],p[2]))
+		normal.append(Vector3(n[0],n[1],n[2]).normalized())
+		pigment.append(Color(c[0],c[1],c[2]))
+	var arrays: Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=pos
+	arrays[Mesh.ARRAY_NORMAL]=normal
+	arrays[Mesh.ARRAY_COLOR]=pigment
+	arrays[Mesh.ARRAY_INDEX]=PackedInt32Array(row.idx)
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	mesh.surface_set_material(0,material())
+	return mesh
 
 func build(shape:StringName,what:StringName,s:float)->void:
 	var caster:=shape==&"skeleton"

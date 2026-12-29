@@ -4,6 +4,18 @@ extends "res://scripts/enemy/enemy_view.gd"
 ## velocity and attack state. Health, body, RNG, AI and hit checks remain Enemy's.
 const PARTS:MeshLibrary=preload("res://assets/models/processional/export/actors.res")
 
+# Slender crystalline focus within the caster's bronze cage. Existing warning
+# progress and scale semantics remain on this same node.
+static var _acolyte_focus:SphereMesh
+static func _focus_mesh()->SphereMesh:
+	if _acolyte_focus==null:
+		_acolyte_focus=SphereMesh.new()
+		_acolyte_focus.radius=.024
+		_acolyte_focus.height=.097
+		_acolyte_focus.radial_segments=5
+		_acolyte_focus.rings=1
+	return _acolyte_focus
+
 var _figure:Node3D
 var _arms:Array[MeshInstance3D]=[]
 var _thigh:Array[MeshInstance3D]=[]
@@ -57,15 +69,15 @@ func _build()->void:
 			var staff:=_piece(arm,"CrookedCrozier",&"staff")
 			staff.position=Vector3(.099,-.254,-.138)
 			_orb=MeshInstance3D.new()
-			_orb.name="SpellFocus";_orb.mesh=Resources.sphere(.050,8,12)
+			_orb.name="SpellFocus";_orb.mesh=_focus_mesh()
 			_orb.material_override=Resources.emissive(look.get("eyes",Color("64ffcf")),2.7)
 			_orb.position=Vector3(.001,.553,-.029)
 			_orb.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			staff.add_child(_orb)
 		var eye:=MeshInstance3D.new()
 		eye.name="Eye%d"%k
-		eye.mesh=Resources.sphere(.017 if caster else .020,6,8)
-		eye.position=Vector3(s*.045,.849,-.176) if caster else Vector3(s*.086,.798,-.269)
+		eye.mesh=Resources.sphere(.0032 if caster else .020,6,8)
+		eye.position=Vector3(s*.0254,.8644,-.1254) if caster else Vector3(s*.086,.798,-.269)
 		eye.rotation.z=s*.2
 		eye.material_override=Resources.emissive(look.get("eyes",Color("eee3b3")),2.8)
 		eye.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
