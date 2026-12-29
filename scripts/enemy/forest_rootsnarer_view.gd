@@ -1,89 +1,58 @@
 extends "res://scripts/enemy/enemy_view.gd"
-## Original low-poly forest caster, not another recoloured blob or plush.
-## A forked stump silhouette, hanging roots and asymmetrical twig antlers
-## read from the gameplay camera; pale carved mask/eyes distinguish it on
-## dark forest earth. The actor still owns every movement and attack tick.
-const BARK := Color("564337")
-const WOOD := Color("987448")
-const MOSS := Color("728253")
-const PALE := Color("cad5a6")
+## Original lightning-struck yew. Offline baked geometry lives in its own
+## library; only the four original contact roots, arms and tail articulate.
+## Neither visual mesh detail nor distance LOD influences collisions or tells.
+const TIMBER:=preload("res://assets/models/rootwood/export/rootwood.res")
 const DistrictMotion:=preload("res://scripts/enemy/district_actor_motion.gd")
+static var _wood:StandardMaterial3D
 var _gait:=DistrictMotion.new()
 var _roots:Array[MeshInstance3D]=[]
 var _root_anchors:Array[Vector3]=[]
 var _tips:Array[Vector3]=[]
-var _arms: Array[Node3D]=[]
+var _arms:Array[Node3D]=[]
 
-func _build() -> void:
+# EnemyView restores this material after a hit; do not strip the baked grain.
+func _body_material(_body_col:Color,_accent:Color)->StandardMaterial3D:
+	if _wood==null:
+		_wood=TIMBER.get_item_mesh(TIMBER.find_item_by_name("SplitBarkTorso")).surface_get_material(0)
+	return _wood
+
+func _piece(parent:Node3D,key:String,at:=Vector3.ZERO)->MeshInstance3D:
+	var part:=MeshInstance3D.new()
+	part.name=key
+	part.mesh=TIMBER.get_item_mesh(TIMBER.find_item_by_name(key))
+	part.material_override=_body_material(Color.WHITE,Color.WHITE)
+	part.position=at
+	parent.add_child(part)
+	return part
+
+func _build()->void:
 	_pivot=Node3D.new()
 	_pivot.name="RootStump"
 	add_child(_pivot)
-	_body=_piece(_pivot,"SplitBarkTorso",Resources.cylinder(.25,.36,.91,7),Vector3(0,.61,0),BARK)
-	_body.material_override=_body_material(look.get("body",BARK),look.get("accent",MOSS))
-	# Three broad asymmetrical bark facets under the head.
-	for i in 3:
-		var a:float=TAU*i/3
-		var rib:=_piece(_pivot,"BarkRib%d"%i,Resources.cylinder(.095,.16,.72,5),Vector3(cos(a)*.24,.62,sin(a)*.24),WOOD)
-		rib.rotation.z=sin(a)*.20
-		rib.rotation.x=cos(a)*.15
-	var neck:=_piece(_pivot,"ThornCollar",Resources.cylinder(.28,.39,.19,7),Vector3(0,1.04,0),MOSS)
-	neck.rotation.y=.27
-	var head:=_piece(_pivot,"CarvedStumpHead",Resources.cylinder(.21,.29,.43,6),Vector3(0,1.23,-.025),WOOD)
-	head.rotation.y=.22
-	var mask:=_piece(_pivot,"PaleCarvedMask",Resources.box(Vector3(.37,.31,.05)),Vector3(0,1.23,-.255),PALE)
-	mask.rotation.z=-.10
-	var mouth:=_piece(_pivot,"MaskCarving",Resources.box(Vector3(.19,.035,.025)),Vector3(0,1.13,-.29),BARK.darkened(.4))
-	mouth.rotation.z=.10
+	_body=_piece(_pivot,"SplitBarkTorso")
+	for key:String in ["CarvedStumpHead","WindbrokenLeader","IronwoodSnag","LightningScar","BarkFlitches0","BarkFlitches4","BarkFlitches8","BracketCluster"]:
+		_piece(_pivot,key)
 	for sign_value in [-1,1]:
 		var s:=float(sign_value)
-		# Two square luminous eye notches in the pale carved wooden face.
-		var eye:=_piece(_pivot,"AmberEye",Resources.box(Vector3(.09,.065,.037)),Vector3(s*.10,1.27,-.294),Color("f6d88c"))
-		eye.material_override=_unshaded(Color("f6d88c"))
+		var eye:=_piece(_pivot,"Resin%d"%sign_value,Vector3(-.16,1.17,-.2) if sign_value<0 else Vector3(.11,1.14,-.16))
+		eye.material_override=_unshaded(Color("caa66d"))
 		_eyes.append(eye)
-		# Asymmetric pronged crown against the dark tree line.
-		var crown:=Vector3(s*.17,1.43,.015)
-		var fork:=Vector3(s*.34,1.73+.07*s,-.035)
-		_branch(_pivot,crown,fork,.105,.055,BARK)
-		_branch(_pivot,fork,Vector3(s*.44,1.85+.045*s,-.07),.055,.009,WOOD)
-		_branch(_pivot,fork.lerp(crown,.23),Vector3(s*.49,1.65,.055),.065,.012,WOOD)
-		# Shoulder hinges, with angled hooked root fingers. Lift together on
-		# windup; asymmetry is in the wood itself rather than random animation.
 		var arm:=Node3D.new()
 		arm.name="RootArm%d"%sign_value
 		arm.position=Vector3(s*.29,.92,.035)
 		_pivot.add_child(arm)
-		var elbow:=Vector3(s*.31,-.27,-.025)
-		var palm:=Vector3(s*.40,-.48,-.17)
-		_branch(arm,Vector3.ZERO,elbow,.14,.095,BARK)
-		_branch(arm,elbow,palm,.098,.058,WOOD)
-		_branch(arm,palm,palm+Vector3(s*.13,-.11,-.16),.060,.011,PALE)
-		_branch(arm,palm,palm+Vector3(-s*.10,-.13,-.18),.050,.01,WOOD)
+		_piece(arm,"Grasp%d"%sign_value)
 		_arms.append(arm)
-		# Four spreading root feet distinguish it from a humanoid skeleton.
-		_ground_root(Vector3(s*.22,.30,0),Vector3(s*.40,.018,-.24),.135,.045,BARK)
-		_ground_root(Vector3(s*.23,.24,.055),Vector3(s*.34,.012,.32),.105,.020,WOOD)
-	_tail=_piece(_pivot,"TrailingRoot",Resources.cylinder(.04,.11,.53,5),Vector3(0,.22,.29),BARK)
-	_tail.rotation.x=1.05
+		_ground_root(Vector3(s*.22,.30,0),Vector3(s*.40,.018,-.24))
+		_ground_root(Vector3(s*.23,.24,.055),Vector3(s*.34,.012,.32))
+	_tail=_piece(_pivot,"TrailingRoot",Vector3(0,.14,.18))
 	_eye_material=_eyes[0].material_override
 
-func _piece(parent:Node3D,node_name:String,mesh:Mesh,at:Vector3,col:Color) -> MeshInstance3D:
-	var n:=MeshInstance3D.new()
-	n.name=node_name
-	n.mesh=mesh
-	n.material_override=Resources.material(col,.87)
-	n.position=at
-	parent.add_child(n)
-	return n
-
-func _ground_root(a:Vector3,b:Vector3,r0:float,r1:float,col:Color)->void:
-	var root:=_branch(_pivot,a,b,r0,r1,col)
-	_roots.append(root); _root_anchors.append(a); _tips.append(b)
-
-func _branch(parent:Node3D,a:Vector3,b:Vector3,r0:float,r1:float,col:Color) -> MeshInstance3D:
-	var dir:Vector3=a.direction_to(b)
-	var node:=_piece(parent,"ForkedRoot",Resources.cylinder(r1,r0,a.distance_to(b),5),(a+b)*.5,col)
-	node.quaternion=Quaternion(Vector3.UP,dir)
-	return node
+func _ground_root(a:Vector3,b:Vector3)->void:
+	var foot:=_piece(_pivot,"Buttress%d"%_roots.size(),(a+b)*.5)
+	foot.quaternion=Quaternion(Vector3.UP,a.direction_to(b))
+	_roots.append(foot);_root_anchors.append(a);_tips.append(b)
 
 func update(enemy:Enemy,delta:float) -> void:
 	super.update(enemy,delta)

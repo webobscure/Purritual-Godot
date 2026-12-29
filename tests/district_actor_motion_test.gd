@@ -17,8 +17,8 @@ func _tip(view:Node3D,kind:String,k:int)->Vector3:
 		var boot:MeshInstance3D=view._boots[k]
 		return boot.to_global(Vector3.DOWN*.095)
 	var branch:MeshInstance3D=view._roots[k]
-	var cylinder:=branch.mesh as CylinderMesh
-	return branch.to_global(Vector3.UP*cylinder.height*.5)-Vector3.UP*view._tips[k].y
+	# The baked buttress tapers to its actual terminal vertex on +Y.
+	return branch.to_global(Vector3.UP*branch.mesh.get_aabb().end.y)-Vector3.UP*view._tips[k].y
 func _ready()->void:
 	RunState.begin_run(RunState.Mode.RUN,141)
 	for kind:String in ["ruins_sentinel","forest_rootsnarer"]:

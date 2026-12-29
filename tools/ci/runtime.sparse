@@ -40,3 +40,6 @@
 
 # Original processional enemy baked geometry.
 /assets/models/processional/export/actors.res
+
+# Original district Forest Rootsnarer (not in the processional library).
+/assets/models/rootwood/export/rootwood.res
