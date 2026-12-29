@@ -38,3 +38,6 @@ weapons, item ranks, enemies, tutorials, world signs, reward feedback and settin
 [the localization guide](docs/LOCALIZATION.md). Keep save IDs, event payloads, debug
 output and controls stable. Run `python3 tools/ci/check-localization.py` and the
 `localization_test` regression; do not rely on an English fallback as a translation.
+
+## Audio and video work
+For combat sound, Russian/English narration, boss-arena flicker, or trailer edits, start with the [media assignment and acceptance checks](docs/AUDIO_VIDEO_HANDOFF.md). Keep gameplay authoritative; deliver the tested change and bilingual media for review, not automatic publication.
