@@ -192,6 +192,9 @@ func _projection(label:String,require_distinct:bool=true)->void:
 
 func _run()->void:
 	model=MODEL.new()
+	# This legacy segmented model inventory/geometry contract remains exact.
+	# New actual continuous native visual shell has its own strict test.
+	model._enable_continuous_skin=false
 	add_child(model);model.set_process(false)
 	meshes=model.find_children("*","MeshInstance3D",true,false)
 	var upright:=_vertices(model)
@@ -273,7 +276,103 @@ func _run()->void:
 		var file:=FileAccess.open("user://lunar_guardian_pose_sample.json",FileAccess.WRITE)
 		if file:
 			file.store_string(JSON.stringify(snapshots));file.close()
+	_continuous_contract()
 	print("checks: %d    failures: %d"%[checks,failures])
 	print("RESULT: ","ALL PASS" if failures==0 else "FAILURES PRESENT")
 	TestExit.quit(get_tree(),0 if failures==0 else 1)
 func _ready()->void:_run.call_deferred()
+
+# Retain the complete legacy geometry coverage test above. A new actual
+# continuous skin has its own native weighted and fail-closed checks instead
+# of weakening old triangle/vertex or silhouette requirements.
+func _actual_skin_floor(cat:Node3D)->float:
+	var low:=INF;var sk:Skeleton3D=cat._continuous.skeleton
+	for mesh:MeshInstance3D in cat._continuous.art.find_children("*","MeshInstance3D",true,false):
+		var skin:=mesh.skin;var transforms:Array[Transform3D]=[]
+		for bind in skin.get_bind_count():
+			var b:=skin.get_bind_bone(bind)
+			if b<0:b=sk.find_bone(skin.get_bind_name(bind))
+			transforms.append(sk.global_transform*sk.get_bone_global_pose(b)*skin.get_bind_pose(bind))
+		for surface in mesh.mesh.get_surface_count():
+			var a:Array=mesh.mesh.surface_get_arrays(surface)
+			var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+			var joints:PackedInt32Array=a[Mesh.ARRAY_BONES];var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+			var stride:int=joints.size()/points.size()
+			for i in points.size():
+				var p:=Vector3.ZERO
+				for k in stride:
+					var v:=i*stride+k
+					if weights[v]!=0.:p+=(transforms[joints[v]]*points[i])*weights[v]
+				low=minf(low,p.y-cat.global_position.y)
+	return low
+
+func _continuous_contract()->void:
+	var script:=MODEL.ContinuousSkin
+	var raw:Node3D=(load(script.ASSET) as PackedScene).instantiate()
+	add_child(raw)
+	var sk:Skeleton3D=raw.find_children("*","Skeleton3D",true,false)[0]
+	var signature:String=script.native_signature(raw,sk)
+	check("current actual native Lunar art matches fitted signature",signature==script.EXPECTED_NATIVE_SIGNATURE and sk.get_bone_count()==12)
+	var original:Transform3D=sk.get_bone_rest(2);var drift:=original;drift.origin.x+=.021
+	sk.set_bone_rest(2,drift)
+	check("fitted Lunar signature rejects unrelated changed rest",script.native_signature(raw,sk)!=signature)
+	sk.set_bone_rest(2,original)
+	var mesh:MeshInstance3D=raw.find_children("*","MeshInstance3D",true,false)[0]
+	var old_skin:=mesh.skin;var altered_skin:=old_skin.duplicate() as Skin
+	var bind:=altered_skin.get_bind_pose(0);bind.origin.y+=.018
+	altered_skin.set_bind_pose(0,bind);mesh.skin=altered_skin
+	check("fitted Lunar signature rejects unrelated changed skin bind",script.native_signature(raw,sk)!=signature)
+	mesh.skin=old_skin
+	var material:StandardMaterial3D=mesh.get_active_material(0)
+	var altered:=material.duplicate() as StandardMaterial3D
+	altered.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA if altered.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED else BaseMaterial3D.TRANSPARENCY_DISABLED
+	mesh.set_surface_override_material(0,altered)
+	check("fitted Lunar signature rejects altered material opacity",script.native_signature(raw,sk)!=signature)
+	mesh.set_surface_override_material(0,null)
+	raw.free()
+	var scene:=load("res://scenes/entities/bosses/lunar_guardian.tscn") as PackedScene
+	var a:CharacterBody3D=scene.instantiate();var b:CharacterBody3D=scene.instantiate()
+	var old:Node3D=a.get_node("ModelRoot").get_child(0);var new:Node3D=b.get_node("ModelRoot").get_child(0)
+	old._enable_continuous_skin=false
+	add_child(a);add_child(b);a.set_physics_process(false);b.set_physics_process(false);old.set_process(false);new.set_process(false)
+	check("actual ordinary actor selects continuous skin, explicit fallback still original",new._using_continuous and not old._using_continuous)
+	if not new._using_continuous:a.free();b.free();return
+	var hidden:=true
+	for item in new._supports:hidden=hidden and not item[0].visible
+	var n_surfaces:=0;var layered:=true
+	for me:MeshInstance3D in new._continuous.art.find_children("*","MeshInstance3D",true,false):
+		hidden=hidden and me.is_visible_in_tree()
+		layered=layered and me.layers==MODEL.FUR_LAYER and me.skin!=null and me.get_node_or_null(me.skeleton)==new._continuous.skeleton
+		n_surfaces+=me.mesh.get_surface_count()
+		for si in me.mesh.get_surface_count():
+			var array:Array=me.mesh.surface_get_arrays(si)
+			if array[Mesh.ARRAY_COLOR]!=null and not (array[Mesh.ARRAY_COLOR] as PackedColorArray).is_empty():
+				var owned:=me.get_active_material(si) as StandardMaterial3D
+				layered=layered and owned!=null and owned.vertex_color_use_as_albedo and not owned.vertex_color_is_srgb
+	check("old proxy only, all visible native Lunar skin/coat render on boss layer",hidden and layered and n_surfaces==13)
+	check("actual native coat and guard per-instance flash, iris-only phase",new._continuous.flash_materials.size()==2 and new._continuous.phase_materials.size()==1)
+	for i in 12:old._process(1./60.);new._process(1./60.)
+	check("initial actual full weighted floor",absf(_actual_skin_floor(new)-.006)<.002)
+	old.play_state(BossModel.STATE_CHASE);new.play_state(BossModel.STATE_CHASE)
+	var exact:=true;var contacts:=4
+	for i in 72:
+		var step:=Vector3(0.,0.,-.82/60.)
+		a.position+=step;b.position+=step
+		old._process(1./60.);new._process(1./60.)
+		exact=exact and old.body_points()==new.body_points() and old.paw_tip_position()==new.paw_tip_position() and a.health.hp==b.health.hp and a.collision_layer==b.collision_layer
+		var m:RefCounted=new._continuous.motion
+		if m.active:
+			var planted:=0
+			for k in 4:
+				if new._continuous.pad_y(k,m.lower[k].global_transform)+new._continuous.last_floor_shift-new.global_position.y<=.035:planted+=1
+			contacts=mini(contacts,planted)
+	check("independent true approach advances with two planted paws and original hidden authority exact",exact and new._continuous.motion.active and contacts>=2)
+	check("actual imported full weighted skin stays grounded on approach",absf(_actual_skin_floor(new)-.006)<.02)
+	new.set_phase_aura(Color("#8152c1"));new.flash_hit();old.flash_hit();old._process(.01);new._process(.01)
+	var flashed:=true
+	for m in new._continuous.flash_materials:flashed=flashed and m.emission_enabled
+	check("new actual body and short fibres flash together, not base atlas mutation",flashed)
+	old.play_state(BossModel.STATE_DEFEAT);new.play_state(BossModel.STATE_DEFEAT)
+	for i in 84:old._process(1./60.);new._process(1./60.)
+	check("actual whole native shell terminal grounded, original marker/support and host transform intact",absf(_actual_skin_floor(new)-.006)<.002 and old.body_points()==new.body_points() and old.paw_tip_position()==new.paw_tip_position() and a.position==b.position)
+	a.free();b.free()

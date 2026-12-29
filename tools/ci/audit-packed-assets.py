@@ -106,6 +106,43 @@ ASSETS.update(STANDING_FOLD_ART)
 HISTORICAL_MISSING.update(STANDING_FOLD_ART)
 
 
+# Continuous Lunar is a separate CC BY 4.0 geometry derivative of the same artist source.
+# The authorized previous project low raw geometry/triangles formed the starting point;
+# existing ordinary-cat, Fold, and other boss materials remain separate roles.
+LUNAR_CONTINUOUS_GLTF='assets/models/great_one/lunar/lunar_guardian_continuous.glb.import'
+LUNAR_CONTINUOUS_TEXTURES={
+    f'assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_{kind}.png.import'
+    for kind in ('ShortBlue_Albedo','ShortBlue_Normal','ShortBlue_Roughness','Jade_Iris')
+}
+LUNAR_CONTINUOUS_SOURCE_SHA256={
+    LUNAR_CONTINUOUS_GLTF:'f1360d679f97a2788d71a5c4047fbfd99c1d34b64ee23b88187f4c176dc05448',
+    **{f'assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_{kind}.png.import':digest for kind,digest in {
+        'ShortBlue_Albedo':'483f48d25cc9c7a28efb624025ee14075ee67b65f1c7ad94701724f04f93d82f',
+        'ShortBlue_Normal':'bca25c9b56f820163f3d2e3c67801861c5f36c6c952a665dd334f84631679b7b',
+        'ShortBlue_Roughness':'425100276ce20854f4f9c652be5bef17292fbce4462065b87ab56c55a2ac0d65',
+        'Jade_Iris':'7d63a61e03767bd1adaec378cbfc09d65e7c19ef0bc0e8e1314db9a45011d678',
+    }.items()},
+}
+LUNAR_CONTINUOUS_ART={
+    LUNAR_CONTINUOUS_GLTF:DAHN+'; original PURRITUAL Russian Blue adaptation from authorized existing low geometry, re-skinned 12 visual drives, original short fur and materials, integrated silver forehead pigment; no original source textures/materials; reviewed source GLB SHA256 '+LUNAR_CONTINUOUS_SOURCE_SHA256[LUNAR_CONTINUOUS_GLTF],
+    **{p:PROJECT+'; original PURRITUAL Lunar texture extracted from derived GLB, not source image; reviewed source PNG SHA256 '+LUNAR_CONTINUOUS_SOURCE_SHA256[p] for p in LUNAR_CONTINUOUS_TEXTURES},
+}
+ASSETS.update(LUNAR_CONTINUOUS_ART)
+HISTORICAL_MISSING.update(LUNAR_CONTINUOUS_ART)
+
+
+def check_lunar_continuous_payload(name,paths,files):
+    if name not in LUNAR_CONTINUOUS_ART:
+        return
+    source=name.removesuffix('.import')
+    digest=hashlib.md5(('res://'+source).encode('utf-8')).hexdigest()
+    ext='scn' if name==LUNAR_CONTINUOUS_GLTF else 'ctex'
+    expected=f'.godot/imported/{Path(source).name}-{digest}.{ext}'
+    magic=(b'RSRC',b'RSCC') if ext=='scn' else (b'GST2',)
+    verifier.require(paths==[expected] and expected in files and files[expected][:4] in magic,
+                     'invalid continuous Lunar imported role payload: '+name)
+
+
 def check_standing_fold_payload(name,paths,files):
     # Strictly bind new role imports to the corresponding named generated payload.
     # Do not let an alias to another already reviewed import, compiled scene, or
@@ -156,6 +193,7 @@ def audit(pck, historical=False):
             verifier.require(len(paths)==1 and paths[0] in files and paths[0].startswith('.godot/exported/') and paths[0].endswith('.res'),
                              'unreviewed or missing compiled Fast Shadow material: '+name)
         check_standing_fold_payload(name,paths,files)
+        check_lunar_continuous_payload(name,paths,files)
         if name==STANDING_FOLD_MOTION:
             verifier.require(hashlib.sha256(files[name]).hexdigest()==STANDING_FOLD_MOTION_SHA256,'standing Fold motion library differs from reviewed source')
         assets.append({'logical_path':name,'basis':ASSETS[name], 'sha256':hashlib.sha256(files[name]).hexdigest(),
@@ -168,6 +206,7 @@ def audit(pck, historical=False):
     verifier.require(not any(Path(x).name.lower() in forbidden_names or x.lower().endswith(('.pem','.p12','.key','.kdbx','.env','.log','.zip','.tar.gz')) for x in files),'unexpected credential/profile/archive/log path')
     if not historical:
         verifier.require({'scripts/great_one/great_one_standing_gait.gdc','scripts/great_one/great_one_standing_kinematics.gdc'}<=files.keys(),'standing Great One motion adapter not packaged')
+        verifier.require({'scripts/bosses/lunar_guardian_skin.gdc','scripts/bosses/lunar_guardian_motion.gdc'}<=files.keys(),'continuous Lunar visual adapters not packaged')
         verifier.require({'scripts/ui/credits_page.gd.remap','scripts/ui/credits_page.gdc','scripts/ui/pause_menu.gdc','scripts/ui/title_menu.gdc','scenes/ui/title_menu.tscn.remap','scenes/presentation/intro_cinematic.tscn.remap',
                           'scripts/weapons/ash_katana.gdc','scripts/presentation/ash_katana_mesh.gdc',
                           'scripts/presentation/unbinding/unbinding.gdc','scripts/presentation/unbinding/ordinary_feline.gdc',

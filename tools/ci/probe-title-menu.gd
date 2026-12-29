@@ -107,6 +107,8 @@ func _journey()->void:
 			elif id=="Credits":
 				if not test("Jonas Dichelle" in sheet.body.text,"existing ordinary cat source notices preserved"):return
 				if not test("Cat Model — Lova Dahn (lovadahn)" in sheet.body.text and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in sheet.body.text and "CC BY 4.0" in sheet.body.text and "https://creativecommons.org/licenses/by/4.0/" in sheet.body.text and "Исходные текстуры и материалы удалены." in sheet.body.text and "ретопология сетки" in sheet.body.text,"actual Russian title credits preserve Great One source, license and modification notice"):return
+				var lunar_block: String=sheet.body.text.get_slice("\nМодель Лунного хранителя — источник и изменения\n",1).get_slice("\n\n",0)
+				if not test("Cat Model — Lova Dahn (lovadahn)" in lunar_block and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in lunar_block and "CC BY 4.0" in lunar_block and "https://creativecommons.org/licenses/by/4.0/" in lunar_block and "Адаптация для PURRITUAL: низкополигональная геометрия переработана в модель взрослой русской голубой, привязана к 12 опорам анимации; оригинальные короткая дымчато-синяя шерсть, нефритовые глаза, усы и серебристый полумесяц на шерсти." in lunar_block and "Исходные текстуры и материалы не использовались." in lunar_block,"actual Russian title credits preserve separate Lunar source, license and modification notice"):return
 			await key(KEY_ESCAPE)
 			if not test(menu._settings.visible and root.gui_get_focus_owner()==entry,"Back restores "+id+" focus"):return
 		await pad(JOY_BUTTON_B)

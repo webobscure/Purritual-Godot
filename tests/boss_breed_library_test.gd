@@ -10,7 +10,11 @@ func check(ok:bool,label:String)->void:
 func _ready()->void:
 	var used:Dictionary={};var total:=0
 	for breed:String in MODELS:
-		var model:BossModel=MODELS[breed].new();add_child(model);model.set_process(false)
+		var model:BossModel=MODELS[breed].new()
+		# Original 48-item MeshLibrary contract must retain its Lunar
+		# proxy/fallback unchanged even when the new separate shell ships.
+		if breed=="lunar":model._enable_continuous_skin=false
+		add_child(model);model.set_process(false)
 		var count:=0;var pix:Image;var tex:Texture2D
 		for node:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 			if node.layers!=(1<<11):continue

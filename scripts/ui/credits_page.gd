@@ -147,6 +147,11 @@ func _game_text() -> String:
 		tr("Adapted for PURRITUAL: breed proportions, mesh retopology, newly authored rig and animation, long fur geometry and original materials."),
 		tr("Original source textures and materials were removed."),
 		tr("The asset is modified; no endorsement by the original author is implied."), "",
+		tr("Lunar Guardian model — source and modification"), "%s — %s" % [FOLD_TITLE, FOLD_AUTHOR],
+		FOLD_LICENSE + " · " + FOLD_DEED, tr("Original/source listing:") + " " + FOLD_SOURCE,
+		tr("Adapted for PURRITUAL: reduced geometry reshaped into an adult Russian Blue, re-skinned to the 12 visual drives, original short blue coat, jade eyes, whiskers and a silver crescent fur marking."),
+		tr("Original source textures and materials were not used."),
+		tr("The asset is modified; no endorsement by the original author is implied."), "",
 		tr("Other project-created assets: environments, procedural effects, cultist, enemy and remaining original boss art, UI and original synthesized sounds."),
 		tr("Godot Engine and bundled libraries: see the separate notices tab. System fonts are selected by platform; no extra font files are bundled.")]
 	return "\n".join(lines)

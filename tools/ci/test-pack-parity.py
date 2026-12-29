@@ -138,9 +138,39 @@ def standing_fold_import_contract():
     print("PASS: standing Fold exact role imports/motion resource accepted; alias, wrong header, missing or duplicate target rejected; legacy historical asset policy preserved.")
 
 
+def continuous_lunar_import_contract():
+    import hashlib
+    spec = importlib.util.spec_from_file_location("packed_audit", pathlib.Path(__file__).with_name("audit-packed-assets.py"))
+    audit = importlib.util.module_from_spec(spec); spec.loader.exec_module(audit)
+    assert len(audit.LUNAR_CONTINUOUS_ART) == 5
+    assert set(audit.LUNAR_CONTINUOUS_ART) <= audit.HISTORICAL_MISSING
+    assert len(audit.STANDING_FOLD_ART) == 5
+    assert not set(audit.LUNAR_CONTINUOUS_ART) & set(audit.STANDING_FOLD_ART)
+    assert "assets/models/great_one/export/boss_feline_anatomy.res" in audit.ASSETS
+    def reject(name, paths, files):
+        try: audit.check_lunar_continuous_payload(name, paths, files)
+        except ValueError as exc: assert "continuous Lunar" in str(exc), exc
+        else: raise AssertionError(f"Invalid continuous Lunar role payload accepted: {name}")
+    for name in sorted(audit.LUNAR_CONTINUOUS_ART):
+        source=name.removesuffix(".import")
+        base=pathlib.Path(source).name
+        ext="scn" if name==audit.LUNAR_CONTINUOUS_GLTF else "ctex"
+        magic=b"RSCC" if ext=="scn" else b"GST2"
+        digest=hashlib.md5(("res://"+source).encode("utf-8")).hexdigest()
+        target=f".godot/imported/{base}-{digest}.{ext}"
+        other=f".godot/imported/{base}-{'0'*32}.{ext}"
+        audit.check_lunar_continuous_payload(name,[target],{target:magic})
+        reject(name,[other],{other:magic}) # Same basename with wrong canonical path hash.
+        reject(name,[target],{target:b"JUNK"})
+        reject(name,[target],{})
+        reject(name,[target,target],{target:magic})
+        reject(name,[],{})
+    print("PASS: exact continuous Lunar role remap paths and magic; alias, wrong hash/header, missing/duplicate target rejected; standing Fold policy retained.")
+
 def main():
     material_remap_contract()
     standing_fold_import_contract()
+    continuous_lunar_import_contract()
     with tempfile.TemporaryDirectory() as work:
         root = pathlib.Path(work)
         for package in (verifier.LINUX, verifier.WINDOWS, verifier.MACOS):

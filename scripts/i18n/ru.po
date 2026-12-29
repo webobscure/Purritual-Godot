@@ -2564,6 +2564,15 @@ msgstr "Адаптация для PURRITUAL: породные пропорции
 msgid "Original source textures and materials were removed."
 msgstr "Исходные текстуры и материалы удалены."
 
+msgid "Lunar Guardian model — source and modification"
+msgstr "Модель Лунного хранителя — источник и изменения"
+
+msgid "Adapted for PURRITUAL: reduced geometry reshaped into an adult Russian Blue, re-skinned to the 12 visual drives, original short blue coat, jade eyes, whiskers and a silver crescent fur marking."
+msgstr "Адаптация для PURRITUAL: низкополигональная геометрия переработана в модель взрослой русской голубой, привязана к 12 опорам анимации; оригинальные короткая дымчато-синяя шерсть, нефритовые глаза, усы и серебристый полумесяц на шерсти."
+
+msgid "Original source textures and materials were not used."
+msgstr "Исходные текстуры и материалы не использовались."
+
 msgid "Other project-created assets: environments, procedural effects, cultist, enemy and remaining original boss art, UI and original synthesized sounds."
 msgstr "Другие оригинальные материалы проекта: окружение, процедурные эффекты, модели культиста, врагов и остальных оригинальных боссов, интерфейс и синтезированные звуки."
 

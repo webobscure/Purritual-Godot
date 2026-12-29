@@ -19,6 +19,12 @@ const MINT := Color("#c4ddcb")
 const MOON := Color("#cddbe7")
 const INKS := [DEEP,BLUE,STEEL,SILVER]
 const FALL_S := .98
+const ContinuousSkin = preload("res://scripts/bosses/lunar_guardian_skin.gd")
+var _continuous:RefCounted
+var _using_continuous:=false
+# Explicit diagnostic fallback keeps the old procedural/rig contract
+# directly verifiable. Ordinary spawned actors always default to true.
+var _enable_continuous_skin:=true
 
 ## Closed rings with explicit smooth surface normals for the fine coat.
 ## Face, nose and ear planes use flatter outward facets. Vertex pigment is
@@ -158,6 +164,10 @@ func _ready() -> void:
 	key.shadow_enabled=false;add_child(key)
 	set_phase_aura(_phase)
 	_set_pose(0.)
+	if not _enable_continuous_skin:return
+	_continuous=ContinuousSkin.new()
+	_using_continuous=_continuous.initialize(self)
+	if _using_continuous:_continuous.set_phase(_phase)
 
 static func _joint(parent:Node3D,label:String,at:Vector3)->Node3D:
 	var j:=Node3D.new();j.name=label;j.position=at;parent.add_child(j);return j
@@ -356,6 +366,7 @@ func set_phase_aura(colour:Color)->void:
 		_eyes.emission=JADE.lerp(colour,.12);_eyes.emission_energy_multiplier=.065
 	if is_instance_valid(_sigil):
 		_sigil.emission=MOON.lerp(colour,.22);_sigil.emission_energy_multiplier=.16
+	if _using_continuous:_continuous.set_phase(colour)
 
 func flash_hit()->void:
 	if _state!=STATE_DEFEAT:_flash=maxf(.04,Balance.BOSS_HIT_REACTION_MS*.001)
@@ -489,3 +500,6 @@ func _process(delta:float)->void:
 		_fur.emission_enabled=_flash>0.
 		if _flash>0.:
 			_fur.emission=Color("#c0d8e6");_fur.emission_energy_multiplier=minf(.25,_flash*1.2)
+	if _using_continuous:
+		_continuous.update(delta)
+		_continuous.set_flash(_flash)

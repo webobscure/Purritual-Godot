@@ -40,6 +40,17 @@
 /assets/models/great_one/standing/great_one_standing_PURRITUAL_Original_LongSmoke_Normal.png.import
 /assets/models/great_one/standing/great_one_standing_PURRITUAL_Original_LongSmoke_Roughness.png
 /assets/models/great_one/standing/great_one_standing_PURRITUAL_Original_LongSmoke_Roughness.png.import
+# Exact runtime-only Lunar derivative and original materials; no original raw high-poly/source inputs.
+/assets/models/great_one/lunar/lunar_guardian_continuous.glb
+/assets/models/great_one/lunar/lunar_guardian_continuous.glb.import
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_ShortBlue_Albedo.png
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_ShortBlue_Albedo.png.import
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_ShortBlue_Normal.png
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_ShortBlue_Normal.png.import
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_ShortBlue_Roughness.png
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_ShortBlue_Roughness.png.import
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_Jade_Iris.png
+/assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_Jade_Iris.png.import
 /assets/models/great_one/export/boss_feline_anatomy.res
 /assets/models/great_one/oracle/oracle_natural.glb*
 /assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png*

@@ -81,6 +81,11 @@ func _credits(menu:Node)->bool:
 	var fold_change := "Исходные текстуры и материалы удалены." if language.current == "ru" else "Original source textures and materials were removed."
 	var fold_retopology := "ретопология сетки" if language.current == "ru" else "mesh retopology"
 	if not expect("Cat Model — Lova Dahn (lovadahn)" in text and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in text and "CC BY 4.0" in text and "https://creativecommons.org/licenses/by/4.0/" in text and fold_change in text and fold_retopology in text,"actual packed Great One author, source, CC BY 4.0 and localized modification notice"):return false
+	var lunar_title := "Модель Лунного хранителя — источник и изменения" if language.current=="ru" else "Lunar Guardian model — source and modification"
+	var lunar_change := "Адаптация для PURRITUAL: низкополигональная геометрия переработана в модель взрослой русской голубой, привязана к 12 опорам анимации; оригинальные короткая дымчато-синяя шерсть, нефритовые глаза, усы и серебристый полумесяц на шерсти." if language.current=="ru" else "Adapted for PURRITUAL: reduced geometry reshaped into an adult Russian Blue, re-skinned to the 12 visual drives, original short blue coat, jade eyes, whiskers and a silver crescent fur marking."
+	var lunar_images := "Исходные текстуры и материалы не использовались." if language.current=="ru" else "Original source textures and materials were not used."
+	var lunar_block := text.get_slice("\n"+lunar_title+"\n",1).get_slice("\n\n",0)
+	if not expect(lunar_title in text and "Cat Model — Lova Dahn (lovadahn)" in lunar_block and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in lunar_block and "CC BY 4.0" in lunar_block and "https://creativecommons.org/licenses/by/4.0/" in lunar_block and lunar_change in lunar_block and lunar_images in lunar_block,"actual packed separate Lunar author, source, CC BY 4.0 and localized modification notice"):return false
 	if not await click(page.engine_button):return false
 	text=page.body.text
 	var notices_ok:=Engine.get_license_text() in text
