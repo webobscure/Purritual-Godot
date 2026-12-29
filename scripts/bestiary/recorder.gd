@@ -18,6 +18,10 @@ var _needs_flush := false
 var _run := -1
 var _pending_id := -1
 var _pending_species := ""
+# Scene-local, immutable observation of this run's accepted terminal victory.
+# Captured before stamping; a duplicate notification cannot turn a first into a repeat.
+var _victory_page := ""
+var _repeat_victory := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -150,7 +154,13 @@ func _godfall() -> void:
 	if not _can_record() or get_parent().flow.state_name() != "VICTORY": return
 	var id := _boss_id()
 	if not id.is_empty() and get_parent().flow.boss.health.hp == 0:
+		if _victory_page.is_empty():
+			_victory_page = id
+			_repeat_victory = profile.guardian_freed(id)
 		_mark(id, Catalog.DEFEATED)
+
+func was_freed_before_this_victory(id: String) -> bool:
+	return _repeat_victory and id == _victory_page and _run == RunState.run_number
 
 ## The Player publishes just after move_and_slide. Check the source, run,
 ## actual resolved displacement and map ID again before any durable mark.

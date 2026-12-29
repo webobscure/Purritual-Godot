@@ -29,7 +29,8 @@ The archive verifier reads the actual compressed archives, checks Linux ELF and
 Windows PE32+ x86_64 executable headers, both inner executable slices of the
 macOS universal app, and the matching PCK placement. It validates the stored
 PCK directory, limits, every entry digest, required remaps and absence of
-test/source tools. Compiled script manifests must match across platforms.
+test/source tools. Both compiled script manifests and complete PCK bytes must match
+across all platforms: the Linux gameplay and asset checks cover only that exact pack.
 The build output contains each package SHA-256 in `SHA256SUMS` and the
 machine-readable `archive-verification.json` (exact archive/executable/PCK
 digests, architectures and resource counts). The separate `asset-license-audit.json`

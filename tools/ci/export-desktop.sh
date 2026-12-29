@@ -105,6 +105,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 PY
 # Verify the actual compressed files, their inner executables, and every stored
 # PCK entry before extraction. No test/source scene may ship in any PCK.
+python3 "$root/tools/ci/test-pack-parity.py"
 python3 "$root/tools/ci/verify-desktop-archives.py" "$work/packages" --report "$work/archive-verification.json"
 # Start the executable from the DISTRIBUTED archive with an empty HOME/CWD,
 # never the editor or repository. A broken or missing PCK must fail the build.

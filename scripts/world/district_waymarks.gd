@@ -31,22 +31,24 @@ func _ready() -> void:
 		var label := Label3D.new()
 		label.name = "Crossroad_%s" % id
 		label.font = RitualCard.serif()
-		label.font_size = LABEL_FONT
 		label.pixel_size = PIXEL_SIZE
 		label.outline_size = 7
 		label.outline_modulate = Color(0.04, 0.035, 0.055)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		# Grow upward from the sign, not downward over the cat or cultist.
+		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		label.no_depth_test = false
 		label.modulate = (district["accent"] as Color).lerp(Color("f0dfc0"), 0.58)
 		add_child(label)
 		# Off-centre from the walkable inlay so it doesn't cover the player.
 		var outward := at.normalized()
 		var offset := at + outward * 1.2
-		label.position = Vector3(offset.x, 1.1, offset.y)
+		label.position = Vector3(offset.x, 2.8, offset.y)
 		label.hide()
 		labels.append(label)
 	_refresh_signs()
 	Language.changed.connect(_refresh_signs)
+	Accessibility.text_size_changed.connect(_refresh_signs)
 	Events.level_state_changed.connect(_on_phase)
 	Events.player_died.connect(_close)
 	RunState.run_started.connect(_close)
@@ -56,6 +58,7 @@ func _refresh_signs() -> void:
 	for i in labels.size():
 		var site: Dictionary = layout.crossroads[i]
 		var id: StringName = site["zone"]
+		labels[i].font_size = Accessibility.type_px(LABEL_FONT)
 		labels[i].text = tr("%s\n%s\nLOOP: %s / %s") % [tr(layout.zone(id)["name"]), tr(RISK[id]), tr(SHORT[site["from"]]), tr(SHORT[site["to"]])]
 
 func _on_phase(state: String) -> void:

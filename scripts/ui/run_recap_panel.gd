@@ -191,9 +191,16 @@ func _refresh() -> void:
 	_title.text = tr("Ritual fulfilled") if _result.outcome == &"VICTORY" else tr("Ritual broken")
 	if _result.outcome == &"VICTORY":
 		var recorder := get_node_or_null("../BestiaryRecorder")
-		if recorder != null and recorder.profile.guardian_freed("boss/" + String(_result.boss_id)):
+		var page := "boss/" + String(_result.boss_id)
+		if recorder != null and recorder.profile.guardian_freed(page):
 			var counts: Dictionary = recorder.profile.v2_progress()
-			_title.text = (tr("Dawn returns · %d/%d") if counts.defeated == counts.pantheon_total else tr("Guardians freed · %d/%d")) % [counts.defeated, counts.pantheon_total]
+			var complete: bool = counts.defeated == counts.pantheon_total
+			var heading: String
+			if recorder.was_freed_before_this_victory(page):
+				heading = tr("Echo hunt · %d/%d") if complete else tr("Already freed · %d/%d")
+			else:
+				heading = tr("Dawn returns · %d/%d") if complete else tr("Guardians freed · %d/%d")
+			_title.text = heading % [counts.defeated, counts.pantheon_total]
 	_values[0].text = RecapText.elapsed(_result.elapsed_ms)
 	_values[1].text = RecapText.district_name(_result.district_id)
 	_values[2].text = str(_result.offerings)

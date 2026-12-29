@@ -348,9 +348,15 @@ def verify(directory: pathlib.Path, *, expected=None):
         }
     require(script_manifests[0] == script_manifests[1] == script_manifests[2],
             "compiled runtime scripts differ across distributed platforms")
+    # Only the Linux pack is booted and provenance-audited downstream.
+    # Do not let a valid, differently packaged model/texture/translation on
+    # another platform inherit that result merely because scripts matched.
+    hashes = {platform: result["pck"]["sha256"] for platform, result in results.items()}
+    require(len(set(hashes.values())) == 1,
+            "runtime PCK differs across desktop exports: " +
+            ", ".join(f"{platform}={digest}" for platform, digest in hashes.items()))
     return {"schema": 1, "platforms": results,
-            "same_compiled_scripts": True,
-            "identical_pcks": len({r["pck"]["sha256"] for r in results.values()}) == 1}
+            "same_compiled_scripts": True, "identical_pcks": True}
 
 
 def main():

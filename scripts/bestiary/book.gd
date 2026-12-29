@@ -1,4 +1,5 @@
 extends Control
+const FolioStyle := preload("res://scripts/ui/field_ui_style.gd")
 const Hints := preload("res://scripts/ui/input_hints.gd")
 ## An insert within the pause menu, not a second pause owner. Direct keyboard shortcuts,
 ## native focus, chapter indices, textual stamps (never colour alone).
@@ -56,11 +57,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color("110e15ed")
+	shade.color = Color(FolioStyle.WELL,.93)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	add_child(panel)
-	panel.add_theme_stylebox_override("panel", _box(Color("211a20"), Color("947458"), 2))
+	panel.add_theme_stylebox_override("panel", FolioStyle.panel(Vector4(8,2,8,2)))
 	_label(mast, "The Field Bestiary", true)
 	_label(collection, "", false, GOLD)
 	collection.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -95,7 +96,7 @@ func _ready() -> void:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(art)
 	panel.add_child(movement_diagram)
-	rule.color = Color("6a554c")
+	rule.color = FolioStyle.EDGE
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(rule)
 	for i in Catalog.SHELVES.size():
@@ -327,28 +328,12 @@ func _label(l: Label, words: String, serif := false, ink := BONE) -> void:
 func _button(b: Button) -> void:
 	panel.add_child(b)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.add_theme_color_override("font_color", BONE)
-	b.add_theme_color_override("font_hover_color", GOLD)
-	b.add_theme_color_override("font_focus_color", GOLD)
-	for st in ["hover", "pressed"]:
-		b.add_theme_stylebox_override(st, _box(Color("44303a"), GOLD, 1))
-	var focus := _box(Color.TRANSPARENT, GOLD, 2)
-	focus.draw_center = false
-	b.add_theme_stylebox_override("focus", focus)
-	_highlight(b, false)
-
-func _box(fill: Color, edge: Color, width: int) -> StyleBoxFlat:
-	var st := StyleBoxFlat.new()
-	st.bg_color = fill
-	st.border_color = edge
-	st.set_border_width_all(width)
-	st.content_margin_left = 8.0
-	st.content_margin_right = 8.0
-	return st
+	FolioStyle.paint(b, Vector4(8,1,8,1))
 
 func _highlight(b: Button, on: bool) -> void:
-	b.add_theme_stylebox_override("normal", _box(Color("3b2b30") if on else Color("262027"),
-		GOLD if on else Color("695751"), 2 if on else 1))
+	# Active chapter/folio and live controller focus remain independent. The
+	# selected row keeps its existing arrow and its persistent bronze notch.
+	b.add_theme_stylebox_override("normal", FolioStyle.rest(Vector4(8,1,8,1), on))
 
 func _put(c: Control, x: float, y: float, w: float, h: float, k: float) -> void:
 	c.position = Vector2(x, y) * k

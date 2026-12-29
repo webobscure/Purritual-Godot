@@ -7,6 +7,7 @@ const INTRO := "res://scenes/presentation/intro_cinematic.tscn"
 const SEEN_FILE := "user://procession_intro_v1.json"
 const SEEN_SESSION := &"procession_intro_seen"
 const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
+const FolioStyle := preload("res://scripts/ui/field_ui_style.gd")
 const Pad := preload("res://scripts/ui/pad_menu.gd")
 const Engraving := preload("res://scripts/ui/title_engraving.gd")
 const SHEETS := {
@@ -16,9 +17,9 @@ const SHEETS := {
 	"Credits":preload("res://scripts/ui/credits_page.gd"),
 	"Profile":preload("res://scripts/ui/profile_transfer_page.gd"),
 }
-const BRASS := Color("#d2a778")
-const IVORY := Color("#f0e2cb")
-const MUTED := Color("#bfb0ad")
+const BRASS := FolioStyle.BRASS
+const IVORY := FolioStyle.KEY
+const MUTED := FolioStyle.QUIET
 
 var _book: VBoxContainer
 var _home: CenterContainer
@@ -91,12 +92,12 @@ func _ready() -> void:
 	_quit.add_theme_font_size_override("font_size",22)
 	_quit.add_theme_color_override("font_color",MUTED)
 	_quit.add_theme_color_override("font_focus_color",IVORY)
-	_quit.add_theme_stylebox_override("normal",_plate(Color.TRANSPARENT,Color.TRANSPARENT,0))
+	_quit.add_theme_stylebox_override("normal",FolioStyle.surface(Color.TRANSPARENT,Color.TRANSPARENT,0,Vector4(22,8,22,8)))
 	_alert = _label(_book,"",22,BRASS)
 	_alert.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_alert.hide()
 	_veil.name = "SettingVeil"
-	_veil.color = Color(.05,.037,.058,.90)
+	_veil.color = Color(FolioStyle.WELL,.90)
 	add_child(_veil)
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.hide()
@@ -141,17 +142,6 @@ func _space(parent: Control, px: int) -> void:
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(space)
 
-func _plate(tone: Color, edge: Color, width: int=2) -> StyleBoxFlat:
-	var p := StyleBoxFlat.new()
-	p.bg_color = tone
-	p.border_color = edge
-	p.set_border_width_all(width)
-	p.content_margin_left = 22.
-	p.content_margin_right = 22.
-	p.content_margin_top = 8.
-	p.content_margin_bottom = 8.
-	return p
-
 func _choice(parent: Control,id: String,words: String,cb: Callable,major := false) -> Button:
 	var b := Button.new()
 	b.name = id; b.text = words
@@ -159,18 +149,7 @@ func _choice(parent: Control,id: String,words: String,cb: Callable,major := fals
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",30 if major else 26)
-	b.add_theme_color_override("font_color", Color("#20171b") if major else IVORY)
-	b.add_theme_color_override("font_hover_color", IVORY)
-	b.add_theme_color_override("font_focus_color",Color("#20171b") if major else IVORY)
-	b.add_theme_color_override("font_pressed_color",IVORY)
-	b.add_theme_stylebox_override("normal",_plate(Color("#d8b484") if major else Color("#211b23"), Color("#c59b6b") if major else Color("#685149")))
-	b.add_theme_stylebox_override("hover",_plate(Color("#67493e"),BRASS))
-	b.add_theme_stylebox_override("pressed",_plate(Color("#4b3031"),BRASS))
-	var focus := _plate(Color.TRANSPARENT,Color("#f5d6a0"),3)
-	focus.draw_center=false
-	focus.expand_margin_left=3;focus.expand_margin_right=3
-	focus.expand_margin_top=3;focus.expand_margin_bottom=3
-	b.add_theme_stylebox_override("focus",focus)
+	FolioStyle.paint(b,Vector4(22,8,22,8),major)
 	parent.add_child(b)
 	b.pressed.connect(cb)
 	return b
@@ -178,10 +157,7 @@ func _choice(parent: Control,id: String,words: String,cb: Callable,major := fals
 func _build_settings() -> void:
 	_center.add_child(_settings)
 	_settings.name="Preferences"
-	var border:=_plate(Color("#211b23"),Color("#906e53"),2)
-	border.content_margin_top=23; border.content_margin_bottom=23
-	border.content_margin_left=34; border.content_margin_right=34
-	_settings.add_theme_stylebox_override("panel",border)
+	_settings.add_theme_stylebox_override("panel",FolioStyle.panel(Vector4(34,23,34,23)))
 	var stack:=VBoxContainer.new()
 	stack.add_theme_constant_override("separation",9)
 	_settings.add_child(stack)
@@ -222,7 +198,7 @@ func _toggle(host:Control,id:String,words:String,cb:Callable)->CheckButton:
 	var b:=CheckButton.new()
 	b.name=id; b.text=words
 	b.add_theme_font_size_override("font_size",26);b.custom_minimum_size.y=48
-	b.add_theme_color_override("font_color",IVORY)
+	FolioStyle.paint(b,FolioStyle.padding(b))
 	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	host.add_child(b);b.toggled.connect(cb)
 	return b
@@ -252,6 +228,8 @@ func _open_sheet(id:String) -> void:
 	_active_sheet=SHEETS[id].new()
 	_page=id
 	_center.add_child(_active_sheet)
+	if id in ["Audio","Graphics","Controls"]:
+		FolioStyle.native_settings(_active_sheet)
 	_active_sheet.connect("closed",_close_sheet)
 	Accessibility.fit_static_text(_active_sheet)
 	_active_sheet.call("open")

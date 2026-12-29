@@ -1,5 +1,6 @@
 class_name PauseMenu
 extends CanvasLayer
+const FolioStyle := preload("res://scripts/ui/field_ui_style.gd")
 # Resolve locally: Project Manager Run can reuse a pre-update class cache.
 const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const PadMenu := preload("res://scripts/ui/pad_menu.gd")
@@ -235,7 +236,7 @@ func _build() -> void:
 	add_child(_root)
 	var dusk := ColorRect.new()
 	dusk.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dusk.color = Color(0.03, 0.01, 0.06, 0.6)
+	dusk.color = Color(FolioStyle.WELL,0.68)
 	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dusk)
 	var centre := CenterContainer.new()
@@ -256,6 +257,7 @@ func _build() -> void:
 	_title.add_theme_constant_override("outline_size", 10)
 	col.add_child(_title)
 	_resume = _button("RESUME")
+	FolioStyle.paint(_resume,Vector4(2,2,2,2),true)
 	_resume.pressed.connect(resume)
 	col.add_child(_resume)
 	_guide = _button("HOW TO PLAY")
@@ -477,16 +479,7 @@ func _button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = STONE if st == "normal" else Color(0.16, 0.09, 0.2, 0.98)
-		box.border_color = Color(AMBER, 0.55 if st == "normal" else 1.0)
-		box.set_border_width_all(2 if st == "normal" else 3)
-		box.set_corner_radius_all(10)
-		b.add_theme_stylebox_override(st, box)
-	b.add_theme_color_override("font_color", Color(0.95, 0.9, 1.0))
-	b.add_theme_color_override("font_focus_color", AMBER)
-	b.add_theme_color_override("font_hover_color", AMBER)
+	FolioStyle.paint(b,Vector4(2,2,2,2))
 	return b
 
 # This is a page of the existing pause, never another reason that could unpause a run.
@@ -498,7 +491,7 @@ func _build_settings() -> void:
 	_centre.add_child(_settings_page)
 	var title := Label.new()
 	title.text = "SETTINGS"
-	HudStyle.label(title, AMBER, 38)
+	HudStyle.label(title, FolioStyle.BRASS, 38)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settings_page.add_child(title)
 	var caption := Label.new()
@@ -598,6 +591,9 @@ func _build_settings() -> void:
 	_credits_page = CreditsPage.new()
 	_centre.add_child(_credits_page)
 	_credits_page.closed.connect(_close_credits)
+	FolioStyle.native_settings(_settings_page)
+	for sheet in [_bindings,_sound_page,_graphics_page]:
+		FolioStyle.native_settings(sheet)
 	_settings_page.hide()
 
 func _language_choice(native_name: String, code: String, group: ButtonGroup) -> CheckBox:

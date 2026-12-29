@@ -2714,6 +2714,12 @@ msgstr "Рассвет вернулся · %d/%d"
 msgid "Guardians freed · %d/%d"
 msgstr "Свободно хранителей: %d/%d"
 
+msgid "Already freed · %d/%d"
+msgstr "Уже спасён · %d/%d"
+
+msgid "Echo hunt · %d/%d"
+msgstr "Охота на эхо · %d/%d"
+
 msgid "Dawn restored · Hunt the echoes"
 msgstr "Рассвет вернулся · Охота на эхо"
 

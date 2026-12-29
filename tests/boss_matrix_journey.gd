@@ -388,6 +388,14 @@ func _select_build() -> bool:
 	var total:int=report.owned.values().reduce(func(a,b):return a+b,0)
 	return total==picked.size() and p.health.hp==10 and p.health.max_hp==10
 
+## Extension points for the native campaign journal witness. The normal matrix
+## intentionally has no persistent journal; both hooks are observational.
+func _observe_before_fight() -> bool:
+	return true
+
+func _observe_after_fight() -> bool:
+	return true
+
 func _journey() -> void:
 	style=_arg("--matrix-build")
 	expected_id=StringName(_arg("--matrix-boss"))
@@ -407,6 +415,7 @@ func _journey() -> void:
 	elif language.current!="en":language.choose("en")
 	if not await hunt(main):return
 	p=main.player
+	if not _observe_before_fight(): return
 	# Controlled boss-only comparison of otherwise unchanged actor builds,
 	# not a claim about surviving hunt waves or randomly receiving these ranks.
 	main.waves.active=false;main.spawner.set_enabled(false);main.enemy_spawner.clear()
@@ -461,5 +470,6 @@ func _journey() -> void:
 	if not expect(report.dagger_hits>0 and report.cast_starts>0 and report.boss_damage>0 and report.lmb_presses>0 and report.rmb_presses>0 and report.move_key_presses>0 and not report.cues.is_empty(),"real reachable dagger and ritual contact, physical inputs and visible boss attacks"):return
 	if not expect((terminal=="VICTORY" and end_boss==0 and end_hp>0 and report.victory_reveal) or (terminal=="DEFEAT" and end_hp==0 and end_boss>0),"bounded fight ends in actual victory or defeat, not an unfinished cap/stall"):return
 	if not expect(snap!=null and snap.boss_id==expected_id and String(snap.outcome)==terminal and main.flow.state_name()==terminal,"real terminal recap and LevelFlow agree with measured outcome"):return
+	if not await _observe_after_fight(): return
 	print("checks: %d    failures: 0\nRESULT: ALL PASS (%s/%s)"%[checks,expected_id,style])
 	quit(0)
