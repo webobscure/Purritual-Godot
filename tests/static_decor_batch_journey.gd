@@ -40,6 +40,41 @@ func _floor(records:Array,at:Vector3)->float:
 			top=maxf(top,origin.y+c.height*.5)
 	return top
 
+## Check actual cap geometry after batching, independently of the layer allocator.
+## Circumcircles conservatively include every possible polygon overlap.
+func _ground_layers(records:Array) -> bool:
+	var caps:Array[Vector4]=[]
+	var inner:=0
+	var rim:=0
+	var valid:=true
+	for record in records:
+		var mesh:=record.mesh as CylinderMesh
+		if mesh==null:continue
+		if is_equal_approx(mesh.height,0.06):
+			inner+=1
+		elif is_equal_approx(mesh.height,0.05):
+			rim+=1
+		else:continue
+		var p:Vector3=record.transform.origin
+		var top:=p.y+mesh.height*0.5
+		valid=valid and top>=0.0049 and top<=0.02901
+		caps.append(Vector4(p.x,p.z,mesh.top_radius,top))
+	var overlaps:=0
+	var conflicts:=0
+	var min_gap:=INF
+	for i in caps.size():
+		var a:=caps[i]
+		for j in range(i):
+			var b:=caps[j]
+			if Vector2(a.x-b.x,a.y-b.y).length_squared()>=pow(a.z+b.z,2):continue
+			overlaps+=1
+			var gap:=absf(a.w-b.w)
+			min_gap=minf(min_gap,gap)
+			if gap<0.0008:conflicts+=1
+	print("CAPS count=",caps.size()," overlaps=",overlaps," conflicts=",conflicts," min_gap_m=",min_gap)
+	return expect(inner==30 and rim==64 and overlaps>=64 and valid and conflicts==0,
+		"94 decorative cap footprints retained, intersecting caps depth-separated within the floor/path-stone/telegraph envelope")
+
 func _check_root(actual:Node3D,before:Node3D)->bool:
 	var want:Array=Batch.records(before,false)
 	var got:Array=Batch.records(actual,false)
@@ -98,6 +133,7 @@ func _journey()->void:
 	if not expect(total_before-total_after>=48 and submitted>=64 and batch_objects>=4,"real repeated static primitives grouped; actual render node reduction at least 48; no deleted scenery"):return
 	var old_ground:Array=Batch.records(original.get_node("Ground"),false)
 	var new_ground:Array=Batch.records(arena.get_node("Ground"))
+	if not _ground_layers(new_ground):return
 	# Old visual support code sees identical cylinders, radii, heights;
 	# preserve the actual real Feral observer rather than merely the counts.
 	var reg:Script=load("res://scripts/enemy/enemy_registry.gd")

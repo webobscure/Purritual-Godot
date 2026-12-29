@@ -63,22 +63,28 @@ func _build_ground() -> void:
 
 	# Trodden patches and lighter clumps. A single flat colour over a whole arena is what
 	# makes a prototype look unfinished.
+	var inner_caps: Array[MeshInstance3D] = []
 	for i in range(30):
 		var angle := _rng.randf() * TAU
 		var radius := sqrt(_rng.randf()) * (arena_radius - 1.0)
 		var size := _rng.randf_range(1.1, 3.0)
 		var shade := Palette.GROUND_PATCH_A.lerp(Palette.GROUND_PATCH_B, _rng.randf())
-		Stylized.place(ground, Stylized.cylinder(size, size, 0.06, shade),
-			Vector3(cos(angle) * radius, 0.01, sin(angle) * radius))
+		var patch := Stylized.cylinder(size, size, 0.06, shade)
+		Stylized.place(ground, patch, Vector3(cos(angle) * radius, 0.0, sin(angle) * radius))
+		inner_caps.append(patch)
+	_separate_ground_caps(inner_caps, 0.005, 0.019)
 
 	# Boundary band: the ground lightens slightly in the last two metres before the wall.
 	# It marks where the playable area ends without drawing a visible fence, and it is the
 	# cue the player reads at the edge of the frame.
+	var rim_caps: Array[MeshInstance3D] = []
 	for i in range(64):
 		var a0 := TAU * float(i) / 64.0
 		var patch := Stylized.cylinder(1.5, 1.5, 0.05, Palette.GROUND_PATCH_A.lerp(Palette.STONE, 0.35), 8)
 		Stylized.place(ground, patch,
-			Vector3(cos(a0) * (arena_radius - 1.1), 0.02, sin(a0) * (arena_radius - 1.1)))
+			Vector3(cos(a0) * (arena_radius - 1.1), 0.0, sin(a0) * (arena_radius - 1.1)))
+		rim_caps.append(patch)
+	_separate_ground_caps(rim_caps, 0.021, 0.029)
 
 	for i in range(70):
 		var a := _rng.randf() * TAU
@@ -93,6 +99,39 @@ func _build_ground() -> void:
 			Vector3(cos(a) * r, 0.05, sin(a) * r), Vector3.ONE,
 			Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf() * TAU, _rng.randf_range(-0.2, 0.2)))
 		_register_micro(ground,ground.get_child_count()-1)
+
+## Give intersecting opaque caps a stable depth order without changing their
+## footprints, materials, RNG stream or the physical gameplay floor.
+## Disjoint caps reuse a layer. Keeping the rim above the interior also avoids
+## fighting where these two families meet. The lowest path stone at an exit
+## tops out at .032 m (min scale .8); even the highest rim stays below it,
+## the flat ritual runes (.050 m), and the combat warnings.
+func _separate_ground_caps(caps: Array[MeshInstance3D], low: float, high: float) -> void:
+	var layers: Array[PackedVector3Array] = []
+	var assignment := PackedInt32Array()
+	for cap in caps:
+		var mesh := cap.mesh as CylinderMesh
+		var disc := Vector3(cap.position.x, cap.position.z, mesh.top_radius)
+		var layer := 0
+		while layer < layers.size():
+			var clear := true
+			for other in layers[layer]:
+				var radius := disc.z + other.z
+				if Vector2(disc.x - other.x, disc.y - other.y).length_squared() <= radius * radius:
+					clear = false
+					break
+			if clear:
+				break
+			layer += 1
+		if layer == layers.size():
+			layers.append(PackedVector3Array())
+		layers[layer].append(disc)
+		assignment.append(layer)
+	var step := (high - low) / maxi(1, layers.size() - 1)
+	for i in caps.size():
+		var cap := caps[i]
+		var mesh := cap.mesh as CylinderMesh
+		cap.position.y = high - assignment[i] * step - mesh.height * 0.5
 
 ## A ring of dark trees just outside the play area: they frame the fight and give the
 ## camera enclosure without blocking the top-down read.
