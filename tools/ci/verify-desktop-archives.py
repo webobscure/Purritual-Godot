@@ -144,7 +144,8 @@ def check_pck(data: bytes):
     scene_targets = set()
     # Exceptional original runtime material compiled to a .res by Godot. Never
     # permit arbitrary .res files, nor count this as an exported scene.
-    material_paths = {"assets/models/processional/thief/hide.tres.remap": "hide"}
+    material_paths = {"assets/models/processional/thief/hide.tres.remap": "hide",
+                      "assets/models/processional/fast/ash.tres.remap": "ash"}
     material_targets = set()
     scripts = {}
     for name, content in entries.items():

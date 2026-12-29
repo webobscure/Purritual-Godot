@@ -73,6 +73,19 @@ HISTORICAL_MISSING.update({
 })
 
 
+
+# Original Fast Shadow four-quadrant UV ash/cloth/leather/eye atlas. Godot converts authored .tres to
+# .remap; every texture .import requires its actual reviewed imported target.
+FAST_MATERIAL='assets/models/processional/fast/ash.tres.remap'
+FAST_ART={
+    FAST_MATERIAL:PROJECT+'; original UV-atlas standard material, authored in assets/models/processional/fast/ash.tres',
+    **{f'assets/models/processional/fast/ash_{kind}.png.import':PROJECT+'; original deterministic generated ash/fibre field from tools/fast_shadow_v2/atlas.py'
+       for kind in ('albedo','normal','rough')},
+}
+ASSETS.update(FAST_ART)
+HISTORICAL_MISSING.update(FAST_ART)
+
+
 def entries(data):
     # Already validated by the pinned structural verifier. This second read
     # intentionally exposes no entry payload to the output, except path remaps.
@@ -103,6 +116,10 @@ def audit(pck, historical=False):
             paths=[s.decode('utf-8') for s in re.findall(rb'^path="res://([^"\r\n]+)"',files[name],flags=re.MULTILINE)]
             verifier.require(len(paths)==1 and paths[0] in files and paths[0].startswith('.godot/exported/') and paths[0].endswith('.res'),
                              'unreviewed or missing compiled Tiny Demon material: '+name)
+        elif name==FAST_MATERIAL:
+            paths=[s.decode('utf-8') for s in re.findall(rb'^path="res://([^"\r\n]+)"',files[name],flags=re.MULTILINE)]
+            verifier.require(len(paths)==1 and paths[0] in files and paths[0].startswith('.godot/exported/') and paths[0].endswith('.res'),
+                             'unreviewed or missing compiled Fast Shadow material: '+name)
         assets.append({'logical_path':name,'basis':ASSETS[name], 'sha256':hashlib.sha256(files[name]).hexdigest(),
                        'imported':[{'path':t,'sha256':hashlib.sha256(files[t]).hexdigest()} for t in paths]})
     verifier.require(import_targets=={x for x in files if x.startswith('.godot/imported/')},'orphan/unreviewed imported resource')

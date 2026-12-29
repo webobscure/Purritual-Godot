@@ -145,6 +145,12 @@ func _build()->void:
 		eye.position=Vector3(s*.0254,.8644,-.1254) if caster else (Vector3(s*.045,.7575,-.2855) if thief else Vector3(s*.086,.798,-.269))
 		eye.rotation=Vector3(.34,-s*.45,s*.20) if thief else Vector3(0,0,s*.2)
 		eye.material_override=_iris_surface(false) if thief else Resources.emissive(look.get("eyes",Color("eee3b3")),2.8)
+		if _shape==&"slim":
+			# The pupil sits in the authored almond lid. Only its faint cold glint
+			# uses the existing decoy/commitment eye node; no additional light.
+			eye.mesh=Resources.sphere(.0032,6,8)
+			eye.position=Vector3(s*.033,.813,-.2535)
+			eye.material_override=Resources.emissive(Color("9caeaa"),.38)
 		eye.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_pivot.add_child(eye);_eyes.append(eye)
 		var hip:=Vector3(s*(.078 if caster else .101),.477 if caster else .438,.021 if caster else .121)

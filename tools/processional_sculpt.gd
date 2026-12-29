@@ -3,6 +3,9 @@ extends RefCounted
 ## baked offline in a shared MeshLibrary for that species. No textures, imported assets, RNG,
 ## per-frame geometry, additional lights or dynamic shadow casters.
 
+const RoleDelta=preload("res://tools/mesh_role_delta.gd")
+static var _ash_data:Dictionary={}
+
 static var parts: Dictionary = {}
 static var ink: StandardMaterial3D
 var verts := PackedVector3Array()
@@ -83,6 +86,10 @@ func _mesh()->ArrayMesh:
 
 static func part(shape:StringName,what:StringName,side:int=1)->Mesh:
 	var key:="%s/%s/%d"%[shape,what,side]
+	if shape==&"slim" and not parts.has(key):
+		if _ash_data.is_empty():
+			_ash_data=RoleDelta.read("res://tools/fast_shadow_v2/fast_meshes.json",&"slim")
+		parts[key]=RoleDelta.mesh(_ash_data[key],load("res://assets/models/processional/fast/ash.tres"))
 	if shape==&"skeleton" and not parts.has(key):
 		# V3 original Blender-authored sculpt. Data is source, not a release PCK
 		# dependency: the existing MeshLibrary is baked offline.

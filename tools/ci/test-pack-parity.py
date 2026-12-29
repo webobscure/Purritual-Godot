@@ -71,6 +71,13 @@ def material_remap_contract():
     assert verifier.check_pck(pack(with_material))["compiled_scenes"] == len(scenes)
     compressed = with_material | {target: b"RSCC"}
     assert verifier.check_pck(pack(compressed))["compiled_scenes"] == len(scenes)
+    ash = "assets/models/processional/fast/ash.tres.remap"
+    ash_target = ".godot/exported/42/export-" + "1"*32 + "-ash.res"
+    with_ash = base | {ash: remap(ash_target), ash_target: b"RSRC"}
+    assert verifier.check_pck(pack(with_ash))["compiled_scenes"] == len(scenes)
+    both = with_material | {ash: remap(ash_target), ash_target: b"RSCC"}
+    assert verifier.check_pck(pack(both))["compiled_scenes"] == len(scenes)
+
 
     def rejected(entries, message):
         try:
@@ -79,6 +86,12 @@ def material_remap_contract():
             assert message in str(exc), (message, str(exc))
         else:
             raise AssertionError(f"Invalid material/remap accepted: {message}.")
+
+    # Cross-role spoof, wrong compiled name or omitted target is not approved.
+    rejected(with_material | {ash: remap(target)}, "material")
+    rejected(with_ash | {material: remap(ash_target)}, "material")
+    rejected(base | {ash: remap(ash_target)}, "missing remap target")
+    rejected(both | {ash_target: b"JUNK"}, "material")
 
     # Unknown remap adds no orphan: the referenced scene is already accounted
     # for. This must fail independently of the separate asset inventory audit.

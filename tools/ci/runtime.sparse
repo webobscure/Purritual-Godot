@@ -4,6 +4,11 @@
 /assets/models/processional/thief/hide_albedo.png*
 /assets/models/processional/thief/hide_normal.png*
 /assets/models/processional/thief/hide_rough.png*
+# Original Fast Shadow V2: authored ash, linen and importer sidecars only.
+/assets/models/processional/fast/ash.tres
+/assets/models/processional/fast/ash_albedo.png*
+/assets/models/processional/fast/ash_normal.png*
+/assets/models/processional/fast/ash_rough.png*
 /export_presets.cfg
 /tools/ci/
 /scripts/**
