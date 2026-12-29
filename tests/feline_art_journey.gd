@@ -177,8 +177,9 @@ func _journey()->void:
 		var coat:ShaderMaterial=body.get_surface_override_material(0)
 		var iris:ShaderMaterial=eye.get_surface_override_material(0)
 		if not expect(coat.get_shader_parameter("fur_color")==effective.fur and coat.get_shader_parameter("marking_color")==effective.marking and coat.get_shader_parameter("feline_detail")!=null and is_equal_approx(float(iris.get_shader_parameter("iris_radius")),.94) and is_equal_approx(float(iris.get_shader_parameter("highlight")),.16) and iris.get_shader_parameter("natural_iris")==true,"actual authored muted coat, face detail and restrained feline eye %s"%id):return
+		if not expect((coat.get_shader_parameter("baked_undercoat") == true) == (id==&"orange_cat"),"only living Orange uses body-fixed underside; others unchanged: "+id):return
 		if id==&"orange_cat":
-			if not expect(coat.get_shader_parameter("coat_mask").resource_path.ends_with("orange_tabby_mask.png"),"Orange preserves exact original UV tabby stripe pattern"):return
+			if not expect(coat.get_shader_parameter("coat_mask").resource_path.ends_with("orange_tabby_grounded.png"),"Orange preserves exact original UV tabby stripe pattern"):return
 		elif id==&"golden_cat":
 			if not expect(is_equal_approx(float(coat.get_shader_parameter("metallic_value")),.30) and cat.presentation().find_child("Sparkle",true,false)!=null and cat.presentation().find_child("Trail",true,false)!=null,"Golden retains unique burnished metallic energy, original sparkle and trail"):return
 		elif id==&"ghost_cat":

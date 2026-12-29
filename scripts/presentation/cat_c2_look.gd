@@ -39,7 +39,7 @@ const FELINE_STYLE := {
 		"chest": [Color("88828d"), 0.56]}},
 	# Real ginger tabby, notably warm at the camera. Keep its exact broad
 	# authored flank/forehead stripe mask and its recognisable green eyes.
-	&"orange_cat": {"nose": Color("a87460"), "ear": Color("ae7a59"), "palette": {
+	&"orange_cat": {"baked_undercoat": "res://assets/models/cats/c2_cat/export/orange_tabby_grounded.png", "nose": Color("a87460"), "ear": Color("ae7a59"), "palette": {
 		"fur": Color("d08a50"), "marking": Color("a66233"), "patch": Color("794223"),
 		"belly": Color("dfb78a"), "socks": [Color("e0bc92"), 0.35], "muzzle": [Color("e3c3a0"), 0.53],
 		"chest": [Color("dcb592"), 0.35], "iris": Color("72a782"), "iris_inner": Color("b8d5a5")}},
@@ -164,7 +164,9 @@ static func make_coat(p: Dictionary, feline: Dictionary = {}) -> ShaderMaterial:
 	p = art_palette(p, feline)
 	var m := ShaderMaterial.new()
 	m.shader = load(COAT_ALPHA_SHADER if p.has("alpha_center") else COAT_SHADER)
-	m.set_shader_parameter("coat_mask", load(String(p.get("mask", COAT_MASK))))
+	m.set_shader_parameter("coat_mask", load(String(feline.get("baked_undercoat", p.get("mask", COAT_MASK)))))
+	if feline.has("baked_undercoat"):
+		m.set_shader_parameter("baked_undercoat", true)
 	m.set_shader_parameter("fur_color", p["fur"])
 	m.set_shader_parameter("marking_color", p["marking"])
 	m.set_shader_parameter("patch_color", p["patch"])

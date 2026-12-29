@@ -6,6 +6,9 @@ uniform sampler2D coat_mask : hint_default_black, filter_linear_mipmap, repeat_d
 // directional geometry-mapped coat grain). Existing UVs and calico/tabby
 // masks are unchanged; extra boundary grain is visual-only.
 uniform bool feline_style = false;
+// Enabled only for the living Orange coat. Its blue channel is ventral
+// pigment baked in rest-space; the pattern follows the skin through a roll.
+uniform bool baked_undercoat = false;
 uniform sampler2D feline_detail : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform vec4 nose_color : source_color = vec4(0.31, 0.22, 0.22, 1.0);
 uniform vec4 inner_ear_color : source_color = vec4(0.55, 0.40, 0.38, 1.0);
@@ -60,7 +63,7 @@ void fragment() {
 	}
 	vec3 c = mix(fur_color.rgb, marking_color.rgb, m.r);
 	c = mix(c, patch_color.rgb, m.g);
-	float under = smoothstep(0.1, -0.6, world_normal.y);            // faces looking down
+	float under = baked_undercoat ? m.b : smoothstep(0.1, -0.6, world_normal.y);
 	c = mix(c, belly_color.rgb, under * belly_amount * (1.0 - m.g));
 	c = mix(c, chest_color.rgb, zones.b * chest_amount);
 	c = mix(c, muzzle_color.rgb, zones.g * muzzle_amount);

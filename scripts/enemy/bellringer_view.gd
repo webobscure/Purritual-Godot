@@ -22,51 +22,52 @@ func _piece(parent: Node3D, name: String, mesh: Mesh, pos: Vector3, mat: Materia
 	parent.add_child(n)
 	return n
 
-func _build() -> void:
-	var bone := _body_material(look.get("body",Color("c6bea4")),look.get("accent",Color("3b6c66")))
-	var cloak := _flat_lit(Color("263e43"))
-	var trim := _flat_lit(Color("648c80"))
-	var hollow := _flat_lit(Color("192c32"))
-	var brass := _flat_lit(Color("c3a25d"))
-	var edge := _flat_lit(Color("e5c27b"))
+const DISTRICT_ART:=preload("res://assets/models/bellringer/export/bellringer.res")
+static var _bone:StandardMaterial3D
+
+# Preserve bone surface after inherited damage flash and death.
+func _body_material(_body_col:Color,_accent:Color)->StandardMaterial3D:
+	if _bone==null:
+		_bone=DISTRICT_ART.get_item_mesh(DISTRICT_ART.find_item_by_name("Ribcage")).surface_get_material(0)
+	return _bone
+
+func _asset_piece(parent:Node3D,key:String,at:=Vector3.ZERO)->MeshInstance3D:
+	var part:=MeshInstance3D.new()
+	part.name=key
+	part.mesh=DISTRICT_ART.get_item_mesh(DISTRICT_ART.find_item_by_name(key))
+	part.material_override=part.mesh.surface_get_material(0)
+	part.position=at
+	part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
+	return part
+
+func _build()->void:
 	_pivot=Node3D.new()
 	_pivot.name="Pivot"
 	add_child(_pivot)
-	# Tattered cassock / narrow rib cage. Skull and jaw distinct from the ranged
-	# bony staff cultist; split visible shoulder and bone hand around the bell.
-	_piece(_pivot,"Cassock",Resources.cylinder(.22,.40,.72,7),Vector3(0,.39,.03),cloak)
-	_body=_piece(_pivot,"Ribcage",Resources.capsule(.23,.54),Vector3(0,.94,-.02),bone,Vector3(.96,1,.74))
-	for i in 3:
-		_piece(_pivot,"Rib%d"%i,Resources.box(Vector3(.34-i*.03,.042,.08)),Vector3(0,.80+i*.12,-.175),trim)
-	_piece(_pivot,"Skull",Resources.sphere(.23,7,9),Vector3(0,1.42,-.07),bone,Vector3(.93,1.12,.86))
-	_piece(_pivot,"Jaw",Resources.box(Vector3(.24,.12,.17)),Vector3(0,1.27,-.13),bone)
-	_piece(_pivot,"Hood",Resources.cylinder(.055,.30,.40,7),Vector3(0,1.57,.055),cloak,Vector3(1,1,.93),Vector3(-.2,0,0))
-	for hand in [-1,1]:
-		_piece(_pivot,"Socket",Resources.sphere(.082,6,8),Vector3(hand*.091,1.43,-.244),hollow)
-		var eye := _piece(_pivot,"Eye",Resources.sphere(.042,6,8),Vector3(hand*.091,1.44,-.299),Resources.emissive(look.get("eyes",Color("a7ffcf")),2.0))
-		_eyes.append(eye)
-	_piece(_pivot,"LeftSleeve",Resources.capsule(.10,.48),Vector3(-.34,.93,-.03),cloak,Vector3.ONE,Vector3(0,0,-.55))
-	_piece(_pivot,"LeftHand",Resources.sphere(.10,6,8),Vector3(-.47,.72,-.06),bone)
+	_body=_asset_piece(_pivot,"Ribcage")
+	for key:String in ["Cassock","Skull","Jaw","Pall","LeftSleeve","LeftHand"]:
+		_asset_piece(_pivot,key)
+	_eyes.append(_asset_piece(_pivot,"Eye-1",Vector3(-.115,1.459,-.126)))
+	_eyes.append(_asset_piece(_pivot,"Eye1",Vector3(.019,1.459,-.126)))
+	_eye_material=_eyes[0].material_override
 	_arm=Node3D.new()
 	_arm.name="BellArm"
 	_pivot.add_child(_arm)
 	_arm.position=Vector3(.28,1.11,-.06)
-	_piece(_arm,"UpperBone",Resources.capsule(.075,.40),Vector3(.12,-.15,-.015),bone,Vector3.ONE,Vector3(0,0,.62))
-	_piece(_arm,"Forearm",Resources.capsule(.067,.37),Vector3(.265,-.17,-.16),bone,Vector3.ONE,Vector3(PI*.48,0,0))
-	_piece(_arm,"Grip",Resources.sphere(.091,6,8),Vector3(.267,-.17,-.33),bone)
+	for key:String in ["UpperBone","Forearm","Grip"]:
+		_asset_piece(_arm,key)
 	_bell=Node3D.new()
 	_bell.name="BronzeBell"
 	_arm.add_child(_bell)
 	_bell.position=Vector3(.267,-.17,-.33)
-	_piece(_bell,"Loop",Resources.box(Vector3(.075,.13,.09)),Vector3(0,-.07,0),edge)
-	_piece(_bell,"Crown",Resources.cylinder(.115,.17,.13,9),Vector3(0,-.165,0),brass)
-	_piece(_bell,"FlaredBronze",Resources.cylinder(.16,.29,.29,10),Vector3(0,-.365,0),brass)
-	_piece(_bell,"ThickLip",Resources.cylinder(.30,.305,.06,10),Vector3(0,-.525,0),edge)
-	_piece(_bell,"Mouth",Resources.cylinder(.25,.25,.014,10),Vector3(0,-.560,0),hollow)
-	_clapper=_piece(_bell,"Clapper",Resources.sphere(.075,6,8),Vector3(0,-.574,0),edge)
-	_tail=_piece(_pivot,"UnusedTail",Resources.box(Vector3(.05,.05,.05)),Vector3.ZERO,cloak)
+	for key:String in ["Loop","FlaredBronze","BellWear"]:
+		_asset_piece(_bell,key)
+	_clapper=_asset_piece(_bell,"Clapper",Vector3(0,-.574,0))
+	_tail=MeshInstance3D.new()
+	_tail.name="UnusedTail"
 	_tail.hide()
-	_eye_material=_eyes[0].material_override
+	_pivot.add_child(_tail)
 	_summon_mark=Node3D.new()
 	_summon_mark.name="CallGlyphs"
 	_summon_mark.top_level=true

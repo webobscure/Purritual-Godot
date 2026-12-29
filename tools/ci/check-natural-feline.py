@@ -44,6 +44,11 @@ def main():
  atlas=(ROOT/'ritual_feline_detail.png').read_bytes();w,h,depth,color=struct.unpack_from('>2IBB',atlas,16)
  check('original 1024-square RGBA UV data atlas, alpha stores crease pigment',atlas[:8]==b'\x89PNG\r\n\x1a\n' and (w,h,depth,color)==(1024,1024,8,6))
  settings=(ROOT/'ritual_feline_detail.png.import').read_text();check('mipmapped data atlas without alpha-premultiplication or alpha-edge color replacement','mipmaps/generate=true' in settings and 'process/fix_alpha_border=false' in settings and 'process/premult_alpha=false' in settings)
+ # Original tabby RG channels and its unmodified source PNG are kept. The
+ # separate deterministic pilot atlas adds only a rest-space ventral mask
+ # and its own mip chain; the three tabby unbinding endings still use old PNG.
+ check('held/rolling Orange separate ventral-atlas fingerprint',sha(ROOT/'orange_tabby_grounded.png')=='5fc6dbdd94dde3895ea4a82040d8931c2a8d17d71761c570cb30e6747d1f3fea')
+ check('only the separate Orange pilot generates filtered colour-mask mips','mipmaps/generate=true' in (ROOT/'orange_tabby_grounded.png.import').read_text() and 'mipmaps/generate=false' in (ROOT/'orange_tabby_mask.png.import').read_text())
  if args.prior:
   old=GLB(args.prior);m0,p0,prev=old.mesh(0);assert p==p0
   check('exact approved prior pilot source identity',sha(args.prior)=='f91387bf73c1b6ae9080d44a71dbbc53d4574751c6eafbfaf1ed572880eef1e8')

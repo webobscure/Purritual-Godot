@@ -48,3 +48,9 @@
 
 # Original district Forest Rootsnarer (not in the processional library).
 /assets/models/rootwood/export/rootwood.res
+
+# Original ossuary pallbearer, separately baked district artwork.
+/assets/models/bellringer/export/bellringer.res
+
+# Original Ruins Sentinel: stone/forged door and exposed rear core.
+/assets/models/sentinel_stone/export/warder.res

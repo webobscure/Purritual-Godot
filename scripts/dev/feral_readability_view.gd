@@ -130,7 +130,11 @@ func _solve_leg(prefix: String, world_target: Vector3) -> void:
 	var ids: Array = _bones[prefix]
 	var poses: Array[Transform3D] = []
 	for id in ids: poses.append(skeleton.get_bone_global_pose(id))
-	var foot := skeleton.global_transform.affine_inverse() * world_target
+	_solve_leg_sampled(prefix, world_target, ids, poses, skeleton.global_transform.affine_inverse())
+
+## All sampled poses refer to this one solve; never reuse after a bone write, across feet or frames.
+func _solve_leg_sampled(prefix: String, world_target: Vector3, ids: Array, poses: Array[Transform3D], to_skeleton: Transform3D) -> void:
+	var foot := to_skeleton * world_target
 	var ankle := foot + poses[2].origin - poses[3].origin
 	var a := poses[0].origin
 	var lengths: Vector2 = _lengths[prefix]

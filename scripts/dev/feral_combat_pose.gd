@@ -201,21 +201,35 @@ func _hold_until_arrival(prefix: String) -> void:
 ## at the nearest reachable point instead; the support itself is still released by
 ## _safe_contacts and bridged, never stretched.
 func _solve_leg(prefix: String, world_target: Vector3) -> void:
-	if _reach_margin(prefix, world_target) >= .0005:
-		super._solve_leg(prefix, world_target)
+	# Reach checks and the base solve read the same unmodified bones. Snapshot only
+	# for this call. Preserve subtraction order, thresholds and bisection exactly.
+	var ids: Array = _bones[prefix]
+	var poses: Array[Transform3D] = []
+	for id in ids: poses.append(skeleton.get_bone_global_pose(id))
+	var world_from_skeleton := skeleton.global_transform
+	var to_skeleton := world_from_skeleton.affine_inverse()
+	var lengths: Vector2 = _lengths[prefix]
+	var reach := lengths.x + lengths.y
+	var hip_at := poses[0].origin
+	var ankle_at := poses[2].origin
+	var paw_at := poses[3].origin
+	var ankle := to_skeleton * world_target + ankle_at - paw_at
+	if reach - ankle.distance_to(hip_at) >= .0005:
+		_solve_leg_sampled(prefix, world_target, ids, poses, to_skeleton)
 		return
-	var hip := skeleton.global_transform * skeleton.get_bone_global_pose(_bones[prefix][0]).origin
+	var hip := world_from_skeleton * hip_at
 	var lo := 0.0
 	var hi := 1.0
 	for i in 10:
 		var mid := (lo + hi) * .5
-		if _reach_margin(prefix, hip.lerp(world_target, mid)) >= .001: lo = mid
+		ankle = to_skeleton * hip.lerp(world_target, mid) + ankle_at - paw_at
+		if reach - ankle.distance_to(hip_at) >= .001: lo = mid
 		else: hi = mid
 	# The support is out of reach: it is no longer one. Let it go; the paw is bridged on.
 	if _locks.has(prefix) and _locks[prefix].is_equal_approx(world_target):
 		_locks.erase(prefix)
 		_pending_bridge[prefix] = true
-	super._solve_leg(prefix, hip.lerp(world_target, lo))
+	_solve_leg_sampled(prefix, hip.lerp(world_target, lo), ids, poses, to_skeleton)
 
 func _bridge_from(prefix: String, from: Vector3) -> void:
 	var offset := from - foot_world(prefix)
