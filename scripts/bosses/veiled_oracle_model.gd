@@ -25,6 +25,12 @@ var _elapsed := 0.0
 var _total := 1.0
 var _flash := 0.0
 var _annulus := false
+# Visual contact only: the existing procedural rig is still the clearance and
+# attack anchor authority. Ground the actual imported skin, not those proxies.
+var _art: Node3D
+var _art_rest := Vector3.ZERO
+var _fall_surfaces: Array[Dictionary] = []
+var _fall_contact_done := false
 
 static func _pivot(parent: Node3D, label: String, at: Vector3) -> Node3D:
 	var node := Node3D.new()
@@ -72,6 +78,8 @@ func _ready() -> void:
 		_anchor(_tail,"TailSegment",(path[i]+path[i+1])*.5,radius+.5*span+.05)
 	var art := GLB.instantiate() as Node3D
 	_rig.add_child(art)
+	_art = art
+	_art_rest = art.position
 	var skeletons := art.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons[0] as Skeleton3D
 	var bone_names := ["Head", "Ear_L", "Ear_R", "ForeL", "ForeR", "HindL", "HindR", "Tail"]
@@ -120,6 +128,8 @@ func _ready() -> void:
 
 func play_state(state: String, duration_ms: float = 0.0) -> void:
 	_state = state
+	_fall_contact_done = false
+	if state != STATE_DEFEAT and is_instance_valid(_art): _art.position = _art_rest
 	_elapsed = 0.0
 	_total = maxf(0.01, duration_ms / 1000.0) if duration_ms > 0.0 else 1.2
 
@@ -151,6 +161,140 @@ func body_points() -> Array[Vector4]:
 			var at: Vector3 = entry[0].global_position
 			out.append(Vector4(at.x, at.y, at.z, float(entry[1])))
 	return out
+
+# Only evaluated after an accepted defeat, never during the hunt. Cache the
+# indexed visible surfaces (and their actual imported skin binds) once. A
+# replacement sculpt therefore retains contact without retuning a lift value.
+func _cache_fall_surfaces() -> void:
+	for mesh: MeshInstance3D in _art.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or mesh.layers != FUR_LAYER: continue
+		var sk := mesh.get_node_or_null(mesh.skeleton) as Skeleton3D if mesh.skin != null else null
+		var bones: Array[int] = []
+		var binds: Array[Transform3D] = []
+		if sk != null:
+			for i in mesh.skin.get_bind_count():
+				var bone := mesh.skin.get_bind_bone(i)
+				if bone < 0: bone = sk.find_bone(mesh.skin.get_bind_name(i))
+				if bone < 0: return
+				bones.append(bone)
+				binds.append(mesh.skin.get_bind_pose(i))
+		for surf in mesh.mesh.get_surface_count():
+			if mesh.mesh.surface_get_primitive_type(surf) != Mesh.PRIMITIVE_TRIANGLES: continue
+			var a := mesh.mesh.surface_get_arrays(surf)
+			var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty(): continue
+			var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var used := PackedInt32Array()
+			if indices.is_empty():
+				used = PackedInt32Array(range(vertices.size()))
+			else:
+				var seen := PackedByteArray()
+				seen.resize(vertices.size())
+				for i in indices:
+					if not seen[i]:
+						used.append(i)
+						seen[i] = 1
+			var joints: PackedInt32Array = a[Mesh.ARRAY_BONES] if a[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+			var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS] if a[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+			var stride := int(joints.size() / vertices.size())
+			# Group actual indexed vertices spatially. Each group's complete joint
+			# set bounds every non-negative skin blend in that group, so pruning
+			# cannot omit a real lower support vertex (even with a new sculpt).
+			var cells := {}
+			for i in used:
+				var pt := vertices[i]
+				var key := Vector3i((pt / .6).floor())
+				if not cells.has(key): cells[key] = {"box": AABB(pt, Vector3.ZERO), "ids": [], "joints": {}}
+				var cell: Dictionary = cells[key]
+				cell.box = cell.box.expand(pt)
+				cell.ids.append(i)
+				for k in stride:
+					var at := i * stride + k
+					if weights[at] > .00001: cell.joints[joints[at]] = true
+			var groups: Array[Dictionary] = []
+			for cell: Dictionary in cells.values():
+				var box: AABB = cell.box
+				var centre := box.get_center()
+				groups.append({"centre": Vector4(centre.x, centre.y, centre.z, 1.), "half": box.size * .5,
+					"ids": PackedInt32Array(cell.ids), "joints": PackedInt32Array(cell.joints.keys())})
+			_fall_surfaces.append({"mesh": mesh, "sk": sk, "bones": bones, "binds": binds, "vertices": vertices,
+				"groups": groups, "joints": joints, "weights": weights, "stride": stride})
+
+func _y_row(xf: Transform3D) -> Vector4:
+	return Vector4(xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y)
+
+func _box_bottom(row: Vector4, centre: Vector4, half: Vector3) -> float:
+	return row.dot(centre) - absf(row.x)*half.x - absf(row.y)*half.y - absf(row.z)*half.z
+
+func _contact_group(e: Dictionary, group: Dictionary, rigid: Vector4, rows: PackedVector4Array) -> float:
+	var vertices: PackedVector3Array = e.vertices
+	var joints: PackedInt32Array = e.joints
+	var weights: PackedFloat32Array = e.weights
+	var stride: int = e.stride
+	var group_joints: PackedInt32Array = group.joints
+	var bottom := INF
+	# The weights are nonnegative and normalized; one involved bone is a
+	# rigid transform (no per-vertex weighted loop needed).
+	if group_joints.size() == 1: rigid = rows[group_joints[0]]
+	for i: int in group.ids:
+		var p := vertices[i]
+		var v := Vector4(p.x, p.y, p.z, 1.)
+		var y := rigid.dot(v)
+		if group_joints.size() > 1:
+			var total := 0.
+			var weighted := 0.
+			for j in stride:
+				var k := i * stride + j
+				var w := weights[k]
+				if w <= .00001: continue
+				weighted += rows[joints[k]].dot(v) * w
+				total += w
+			if total > 0.: y = weighted / total
+		bottom = minf(bottom, y)
+	return bottom
+
+func _ground_fallen_skin() -> void:
+	if _fall_contact_done or not is_instance_valid(_art): return
+	if _fall_surfaces.is_empty(): _cache_fall_surfaces()
+	# Undo only the previous render correction, keeping the original roll, rig,
+	# legacy clearance spheres, model origin, timing and light positions.
+	_art.position = _art_rest
+	var inverse := global_transform.affine_inverse()
+	var candidates: Array = []
+	var best_bound := INF
+	var best_index := -1
+	for e: Dictionary in _fall_surfaces:
+		var mesh: MeshInstance3D = e.mesh
+		var sk: Skeleton3D = e.sk
+		var base := inverse * (sk.global_transform if sk != null else mesh.global_transform)
+		var rigid := _y_row(base)
+		var rows := PackedVector4Array()
+		if sk != null:
+			for i in e.bones.size(): rows.append(_y_row(base * sk.get_bone_global_pose(e.bones[i]) * e.binds[i]))
+		for group: Dictionary in e.groups:
+			var bound := INF
+			# The least y over all the contributing bone transforms of the
+			# entire local box is a lower bound of every weighted vertex y.
+			for id: int in group.joints: bound = minf(bound, _box_bottom(rows[id], group.centre, group.half))
+			if group.joints.is_empty(): bound = _box_bottom(rigid, group.centre, group.half)
+			if bound < best_bound:
+				best_bound = bound
+				best_index = candidates.size()
+			candidates.append([bound, e, group, rigid, rows])
+	if best_index < 0: return
+	var first: Array = candidates[best_index]
+	var bottom := _contact_group(first[1], first[2], first[3], first[4])
+	for i in candidates.size():
+		var candidate: Array = candidates[i]
+		# Allow a millimetre of rounding margin, then evaluate the exact
+		# weighted vertices in every remaining possible contact group.
+		if i != best_index and candidate[0] <= bottom + .001:
+			bottom = minf(bottom, _contact_group(candidate[1], candidate[2], candidate[3], candidate[4]))
+	if is_finite(bottom): _art.position += _rig.transform.basis.inverse() * Vector3(0., -bottom, 0.)
+	# The old 0.98-second roll and easing have settled by here. Do not scan a
+	# hidden defeated mesh on every later frame; handle the first large-delta
+	# frame at or after this threshold too (including reduced-motion stills).
+	if _elapsed >= 1.55: _fall_contact_done = true
 
 func _process(delta: float) -> void:
 	_elapsed += maxf(delta, 0.0)
@@ -229,6 +373,7 @@ func _process(delta: float) -> void:
 			if i >= 3 and i <= 6:
 				var height := _legs[i-3].position.y - _hip_heights[i-3]
 				_skeleton.set_bone_pose_position(_bones[i], _skeleton.get_bone_rest(_bones[i]).origin + Vector3.UP*height)
+	if _state == STATE_DEFEAT: _ground_fallen_skin()
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		var intensity := _flash / (Balance.BOSS_HIT_REACTION_MS / 1000.0)
