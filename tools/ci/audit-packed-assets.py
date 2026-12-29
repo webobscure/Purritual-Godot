@@ -51,6 +51,18 @@ ASSETS={
 HISTORICAL_MISSING=SCORE|{LOGO,'assets/models/rootwood/export/rootwood.res','assets/models/cats/c2_cat/export/ground_footfalls.res','assets/models/processional/export/actors.res','assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}
 
 
+# Original Tiny Demon V2. Release exports convert the .tres to a .remap;
+# the texture .imports point at actual .ctex files. No third-party inputs.
+THIEF_MATERIAL='assets/models/processional/thief/hide.tres.remap'
+THIEF_ART={
+    THIEF_MATERIAL:PROJECT+'; original triplanar standard material, authored in assets/models/processional/thief/hide.tres',
+    **{f'assets/models/processional/thief/hide_{kind}.png.import':PROJECT+'; original deterministic generated scale field from tools/thief_v2/skin_tiles.py'
+       for kind in ('albedo','normal','rough')},
+}
+ASSETS.update(THIEF_ART)
+HISTORICAL_MISSING.update(THIEF_ART)  # This new role material was not present in build 092.
+
+
 def entries(data):
     # Already validated by the pinned structural verifier. This second read
     # intentionally exposes no entry payload to the output, except path remaps.
@@ -77,6 +89,10 @@ def audit(pck, historical=False):
             paths=[s.decode('utf-8') for s in re.findall(rb'^path(?:\.[A-Za-z0-9_]+)?="res://([^"\r\n]+)"',files[name],flags=re.MULTILINE)]
             verifier.require(bool(paths) and all(t in files and t.startswith('.godot/imported/') for t in paths),'unreviewed asset target: '+name)
             import_targets.update(paths)
+        elif name==THIEF_MATERIAL:
+            paths=[s.decode('utf-8') for s in re.findall(rb'^path="res://([^"\r\n]+)"',files[name],flags=re.MULTILINE)]
+            verifier.require(len(paths)==1 and paths[0] in files and paths[0].startswith('.godot/exported/') and paths[0].endswith('.res'),
+                             'unreviewed or missing compiled Tiny Demon material: '+name)
         assets.append({'logical_path':name,'basis':ASSETS[name], 'sha256':hashlib.sha256(files[name]).hexdigest(),
                        'imported':[{'path':t,'sha256':hashlib.sha256(files[t]).hexdigest()} for t in paths]})
     verifier.require(import_targets=={x for x in files if x.startswith('.godot/imported/')},'orphan/unreviewed imported resource')

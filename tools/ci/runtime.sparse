@@ -1,4 +1,9 @@
 /project.godot
+# Original Tiny Demon V2: authored hide plus textures and importer sidecars only.
+/assets/models/processional/thief/hide.tres
+/assets/models/processional/thief/hide_albedo.png*
+/assets/models/processional/thief/hide_normal.png*
+/assets/models/processional/thief/hide_rough.png*
 /export_presets.cfg
 /tools/ci/
 /scripts/**

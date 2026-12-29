@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import pathlib
+import struct
 import tempfile
 from unittest.mock import patch
 
@@ -24,7 +25,78 @@ def simulate(directory, artwork):
         return verifier.verify(directory)
 
 
+def pack(entries):
+    """Minimal in-memory PCK v4 fixture; structure only, not a playable game."""
+    base = 112
+    contents = bytearray(base)
+    index = bytearray(struct.pack("<I", len(entries)))
+    for name, payload in entries.items():
+        name = name.encode()
+        name = name.ljust((len(name) + 3) // 4 * 4, b"\0")
+        index.extend(struct.pack("<I", len(name)) + name)
+        index.extend(struct.pack("<QQ16sI", len(contents)-base, len(payload),
+                                 hashlib.md5(payload).digest(), 0))
+        contents.extend(payload)
+    struct.pack_into("<4s5I2Q", contents, 0, b"GDPC", 4, 4, 7, 2, 2, base, len(contents))
+    return bytes(contents + index)
+
+
+def remap(path):
+    return f'[remap]\npath="res://{path}"\n'.encode()
+
+
+def runtime_fixture():
+    entries = {}
+    scenes = []
+    for name in sorted(verifier.REQUIRED_PCK):
+        if name.endswith(".gd.remap"):
+            target = name.removesuffix(".gd.remap") + ".gdc"
+            entries[name], entries[target] = remap(target), b"GDSC"
+        elif name.endswith(".tscn.remap"):
+            suffix = pathlib.PurePosixPath(name).name.removesuffix(".tscn.remap")
+            target = f".godot/exported/42/export-{hashlib.md5(name.encode()).hexdigest()}-{suffix}.scn"
+            entries[name], entries[target] = remap(target), b"RSRC"
+            scenes.append(target)
+        else:
+            entries.setdefault(name, b"fixture")
+    return entries, scenes
+
+
+def material_remap_contract():
+    base, scenes = runtime_fixture()
+    material = "assets/models/processional/thief/hide.tres.remap"
+    target = ".godot/exported/42/export-" + "0"*32 + "-hide.res"
+    assert verifier.check_pck(pack(base))["compiled_scenes"] == len(scenes)
+    with_material = base | {material: remap(target), target: b"RSRC"}
+    assert verifier.check_pck(pack(with_material))["compiled_scenes"] == len(scenes)
+    compressed = with_material | {target: b"RSCC"}
+    assert verifier.check_pck(pack(compressed))["compiled_scenes"] == len(scenes)
+
+    def rejected(entries, message):
+        try:
+            verifier.check_pck(pack(entries))
+        except ValueError as exc:
+            assert message in str(exc), (message, str(exc))
+        else:
+            raise AssertionError(f"Invalid material/remap accepted: {message}.")
+
+    # Unknown remap adds no orphan: the referenced scene is already accounted
+    # for. This must fail independently of the separate asset inventory audit.
+    rejected(base | {"assets/fake.tres.remap": remap(scenes[0])}, "unapproved compiled material remap")
+    rejected(base | {"assets/fake.TRES.REMAP": remap(scenes[0])}, "unapproved compiled material remap")
+    rejected(base | {"scenes/alias.tscn.remap": remap(scenes[0])}, "duplicate compiled resource target")
+    rejected(base | {target: b"RSRC"}, "orphan or missing exported")
+    rejected(with_material | {target: b"FAKE"}, "compiled material mismatch")
+    wrong = target.replace("-hide.res", "-fake.res")
+    rejected(base | {material: remap(wrong), wrong: b"RSRC"}, "compiled material mismatch")
+    rejected(base | {material: remap(target)}, "missing remap target")
+    rejected(base | {material: remap("../outside.res")}, "unsafe member")
+    rejected(with_material | {material: remap(target) + remap(target)}, "invalid remap")
+    print("PASS: genuine scene/material remaps accepted; fake remap, duplicate target, orphan, header, path and multiple targets rejected.")
+
+
 def main():
+    material_remap_contract()
     with tempfile.TemporaryDirectory() as work:
         root = pathlib.Path(work)
         for package in (verifier.LINUX, verifier.WINDOWS, verifier.MACOS):

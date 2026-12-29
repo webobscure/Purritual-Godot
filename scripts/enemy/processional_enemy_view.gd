@@ -16,6 +16,71 @@ static func _focus_mesh()->SphereMesh:
 		_acolyte_focus.rings=1
 	return _acolyte_focus
 
+# Original cut-lens mesh: two curved iris banks around a genuinely open pupil.
+# Stronger material is reserved for an existing committed attack. An ordinary
+# reflective eye is a facial feature, not the radial/tether warning.
+static var _thief_iris: ArrayMesh
+static var _thief_idle: StandardMaterial3D
+static var _thief_commit: StandardMaterial3D
+
+static func _iris_surface(committed:bool)->StandardMaterial3D:
+	if _thief_idle==null:
+		_thief_idle=StandardMaterial3D.new()
+		_thief_idle.vertex_color_use_as_albedo=true
+		_thief_idle.vertex_color_is_srgb=true
+		_thief_idle.emission_enabled=true
+		_thief_idle.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
+		_thief_idle.emission=Color.WHITE
+		_thief_idle.emission_energy_multiplier=1.70
+		_thief_idle.roughness=.38
+		_thief_commit=_thief_idle.duplicate()
+		_thief_commit.emission_energy_multiplier=3.85
+	return _thief_commit if committed else _thief_idle
+
+var _thief_signal: StandardMaterial3D
+
+static func _iris_mesh()->ArrayMesh:
+	if _thief_iris!=null:return _thief_iris
+	var p:=PackedVector3Array()
+	var normal:=PackedVector3Array()
+	var idx:=PackedInt32Array()
+	var pigment:=PackedColorArray()
+	# Real narrow aperture, subtly pointed canthi. Two independent crescents
+	# around a central catlike slit; the dark underlying socket shows through.
+	for bank in [-1,1]:
+		var start:=p.size()
+		for q in 7:
+			var y:float=(float(q)/6.0-.5)*2.
+			var roundness:=sqrt(maxf(.0,1.0-y*y))
+			var outer:=.025*pow(roundness,.9)
+			var slit:=.0026*roundness
+			for r in 5:
+				var u:=float(r)*.25
+				var x:=float(bank)*lerpf(slit,outer,u)
+				var h:=y*.0142*(1.-.33*u)
+				var depth:float=-.0058*(1.-u*u)*(1.-y*y)
+				p.append(Vector3(x,h,depth))
+				normal.append(Vector3(x*12.,h*18.,-1.).normalized())
+				# Dark limbus and upper-lid shadow, bright amber inside the iris;
+				# vertex pigment also masks the actual emission, not a flat glowing chip.
+				var iris:=Color("ffb456").lerp(Color("8e4921"),pow(u,2.)*.90)
+				iris=iris.lerp(Color("824928"),maxf(0.,y)*.39)
+				var glint:=exp(-pow((u-.33)*3.2,2.)-pow((y-.24)*2.5,2.))
+				iris=iris.lerp(Color("ffe9ab"),glint*.65)
+				pigment.append(iris)
+		for j in 6:
+			for k in 4:
+				var i:=start+5*j+k
+				if bank==1:idx.append_array(PackedInt32Array([i,i+1,i+6,i,i+6,i+5]))
+				else:idx.append_array(PackedInt32Array([i,i+6,i+1,i,i+5,i+6]))
+	var arrays:Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=p;arrays[Mesh.ARRAY_NORMAL]=normal
+	arrays[Mesh.ARRAY_COLOR]=pigment;arrays[Mesh.ARRAY_INDEX]=idx
+	_thief_iris=ArrayMesh.new()
+	_thief_iris.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return _thief_iris
+
 var _figure:Node3D
 var _arms:Array[MeshInstance3D]=[]
 var _thigh:Array[MeshInstance3D]=[]
@@ -76,10 +141,10 @@ func _build()->void:
 			staff.add_child(_orb)
 		var eye:=MeshInstance3D.new()
 		eye.name="Eye%d"%k
-		eye.mesh=Resources.sphere(.0032 if caster else .020,6,8)
-		eye.position=Vector3(s*.0254,.8644,-.1254) if caster else Vector3(s*.086,.798,-.269)
-		eye.rotation.z=s*.2
-		eye.material_override=Resources.emissive(look.get("eyes",Color("eee3b3")),2.8)
+		eye.mesh=_iris_mesh() if thief else Resources.sphere(.0032 if caster else .020,6,8)
+		eye.position=Vector3(s*.0254,.8644,-.1254) if caster else (Vector3(s*.045,.7575,-.2855) if thief else Vector3(s*.086,.798,-.269))
+		eye.rotation=Vector3(.34,-s*.45,s*.20) if thief else Vector3(0,0,s*.2)
+		eye.material_override=_iris_surface(false) if thief else Resources.emissive(look.get("eyes",Color("eee3b3")),2.8)
 		eye.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_pivot.add_child(eye);_eyes.append(eye)
 		var hip:=Vector3(s*(.078 if caster else .101),.477 if caster else .438,.021 if caster else .121)
@@ -89,7 +154,9 @@ func _build()->void:
 		_feet.append(_piece(_figure,"Foot%d"%k,&"foot"))
 	_eye_material=_eyes[0].material_override
 	if _shape==&"slim":_make_line()
-	if thief:_make_tether()
+	if thief:
+		_make_tether()
+		_thief_signal=_iris_surface(true)
 	_step_distance=fposmod(_phase/TAU,1.0)
 	_pose_legs(0.0)
 
@@ -100,6 +167,16 @@ func update(enemy:Enemy,delta:float)->void:
 	var dash:=enemy.state==Enemy.State.DASH
 	var winding:=enemy.state==Enemy.State.WINDUP
 	var w:=enemy.windup_progress() if winding else 0.0
+	# Do not hide or alter the inherited decoy-attention reaction. The ordinary amber glint
+	# intensifies only during an actually committed attack; the ring and
+	# tether remain the authoritative non-colour telegraphs.
+	if _shape==&"imp" and _attention<=0.0 and not _lured:
+		var eye_surface:=_thief_signal if winding and enemy.windup_kind()!=&"" else _eye_material
+		for e in _eyes:
+			if e.material_override!=eye_surface:e.material_override=eye_surface
+			if winding:
+				# Restrained lid aperture, not ballooning eyeballs on the held cat.
+				e.scale=Vector3(1.25,.8,.7)*lerpf(1.,1.16,w)
 	var planar:=Vector3(enemy.velocity.x,0,enemy.velocity.z)
 	var speed:=planar.length()
 	var ground_speed:=clampf(speed/maxf(enemy.definition.chase_speed(),.01),0.0,1.0)
@@ -131,6 +208,16 @@ func update(enemy:Enemy,delta:float)->void:
 			-s*.026*cos(cycle)*_motion,s*(w*.055+.030*_motion))* (.7 if reduced else 1.0)
 	_tail.rotation=Vector3(0,sin(cycle-.8)*.16*_motion+.04*sin(_t*2.1+_phase)*flourish,.04*cos(cycle)*_motion)
 	_pose_legs(float(dash))
+
+func clear_attack_tell()->void:
+	super.clear_attack_tell()
+	# Enemy calls this immediately on a real release, hit, stun, or loss of claim,
+	# not necessarily during the view tick. Leave spectral decoy materials alone.
+	if _shape==&"imp" and _thief_signal!=null:
+		for eye in _eyes:
+			if eye.material_override==_thief_signal:
+				eye.material_override=_eye_material
+				eye.scale=Vector3(1.25,.8,.7)
 
 func _pose_legs(dash:float)->void:
 	var caster:=_shape==&"skeleton"

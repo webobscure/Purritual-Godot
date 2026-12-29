@@ -142,9 +142,15 @@ def check_pck(data: bytes):
     # Generated compiled scenes cannot sneak in as hashed .godot files:
     # each must have a genuine shipped scene remap and vice versa.
     scene_targets = set()
+    # Exceptional original runtime material compiled to a .res by Godot. Never
+    # permit arbitrary .res files, nor count this as an exported scene.
+    material_paths = {"assets/models/processional/thief/hide.tres.remap": "hide"}
+    material_targets = set()
     scripts = {}
     for name, content in entries.items():
-        if name.endswith((".gd.remap", ".tscn.remap")):
+        require(not name.lower().endswith(".tres.remap") or name in material_paths,
+                f"unapproved compiled material remap: {name}")
+        if name.endswith((".gd.remap", ".tscn.remap")) or name in material_paths:
             matches = re.findall(rb'^path="res://([^"\r\n]+)"', content, flags=re.MULTILINE)
             require(len(matches) == 1, f"invalid remap {name}")
             target = safe_name(matches[0].decode("utf-8", errors="strict"))
@@ -152,9 +158,19 @@ def check_pck(data: bytes):
             if name.endswith(".gd.remap"):
                 require(target == name.removesuffix(".gd.remap") + ".gdc",
                         f"script remap mismatch {name}")
+            elif name in material_paths:
+                suffix = re.escape(material_paths[name])
+                require(re.fullmatch(r"\.godot/exported/[0-9]+/export-[0-9a-f]{32}-" + suffix + r"\.res", target)
+                        and entries[target][:4] in (b"RSRC", b"RSCC"),
+                        f"compiled material mismatch {name}")
+                require(target not in material_targets and target not in scene_targets,
+                        f"duplicate compiled resource target: {target}")
+                material_targets.add(target)
             else:
                 require(target.startswith(".godot/exported/") and target.endswith(".scn"),
                         f"scene remap mismatch {name}")
+                require(target not in scene_targets and target not in material_targets,
+                        f"duplicate compiled resource target: {target}")
                 scene_targets.add(target)
         if name.endswith(".gdc"):
             require(name.removesuffix(".gdc") + ".gd.remap" in entries,
@@ -170,7 +186,7 @@ def check_pck(data: bytes):
             require(matches and all(safe_name(x.decode("utf-8")) in entries for x in matches),
                     f"missing imported asset remap target {name}")
     generated = {name for name in entries if name.startswith(".godot/exported/")}
-    require(generated == scene_targets, "orphan or missing exported compiled scene")
+    require(generated == scene_targets | material_targets, "orphan or missing exported scene/approved material")
     return {
         "sha256": sha_bytes(data), "bytes": len(data), "entries": count,
         "compiled_scripts": len(scripts), "compiled_scenes": len(scene_targets),
