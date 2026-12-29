@@ -105,7 +105,8 @@ func _journey()->void:
 			elif id=="Graphics":
 				if not await click(sheet.switches[1]) or not test(not access.graphics_enabled(&"graphics_shadows"),"real shadows preference off"):return
 			elif id=="Credits":
-				if not test("Jonas Dichelle" in sheet.body.text,"existing original source notices visible"):return
+				if not test("Jonas Dichelle" in sheet.body.text,"existing ordinary cat source notices preserved"):return
+				if not test("Cat Model — Lova Dahn (lovadahn)" in sheet.body.text and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in sheet.body.text and "CC BY 4.0" in sheet.body.text and "https://creativecommons.org/licenses/by/4.0/" in sheet.body.text and "Исходные текстуры и материалы удалены." in sheet.body.text and "ретопология сетки" in sheet.body.text,"actual Russian title credits preserve Great One source, license and modification notice"):return
 			await key(KEY_ESCAPE)
 			if not test(menu._settings.visible and root.gui_get_focus_owner()==entry,"Back restores "+id+" focus"):return
 		await pad(JOY_BUTTON_B)
@@ -113,6 +114,8 @@ func _journey()->void:
 		await shot("title-ru")
 		if not await click(menu._replay):return
 		if not test(is_instance_valid(menu._cinematic) and menu._cinematic.running and menu._cinematic.reduced_motion,"Replay opens real reduced-motion cinematic"):return
+		var replay_fold:Node3D=menu._cinematic.stage.boss
+		if not test(is_instance_valid(replay_fold) and replay_fold._using_standing and replay_fold._skeleton.get_bone_count()==35 and absf(replay_fold.position.y-.03188)<.00001,"actual source prologue uses reviewed standing Fold and corrected floor mount"):return
 		await pad(JOY_BUTTON_B)
 		if not test(menu._home.visible and root.gui_get_focus_owner()==menu._replay and not menu._seen() and not FileAccess.file_exists(menu.SEEN_FILE),"skip replay returns to same title without consuming first Play"):return
 		if not await click(menu._play):return

@@ -21,6 +21,11 @@ const CAT_OLD_SOURCE := "http://www.blendswap.com/blends/view/86110"
 const CAT_CURRENT_SOURCE := "https://blendswap.com/blend/18519"
 const CAT_LICENSE := "CC BY 3.0"
 const CAT_DEED := "https://creativecommons.org/licenses/by/3.0/"
+const FOLD_AUTHOR := "Lova Dahn (lovadahn)"
+const FOLD_TITLE := "Cat Model"
+const FOLD_SOURCE := "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b"
+const FOLD_LICENSE := "CC BY 4.0"
+const FOLD_DEED := "https://creativecommons.org/licenses/by/4.0/"
 
 func _ready() -> void:
 	name = "CreditsPage"
@@ -137,7 +142,12 @@ func _game_text() -> String:
 		tr("Current corroborating listing:") + " " + CAT_CURRENT_SOURCE,
 		tr("Adapted for PURRITUAL: model geometry and proportions, re-rigging and baked or newly authored animation clips, UV coat mask and materials, species variants, Fat and anatomy morphs, texture and eyes."),
 		tr("The asset is modified; no endorsement by the original author is implied."), "",
-		tr("Other project-created assets: environments, procedural effects, cultist, enemy and boss art, UI and original synthesized sounds."),
+		tr("Great One model — source and modification"), "%s — %s" % [FOLD_TITLE, FOLD_AUTHOR],
+		FOLD_LICENSE + " · " + FOLD_DEED, tr("Original/source listing:") + " " + FOLD_SOURCE,
+		tr("Adapted for PURRITUAL: breed proportions, mesh retopology, newly authored rig and animation, long fur geometry and original materials."),
+		tr("Original source textures and materials were removed."),
+		tr("The asset is modified; no endorsement by the original author is implied."), "",
+		tr("Other project-created assets: environments, procedural effects, cultist, enemy and remaining original boss art, UI and original synthesized sounds."),
 		tr("Godot Engine and bundled libraries: see the separate notices tab. System fonts are selected by platform; no extra font files are bundled.")]
 	return "\n".join(lines)
 

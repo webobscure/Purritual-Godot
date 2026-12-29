@@ -10,7 +10,21 @@ extends BossModel
 ## The reference is a real cat — a cream and apricot longhair Scottish Fold. See the
 ## header of tools/build_great_one.py for what the model is meant to get right.
 
+# The legacy seated rig remains a known-good fallback. This private
+# standing pilot loads only when the exact new presentation resources
+# are installed together; no actor/controller/clock depends on them.
 const GLB := "res://assets/models/great_one/export/great_one.glb"
+const STANDING_GLB := "res://assets/models/great_one/standing/great_one_standing.glb"
+const STANDING_CLIPS := "res://assets/models/great_one/standing/standing_motion.res"
+# Exact imported skin, skeleton rest/parents and all fitted clip tracks.
+# Recomputed only from the actually verified final art+library; source and
+# exported PCK must agree. The legacy old-sculpt fit remains separate.
+const STANDING_SIGNATURE := "27815f937eb390a75a44e6b67cebc7710c905770a3b4d246db8a35527673f2e2"
+const STANDING_LENGTHS := {
+	STATE_IDLE: TAU / 2.2, STATE_CHASE: 28.0 / 24.0,
+	STATE_WINDUP: .950, STATE_RELEASE: .500, STATE_RECOVERY: .260,
+	STATE_HIT: .140, STATE_DEFEAT: 1.800,
+}
 
 ## Cross-fades into each state. Short where the timing is the gameplay: the release must
 ## reach its contact pose at 0.10 s, so it barely blends at all — and it starts from the
@@ -26,7 +40,8 @@ const BLEND := {
 }
 
 const PAW_TIP_BONE := "PawTip_R"
-const FUR_MATERIALS := ["GreatOne_Cream", "GreatOne_Apricot", "GreatOne_Pale", "GreatOne_Ash", "GreatOne_Shadow"]
+const FUR_MATERIALS := ["GreatOne_Cream", "GreatOne_Apricot", "GreatOne_Pale", "GreatOne_Ash", "GreatOne_Shadow",
+	"GreatOne_Original_LongSmoke_Mantle", "GreatOne_Original_LongSmoke_Locks"]
 const EYE_MATERIAL := "GreatOne_Eye"
 
 ## The boss's meshes draw on this render layer and no other. The arena is lit blue, which
@@ -48,6 +63,7 @@ var _fur_materials: Array[BaseMaterial3D] = []
 var _eye_materials: Array[BaseMaterial3D] = []
 var _flash_left: float = 0.0
 var _current_state: String = ""
+var _using_standing := false
 const CHASE_STRIDE_M := 1.85
 
 # Current 25-bone realism sculpt retained the old authored defeat translation.
@@ -159,11 +175,34 @@ func current_state() -> String:
 # --- construction ---------------------------------------------------------------------
 
 func _build() -> void:
-	var packed := load(GLB) as PackedScene
-	if packed == null:
-		push_error("GreatOneModel: %s failed to load" % GLB)
-		return
-	var model: Node3D = packed.instantiate()
+	var model: Node3D
+	# The old verified fallback is still usable in a source checkout or
+	# pack that has no standing pilot files. Validate the native clips and
+	# their actual rig paths before selecting the new model; do not graft
+	# this library or the exact old fall fit onto an incompatible rig.
+	if ResourceLoader.exists(STANDING_GLB) and ResourceLoader.exists(STANDING_CLIPS):
+		var standing := load(STANDING_GLB) as PackedScene
+		var clips := load(STANDING_CLIPS) as AnimationLibrary
+		if standing != null and clips != null:
+			var candidate := standing.instantiate() as Node3D
+			var candidate_sk := _find(candidate, "Skeleton3D") as Skeleton3D
+			if _standing_asset_compatible(candidate, candidate_sk, clips):
+				model = candidate
+				_using_standing = true
+				var player := AnimationPlayer.new()
+				player.name = "StandingAnimationPlayer"
+				candidate.add_child(player)
+				player.root_node = NodePath("..")
+				player.add_animation_library(&"", clips)
+			else:
+				candidate.free()
+		if model == null:push_warning("GreatOneModel: standing presentation incompatible; using legacy rig")
+	if model == null:
+		var packed := load(GLB) as PackedScene
+		if packed == null:
+			push_error("GreatOneModel: %s failed to load" % GLB)
+			return
+		model = packed.instantiate()
 
 	# The model faces +Z in its own space and the game faces -Z — the same convention and
 	# the same correction as CatModelView. tests/boss_model_test.gd pins both facings.
@@ -225,6 +264,65 @@ func _build() -> void:
 		add_child(light)
 		light.position = Vector3(1.6 * side, 1.4, -0.5)
 		_aura_lights.append(light)
+
+# Verify actual imported bone hierarchy and all native bone track paths.
+# This is a presentation asset selection seam, not a game state gate.
+static func _standing_asset_compatible(art: Node3D, skeleton: Skeleton3D, clips: AnimationLibrary) -> bool:
+	if art == null or skeleton == null or skeleton.get_bone_count() != 35 or clips == null:
+		return false
+	for name in ["Root", "Hips", "Spine_01", "Spine_02", "Neck", "Head", "Scapula_L", "Scapula_R", "Leg_FrontL_Upper", "Leg_FrontL_Lower", "Leg_FrontL_Paw", "Leg_FrontR_Upper", "Leg_FrontR_Lower", "Leg_FrontR_Paw", "PawTip_R", "Leg_HindL_Upper", "Leg_HindL_Lower", "Leg_HindL_Hock", "Leg_HindL_Paw", "Leg_HindR_Upper", "Leg_HindR_Lower", "Leg_HindR_Hock", "Leg_HindR_Paw", "Tail_01", "Tail_02"]:
+		if skeleton.find_bone(name) < 0:return false
+	if clips.get_animation_list().size() != STANDING_LENGTHS.size():return false
+	var relative := str(art.get_path_to(skeleton))
+	for state in STANDING_LENGTHS:
+		if not clips.has_animation(state):return false
+		var clip := clips.get_animation(state)
+		if absf(clip.length-float(STANDING_LENGTHS[state])) > .0001 or clip.get_track_count()!=skeleton.get_bone_count()*3:return false
+		var track_keys: Dictionary = {}
+		for i in clip.get_track_count():
+			var kind := clip.track_get_type(i)
+			var path := clip.track_get_path(i)
+			if kind not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:return false
+			if str(path.get_concatenated_names()) != relative or path.get_subname_count()!=1 or skeleton.find_bone(path.get_subname(0))<0:return false
+			var key := str(path.get_subname(0))+":"+str(kind)
+			if track_keys.has(key) or clip.track_get_key_count(i)<2:return false
+			track_keys[key]=true
+	return _standing_signature(art, skeleton, clips) == STANDING_SIGNATURE
+
+# Loaded art has not entered the scene tree and no runtime overrides or
+# modifiers exist yet. Hash actual native importer output, not a filename
+# or a source .glb byte stream that disappears in the exported PCK.
+static func _standing_signature(art: Node3D, skeleton: Skeleton3D, clips: AnimationLibrary) -> String:
+	if art == null or skeleton == null or clips == null:return ""
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(var_to_bytes([art.transform, str(art.get_path_to(skeleton)), skeleton.get_bone_count()]))
+	for node: Node3D in art.find_children("*", "Node3D", true, false):
+		digest.update(var_to_bytes([str(art.get_path_to(node)), node.transform, node.visible]))
+	for bone in skeleton.get_bone_count():
+		digest.update(var_to_bytes([skeleton.get_bone_name(bone), skeleton.get_bone_parent(bone), skeleton.get_bone_rest(bone),
+			skeleton.get_bone_pose_position(bone), skeleton.get_bone_pose_rotation(bone), skeleton.get_bone_pose_scale(bone)]))
+	for mesh: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or mesh.skin == null or mesh.get_node_or_null(mesh.skeleton) != skeleton:return ""
+		digest.update(var_to_bytes([str(art.get_path_to(mesh)), mesh.mesh.get_surface_count(), str(mesh.skeleton), mesh.layers, mesh.visible]))
+		for bind in mesh.skin.get_bind_count():
+			digest.update(var_to_bytes([mesh.skin.get_bind_bone(bind), mesh.skin.get_bind_name(bind), mesh.skin.get_bind_pose(bind)]))
+		for i in mesh.mesh.get_surface_count():
+			var a := mesh.mesh.surface_get_arrays(i)
+			# Positions/topology/skin are the fitted-support authority. Include
+			# normals/UV/color too so unauthorized sculpt/groom changes cannot
+			# borrow validated native presentation identity. Texture files are
+			# separately pinned/verified by the strict asset audit.
+			digest.update(var_to_bytes([mesh.mesh.surface_get_primitive_type(i), a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_TEX_UV], a[Mesh.ARRAY_COLOR], a[Mesh.ARRAY_BONES], a[Mesh.ARRAY_WEIGHTS], a[Mesh.ARRAY_INDEX]]))
+	for name in STANDING_LENGTHS:
+		if not clips.has_animation(name):return ""
+		var clip := clips.get_animation(name)
+		digest.update(var_to_bytes([name, clip.length, clip.loop_mode, clip.step, clip.get_track_count()]))
+		for track in clip.get_track_count():
+			digest.update(var_to_bytes([clip.track_get_type(track), str(clip.track_get_path(track)), clip.track_get_interpolation_type(track), clip.track_get_interpolation_loop_wrap(track), clip.track_is_enabled(track), clip.track_get_key_count(track)]))
+			for key in clip.track_get_key_count(track):
+				digest.update(var_to_bytes([clip.track_get_key_time(track, key), clip.track_get_key_value(track, key), clip.track_get_key_transition(track,key)]))
+	return digest.finish().hex_encode()
 
 # This replacement happens before any playback, so the real attack/defeat
 # cross-fade is still owned by AnimationPlayer. The shared imported resource

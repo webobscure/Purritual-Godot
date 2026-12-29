@@ -192,17 +192,72 @@ func _check_asset(asset: Node3D) -> void:
 # --- the seam, driven the way gameplay drives it --------------------------------------
 
 func _check_seam() -> void:
+	# Preserve all original legacy asset checks above. Snapshot the actually
+	# installed presentation asset's imported raw material BEFORE any live
+	# model constructs overrides. The new authored asset has its own import
+	# flags/textures, so do not mistakenly compare it to the old raw asset;
+	# the shared-source identity and mutation check below remains exact.
+	var raw_body := _dread_raw
+	var raw_flags := _dread_raw_flags
+	var raw_albedo := _dread_raw_albedo
+	var standing_expected := ResourceLoader.exists(GreatOneModel.STANDING_GLB) and ResourceLoader.exists(GreatOneModel.STANDING_CLIPS)
+	if standing_expected:
+		var standing := load(GreatOneModel.STANDING_GLB) as PackedScene
+		var raw := standing.instantiate() if standing != null else null
+		var standing_meshes: Array[MeshInstance3D] = []
+		if raw != null:_collect(raw, standing_meshes)
+		raw_body = null
+		for mesh in standing_meshes:
+			if mesh.name != &"GreatOne_Body":continue
+			for i in mesh.mesh.get_surface_count():
+				var material := mesh.mesh.surface_get_material(i) as BaseMaterial3D
+				if material != null and material.resource_name == "GreatOne_Cream":raw_body = material
+		if raw_body != null:
+			raw_flags = Vector2i(int(raw_body.vertex_color_use_as_albedo), int(raw_body.vertex_color_is_srgb))
+			raw_albedo = raw_body.albedo_color
+		check("installed standing art has actual original body albedo and normal/roughness maps",raw_body != null and raw_body.albedo_texture != null and raw_body.normal_texture != null and raw_body.roughness_texture != null and raw_albedo.is_equal_approx(Palette.GREAT_ONE_BODY))
+		if raw != null:
+			var standing_sk := _find(raw, "Skeleton3D") as Skeleton3D
+			var library := load(GreatOneModel.STANDING_CLIPS) as AnimationLibrary
+			check("installed imported rig/skin and native seven fits match exact signature",GreatOneModel._standing_asset_compatible(raw,standing_sk,library))
+			if standing_sk != null and library != null:
+				# Local negative witnesses: a same-named 35-bone candidate or
+				# same-shaped clip library cannot silently borrow the fit.
+				var bone := standing_sk.find_bone("Leg_FrontR_Lower")
+				var exact_rest := standing_sk.get_bone_rest(bone)
+				var altered := exact_rest;altered.origin.y += .02
+				standing_sk.set_bone_rest(bone, altered)
+				check("native standing signature refuses changed bone rest",not GreatOneModel._standing_asset_compatible(raw,standing_sk,library))
+				standing_sk.set_bone_rest(bone,exact_rest)
+				var skin_mesh := raw.find_child("GreatOne_Body",true,false) as MeshInstance3D
+				if skin_mesh != null and skin_mesh.skin != null:
+					var actual_skin := skin_mesh.skin
+					var changed_skin := actual_skin.duplicate() as Skin
+					var bind := changed_skin.get_bind_pose(0);bind.origin.y += .02;changed_skin.set_bind_pose(0,bind)
+					skin_mesh.skin=changed_skin
+					check("native standing signature refuses changed skin bind",not GreatOneModel._standing_asset_compatible(raw,standing_sk,library))
+					skin_mesh.skin=actual_skin
+				var wrong := AnimationLibrary.new()
+				for name in library.get_animation_list():
+					var clip := library.get_animation(name)
+					if name == BossModel.STATE_DEFEAT:
+						clip = clip.duplicate() as Animation
+						var key: Vector3 = clip.track_get_key_value(0,0);key.y += .03;clip.track_set_key_value(0,0,key)
+					wrong.add_animation(name,clip)
+				check("native standing signature refuses changed fitted defeat key",not GreatOneModel._standing_asset_compatible(raw,standing_sk,wrong))
+				check("signature restored exactly after local negative witnesses",GreatOneModel._standing_asset_compatible(raw,standing_sk,library))
+			raw.free()
 	var model := GreatOneModel.new()
 	add_child(model)
 	var other := GreatOneModel.new()
 	add_child(other)
 	other.position = Vector3(20, 0, 0)
+	check("installed standing presentation or known fallback is selected explicitly",model._using_standing == standing_expected and other._using_standing == standing_expected and model._skeleton != null and model._skeleton.get_bone_count() == (35 if standing_expected else EXPECTED_BONES.size()))
 
-	# The sculpt stores linear pigment ratios multiplied by the original
-	# palette albedo. Both live models must opt in on their own duplicate,
-	# without leaking that flag or the original palette into the shared mesh.
+	# Both live models must opt in on their own duplicate, without leaking
+	# that flag, texture references or palette to the actual imported source.
 	var owned_body: Array[BaseMaterial3D] = []
-	var shared_untouched := _dread_raw != null
+	var shared_untouched := raw_body != null
 	for live in [model, other]:
 		var live_meshes: Array[MeshInstance3D] = []
 		_collect(live.get_node("Facing"), live_meshes)
@@ -212,15 +267,17 @@ func _check_seam() -> void:
 				var source := mesh.mesh.surface_get_material(i) as BaseMaterial3D
 				if source == null or source.resource_name != "GreatOne_Cream": continue
 				var active := mesh.get_active_material(i) as BaseMaterial3D
-				shared_untouched = shared_untouched and source != active \
-					and Vector2i(int(source.vertex_color_use_as_albedo), int(source.vertex_color_is_srgb)) == _dread_raw_flags \
-					and source.albedo_color == _dread_raw_albedo
+				shared_untouched = shared_untouched and source == raw_body and source != active \
+					and Vector2i(int(source.vertex_color_use_as_albedo), int(source.vertex_color_is_srgb)) == raw_flags \
+					and source.albedo_color == raw_albedo
 				if active != null and active.vertex_color_use_as_albedo and not active.vertex_color_is_srgb \
-					and active.albedo_color == _dread_raw_albedo and live._fur_materials.has(active):
+					and active.albedo_color == raw_albedo and active.albedo_texture == source.albedo_texture \
+					and active.normal_texture == source.normal_texture and active.roughness_texture == source.roughness_texture \
+					and live._fur_materials.has(active):
 					owned_body.append(active)
 	check("both colored bodies use own linear COLOR_0 material; raw shared material is unchanged",
 		shared_untouched and owned_body.size() == 2 and owned_body[0] != owned_body[1],
-		"owned=%d raw flags=%s" % [owned_body.size(), _dread_raw_flags])
+		"owned=%d actual raw flags=%s" % [owned_body.size(), raw_flags])
 
 	check("the model builds an AnimationPlayer and skeleton", model._anim != null and model._skeleton != null)
 	if model._anim == null or model._skeleton == null:

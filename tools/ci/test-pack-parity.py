@@ -108,8 +108,39 @@ def material_remap_contract():
     print("PASS: genuine scene/material remaps accepted; fake remap, duplicate target, orphan, header, path and multiple targets rejected.")
 
 
+def standing_fold_import_contract():
+    spec = importlib.util.spec_from_file_location("packed_audit", pathlib.Path(__file__).with_name("audit-packed-assets.py"))
+    audit = importlib.util.module_from_spec(spec); spec.loader.exec_module(audit)
+    assert len(audit.STANDING_FOLD_ART) == 5
+    assert set(audit.STANDING_FOLD_ART) <= audit.HISTORICAL_MISSING
+    legacy = "assets/models/great_one/export/great_one.glb.import"
+    assert legacy in audit.ASSETS and legacy not in audit.STANDING_FOLD_ART
+    def reject(name, paths, files):
+        try: audit.check_standing_fold_payload(name, paths, files)
+        except ValueError as exc: assert "standing Fold" in str(exc), exc
+        else: raise AssertionError(f"Invalid standing Fold role payload accepted: {name}")
+    for name in sorted(audit.STANDING_FOLD_ART):
+        if name == audit.STANDING_FOLD_MOTION:
+            audit.check_standing_fold_payload(name, [], {name:b"RSRC"})
+            reject(name, [], {name:b"JUNK"})
+            reject(name, [".godot/imported/other.scn"], {name:b"RSRC"})
+            continue
+        base = pathlib.Path(name.removesuffix(".import")).name
+        ext = "scn" if name == audit.STANDING_FOLD_GLTF else "ctex"
+        magic = b"RSCC" if ext == "scn" else b"GST2"
+        target = f".godot/imported/{base}-{'a'*32}.{ext}"
+        other = f".godot/imported/other-role-{'a'*32}.{ext}"
+        audit.check_standing_fold_payload(name, [target], {target:magic})
+        reject(name, [other], {other:magic})
+        reject(name, [target], {target:b"JUNK"})
+        reject(name, [target], {})
+        reject(name, [target,target], {target:magic})
+    print("PASS: standing Fold exact role imports/motion resource accepted; alias, wrong header, missing or duplicate target rejected; legacy historical asset policy preserved.")
+
+
 def main():
     material_remap_contract()
+    standing_fold_import_contract()
     with tempfile.TemporaryDirectory() as work:
         root = pathlib.Path(work)
         for package in (verifier.LINUX, verifier.WINDOWS, verifier.MACOS):

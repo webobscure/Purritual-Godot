@@ -2555,8 +2555,17 @@ msgstr "Адаптация для PURRITUAL: геометрия и пропор�
 msgid "The asset is modified; no endorsement by the original author is implied."
 msgstr "Материал изменён; одобрение исходным автором не подразумевается."
 
-msgid "Other project-created assets: environments, procedural effects, cultist, enemy and boss art, UI and original synthesized sounds."
-msgstr "Другие материалы проекта: окружение, процедурные эффекты, модели культиста, врагов и боссов, интерфейс и оригинальные синтезированные звуки."
+msgid "Great One model — source and modification"
+msgstr "Модель Great One — источник и изменения"
+
+msgid "Adapted for PURRITUAL: breed proportions, mesh retopology, newly authored rig and animation, long fur geometry and original materials."
+msgstr "Адаптация для PURRITUAL: породные пропорции, ретопология сетки, новый риг и анимации, геометрия длинной шерсти и оригинальные материалы."
+
+msgid "Original source textures and materials were removed."
+msgstr "Исходные текстуры и материалы удалены."
+
+msgid "Other project-created assets: environments, procedural effects, cultist, enemy and remaining original boss art, UI and original synthesized sounds."
+msgstr "Другие оригинальные материалы проекта: окружение, процедурные эффекты, модели культиста, врагов и остальных оригинальных боссов, интерфейс и синтезированные звуки."
 
 msgid "Godot Engine and bundled libraries: see the separate notices tab. System fonts are selected by platform; no extra font files are bundled."
 msgstr "Godot Engine и библиотеки: см. отдельную вкладку уведомлений. Шрифты выбираются из системы; дополнительные файлы шрифтов не включены."

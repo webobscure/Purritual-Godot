@@ -38,6 +38,9 @@ const TWITCH_S := 0.35
 const TWITCH_ANGLE := deg_to_rad(14.0)
 
 var model: Node3D                    ## the GreatOneModel; set by it
+const StandingGait := preload("res://scripts/great_one/great_one_standing_gait.gd")
+var _standing_gait: RefCounted
+var _standing_failed := false
 
 var _neck := -1
 var _head := -1
@@ -78,6 +81,16 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _head < 0:
 		_resolve()
 	var state: String = model.current_state()
+	# Only the accepted native standing rig uses measured four-chain
+	# contact. Old 25-bone fallback retains its exact original pose layer.
+	if model._using_standing and model.is_visible_in_tree() and not _standing_failed:
+		if _standing_gait == null:
+			_standing_gait = StandingGait.new()
+			if not _standing_gait.initialize(sk, model):
+				_standing_failed = true
+				push_error("GreatOne standing native skin/rig invalid: %s" % str(_standing_gait.kin.errors))
+		if not _standing_failed:
+			_standing_gait.step(model, state, delta, is_instance_valid(model._walking_body), model._walking_body)
 	_track(sk, state, delta)
 	_cheek_secondary(sk, state, delta)
 	_twitch(sk, state, delta)

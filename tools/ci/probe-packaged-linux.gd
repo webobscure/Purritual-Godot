@@ -78,6 +78,9 @@ func _credits(menu:Node)->bool:
 	var page:Node=menu._credits_page
 	var text:String=page.body.text
 	if not expect(page.visible and paused and "Rigged and animated Cat" in text and "Jonas Dichelle (JonasDichelle)" in text and "http://www.blendswap.com/blends/view/86110" in text and "https://blendswap.com/blend/18519" in text and "https://creativecommons.org/licenses/by/3.0/" in text,"actual packed asset credit, author and source/CC BY deed"):return false
+	var fold_change := "Исходные текстуры и материалы удалены." if language.current == "ru" else "Original source textures and materials were removed."
+	var fold_retopology := "ретопология сетки" if language.current == "ru" else "mesh retopology"
+	if not expect("Cat Model — Lova Dahn (lovadahn)" in text and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in text and "CC BY 4.0" in text and "https://creativecommons.org/licenses/by/4.0/" in text and fold_change in text and fold_retopology in text,"actual packed Great One author, source, CC BY 4.0 and localized modification notice"):return false
 	if not await click(page.engine_button):return false
 	text=page.body.text
 	var notices_ok:=Engine.get_license_text() in text
@@ -155,6 +158,8 @@ func _journey()->void:
 	if not await click(title._play):return
 	if stage=="first":
 		if not expect(is_instance_valid(title._cinematic) and title._cinematic.visible,"cold Play opens actual packed prologue"):return
+		var fold:Node3D=title._cinematic.stage.boss
+		if not expect(is_instance_valid(fold) and fold._using_standing and fold._skeleton.get_bone_count()==35 and absf(fold.position.y-.03188)<.00001,"actual packed prologue uses reviewed standing Fold, not legacy fallback, on corrected floor mount"):return
 		await key(KEY_ESCAPE)
 	for i in 300:
 		if current_scene!=null and current_scene.scene_file_path==MAIN:break

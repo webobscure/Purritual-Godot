@@ -86,6 +86,41 @@ ASSETS.update(FAST_ART)
 HISTORICAL_MISSING.update(FAST_ART)
 
 
+# Standing Great One is an additive new role asset, not the legacy procedural GLB.
+# The author's source is CC BY 4.0; only its derived geometry ships, with newly
+# authored rig/animations/fur and textures. Historical build 092 lacked this role.
+STANDING_FOLD_GLTF='assets/models/great_one/standing/great_one_standing.glb.import'
+STANDING_FOLD_MOTION='assets/models/great_one/standing/standing_motion.res'
+STANDING_FOLD_MOTION_SHA256='7b7be514eb6e595d88e155cf0f207feb088941aeab34c55ba8f11f063ece4961'
+STANDING_FOLD_TEXTURES={
+    f'assets/models/great_one/standing/great_one_standing_PURRITUAL_Original_LongSmoke_{kind}.png.import'
+    for kind in ('Albedo','Normal','Roughness')
+}
+DAHN='CC BY 4.0 geometry derivative of Cat Model by Lova Dahn (lovadahn); https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b; https://creativecommons.org/licenses/by/4.0/; CREDITS_LICENSE_AUDIT.md'
+STANDING_FOLD_ART={
+    STANDING_FOLD_GLTF:DAHN+'; original PURRITUAL Fold adaptation, retopology/rig/fur geometry and original materials; no original source textures/materials; reviewed V4 source GLB SHA256 c693029ac2ded7328489d9cde6da42f56a6cf5e8d592d8360c0e96a1bdc07910',
+    STANDING_FOLD_MOTION:PROJECT+'; newly authored native standing Great One animation library, not the source model; reviewed SHA256 '+STANDING_FOLD_MOTION_SHA256,
+    **{p:PROJECT+'; original PURRITUAL fur texture extracted from derived GLB, not source image' for p in STANDING_FOLD_TEXTURES},
+}
+ASSETS.update(STANDING_FOLD_ART)
+HISTORICAL_MISSING.update(STANDING_FOLD_ART)
+
+
+def check_standing_fold_payload(name,paths,files):
+    # Strictly bind new role imports to the corresponding named generated payload.
+    # Do not let an alias to another already reviewed import, compiled scene, or
+    # unverified byte blob stand in for the new mesh or its original fur textures.
+    if name==STANDING_FOLD_MOTION:
+        verifier.require(not paths and files[name][:4] in (b'RSRC',b'RSCC'),'invalid standing Fold motion library resource')
+    elif name in STANDING_FOLD_ART:
+        base=Path(name.removesuffix('.import')).name
+        ext='scn' if name==STANDING_FOLD_GLTF else 'ctex'
+        pattern=r'\.godot/imported/'+re.escape(base)+r'-[0-9a-f]{32}\.'+ext
+        magic=(b'RSRC',b'RSCC') if ext=='scn' else (b'GST2',)
+        verifier.require(len(paths)==1 and re.fullmatch(pattern,paths[0]) is not None and paths[0] in files and files[paths[0]][:4] in magic,
+                         'invalid standing Fold imported role payload: '+name)
+
+
 def entries(data):
     # Already validated by the pinned structural verifier. This second read
     # intentionally exposes no entry payload to the output, except path remaps.
@@ -120,6 +155,9 @@ def audit(pck, historical=False):
             paths=[s.decode('utf-8') for s in re.findall(rb'^path="res://([^"\r\n]+)"',files[name],flags=re.MULTILINE)]
             verifier.require(len(paths)==1 and paths[0] in files and paths[0].startswith('.godot/exported/') and paths[0].endswith('.res'),
                              'unreviewed or missing compiled Fast Shadow material: '+name)
+        check_standing_fold_payload(name,paths,files)
+        if name==STANDING_FOLD_MOTION:
+            verifier.require(hashlib.sha256(files[name]).hexdigest()==STANDING_FOLD_MOTION_SHA256,'standing Fold motion library differs from reviewed source')
         assets.append({'logical_path':name,'basis':ASSETS[name], 'sha256':hashlib.sha256(files[name]).hexdigest(),
                        'imported':[{'path':t,'sha256':hashlib.sha256(files[t]).hexdigest()} for t in paths]})
     verifier.require(import_targets=={x for x in files if x.startswith('.godot/imported/')},'orphan/unreviewed imported resource')
@@ -129,6 +167,7 @@ def audit(pck, historical=False):
     forbidden_names={'.env','.disposable-journey','language.cfg','accessibility_v1.json','controls_v1.json','bestiary_v1.json','run_history.json','personal_trials.json','grimoire_cover.json','profile_transfer.json'}
     verifier.require(not any(Path(x).name.lower() in forbidden_names or x.lower().endswith(('.pem','.p12','.key','.kdbx','.env','.log','.zip','.tar.gz')) for x in files),'unexpected credential/profile/archive/log path')
     if not historical:
+        verifier.require({'scripts/great_one/great_one_standing_gait.gdc','scripts/great_one/great_one_standing_kinematics.gdc'}<=files.keys(),'standing Great One motion adapter not packaged')
         verifier.require({'scripts/ui/credits_page.gd.remap','scripts/ui/credits_page.gdc','scripts/ui/pause_menu.gdc','scripts/ui/title_menu.gdc','scenes/ui/title_menu.tscn.remap','scenes/presentation/intro_cinematic.tscn.remap',
                           'scripts/weapons/ash_katana.gdc','scripts/presentation/ash_katana_mesh.gdc',
                           'scripts/presentation/unbinding/unbinding.gdc','scripts/presentation/unbinding/ordinary_feline.gdc',

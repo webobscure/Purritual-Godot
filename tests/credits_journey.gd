@@ -18,7 +18,10 @@ func _fit_page() -> bool:
 
 func _asset_notices()->bool:
 	var shown:String=credits.body.text
-	return expect("JonasDichelle" in shown and "http://www.blendswap.com/blends/view/86110" in shown and "Rigged and animated Cat" in shown and "https://blendswap.com/blend/18519" in shown and "https://creativecommons.org/licenses/by/3.0/" in shown and "CC BY 3.0" in shown and ("Адаптация для PURRITUAL" in shown if requested_language=="ru" else "Adapted for PURRITUAL" in shown),"source author, stable links, license and modification notice in actual localized credits")
+	if not expect("JonasDichelle" in shown and "http://www.blendswap.com/blends/view/86110" in shown and "Rigged and animated Cat" in shown and "https://blendswap.com/blend/18519" in shown and "https://creativecommons.org/licenses/by/3.0/" in shown and "CC BY 3.0" in shown and ("Адаптация для PURRITUAL" in shown if requested_language=="ru" else "Adapted for PURRITUAL" in shown),"ordinary cat source, stable links, license and modification notice preserved"):return false
+	var fold_change := "Исходные текстуры и материалы удалены." if requested_language=="ru" else "Original source textures and materials were removed."
+	var fold_retopology := "ретопология сетки" if requested_language=="ru" else "mesh retopology"
+	return expect("Cat Model — Lova Dahn (lovadahn)" in shown and "https://sketchfab.com/3d-models/cat-model-f79fccece2d2403586ac7407c4fe582b" in shown and "CC BY 4.0" in shown and "https://creativecommons.org/licenses/by/4.0/" in shown and fold_change in shown and fold_retopology in shown,"Great One source attribution and exact license links with localized modification notice")
 
 func _engine_notices()->bool:
 	var shown:String=credits.body.text

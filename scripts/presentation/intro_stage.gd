@@ -86,8 +86,13 @@ func assemble() -> void:
 	# from its cull mask). Low, steady amber, not a new halo or a flash.
 	for aura in fold._aura_lights: aura.light_energy = .76
 	fold.get_node("FurKey").light_energy = 1.65
-	boss.position = Vector3(.6, -.045, -6.7)
 	boss.scale = Vector3.ONE * 1.02
+	# The standing native take has actual sole y≈.006m. The former seated
+	# offset buries the new real feet ~7.7cm under this ForestFloor. Only
+	# this render-only prologue instance gets the measured support mount;
+	# the legacy fallback, camera, scale, story beats and live actor stay.
+	var boss_floor_y := FLOOR - .006 * boss.scale.y if fold._using_standing else -.045
+	boss.position = Vector3(.6, boss_floor_y, -6.7)
 	_face_key = OmniLight3D.new()
 	_face_key.name = "MoonThroughGate"
 	_face_key.light_color = Color("c4d2ec")
