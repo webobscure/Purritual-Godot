@@ -16,6 +16,8 @@ uniform float roughness_value = 0.92;
 uniform float specular_value = 0.15;
 uniform vec3 emission_colour = vec3(0.0);   // sRGB, as authored
 uniform float emission_energy = 0.0;
+uniform bool peat_shore = false;
+uniform sampler2D soil_detail : repeat_enable, filter_linear_mipmap;
 uniform float see_through_radius = 2.0;
 
 varying vec3 world_position;
@@ -50,6 +52,13 @@ void fragment() {
 		}
 	}
 	vec3 authored_colour = use_vertex_colour ? COLOR.rgb : albedo_colour;
+	if (peat_shore) {
+		vec2 grain = texture(soil_detail,world_position.xz/8.0).gb;
+		// Avoid a perfect cutout: warm grade of wet peat breaks up into real
+		// earth grain at the edge, with no alpha-sorted shells or animation.
+		if (COLOR.a < clamp((grain.y-0.31)*2.35,0.03,0.97)) { discard; }
+		authored_colour *= 0.88+0.29*grain.x;
+	}
 	// Compatibility shades in sRGB; Forward+ / Mobile shade in linear.
 	// These colours are authored in display sRGB, not linear energy.
 	ALBEDO = OUTPUT_IS_SRGB ? authored_colour : srgb_to_linear(authored_colour);

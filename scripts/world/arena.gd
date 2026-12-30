@@ -13,6 +13,8 @@ extends Node3D
 ## seed is one clearing as well. Things lying on the ground cast no shadow: those shadows
 ## could not be seen, and each was a draw in every shadow pass.
 
+const LANDFORMS := preload("res://scripts/world/pilgrim_landforms.gd")
+const SOIL_GRAIN := preload("res://assets/environment/pilgrim/arena_chalk.png")
 const StaticDecor := preload("res://scripts/presentation/static_decor_batch.gd")
 
 @export var arena_radius: float = 14.0
@@ -59,6 +61,7 @@ func _build_ground() -> void:
 	add_child(ground)
 
 	var disc := Stylized.cylinder(arena_radius, arena_radius, 0.4, Palette.GROUND_BASE)
+	if World.layout.expanded_run: disc.material_override=LANDFORMS.arena_soil(Palette.GROUND_BASE,SOIL_GRAIN)
 	Stylized.place(ground, disc, Vector3(0, -0.2, 0))
 
 	# Trodden patches and lighter clumps. A single flat colour over a whole arena is what
@@ -70,6 +73,7 @@ func _build_ground() -> void:
 		var size := _rng.randf_range(1.1, 3.0)
 		var shade := Palette.GROUND_PATCH_A.lerp(Palette.GROUND_PATCH_B, _rng.randf())
 		var patch := Stylized.cylinder(size, size, 0.06, shade)
+		if World.layout.expanded_run: patch.material_override=LANDFORMS.arena_soil(shade,SOIL_GRAIN)
 		Stylized.place(ground, patch, Vector3(cos(angle) * radius, 0.0, sin(angle) * radius))
 		inner_caps.append(patch)
 	_separate_ground_caps(inner_caps, 0.005, 0.019)
@@ -80,7 +84,9 @@ func _build_ground() -> void:
 	var rim_caps: Array[MeshInstance3D] = []
 	for i in range(64):
 		var a0 := TAU * float(i) / 64.0
-		var patch := Stylized.cylinder(1.5, 1.5, 0.05, Palette.GROUND_PATCH_A.lerp(Palette.STONE, 0.35), 8)
+		var rim_shade:=Palette.GROUND_PATCH_A.lerp(Palette.STONE,.35)
+		var patch := Stylized.cylinder(1.5, 1.5, 0.05, rim_shade, 8)
+		if World.layout.expanded_run: patch.material_override=LANDFORMS.arena_soil(rim_shade,SOIL_GRAIN)
 		Stylized.place(ground, patch,
 			Vector3(cos(a0) * (arena_radius - 1.1), 0.0, sin(a0) * (arena_radius - 1.1)))
 		rim_caps.append(patch)
@@ -160,8 +166,14 @@ func _build_trees() -> void:
 			var leaf := Palette.FOLIAGE.lerp(Color(0.04, 0.07, 0.06), 1.0 - t)
 			var canopy := Stylized.cone(cr, 1.7, leaf)
 			canopy.material_override = WorldBuilder.see_through_material(leaf)
+			var crown_scale:=Vector3.ONE
+			var crown_yaw:=0.0
+			if World.layout.expanded_run:
+				canopy.mesh=LANDFORMS.arena_boughs()
+				crown_scale=Vector3(cr,1.44,cr)
+				crown_yaw=a+float(j)*2.37
 			Stylized.place(trees, canopy,
-				Vector3(cos(a) * r, h * 0.62 + float(j) * 0.95, sin(a) * r))
+				Vector3(cos(a) * r, h * 0.62 + float(j) * 0.95, sin(a) * r),crown_scale,Vector3(0,crown_yaw,0))
 
 func _build_stones_and_ruins() -> void:
 	var props := Node3D.new()
@@ -177,8 +189,14 @@ func _build_stones_and_ruins() -> void:
 		var h := _rng.randf_range(1.9, 3.2)
 		if _trial_entrance(Vector2(cos(a) * r, sin(a) * r), 1.65):
 			continue
-		Stylized.place(props, Stylized.box(Vector3(_rng.randf_range(0.5, 0.85), h, _rng.randf_range(0.45, 0.7)), Palette.STONE),
-			Vector3(cos(a) * r, h * 0.5 - 0.1, sin(a) * r), Vector3.ONE,
+		var size:=Vector3(_rng.randf_range(0.5,0.85),h,_rng.randf_range(0.45,0.7))
+		var stele:=Stylized.box(size,Palette.STONE)
+		var stele_scale:=Vector3.ONE
+		if World.layout.expanded_run:
+			stele.mesh=LANDFORMS.standing_stone()
+			stele_scale=size
+		Stylized.place(props, stele,
+			Vector3(cos(a) * r, h * 0.5 - 0.1, sin(a) * r), stele_scale,
 			Vector3(_rng.randf_range(-0.06, 0.06), a + _rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.07, 0.07)))
 		# Candle at the base of every other stone, with a small warm light.
 		if i % 2 == 0:

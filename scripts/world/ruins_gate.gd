@@ -1,6 +1,7 @@
 extends Node3D
 ## A local lock, not an offering: no input action, currency or reward. Both
 ## roads are two-way; a held cat can always come back via the old ruins bend.
+const SEALS := preload("res://scripts/world/pilgrim_seals.gd")
 const PLAN := preload("res://scripts/world/ruins_gate_plan.gd")
 const HOLD_SECONDS := .8
 const PAD_RADIUS := 1.05
@@ -50,10 +51,16 @@ func _ready() -> void:
 		_mesh(_bars,Resources.box(Vector3(4.76,.14,.19)),Vector3(0,y,0),brass)
 	_door = _body("Portcullis",site.moving)
 	_body("Buttresses",site.fixed)
-	var wax := _material("ecbb69",true)
+	# Same centre and real hold site; the carved metal inset is the switch,
+	# not an entire glowing block. Floor mark has no collider or light.
+	var wax := _seal_ink(Color("d4b989"))
 	var pad_at := _xyz(site.switch_at)
-	_mesh(self,Resources.cylinder(1.05,1.14,.12,6),pad_at+Vector3.UP*.075,masonry)
-	_pad = _mesh(self,Resources.cylinder(.68,.75,.10,4),pad_at+Vector3.UP*.16,wax)
+	var bed := _mesh(self,SEALS.pressure(false),pad_at,_seal_stone())
+	bed.rotation.y = yaw
+	bed.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pad = _mesh(self,SEALS.pressure(true),pad_at,wax)
+	_pad.name = "PressureSeal"
+	_pad.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pad.rotation.y = yaw
 	# Repeat a three-stroke lintel motif at the fork so the way back is marked
 	# before the player commits; the permanently open detour needs no unlock.
@@ -199,7 +206,24 @@ func _physics_process(dt: float) -> void:
 		# Retract into the overhead housing, leaving both jambs standing.
 		_bars.scale.y = .14
 		_bars.position.y = 2.37
-		_pad.material_override = _material("8bdac8",true)
+		_pad.material_override = _seal_ink(Color("9bcfc3"))
 		var heading: Vector2 = site.forward
 		_near_arrow.rotation.y = atan2(heading.x,heading.y)
 		_refresh()
+
+func _seal_stone()->StandardMaterial3D:
+	var m:=StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo=true
+	m.vertex_color_is_srgb=true
+	m.roughness=.92
+	return m
+
+func _seal_ink(ink:Color)->StandardMaterial3D:
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=ink
+	m.roughness=.63
+	m.metallic=.18
+	m.emission_enabled=true
+	m.emission=ink
+	m.emission_energy_multiplier=.29
+	return m

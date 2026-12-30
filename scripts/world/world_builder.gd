@@ -39,6 +39,16 @@ const VISIBILITY_END := 72.0
 const BARRIER_HEIGHT := 2.4
 const BARRIER_ALPHA := 0.16
 const THREAT_LAYERS := preload("res://scripts/presentation/threat_layers.gd")
+const SEALS := preload("res://scripts/world/pilgrim_seals.gd")
+const LANDFORMS := preload("res://scripts/world/pilgrim_landforms.gd")
+const SOIL_SHADER := preload("res://shaders/pilgrim_soil.gdshader")
+const SOIL_GRAIN := preload("res://assets/environment/pilgrim/soil_grain.png")
+const MINERAL_EARTH:=Color("39383c")
+const FOREST_DELTA:=Color("34392c")-MINERAL_EARTH
+const SWAMP_DELTA:=Color("263a36")-MINERAL_EARTH
+const RUINS_DELTA:=Color("4a3c31")-MINERAL_EARTH
+const PATH_CLAY:=Color("534b3e")
+var _terrain_weights := Vector4.ZERO
 const DECOR_SHADER := preload("res://shaders/world_decor.gdshader")
 const ROUTE_TRIAL := preload("res://scripts/world/ritual_routes.gd")
 const QUIET_BRANCH_VIEW := preload("res://scripts/world/quiet_branch_view.gd")
@@ -715,6 +725,8 @@ func _build_decor(entries: Array[Dictionary]) -> void:
 			batches[chunk][e["key"]] = []
 			density_safe[chunk][e["key"]] = true
 		density_safe[chunk][e["key"]] = bool(density_safe[chunk][e["key"]]) and e["kind"] in TINY_DENSITY_KINDS and not bool(e["shadow"]) and e["colliders"].is_empty()
+		if layout.expanded_run and e.zone==&"edge":
+			xform.origin.y += LANDFORMS.exterior_support(Vector2(xform.origin.x,xform.origin.z),layout.world_radius)
 		batches[chunk][e["key"]].append(xform)
 		if not _kinds.has(e["key"]):
 			_kinds[e["key"]] = _make_kind(e["kind"])
@@ -815,9 +827,52 @@ func _make_kind(kind: StringName) -> Dictionary:
 	emat.shader = DECOR_SHADER
 	emat.set_shader_parameter("emission_colour", Vector3(glow_colour.r, glow_colour.g, glow_colour.b))
 	emat.set_shader_parameter("emission_energy", 1.6 if kind in [&"candles", &"rune", &"statue", &"crypt", &"arch"] else 0.7)
+	var base_mesh:ArrayMesh = null
+	var glint:ArrayMesh = null
+	if layout.expanded_run:
+		match kind:
+			&"pine", &"edge_pine", &"ancient_pine": base_mesh=LANDFORMS.pine(kind==&"edge_pine",kind==&"ancient_pine")
+			&"rock": base_mesh=LANDFORMS.rock()
+			&"pool":
+				base_mesh=LANDFORMS.peat_pool()
+				mat.set_shader_parameter("peat_shore",true)
+				mat.set_shader_parameter("soil_detail",SOIL_GRAIN)
+				mat.set_shader_parameter("roughness_value",.63)
+				mat.set_shader_parameter("specular_value",.21)
+			&"dead_tree": base_mesh=LANDFORMS.snag()
+			&"crypt": base_mesh=LANDFORMS.ossuary()
+			&"arch":
+				base_mesh=SEALS.join(LANDFORMS.pilgrim_gate(),SEALS.threshold(true,false))
+				glint=SEALS.threshold(true,true)
+				emat.set_shader_parameter("emission_colour",Vector3(.32,.23,.13))
+				emat.set_shader_parameter("emission_energy",.12)
+			&"rune":
+				base_mesh=SEALS.threshold(false,false)
+				glint=SEALS.threshold(false,true)
+				emat.set_shader_parameter("emission_colour",Vector3(.32,.23,.13))
+				emat.set_shader_parameter("emission_energy",.12)
+			&"crossroad_forest", &"crossroad_swamp", &"crossroad_grave", &"crossroad_ruins":
+				base_mesh=SEALS.waystone(kind,false)
+				glint=SEALS.waystone(kind,true)
+				var ink:=SEALS.tone(kind)
+				emat.set_shader_parameter("emission_colour",Vector3(ink.r,ink.g,ink.b))
+				# Narrow contrast-safe inlays instead of a bright body.
+				emat.set_shader_parameter("emission_energy",.29)
+			&"gravestone": base_mesh=LANDFORMS.marker()
+			&"pillar": base_mesh=LANDFORMS.column()
+			&"log":base_mesh=LANDFORMS.forest_windthrow()
+			&"broken_pillar":base_mesh=LANDFORMS.fallen_column()
+			&"rubble":base_mesh=LANDFORMS.spalls()
+			&"reeds", &"dry_grass":base_mesh=LANDFORMS.rush_patch(kind==&"dry_grass")
+			&"giant_mushroom", &"mega_mushroom":
+				base_mesh=LANDFORMS.bog_fungus(false)
+				glint=LANDFORMS.bog_fungus(true)
+				emat.set_shader_parameter("emission_colour",Vector3(.25,.15,.13))
+				emat.set_shader_parameter("emission_energy",.26)
+	if base_mesh==null and not plain.is_empty(): base_mesh=_merge(plain)
 	return {
-		"mesh": _merge(plain) if not plain.is_empty() else null,
-		"emissive_mesh": _merge(glow) if not glow.is_empty() else null,
+		"mesh": base_mesh,
+		"emissive_mesh": glint if glint!=null else (_merge(glow) if not glow.is_empty() else null),
 		"material": mat,
 		"emissive_material": emat,
 		"shadow": spec["shadow"],
@@ -868,7 +923,11 @@ func _build_ground() -> void:
 	var indices := PackedInt32Array()
 	# Fixed grid: allocate exactly once. Same vertex/triangle order and
 	# geometry, avoiding thousands of short temporary triangle arrays.
+	var soil_uv:=PackedVector2Array()
+	var soil_uv2:=PackedVector2Array()
 	var stride := n+1
+	if layout.expanded_run:
+		soil_uv.resize(stride*stride);soil_uv2.resize(stride*stride)
 	verts.resize(stride*stride)
 	colours.resize(stride*stride)
 	indices.resize(n*n*6)
@@ -878,6 +937,10 @@ func _build_ground() -> void:
 			var i:=iz*stride+ix
 			verts[i]=Vector3(p.x, -0.015, p.y)
 			colours[i]=_ground_colour(p)
+			if layout.expanded_run:
+				verts[i].y+=LANDFORMS.exterior_height(p,layout.world_radius)
+				soil_uv[i]=Vector2(_terrain_weights.x,_terrain_weights.y)
+				soil_uv2[i]=Vector2(_terrain_weights.z,_terrain_weights.w)
 	for iz in n:
 		for ix in n:
 			var a := iz * stride + ix
@@ -887,12 +950,21 @@ func _build_ground() -> void:
 	var normals := PackedVector3Array()
 	normals.resize(verts.size())
 	normals.fill(Vector3.UP)
+	if layout.expanded_run:
+		for iz in range(1,n):
+			for ix in range(1,n):
+				var i:=iz*stride+ix
+				if verts[i].y>-.0149:
+					normals[i]=(verts[i+stride]-verts[i-stride]).cross(verts[i+1]-verts[i-1]).normalized()
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_NORMAL] = normals
 	arr[Mesh.ARRAY_COLOR] = colours
 	arr[Mesh.ARRAY_INDEX] = indices
+	if layout.expanded_run:
+		arr[Mesh.ARRAY_TEX_UV]=soil_uv
+		arr[Mesh.ARRAY_TEX_UV2]=soil_uv2
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mat := StandardMaterial3D.new()
@@ -904,10 +976,16 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	ground.mesh = mesh
 	ground.material_override = mat
+	if layout.expanded_run:
+		var trail:=ShaderMaterial.new()
+		trail.shader=SOIL_SHADER
+		trail.set_shader_parameter("grain",SOIL_GRAIN)
+		ground.material_override=trail
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)    # layer 1: blob shadows (decals) project onto it
 
 func _ground_colour(p: Vector2) -> Color:
+	_terrain_weights=Vector4.ZERO
 	var r:=p.length()
 	# Beyond the fade's upper endpoint the original final blend is exactly
 	# the far-forest color. No zone/path noise is visible there.
@@ -923,13 +1001,31 @@ func _ground_colour(p: Vector2) -> Color:
 		var w := exp(-6.0 * s)
 		var tone: Color = (z["ground"] as Color).lerp(z["ground_alt"], tone_mix)
 		colour += tone * w
+		if layout.expanded_run:
+			match z.id:
+				WorldLayout.FOREST: _terrain_weights.x=w
+				WorldLayout.SWAMP: _terrain_weights.y=w
+				WorldLayout.RUINS: _terrain_weights.z=w
 		total += w
 	colour = colour / maxf(total, 1e-6)
 	# Near the clearing the land takes on the clearing's own ground, so its disc does not
 	# sit on the world like a coin.
 	colour = Palette.GROUND_BASE.lerp(colour, smoothstep(layout.clearing_radius - 0.5, layout.clearing_radius + 7.0, r))
 	var d := layout.local_path_distance(p)
-	colour = colour.lerp(Palette.PATH_EARTH, (1.0 - smoothstep(layout.path_width * 0.3, layout.path_width * 0.6, d)) * 0.8)
+	var road:=1.0-smoothstep(layout.path_width*.3,layout.path_width*.6,d)
+	if layout.expanded_run:
+		_terrain_weights/=maxf(total,1e-6)
+		_terrain_weights.w=road
+		# Forest umber/lichen, swamp peat, graveyard stone dust, ruins baked clay.
+		var damp:=clampf(0.5+layout.noise(p*.48)*1.8,0.,1.)
+		var district:=MINERAL_EARTH + FOREST_DELTA*_terrain_weights.x
+		district += SWAMP_DELTA*_terrain_weights.y
+		district += RUINS_DELTA*_terrain_weights.z
+		var blend:=smoothstep(layout.clearing_radius+1.,layout.clearing_radius+9.,r)
+		colour=colour.lerp(district.darkened(.29*damp),blend*.76)
+		colour=colour.lerp(PATH_CLAY,road*(.60+.12*damp)*blend)
+	else:
+		colour=colour.lerp(Palette.PATH_EARTH,road*.8)
 	# Beyond the edge the ground falls into the dark under the treeline.
 	colour = colour.lerp(Palette.FAR_FOREST, smoothstep(layout.world_radius - 1.0, layout.world_radius + 6.0, r))
 	return Color(colour.r, colour.g, colour.b, 1.0)
@@ -966,7 +1062,7 @@ func _build_far_forest() -> void:
 			var rr := radius + rng.randf_range(-2.0, 2.0)
 			var s := rng.randf_range(1.6, 2.3) + float(ring) * 0.5
 			xforms[ring].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.3), s)),
-				Vector3(cos(a) * rr, 0, sin(a) * rr)))
+				Vector3(cos(a) * rr, LANDFORMS.exterior_support(Vector2(cos(a),sin(a))*rr,layout.world_radius) if layout.expanded_run else 0., sin(a) * rr)))
 	for ring in 2:
 		var shade := Palette.FAR_FOREST.lerp(Color(0.018, 0.022, 0.036), float(ring))
 		var mesh := _merge([

@@ -131,6 +131,26 @@ ASSETS.update(LUNAR_CONTINUOUS_ART)
 HISTORICAL_MISSING.update(LUNAR_CONTINUOUS_ART)
 
 
+TERRAIN_SOURCE_SHA = {
+    'assets/environment/pilgrim/arena_chalk.png':'f5f94d732f1a332b1c3e58da2d84f21f50a96e37ba290d35fa0a1c67b81ea984',
+    'assets/environment/pilgrim/soil_grain.png':'d957c79b789ba1d28c8e66353a1a9a4aecabbfa4aea9015b0effa3e95761710c',
+ }
+for source, digest in TERRAIN_SOURCE_SHA.items():
+    name=source+'.import'
+    ASSETS[name]=PROJECT+'; original tileable environment grain authored in tools/art/bake_pilgrim_soil.py; reviewed source PNG SHA256 '+digest
+    HISTORICAL_MISSING.add(name)
+
+def check_pilgrim_soil(name,paths,files):
+    source=name.removesuffix('.import')
+    if source not in TERRAIN_SOURCE_SHA:return
+    digest=hashlib.md5(('res://'+source).encode()).hexdigest()
+    expected=f'.godot/imported/{Path(source).name}-{digest}.ctex'
+    verifier.require(paths==[expected] and files.get(expected,b'')[:4]==b'GST2','invalid imported original soil texture')
+    local=HERE.parents[1]/source
+    if local.is_file():
+        verifier.require(hashlib.sha256(local.read_bytes()).hexdigest()==TERRAIN_SOURCE_SHA[source],'unreviewed soil source pixels')
+
+
 def check_lunar_continuous_payload(name,paths,files):
     if name not in LUNAR_CONTINUOUS_ART:
         return
@@ -194,6 +214,7 @@ def audit(pck, historical=False):
                              'unreviewed or missing compiled Fast Shadow material: '+name)
         check_standing_fold_payload(name,paths,files)
         check_lunar_continuous_payload(name,paths,files)
+        check_pilgrim_soil(name,paths,files)
         if name==STANDING_FOLD_MOTION:
             verifier.require(hashlib.sha256(files[name]).hexdigest()==STANDING_FOLD_MOTION_SHA256,'standing Fold motion library differs from reviewed source')
         assets.append({'logical_path':name,'basis':ASSETS[name], 'sha256':hashlib.sha256(files[name]).hexdigest(),

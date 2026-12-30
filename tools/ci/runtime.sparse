@@ -81,3 +81,7 @@
 
 # Original Ruins Sentinel: stone/forged door and exposed rear core.
 /assets/models/sentinel_stone/export/warder.res
+
+# Original deterministic terrain density map, no external art.
+/assets/environment/pilgrim/soil_grain.png*
+/assets/environment/pilgrim/arena_chalk.png*

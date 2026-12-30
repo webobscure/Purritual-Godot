@@ -40,6 +40,39 @@ func _at_sign(zone: StringName) -> bool:
 	await ticks(2)
 	return expect(sign.font_size==ordinary and sign.text==text,"reset restores same local sign and wording")
 
+## The terrain pilot may change scenery, never the walkable contact plane.
+## Inspect actual generated surface triangles, including triangles straddling
+## the boundary, rather than relying on a declared clearance radius.
+func _terrain_contract() -> bool:
+	var w:Node=game.get_node("World")
+	var floor_mesh:MeshInstance3D=w.get_node("Ground")
+	var data:=floor_mesh.mesh.surface_get_arrays(0)
+	var pos:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var index:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+	var tallest:=-INF
+	var flat:=true
+	for i in range(0,index.size(),3):
+		var inside:=false
+		var deviation:=0.
+		for k in 3:
+			var q:=pos[index[i+k]]
+			tallest=maxf(tallest,q.y)
+			inside=inside or Vector2(q.x,q.z).length()<=l.world_radius
+			deviation=maxf(deviation,absf(q.y+.015))
+		if deviation>.00001:
+			if not inside:
+				# A wall can cut a triangle edge even when every vertex lies
+				# outside the circle. Check that edge, not its centroid.
+				for k in 3:
+					var v0:=pos[index[i+k]];var v1:=pos[index[i+(k+1)%3]]
+					var near:=Geometry2D.get_closest_point_to_segment(Vector2.ZERO,Vector2(v0.x,v0.z),Vector2(v1.x,v1.z))
+					if near.length()<=l.world_radius:inside=true
+			if inside:flat=false
+	if not expect(flat and tallest>1.0,"planar playable floor and genuine banks outside the world wall"):return false
+	var mat:=floor_mesh.material_override as ShaderMaterial
+	if not expect(mat!=null and mat.get_shader_parameter("grain")!=null,"opaque district soil material resolves its texture"):return false
+	return true
+
 func _journey() -> void:
 	if not expect(_isolated(),"isolated seeded F5 only"): return
 	requested_language=OS.get_environment("PURRITUAL_JOURNEY_LANGUAGE")
@@ -49,6 +82,7 @@ func _journey() -> void:
 	game=await arrival(MAIN)
 	if not is_instance_valid(game): return
 	p=game.player;l=game.get_node("World").layout;journal=game.get_node("PilgrimMapState")
+	if not _terrain_contract():return
 	var guide:=game.get_node("FirstRunGuide")
 	if language.current!=requested_language and not await click(guide._language):return
 	if not await click(guide._skip) or not await hunt(game): return
