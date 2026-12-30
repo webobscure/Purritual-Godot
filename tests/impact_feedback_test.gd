@@ -409,8 +409,8 @@ func _ritual_fan() -> void:
 		contacts.is_empty() and legacy.is_empty() and marks.dagger_shown == 0 and cf.paw_sparks == sparks0
 		and fx.started == particles0 and stopped.is_empty() and other_numbers.is_empty()
 		and stopped_minor.size() == (2 if Balance.HIT_STOP_ENEMY_HIT_MS > 0.0 else 0)
-		and _audio_attempts() == 3 and AudioManager.instances("ritual_cast") == 1
-		and AudioManager.instances("enemy_hit") == 1)
+		and _audio_attempts() == 2 and AudioManager.instances("ritual_cast") == 1
+		and AudioManager.instances("ritual_hit") == 1 and AudioManager.instances("enemy_hit") == 0)
 	for n in [first, later, refused]: n.queue_free()
 	await _wait_cast()
 	_clear_observations()
@@ -483,14 +483,11 @@ func _boss_contact() -> void:
 		h.hp == 0 and main.flow.state_name() == "VICTORY" and not p.control_enabled and p.ritual_cast.last_hit_count == 1
 		and casts.size() == 1 and casts[0][0].distance_to(at) < EPS and _mark_at(casts[0][3], at)
 		and marks.ritual_shown == marks0 + 1)
-	# Existing GreatOne.on_defeated and Events.boss_defeated both request boss_defeat;
-	# the pre-existing single-voice cap admits one and refuses the other. The contact
-	# mark must not add ANY new sound, number or hit-stop beyond that legacy contract.
-	check("lethal boss spell has one number/hit-stop and exactly the original four audible sounds, one capped duplicate attempt",
+	check("lethal boss spell has one number/hit-stop, release, fracture, defeat and victory without duplicate attempts",
 		other_numbers == [16] and stopped.size() == 1 and stopped_minor.is_empty()
-		and AudioManager.instances("ritual_cast") == 1 and AudioManager.instances("boss_hit") == 1
+		and AudioManager.instances("ritual_cast") == 1 and AudioManager.instances("ritual_hit") == 1 and AudioManager.instances("boss_hit") == 0
 		and AudioManager.instances("boss_defeat") == 1 and AudioManager.instances("victory") == 1
-		and AudioManager.admitted == 4 and AudioManager.dropped == 1,
+		and AudioManager.admitted == 4 and AudioManager.dropped == 0,
 		"numbers %s stops %s audio %s admitted/dropped %d/%d" % [other_numbers, stopped, AudioManager.playing_events(), AudioManager.admitted, AudioManager.dropped])
 
 func _run_reset() -> void:

@@ -43,6 +43,7 @@ func _ready() -> void:
 	body_radius = Balance.boss_body_radius()
 	health.max_hp = Balance.BOSS_MAX_HP
 	health.hp = health.max_hp
+	health.default_impact.connect(AudioManager.play_boss_impact)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 
@@ -264,7 +265,6 @@ func _on_damaged(amount: int, remaining: int, _source: Node) -> void:
 	Events.damage_number.emit(global_position + Vector3.UP * 4.2, amount, Palette.DAMAGE_BOSS)
 	Events.camera_shake.emit(0.18)
 	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
-	AudioManager.play("boss_hit")
 	if remaining <= 0:
 		return
 	_check_phase()

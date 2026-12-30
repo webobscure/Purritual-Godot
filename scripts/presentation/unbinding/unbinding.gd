@@ -1,7 +1,11 @@
 extends CanvasLayer
 ## Directs the existing clearing after its result is committed. This node owns
-## captions and a small broken seal only: no viewport, world, actor or light.
+## captions and local presentation only: no new viewport, actor, world or
+## gameplay state. The same defeated actor visibly becomes the living cat.
 const Seal := preload("res://scripts/presentation/unbinding/broken_seal.gd")
+const Geometry := preload("res://scripts/presentation/unbinding/visible_geometry.gd")
+const RenderedFloor := preload("res://scripts/presentation/unbinding/rendered_floor.gd")
+const Drift := preload("res://scripts/presentation/unbinding/curse_drift.gd")
 const Roster := preload("res://scripts/bosses/boss_roster.gd")
 const Sheet := {
 	&"great_one": [Color("#d2b88a"),"A small paw tests the cold stone."],
@@ -33,7 +37,29 @@ var _line: Label
 var _skip: Button
 var _hud_visibility: Dictionary = {}
 var _shot := -1
-var _shard_insert := false
+var _shard_insert := false # No scene insert hides both animals.
+var _ghost := Drift.new()
+var _god_alpha := 1. # The actual body is never faded.
+var _cat_alpha := 0. # No second animal is rendered.
+var _adopted:=false
+var _settled := false
+var _terminal_transform: Transform3D
+var _terminal_bounds: AABB
+var _floor_anchor: Vector3
+var _land_shift := Vector3.ZERO
+var _terrain:=RenderedFloor.new()
+var _terminal_low:Dictionary={}
+var _prelift_base_y:=0.
+var _prelift_height:=0.
+var _floor_delta:=0.
+var _settle_entry_delta:=0.
+var _measured_body_length:=0.
+var _small_body_length:=0.
+var _target_scale := .12
+var _visual_scale := 1.
+var _boss_lights: Array[Dictionary] = []
+var _curse_materials:Array[Dictionary]=[]
+var _quiet_modifiers:Array[Dictionary]=[]
 # Near shots need finer shadow maps than the clearing's normal 60 m view.
 # Save, change, and restore only existing renderer settings; never lights,
 # shadow enablement, intensity, or the user's graphics preference.
@@ -43,8 +69,12 @@ var _shadow_viewport: Viewport
 var _saved_moon_distance := 0.
 var _saved_quad0 := 0
 
-const INSERT_AT := 2.12
-const CAT_AT_TIME := 3.40
+const SHRINK_BEGIN := 2.05
+const MORPH_END := 4.05
+const FADE_END := 4.55 # Curse glow ends, NOT an animal fade.
+const CAT_AT_TIME := FADE_END
+const ADULT_BODY := {&"great_one":.52,&"veiled_oracle":.48,&"briar_regent":.64,&"bengal_huntress":.55,&"lunar_guardian":.49}
+const KITTY_BOOM := 1.95 # Original protected close portrait distance.
 
 func configure(id: StringName, clearing: Node3D, model: Node3D, kitten: Node3D) -> void:
 	assert(not is_inside_tree() and Sheet.has(id))
@@ -52,7 +82,7 @@ func configure(id: StringName, clearing: Node3D, model: Node3D, kitten: Node3D) 
 	_game = clearing
 	_god = model
 	_kitten = kitten
-	_cat = kitten.get_node("ModelRoot/RestoredBreed")
+	_cat = kitten.get_node("ModelRoot/FreedGuardian")
 	_cam = clearing.camera_rig.camera
 
 func _ready() -> void:
@@ -68,9 +98,9 @@ func _ready() -> void:
 	# A cosmetic sibling in the same World3D; never reparent or move a real
 	# actor into a cinematic stage. Clean it up even on a mid-scene restart.
 	_game.add_child(_seal)
-	var at := _kitten.global_position
-	_seal.global_position = at + Vector3(-.33, .040, .09)
-	_seal.scale = Vector3.ONE * .83
+	_seal.configure(_god.global_position, Sheet[boss_id][0])
+	_ghost.name = "DispersingCurse"
+	_game.add_child(_ghost)
 	_ui = Control.new()
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
@@ -90,6 +120,12 @@ func _ready() -> void:
 	Language.changed.connect(_copy)
 	Accessibility.changed.connect(_quiet)
 	_copy()
+	_terrain.read(_game)
+	_prelift_base_y=_god.global_position.y
+	# The closed ritual pit cap is often about 7cm above game physics.
+	# Blend the giant's visual support during its natural descent so the
+	# subsequent floor anchor never jumps as the scale becomes small.
+	_prelift_height=_terrain.height_at(Vector2(_god.global_position.x,_god.global_position.z))
 	if reduced: _quiet_fall()
 	_pose()
 
@@ -98,6 +134,11 @@ func _exit_tree() -> void:
 	for item in _hud_visibility:
 		if is_instance_valid(item): item.visible = _hud_visibility[item]
 	if is_instance_valid(_seal): _seal.queue_free()
+	if is_instance_valid(_ghost): _ghost.queue_free()
+	# A successful adoption must NOT restore the giant or its curse.
+	if not _adopted:
+		_restore_boss_visual()
+		if is_instance_valid(_kitten):_kitten.queue_free()
 
 func _fit_near_shadows() -> void:
 	if _near_shadow_active: return
@@ -126,19 +167,37 @@ func _quiet() -> void:
 	if Accessibility.reduced and not reduced:
 		reduced=true
 		_shot=-1
-		_quiet_fall()
+		if not _settled: _quiet_fall()
+		_pose()
 
 func _quiet_fall()->void:
-	# Quiet mode opens on a grounded still, without a visible fall or a
-	# moving camera. The actor is already terminal; only sample its view.
-	if not is_instance_valid(_god):return
-	if not _god.visible: return
+	# Quiet/skip shows the exact same native final still immediately.
+	# A standing gait SkeletonModifier otherwise continues its old 0.12 s
+	# blend AFTER an AnimationPlayer fast-forward and can pull planted paws
+	# through the floor. Remove only that transient GreatOne pose layer
+	# until the same model resumes its normal friendly visual controller.
+	if not is_instance_valid(_god) or not _god.visible:return
+	for n in _god.find_children("*","SkeletonModifier3D",true,false):
+		var modifier:=n as SkeletonModifier3D
+		var script:Script=modifier.get_script()
+		if script==null or not script.resource_path.ends_with("/great_one_pose_layer.gd"):continue
+		var known:=false
+		for row in _quiet_modifiers:
+			if row.modifier==modifier:known=true;break
+		if not known:_quiet_modifiers.append({"modifier":modifier,"active":modifier.active})
+		modifier.active=false
 	_god.play_state("defeat", Balance.BOSS_DEFEAT_COLLAPSE_MS)
 	for _step in 72:_god._process(1./30.)
 	for node in _god.find_children("*","AnimationPlayer",true,false):
 		var player:=node as AnimationPlayer
-		if player.current_animation=="defeat":
-			player.advance(2.4);player.pause()
+		if player.current_animation=="defeat" and player.has_animation("defeat"):
+			var clip:=player.get_animation("defeat")
+			player.play("defeat",0.,1.) # no blend from prelethal chase
+			player.advance(0.)
+			player.seek(clip.length,true,true)
+			player.pause()
+	for node in _god.find_children("*","Skeleton3D",true,false):
+		(node as Skeleton3D).force_update_all_bone_transforms()
 	_god.set_process(false)
 
 func _resize() -> void:
@@ -185,40 +244,166 @@ func _process(dt:float)->void:
 	age+=dt; _pose()
 	if age>=(QUIET_TOTAL if reduced else TOTAL):skip()
 
+## Sample the real finished pose once. After this the uniform scale is
+## around the measured lowest visible vertex, not the actor/body origin.
+## Owned skeletal node transforms remain frozen and inherit this root;
+## actual combat body, collision, waves and outcome stay untouched.
+func _settle() -> void:
+	if _settled:return
+	_settled=true
+	_god.set_process(false)
+	for node in _god.find_children("*","AnimationPlayer",true,false):
+		var p:=node as AnimationPlayer
+		if p.current_animation=="defeat": p.pause()
+	_terminal_transform=_god.global_transform
+	var anchors:=Geometry.head_and_rump(_god)
+	var direction:=Vector3.ZERO
+	if anchors.size()==2:
+		direction=anchors[0]-anchors[1];direction.y=0.;direction=direction.normalized()
+	var projected:Array[float]=[INF,-INF]
+	var support:Array[Vector3]=[Vector3.INF] # sentinel opts into the one-shot real vertices
+	_terminal_bounds=Geometry.bounds(_god,[],false,direction,projected,support)
+	_floor_anchor=_terminal_bounds.get_center()
+	_floor_anchor.y=_terminal_bounds.position.y
+	# Adult body length excludes the tail and follows this actual posed
+	# model. Real head-to-tail-base axis plus the visible nose projection.
+	var fallback:=.68*maxf(_terminal_bounds.size.x,_terminal_bounds.size.z)
+	_measured_body_length=projected[1]-anchors[1].dot(direction) if anchors.size()==2 and direction.length_squared()>.5 and is_finite(projected[1]) else fallback
+	if _measured_body_length<.50:_measured_body_length=fallback
+	_target_scale=clampf(float(ADULT_BODY[boss_id])/maxf(.001,_measured_body_length),.025,.35)
+	_small_body_length=_measured_body_length*_target_scale
+	_kitten.global_position=_game.unbinding_land(_floor_anchor)
+	_land_shift=_kitten.global_position-_floor_anchor
+	_land_shift.y=0.
+	# Only actual low posed vertices could hit the raised top, even at
+	# the smallest scale. Cache a conservative lower envelope once.
+	var cutoff:=_floor_anchor.y+(_terrain.max_height+.02)/maxf(.025,_target_scale)
+	var contact_radius:=0.
+	for i in range(1,support.size()):
+		var q:=support[i]
+		contact_radius=maxf(contact_radius,Vector2(q.x-_terminal_transform.origin.x,q.z-_terminal_transform.origin.z).length()*_target_scale)
+		if q.y<=cutoff:RenderedFloor.remember_low(_terminal_low,q,RenderedFloor.SHRINK_GRID)
+	_settle_entry_delta=_rest_floor_delta(1.,0.)
+	_cat.prepare_terminal(_god,_target_scale,_floor_anchor.y,_terrain,maxf(.65,contact_radius+.22))
+	for n in _god.find_children("*","Light3D",true,false):
+		_boss_lights.append({"light":n,"transform":n.global_transform,"energy":n.light_energy,"visible":n.visible})
+	var unique:Dictionary={}
+	for m in Geometry.visible_meshes(_god):
+		for k in m.mesh.get_surface_count():
+			var mat:=m.get_active_material(k) as StandardMaterial3D
+			if mat==null or not mat.emission_enabled or unique.has(mat):continue
+			unique[mat]=true
+			# Modify only curse/eye light energy, never geometry, alpha,
+			# albedo, coat, textures or the actual Mesh/Skin resource.
+			_curse_materials.append({"material":mat,"energy":mat.emission_energy_multiplier})
+
+func _rest_floor_delta(scale_now:float,u:float)->float:
+	var delta:=RenderedFloor.CLEARANCE-_floor_anchor.y
+	var centre:=_floor_anchor+_land_shift*u
+	var radius:=Vector2(_terminal_bounds.size.x,_terminal_bounds.size.z).length()*.5*scale_now+.02
+	var flat:=_terrain.uniform_at(Vector2(centre.x,centre.z),radius)
+	if is_finite(flat):return flat+delta
+	var margin:=RenderedFloor.SHRINK_GRID*sqrt(2.)*scale_now+.012
+	for q:Vector3 in _terminal_low.values():
+		var v:=_floor_anchor+(q-_floor_anchor)*scale_now+_land_shift*u
+		delta=maxf(delta,_terrain.height_at(Vector2(v.x,v.z),margin,RenderedFloor.FEATHER)+RenderedFloor.CLEARANCE-v.y)
+	return delta
+
+func _prelift(t:float)->void:
+	var p:=_god.global_position
+	p.y=_prelift_base_y+_prelift_height*(1. if reduced else smoothstep(0.,.70,t))
+	_god.global_position=p
+
+func _shrink(t: float,quiet:=false) -> void:
+	var u:=smoothstep(SHRINK_BEGIN,MORPH_END,t)
+	_visual_scale=exp(lerpf(0.,log(_target_scale),u))
+	var xf:=_terminal_transform
+	xf.basis*= _visual_scale
+	xf.origin=_floor_anchor+(_terminal_transform.origin-_floor_anchor)*_visual_scale+_land_shift*u
+	_floor_delta=_rest_floor_delta(_visual_scale,u)
+	# At the giant hold the prelift is already nearly exact. If the
+	# giant had slightly conservative support, ease DOWN off it; any
+	# required positive clearance applies immediately to avoid clipping.
+	if not quiet:
+		_floor_delta=maxf(_floor_delta,lerpf(maxf(0.,_settle_entry_delta),_floor_delta,smoothstep(SHRINK_BEGIN,SHRINK_BEGIN+.24,t)))
+	xf.origin.y+=_floor_delta
+	_god.global_transform=xf
+	# The same native body is always visible, even at ordinary size.
+	_god.visible=true;_kitten.visible=false
+	_god_alpha=1.;_cat_alpha=0.
+	var curse:=1.-smoothstep(SHRINK_BEGIN,FADE_END,t)
+	for row in _boss_lights:
+		var light:Light3D=row.light
+		if is_instance_valid(light):
+			light.global_transform=row.transform
+			light.light_energy=row.energy*curse
+	for row in _curse_materials:
+		if is_instance_valid(row.material):row.material.emission_energy_multiplier=row.energy*curse
+	if quiet:_ghost.hide()
+	else:
+		_ghost.disperse(_floor_anchor+_land_shift*u+Vector3.UP*(_floor_delta+_terminal_bounds.size.y*.32*_visual_scale),
+			maxf(_terminal_bounds.size.x,_terminal_bounds.size.z)*_visual_scale,
+			clampf((t-SHRINK_BEGIN)/(FADE_END-SHRINK_BEGIN),0.,1.))
+
+func _restore_boss_visual() -> void:
+	if not _settled or not is_instance_valid(_god) or _adopted:return
+	_god.global_transform=_terminal_transform
+	_visual_scale=1.
+	for row in _boss_lights:
+		if is_instance_valid(row.light):
+			row.light.global_transform=row.transform
+			row.light.light_energy=row.energy;row.light.visible=row.visible
+	for row in _curse_materials:
+		if is_instance_valid(row.material):row.material.emission_energy_multiplier=row.energy
+	for row in _quiet_modifiers:
+		if is_instance_valid(row.modifier):row.modifier.active=row.active
+
 func _pose() -> void:
 	var t := age * (TOTAL / QUIET_TOTAL if reduced else 1.)
 	if not _revealed and t >= 1.55: _reveal()
+	if not _settled:
+		_prelift(t)
+		if t>=SHRINK_BEGIN or reduced:_settle()
+	if _settled:_cat.prepare_floor_tick()
 	if not _restored and t >= CAT_AT_TIME: _restore()
-	var shot := 2 if t >= CAT_AT_TIME else (1 if t >= INSERT_AT and not reduced else 0)
-	_shard_insert = shot == 1
-	_seal.settle(3.35 if reduced else t)
-	if shot != _shot:
-		_shot = shot
-		_god.visible = shot == 0
-		_cat.visible = shot == 2
-		_kitten.visible = shot == 2
-		match shot:
-			0:
-				# Keep the axis and perspective of the last hit. Include the
-				# hero and the pit when they are close enough for a two-shot.
-				var at := _god.global_position
-				var witness: Vector3 = _game.player.global_position - at
-				witness.y = 0.
-				var focus := at + witness.limit_length(7.5) * .38 + Vector3.UP * 1.35
-				_game.camera_rig.showcase(focus, 15.8, reduced)
-			1:
-				# Stay on the same side of the pit and keep its stones in
-				# view as the seal separates; no macro cut to another room.
-				_game.camera_rig.showcase(_seal.global_position + Vector3.UP * .09, 3.15)
-			2:
-				var at := _kitten.global_position
-				_game.camera_rig.showcase(at + Vector3(-.08, .20, -.10), 1.95, reduced)
-	# Leave reduced-motion stills and the shadows-off preset exactly as
-	# they were. A preference changed mid-film also releases the override.
-	var polish_near: bool = not reduced and shot > 0 and _game.camera_rig.current_boom() <= 7.0 and Accessibility.graphics_enabled(&"graphics_shadows")
-	if polish_near: _fit_near_shadows()
-	else: _restore_shadows()
-	if shot == 2: _cat.gesture(t)
+	_seal.sample_at(t, FADE_END, reduced)
+	var at:=_god.global_position if not _settled else _floor_anchor
+	var witness: Vector3 = _game.player.global_position-at
+	witness.y=0.
+	if reduced:
+		# Two STILL poses of the identical native model. Accessibility can
+		# finish a partial shrink, but never grows it back into a giant.
+		var shot := 2 if t>=CAT_AT_TIME or _visual_scale<.999 else 0
+		if shot!=_shot:
+			_shot=shot;_ghost.hide();_god.visible=true;_kitten.visible=false
+			if shot==0:
+				_shrink(SHRINK_BEGIN,true)
+				_game.camera_rig.showcase(at+witness.limit_length(7.5)*.24+Vector3.UP*maxf(.7,_terminal_bounds.size.y*.48),15.8,true)
+			else:
+				_shrink(FADE_END,true)
+				_game.camera_rig.showcase(_floor_anchor+_land_shift+Vector3.UP*(_floor_delta+maxf(.12,_terminal_bounds.size.y*_target_scale*.48)),KITTY_BOOM,true)
+	else:
+		if t<SHRINK_BEGIN:
+			_shot=0
+			_god.visible=true;_kitten.visible=false
+			_game.camera_rig.showcase(at+witness.limit_length(7.5)*.29+Vector3.UP*1.15,15.8)
+		else:
+			_shrink(t)
+			_shot=2 if t>=MORPH_END else 0
+			var u:=smoothstep(SHRINK_BEGIN,MORPH_END,t)
+			var centre:=_floor_anchor+_land_shift*u
+			centre.y+=_floor_delta+_terminal_bounds.size.y*_visual_scale*.48
+			var focus:=centre+witness.limit_length(7.5)*.29*(1.-u)
+			var boom:=exp(lerpf(log(15.8),log(KITTY_BOOM),u))
+			var progress:=clampf((t-SHRINK_BEGIN)/(MORPH_END-SHRINK_BEGIN),0.,1.)
+			var derivative:=6.*progress*(1.-progress)/(MORPH_END-SHRINK_BEGIN)
+			var velocity:=boom*log(KITTY_BOOM/15.8)*derivative
+			boom=clampf(boom+velocity/maxf(.1,_game.camera_rig.showcase_smoothing),KITTY_BOOM,15.8)
+			_game.camera_rig.showcase(focus,boom)
+			if t>=MORPH_END:_cat.gesture(t-MORPH_END)
+	var polish_near:bool=not reduced and _settled and _game.camera_rig.current_boom()<=7.0 and Accessibility.graphics_enabled(&"graphics_shadows")
+	if polish_near:_fit_near_shadows()
+	else:_restore_shadows()
 
 func _reveal()->void:
 	if _revealed:return
@@ -232,7 +417,19 @@ func skip()->void:
 	if done or get_tree().paused:return
 	done=true
 	_restore_shadows()
+	if not _settled:
+		_quiet_fall()
+		_prelift(SHRINK_BEGIN)
+		_settle()
 	_reveal();_restore()
+	_shrink(FADE_END,true)
+	_ghost.hide()
+	# No swap or duplicate: reparent the original visible BossModel and
+	# show the normal proxy in the same synchronous call. The actual model
+	# remains the same instance and the same mesh/skin through its lifespan.
+	_cat.adopt(_god,_target_scale,_curse_materials,_quiet_modifiers,_floor_anchor.y+_floor_delta-_kitten.global_position.y-RenderedFloor.CLEARANCE)
+	_adopted=true
+	_kitten.show()
 	hide();set_process(false);set_process_input(false)
 	finished.emit()
 	queue_free()

@@ -44,6 +44,7 @@ func _ready() -> void:
 	_spawn_run = RunState.run_number
 	health.max_hp = Balance.LUNAR_GUARDIAN_HP
 	health.hp = health.max_hp
+	health.default_impact.connect(AudioManager.play_boss_impact)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	RunState.run_started.connect(_on_run_started)
@@ -320,7 +321,6 @@ func _on_damaged(amount: int, remaining: int, _source: Node) -> void:
 	Events.damage_number.emit(global_position+Vector3.UP*Balance.LUNAR_GUARDIAN_HEIGHT,amount,Palette.DAMAGE_BOSS)
 	Events.camera_shake.emit(.18)
 	Events.hit_stop.emit(Balance.HIT_STOP_SMALL_MS)
-	AudioManager.play("boss_hit")
 	# Health.damaged is emitted only after a real accepted hit. Merely
 	# querying HP, healing, rejected i-frame hits or a preview cannot open
 	# the rhythm. Do not recolour, retarget, shorten or accelerate this wave.

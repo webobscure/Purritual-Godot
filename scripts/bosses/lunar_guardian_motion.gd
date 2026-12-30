@@ -140,8 +140,108 @@ func _pose(delta:float)->void:
 			if absf(correction)<.004:break
 			target.y+=clampf(correction,-.14,.14);_solve(i,target)
 
+# Only the accepted native skin consumes these display transforms. The
+# original encounter rig, collision/facing and marker remain unmodified.
+const RELEASE_REST_S := 1.65
+const REST_ENTRY_S := .20
+var release_from: Array[Transform3D] = []
+
+# Fold in the sagittal plane. Using an unconstrained quaternion at near-
+# closed knees can corkscrew an otherwise correct elbow around its long axis.
+func _fold_leg(i:int,goal:Vector3) -> void:
+	var local:=rig.to_local(goal)-upper[i].position
+	var knee:=lower[i].position
+	var pad:=pad_local[i]
+	var target:=Vector2(local.z,-local.y)
+	var rest_k:=Vector2(knee.z,-knee.y);var rest_p:=Vector2(pad.z,-pad.y)
+	var l1:=rest_k.length();var l2:=rest_p.length()
+	var d:=clampf(target.length(),absf(l1-l2)+.002,l1+l2-.002)
+	var direction:=target.normalized()
+	var along:float=(l1*l1-l2*l2+d*d)/(2.*d)
+	var bend:=sqrt(maxf(0.,l1*l1-along*along))*(-1. if i<2 else 1.)
+	var pivot:=direction*along+Vector2(-direction.y,direction.x)*bend
+	var shin:=direction*d-pivot
+	var a:=atan2(knee.z,-knee.y)-atan2(pivot.x,pivot.y)
+	upper[i].rotation=Vector3(a,0.,0.)
+	lower[i].rotation=Vector3(atan2(pad.z,-pad.y)-atan2(shin.x,shin.y)-a,0.,0.)
+
+func _sternal_release(age: float) -> void:
+	var skin: RefCounted = skin_ref.get_ref()
+	if skin == null: return
+	if release_from.is_empty():
+		for node in display: release_from.append(node.transform)
+	if age <= REST_ENTRY_S:
+		# Move continuously from the actual attack/turn to a four-paw
+		# neutral support without changing any mesh or binding.
+		var a:=smoothstep(0.,REST_ENTRY_S,age)
+		for i in display.size():
+			var native:=Transform3D(Basis.IDENTITY,rest_local[i].origin)
+			if i==0:native.origin=Vector3.ZERO
+			display[i].transform=release_from[i].interpolate_with(native,a)
+		active=false;tracked=false;transition_remaining=0.
+		return
+	var h := smoothstep(REST_ENTRY_S,1.0,age)
+	var f := smoothstep(.49,1.54,age)
+	var settle := smoothstep(.72,RELEASE_REST_S,age)
+	var entry := smoothstep(REST_ENTRY_S,.36,age)
+	for i in display.size(): display[i].transform=Transform3D(Basis.IDENTITY,rest_local[i].origin)
+	# Russian Blue settles in an elongated, relaxed sphinx rest. Haunches
+	# first, then its forearms reach along the floor; every support changes
+	# on a slightly different beat. Nothing changes the encounter rig.
+	rig.position=Vector3(0.,-.075*entry-1.30*(.51*h+.49*f),.055*(h-f))
+	rig.rotation=Vector3(.17*(h-f)-.025*f,0.,0.)
+	rig.scale=Vector3.ONE
+	head.rotation.x=-.055*settle
+	tail[0].rotation=Vector3(.25*settle,-.59*smoothstep(.22,1.43,age),-.025*settle)
+	tail[1].rotation=Vector3(.12*settle,-.47*smoothstep(.40,1.59,age),.018*settle)
+	mix=1.;active=false;tracked=false;transition_remaining=0.
+	for i in 4:
+		var start:float=[.40,.53,.23,.30][i]
+		var finish:float=[.91,1.03,.54,.64][i]
+		var u:=clampf((age-start)/(finish-start),0.,1.)
+		var reach:=smoothstep(0.,1.,u)
+		var side:float=-1. if i%2==0 else 1.
+		# Paired forepads in a relaxed sphinx rest extend beyond the lower
+		# breast silhouette. Hinds remain compact and do not splay.
+		var forward:float=(-.355 if i==0 else -.335) if i<2 else -.32
+		var goal:=model.to_global(rest_paws[i]+Vector3(-side*.045*reach,0.,forward*reach))
+		# Visible fore scapula settles posteriorly as the paws reach forward;
+		# hinds fold under their flank. A small lift makes a real step instead
+		# of dragging all four paws along the stone.
+		upper[i].position.z+=(.14 if i<2 else -.09)*f
+		upper[i].position.x-=side*.045*reach
+		if i<2:upper[i].position.y+=.075*f
+		# The true weighted breast also supports the resting body. Its
+		# final floor correction previously left fore toes ~10mm high at
+		# adult scale. Adjust only lower-arm articulation, not torso/root.
+		var wanted := model.global_position.y+lerpf(rest_paws[i].y-.09,.006,entry)+sin(PI*u)*(.085 if i<2 else .055)-(.064*settle if i<2 else 0.)
+		for _pass in 9:
+			_fold_leg(i,goal)
+			var error:=wanted-float(skin.pad_y(i,lower[i].global_transform))
+			if absf(error)<.00008:break
+			goal.y+=clampf(error,-.26,.26)
+		# The two-bone fitted skin contains a broad, mixed elbow strip.
+		# Solving a marker alone can put that strip beneath the real toes,
+		# lifting every paw when the native skin is floor-anchored. As the
+		# chest settles, glide the fore scapula up into the low shoulder
+		# and relax the wrist/forearm down; flex the tucked hinds a little.
+		# This was verified on the actual weighted distal skin, not tips.
+		var relax:=smoothstep(.88,RELEASE_REST_S,age)
+		if i<2:
+			upper[i].position.y+=.15*relax
+			upper[i].rotate_x(-.075*relax)
+			lower[i].rotate_x(-.23*relax)
+		else:
+			upper[i].position.y-=.065*relax
+			upper[i].rotate_x(-.03*relax)
+		for n in [i+2,i+6]:
+			display[n].transform=Transform3D(Basis.IDENTITY,rest_local[n].origin).interpolate_with(display[n].transform,entry)
+
 func step(state:String,delta:float)->Array[Transform3D]:
-	var eligible:bool=is_instance_valid(model._walking_body) and state in [BossModel.STATE_IDLE,BossModel.STATE_CHASE]
+	if state == BossModel.STATE_DEFEAT:
+		_sternal_release(model._age);last_state=state
+		return _world_pose()
+	var eligible:bool=not model._freed_visual and is_instance_valid(model._walking_body) and state in [BossModel.STATE_IDLE,BossModel.STATE_CHASE]
 	if not eligible:
 		_leave(state,delta);last_state=state
 		return _world_pose()

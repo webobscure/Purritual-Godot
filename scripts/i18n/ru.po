@@ -2573,6 +2573,18 @@ msgstr "Адаптация для PURRITUAL: низкополигональна�
 msgid "Original source textures and materials were not used."
 msgstr "Исходные текстуры и материалы не использовались."
 
+msgid "Veiled Oracle model — source and modification"
+msgstr "Модель Сокрытого Оракула — источник и изменения"
+
+msgid "Adapted for PURRITUAL: approved derived geometry reshaped into an adult Sphynx, upright ears and bare tail, geometric skin folds, original charcoal-slate skin and pore maps, dark olive irises with slit pupils, and a 35-bone rig preserving nine legacy visual drives."
+msgstr "Адаптация для PURRITUAL: производная геометрия переработана в модель взрослого сфинкса, стоячие уши и бесшёрстный хвост, геометрические складки кожи, оригинальные угольно-сланцевые карты кожи и пор, тёмно-оливковые радужки с узкими зрачками, скелет из 35 костей с сохранением девяти прежних опор анимации."
+
+msgid "Bengal Huntress model — source and modification"
+msgstr "Модель Бенгальской охотницы — источник и изменения"
+
+msgid "Adapted for PURRITUAL: authorized derivative geometry reshaped into an adult Bengal, original smoke rosette coat, amber eyes and whiskers, 35-bone articulated rig and newly authored visual motion."
+msgstr "Адаптация для PURRITUAL: разрешённая производная геометрия переработана в модель взрослой бенгальской кошки, оригинальный дымчатый окрас с розетками, янтарные глаза и усы, скелет из 35 костей и новая визуальная анимация."
+
 msgid "Other project-created assets: environments, procedural effects, cultist, enemy and remaining original boss art, UI and original synthesized sounds."
 msgstr "Другие оригинальные материалы проекта: окружение, процедурные эффекты, модели культиста, врагов и остальных оригинальных боссов, интерфейс и синтезированные звуки."
 

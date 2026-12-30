@@ -167,10 +167,46 @@ def continuous_lunar_import_contract():
         reject(name,[],{})
     print("PASS: exact continuous Lunar role remap paths and magic; alias, wrong hash/header, missing/duplicate target rejected; standing Fold policy retained.")
 
+def standing_oracle_import_contract():
+    import hashlib
+    spec = importlib.util.spec_from_file_location("packed_audit", pathlib.Path(__file__).with_name("audit-packed-assets.py"))
+    audit = importlib.util.module_from_spec(spec); spec.loader.exec_module(audit)
+    assert len(audit.STANDING_ORACLE_ART) == 8
+    assert set(audit.STANDING_ORACLE_ART) <= audit.HISTORICAL_MISSING
+    assert len(audit.STANDING_FOLD_ART) == len(audit.LUNAR_CONTINUOUS_ART) == 5
+    assert not set(audit.STANDING_ORACLE_ART) & (set(audit.STANDING_FOLD_ART) | set(audit.LUNAR_CONTINUOUS_ART))
+    assert "assets/models/great_one/oracle/oracle_natural.glb.import" in audit.ASSETS
+    def reject(name, paths, files):
+        try: audit.check_standing_oracle_payload(name, paths, files)
+        except ValueError as exc: assert "standing Oracle" in str(exc), exc
+        else: raise AssertionError(f"Invalid standing Oracle role payload accepted: {name}")
+    name=audit.STANDING_ORACLE_TREE
+    digest=hashlib.md5(('res://'+name.removesuffix('.remap')).encode()).hexdigest()
+    good=f'.godot/exported/123/export-{digest}-oracle_surface_tree.res'
+    audit.check_standing_oracle_payload(name,[good],{good:b'RSRC'})
+    for paths,files in [([],{good:b'RSRC'}),([good],{}),([good],{good:b'GST2'}),([good,good],{good:b'RSRC'}),([good+'X'],{good+'X':b'RSRC'})]:
+        reject(name,paths,files)
+    for name in sorted(set(audit.STANDING_ORACLE_ART)-{name}):
+        source=name.removesuffix(".import")
+        base=pathlib.Path(source).name
+        ext="scn" if name==audit.STANDING_ORACLE_GLTF else "ctex"
+        magic=b"RSCC" if ext=="scn" else b"GST2"
+        digest=hashlib.md5(("res://"+source).encode("utf-8")).hexdigest()
+        target=f".godot/imported/{base}-{digest}.{ext}"
+        other=f".godot/imported/{base}-{'0'*32}.{ext}"
+        audit.check_standing_oracle_payload(name,[target],{target:magic})
+        reject(name,[other],{other:magic})
+        reject(name,[target],{target:b"JUNK"})
+        reject(name,[target],{})
+        reject(name,[target,target],{target:magic})
+        reject(name,[],{})
+    print("PASS: exact standing Oracle role remap paths and magic; alias, wrong hash/header, missing/duplicate target rejected; legacy Oracle, Fold and Lunar policy retained.")
+
 def main():
     material_remap_contract()
     standing_fold_import_contract()
     continuous_lunar_import_contract()
+    standing_oracle_import_contract()
     with tempfile.TemporaryDirectory() as work:
         root = pathlib.Path(work)
         for package in (verifier.LINUX, verifier.WINDOWS, verifier.MACOS):

@@ -65,6 +65,8 @@ func _journey()->void:
 	var fight_camera := root.get_camera_3d()
 	var boss_instance := game._boss_model(boss) as Node3D
 	var world_before := boss_instance.get_world_3d()
+	var native_rows:=_native_rows(boss_instance)
+	if not expect(native_rows.size()>0,"actual boss mesh and Skin identities before the lethal hit"):return
 	var moon: DirectionalLight3D = game.get_node("Lighting/Moonlight")
 	var before_shadow_values := [moon.directional_shadow_max_distance, root.positional_shadow_atlas_size, root.positional_shadow_atlas_quad_0, moon.shadow_enabled,
 		root.positional_shadow_atlas_quad_1, root.positional_shadow_atlas_quad_2, root.positional_shadow_atlas_quad_3]
@@ -80,19 +82,14 @@ func _journey()->void:
 	var instants := [.27,1.30,2.95,4.35,6.65]
 	var snap:RefCounted=game.flow.terminal_snapshot()
 	if not expect(film!=null and snap!=null and game.flow.state_name()=="VICTORY" and film.boss_id==expected and terminal_count==1 and hist.saved==1,"cinematic exists only after one genuine durable outcome"):return
-	if not expect(snap.boss_id==expected and film._god.get_script()==game._boss_model(boss).get_script() and film._cat.boss_id==expected,"same defeated mesh and normal breed model"):return
-	if not expect(film._cat.body.mesh.get_surface_count()>0 and film._cat.skeleton.get_bone_count()>=40 and film._cat.body.get_blend_shape_value(film._cat.body.find_blend_shape_by_name(&"ritual_feline"))==1. and film._cat.pose._ears.size()==2,"real normal feline geometry, head, legs and eyes"):return
+	if not expect(snap.boss_id==expected and film._god==boss_instance and film._cat.boss_id==expected and _same_native(native_rows,boss_instance),"one exact defeated guardian geometry, same scene and resources"):return
 	if not expect(film._god==boss_instance and film._cam==fight_camera and root.get_camera_3d()==fight_camera and not root.disable_3d and film.find_children("*","Viewport",true,false).is_empty(),"real defeated actor and same unoccluded gameplay camera; no separate stage"):return
 	var kitten: Node3D = game._kitten
 	var serial: int = kitten.serial
-	if not expect(film._cat==kitten.get_node("ModelRoot/RestoredBreed") and kitten.get_world_3d()==world_before and film._seal.get_world_3d()==world_before and not kitten.is_physics_processing(),"one real released breed and in-world seal in the original seeded clearing"):return
+	if not expect(film._cat==kitten.get_node("ModelRoot/FreedGuardian") and kitten.get_world_3d()==world_before and film._seal.get_world_3d()==world_before and not kitten.is_physics_processing(),"one ordinary gameplay proxy, hidden C2, same-world ritual seal"):return
 	var original_bits:int=book.profile.bits("boss/"+String(expected))
 	if not expect((original_bits & 8)!=0,"actual defeated-boss bestiary stamp is present before any skip"):return
-	var coat:Material=film._cat.body.get_surface_override_material(0)
-	if expected==&"veiled_oracle":
-		if not expect(coat is ShaderMaterial and coat.shader.resource_path.ends_with("/sphynx_skin.gdshader"),"hairless skin material rather than generic fur"):return
-	if expected==&"briar_regent":
-		if not expect(film._cat.rig.find_children("LynxTuft","MeshInstance3D",true,false).size()==2,"two real rig-following ear tufts"):return
+	if not expect(not kitten.get_node("ModelRoot/Presentation").visible and not kitten.has_node("ModelRoot/RestoredBreed") and boss.collision_layer==0 and boss.collision_mask==0 and not boss.is_physics_processing(),"generic presentation hidden, old accepted-dead collider and AI retired"):return
 	var saved:PackedStringArray=book.profile.durable_milestones()
 	var instance:=film.get_instance_id()
 	events.boss_defeated.emit();await ticks(3)
@@ -129,18 +126,36 @@ func _journey()->void:
 			Input.parse_input_event(e);Input.flush_buffered_events();await ticks(2)
 	else:
 		var frame:=0
-		var start_scale:Vector3=film._god.scale
+		var start_scale:float=film._god.global_basis.x.length()
 		var anatomy_ok:=true
 		var saw_fall:=false
-		var saw_cut:=false
+		var saw_shrink:=false
+		var last_scale:=1.
+		var adult_size_ok:=true
+		var seal_at:Vector3=film._seal.global_position
+		var seal_ok:=true
+		var drew_seal:=false
+		var seal_finished:=false
 		var saw_cat:=false
 		var saw_near_shadows:=false
 		var shadow_preference_ok:=true
 		while is_instance_valid(film) and not film.done and frame<980:
-			anatomy_ok=anatomy_ok and not (film._god.visible and film._cat.visible) and film._god.scale.is_equal_approx(start_scale) and film._cat.scale.is_equal_approx(Vector3.ONE)
-			saw_fall=saw_fall or (film._god.visible and film._god.current_state()=="defeat")
-			saw_cut=saw_cut or (film._shard_insert and not film._god.visible and not film._cat.visible)
-			saw_cat=saw_cat or film._cat.visible
+			var marked:bool=film._seal.is_visible_in_tree()
+			if film._settled:
+				adult_size_ok=adult_size_ok and film._small_body_length>=.40 and film._small_body_length<=.80
+			seal_ok=seal_ok and film._seal.global_position.is_equal_approx(seal_at) and film._seal.global_position.y>.029 and film._seal.global_position.y<.050
+			seal_ok=seal_ok and marked==(not film.reduced and film.age<film.FADE_END) and film._seal.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drew_seal=drew_seal or marked
+			seal_finished=seal_finished or not marked
+			var relative:float=film._god.global_basis.x.length()/start_scale
+			var sc:Vector3=film._god.global_basis.get_scale().abs()
+			anatomy_ok=anatomy_ok and film._god==boss_instance and film._god.is_visible_in_tree() and not kitten.visible and _same_native(native_rows,boss_instance) and not film._shard_insert and film._god_alpha==1. and film._cat_alpha==0.
+			anatomy_ok=anatomy_ok and relative<=last_scale+.001 and relative>0. and absf(sc.x-sc.y)<.0002 and absf(sc.x-sc.z)<.0002
+			last_scale=relative
+			if film.reduced and film._settled:anatomy_ok=anatomy_ok and (absf(relative-1.)<.001 or absf(relative-film._target_scale)<.001)
+			saw_shrink=saw_shrink or relative<.8
+			saw_fall=saw_fall or film._god.current_state()=="defeat"
+			saw_cat=saw_cat or (film._settled and absf(relative-film._target_scale)<.001)
 			saw_near_shadows=saw_near_shadows or film._near_shadow_active
 			shadow_preference_ok=shadow_preference_ok and moon.shadow_enabled==before_shadow_values[3] and root.positional_shadow_atlas_size==before_shadow_values[1] and root.positional_shadow_atlas_quad_1==before_shadow_values[4] and root.positional_shadow_atlas_quad_2==before_shadow_values[5] and root.positional_shadow_atlas_quad_3==before_shadow_values[6]
 			var due: bool = captures<instants.size() and film.age>=instants[captures] if stills else film.age*8.>=captures
@@ -160,19 +175,64 @@ func _journey()->void:
 				if not await click(film._skip):return
 				break
 			await ticks(1); frame+=1
+		if not expect(adult_size_ok,"actual same guardian body measured to adult cat dimensions"):return
+		if not expect(seal_ok and seal_finished and drew_seal==(how!="quiet"),"original five-glyph inscription stays fixed under the same world actor; it ebbs before hand-off, and is omitted for reduced motion"):return
 		if not expect(shadow_preference_ok and saw_near_shadows==(how not in ["shadows_off","quiet"]),"near shadow fitting respects shadows-off and quiet; no shadow enablement toggles"):return
-		if not expect(anatomy_ok and saw_fall and saw_cat and saw_cut==(how!="quiet"),"fixed-size native anatomical fall and restored cat never overlap; only normal mode inserts the in-world seal"):return
+		if not expect(anatomy_ok and saw_fall and saw_cat and saw_shrink,"continuous same-model floor-pivot scale, no visible second animal, quiet uses same two stills"):return
 	await ticks(6)
 	if not expect(beats==["fall","summoned","kitten","release","end"] and game.flow.terminal_snapshot()==snap and terminal_count==1 and hist.saved==1,"one ordered complete release for skip, continue and natural ending; same snapshot"):return
 	if not expect(game.player.control_enabled and not paused and not root.disable_3d and not game.has_node("UnbindingEpilogue") and game.get_node("RunRecap").visible and game._kitten.is_physics_processing(),"released player, same gameplay kitten, recap entry"):return
 	if not expect([moon.directional_shadow_max_distance, root.positional_shadow_atlas_size, root.positional_shadow_atlas_quad_0, moon.shadow_enabled,
 		root.positional_shadow_atlas_quad_1, root.positional_shadow_atlas_quad_2, root.positional_shadow_atlas_quad_3]==before_shadow_values,"exact original light-range and viewport shadow settings after natural end/skip"):return
 	if not expect(game._kitten==kitten and game._kitten.serial==serial and root.get_camera_3d()==fight_camera and not game.camera_rig.is_showcasing() and not game.has_node("BrokenWitnessSeal"),"identical cat instance, camera and world returned, transient seal discarded"):return
-	if not expect(game._kitten.get_node("ModelRoot/RestoredBreed").boss_id==expected and not game._boss_model(boss).visible,"same ordinary breed remains in clearing instead of duplicate visible fallen boss"):return
+	var survivor:Node3D=game._kitten.get_node("ModelRoot/FreedGuardian")
+	if not expect(survivor.boss_id==expected and survivor.guardian==boss_instance and game._boss_model(boss)==null and game._kitten.is_ancestor_of(boss_instance) and _same_native(native_rows,boss_instance) and not game._kitten.get_node("ModelRoot/Presentation").visible,"same real boss model remains as one ordinary gameplay cat after handoff"):return
+	var actual_floor:float=load("res://scripts/presentation/unbinding/visible_geometry.gd").bounds(boss_instance).position.y
+	if not expect(actual_floor>=-.025 and actual_floor<=.035 and boss.collision_layer==0 and boss.collision_mask==0 and not boss.health.is_alive(),"same visible adult-size cat remains grounded and old hostile body disabled"):return
+	if not expect(survivor._floor.rows_count>0,"same native skinned/rigid floor support cache, not a proxy capsule"):return
+	if how=="natural":
+		# Exercise genuine resumed controls and cat AI for enough time to
+		# see the model rise. Auditing the full native geometry independently
+		# prevents a cheap lower-envelope support cache hiding penetration.
+		var floor_ok:=true
+		var start_hp:int=game.player.health.hp
+		for follow in range(18):
+			var diff:Vector3=kitten.global_position-game.player.global_position
+			if Vector2(diff.x,diff.z).length()>.65:movement(diff)
+			else:_stop_moving()
+			await ticks(5)
+			var actual:float=load("res://scripts/presentation/unbinding/visible_geometry.gd").bounds(boss_instance).position.y
+			floor_ok=floor_ok and actual>=-.025 and actual<=.040 and _same_native(native_rows,boss_instance)
+		_stop_moving()
+		if not expect(floor_ok and game.player.health.hp==start_hp and game._kitten==kitten and kitten.serial==serial and terminal_count==1 and hist.saved==1,"actual rise/motion remains on floor and same model, no hostile attack or new victory"):return
 	await key(KEY_TAB)
 	if not expect(game.get_node("RunRecap")._card.visible,"Tab opens ordinary terminal recap"):return
 	print("UNBINDING ",expected," case=",how," logical=",root.get_visible_rect()," frames=",captures)
 	_pass(how)
+
+func _native_rows(model:Node3D)->Array[Dictionary]:
+	var rows:Array[Dictionary]=[]
+	for m in model.find_children("*","MeshInstance3D",true,false):
+		if m.mesh==null or not m.is_visible_in_tree() or m.layers!=(1<<11):continue
+		var name_key:=String(m.name).to_lower()
+		if "collar" in name_key or "sigil" in name_key or "rune" in name_key or "aura" in name_key:continue
+		var sk:=m.get_node_or_null(m.skeleton) as Skeleton3D if m.skin!=null else null
+		var alpha:Array[float]=[]
+		for k in m.mesh.get_surface_count():
+			var mat:Material=m.get_active_material(k)
+			alpha.append(mat.albedo_color.a if mat is BaseMaterial3D else 1.)
+		rows.append({"node":m,"mesh":m.mesh,"skin":m.skin,"skeleton":sk,"alpha":alpha})
+	return rows
+
+func _same_native(rows:Array[Dictionary],model:Node3D)->bool:
+	for row in rows:
+		var m:MeshInstance3D=row.node
+		if not is_instance_valid(m) or not model.is_ancestor_of(m) or not m.is_visible_in_tree() or m.mesh!=row.mesh or m.skin!=row.skin:return false
+		if row.skeleton!=null and m.get_node_or_null(m.skeleton)!=row.skeleton:return false
+		for k in m.mesh.get_surface_count():
+			var mat:Material=m.get_active_material(k)
+			if mat is BaseMaterial3D and absf(mat.albedo_color.a-row.alpha[k])>.0001:return false
+	return true
 
 func _pass(which:String)->void:
 	print("checks: %d    failures: 0\nRESULT: ALL PASS (%s)"%[checks,which]);quit()

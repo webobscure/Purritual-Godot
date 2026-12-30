@@ -22,6 +22,7 @@ var dagger_bonus_provider: Node
 ## Each target may be hit at most once per open window.
 var _already_hit: Array[int] = []
 var _open: bool = false
+var _impact_sent := false
 ## True while this area's own body/area signal is being handled. Godot refuses to change
 ## `monitoring` then, so close() defers that one step (Stage D10-FIX-01: a swipe that kills
 ## the player ends the fight from inside the paw's own signal).
@@ -38,6 +39,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	_already_hit.clear()
+	_impact_sent = false
 	_open = true
 	monitoring = true
 	# Anything already overlapping when the window opens must still be hit, otherwise a
@@ -81,6 +83,7 @@ func _try_hit(node: Node) -> void:
 	_already_hit.append(id)
 	var observe_contact := hit_contact_landed.has_connections()
 	var contact := Transform3D(Basis.IDENTITY, Vector3.INF)
+	var pending := Callable()
 	var contact_run := RunState.run_number
 	var source_body := owner as Node3D
 	var at := source_body.global_position if is_instance_valid(source_body) else global_position
@@ -90,12 +93,17 @@ func _try_hit(node: Node) -> void:
 		if target_body == null:
 			target_body = node as Node3D
 		contact = ImpactContactScript.snapshot(target_body, at, -global_transform.basis.z)
+		pending = ImpactContactScript.capture_surface(target_body, contact)
 	# The bonus shares this Health transaction, including target-side mitigation,
 	# invulnerability and the original actual-amount feedback. Reserve before
 	# invoking any synchronous damage/death listeners; a rejected hit restores it.
 	var provider := dagger_bonus_provider
 	var extra: int = provider.reserve_dagger_bonus(health) if damage > 0 and is_instance_valid(provider) else 0
-	var actual := health.apply_described_damage_amount(damage + extra, owner, attacker_id, wound_kind, attack_run, at)
+	var actual := health.apply_described_damage_amount(damage + extra, owner, attacker_id, wound_kind, attack_run, at, not _impact_sent)
+	if actual > 0:
+		_impact_sent = true
+	if actual > 0 and contact_run == RunState.run_number and (observe_contact or extra > 0):
+		contact = ImpactContactScript.accepted(contact, pending)
 	if extra > 0 and is_instance_valid(provider):
 		provider.finish_dagger_bonus(actual, contact_run, contact.origin)
 	if actual > 0:

@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 var kind: int
 var moment := 0.
 var cinematic := false
+var rest_amount := 0.
 var _ears:Array[int]=[]
 var _ends:Array[int]=[]
 var _head: int
@@ -71,12 +72,15 @@ func _process_modification_with_delta(_dt:float)->void:
 			4: _scale(sk,i,Vector3.ONE*1.10)
 	if kind==0:
 		for i in _ends:_rotate(sk,i,Vector3.RIGHT,1.12)
-	_rotate(sk,_tail,Vector3.RIGHT,-.49)
+	_rotate(sk,_tail,Vector3.RIGHT,-.49*(1.-rest_amount))
 	if kind==2:
 		_scale(sk,_tail,Vector3(1.36,1.,1.36))
 		_scale(sk,_neck,Vector3(1.065,1.,1.065))
 	if Accessibility.reduced:return
 	if cinematic:
+		# Leave the small resting cat calm while the actual fore/hind legs
+		# recover. Breed gestures return after the grounded rise.
+		if rest_amount > .08: return
 		# Stand still on the real idle clip. Stage gestures only rotate
 		# cervical/ear bones; they never translate a foot or the root.
 		var notice:=smoothstep(3.43,4.12,moment)

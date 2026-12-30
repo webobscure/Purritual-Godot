@@ -53,8 +53,26 @@
 /assets/models/great_one/lunar/lunar_guardian_continuous_Lunar_Original_Jade_Iris.png.import
 /assets/models/great_one/export/boss_feline_anatomy.res
 /assets/models/great_one/oracle/oracle_natural.glb*
+# Exact standing Oracle runtime derivative and own maps only; retain legacy Oracle.
+/assets/models/great_one/oracle/standing/oracle_surface_tree.tres
+/assets/models/great_one/oracle/standing/oracle_standing.glb
+/assets/models/great_one/oracle/standing/oracle_standing.glb.import
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_OracleSkin_Albedo.png
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_OracleSkin_Albedo.png.import
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_OracleSkin_Normal.png
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_OracleSkin_Normal.png.import
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_OracleSkin_Roughness.png
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_OracleSkin_Roughness.png.import
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_Oracle_Iris_Albedo.png
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_Oracle_Iris_Albedo.png.import
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_Oracle_Iris_EmissionMask.png
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_Oracle_Iris_EmissionMask.png.import
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_Oracle_Iris_Roughness.png
+/assets/models/great_one/oracle/standing/oracle_standing_PURRITUAL_Original_Oracle_Iris_Roughness.png.import
 /assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png*
 /assets/models/great_one/bengal/bengal_coat.png*
+/assets/models/great_one/bengal/standing/*.glb*
+/assets/models/great_one/bengal/standing/*.png*
 /assets/models/feral_hit/export/feral_hit_ash.glb*
 /assets/models/feral_readability/export/*.glb*
 
@@ -85,3 +103,6 @@
 # Original deterministic terrain density map, no external art.
 /assets/environment/pilgrim/soil_grain.png*
 /assets/environment/pilgrim/arena_chalk.png*
+
+# Original drowned ferryman, separately baked district artwork (private V1.2).
+/assets/models/marsh_lantern/export/ferryman.res

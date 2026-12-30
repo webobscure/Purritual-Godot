@@ -225,11 +225,13 @@ func _strike_segment(a: Vector3, b: Vector3, flight: int) -> void:
 		# Previous segment's origin, not current player position: a real returning
 		# blade approaches a guarded enemy from the other side.
 		var contact := Contact.snapshot(target, a, direction)
+		var pending := Contact.capture_surface(target, contact)
 		var amount: int = _flight_stats["boss_damage" if _phase == "BOSS_FIGHT" else "damage"]
 		var run := _run
 		ledger[id] = true # reserve before synchronous Health callbacks
 		var actual := h.apply_damage_amount(amount, loadout.player, a)
 		if actual > 0 and RunState.run_number == run:
+			contact = Contact.accepted(contact, pending)
 			accepted_hits += 1
 			Events.armament_cue.emit(&"lunar_sickle", true, contact.origin, actual, run)
 			if not is_instance_valid(_effects): _effects = get_tree().get_first_node_in_group("effects")

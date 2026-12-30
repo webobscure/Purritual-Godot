@@ -18,6 +18,7 @@ extends Node3D
 ##     4      2      14      1.15
 ##     5      3      18      1.15         (times the weapon-cooldown stat)
 
+const Contact := preload("res://scripts/presentation/impact_contact.gd")
 const RANGE := 10.0
 const BOSS_RANGE := 16.0
 const SPEED := 13.0
@@ -144,10 +145,19 @@ func _fly(delta: float) -> void:
 		var struck := _struck(b["pos"], target)
 		if struck != null:
 			var h: Health = struck.get_node_or_null("Health")
+			var pending := Callable()
+			var run := RunState.run_number
+			if h != null and struck.is_in_group("boss"):
+				var rim := Contact.snapshot(struck, previous, b["vel"])
+				pending = Contact.capture_surface(struck, rim)
 			var actual := h.apply_damage_amount(b["damage"], player, previous) if h != null else 0
 			if actual > 0:
 				hits += 1
-				_spark(b["pos"], b["vel"], actual)
+				var spark_at: Vector3 = b["pos"]
+				if pending.is_valid() and run == RunState.run_number:
+					var solved: Transform3D = pending.call()
+					spark_at = solved.origin
+				_spark(spark_at, b["vel"], actual)
 			_drop(i)
 		elif b["life"] <= 0.0:
 			var fx := _fx()

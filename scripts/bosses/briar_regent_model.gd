@@ -131,6 +131,7 @@ func _ready() -> void:
 	_rig = _joint(self, "RegentRig", Vector3.ZERO)
 	_head = _joint(_rig, "HeadJoint", Vector3(0,2.95,-1.30))
 	_make_coat(); _make_face(); _make_legs(); _make_tail()
+	_prepare_sternal_articulation()
 	_paw = _joint(_legs[1], "PawTip", Vector3(0,-1.72,-0.44))
 	var shadow := SHADOW.create(2.48,0.64)
 	add_child(shadow); shadow.position = Vector3(0,0.09,0.11)
@@ -393,6 +394,22 @@ func play_state(state: String, duration_ms: float = 0.0) -> void:
 	if state == STATE_HIT: flash_hit()
 
 
+## Only the director's friendly presentation wrapper may thaw the same
+## defeated instance. The combat-facing play_state guard remains terminal.
+func begin_freed_visual()->void:
+	if _state!=STATE_DEFEAT or get_parent()==null or not get_parent().has_meta("freed_guardian"):return
+	_state=STATE_IDLE;_age=0.;_duration=.75;_flash=0.;_fall_floor=0.
+	_sternal_entered=false
+	_checked_walking_body=false;_walking_body=null
+	_rig.transform=Transform3D.IDENTITY
+	_head.position=Vector3(0,2.95,-1.30);_head.rotation=Vector3.ZERO
+	for i in 4:
+		_legs[i].position.y=_hip_heights[i];_legs[i].rotation=Vector3.ZERO
+		var sk:Skeleton3D=_rest_legs[i].sk
+		for bone:int in _rest_legs[i].ids:sk.reset_bone_pose(bone)
+	for tail in _tail:tail.rotation=Vector3.ZERO
+	_fur.emission_enabled=false;_fur.emission_energy_multiplier=0.
+
 func current_state() -> String:
 	return _state
 
@@ -425,8 +442,185 @@ func body_points() -> Array[Vector4]:
 		var pos: Vector3 = node.to_global(entry[1])
 		var scale_v := node.global_transform.basis.get_scale().abs()
 		results.append(Vector4(pos.x,pos.y,pos.z,float(entry[2])*maxf(scale_v.x,maxf(scale_v.y,scale_v.z))))
+	# The old rigid clearance spheres remain authoritative during the hunt.
+	# Only the terminal presentation may add conservative witnesses for
+	# relaxed fore pads extending beyond those original envelopes.
+	if _state==STATE_DEFEAT and _sternal_entered:
+		_append_relaxed_fore_clearance(results)
 	return results
 
+
+func _append_relaxed_fore_clearance(results:Array[Vector4])->void:
+	for i in 2:
+		var mesh:=_legs[i].get_node("Snowshoe") as MeshInstance3D
+		var sk:Skeleton3D=_rest_legs[i].sk
+		var matrices:Array[Transform3D]=[]
+		for j in mesh.skin.get_bind_count():
+			var bone:=mesh.skin.get_bind_bone(j)
+			if bone<0:bone=sk.find_bone(mesh.skin.get_bind_name(j))
+			matrices.append(sk.global_transform*sk.get_bone_global_pose(bone)*mesh.skin.get_bind_pose(j))
+		var surface:Array=mesh.mesh.surface_get_arrays(0)
+		var vertices:PackedVector3Array=surface[Mesh.ARRAY_VERTEX]
+		var bones:PackedInt32Array=surface[Mesh.ARRAY_BONES]
+		var weights:PackedFloat32Array=surface[Mesh.ARRAY_WEIGHTS]
+		var stride:=int(bones.size()/vertices.size())
+		var groups:Dictionary={}
+		for j in vertices.size():
+			var point:=Vector3.ZERO;var total:=0.;var dominant:=0;var largest:=0.
+			for k in stride:
+				var index:=j*stride+k;var weight:=weights[index]
+				if weight<=0.:continue
+				var bind:=bones[index]
+				point+=(matrices[bind]*vertices[j])*weight;total+=weight
+				if weight>largest:largest=weight;dominant=bind
+			if total<=0.:continue
+			point/=total
+			var covered:=false
+			for sphere in results:
+				if point.distance_squared_to(Vector3(sphere.x,sphere.y,sphere.z))<=sphere.w*sphere.w:
+					covered=true;break
+			if covered:continue
+			if not groups.has(dominant):groups[dominant]=[]
+			groups[dominant].append(point)
+		# Separate conservatively bounded groups need no whole-cat inflation.
+		# This is evaluated only if legacy presentation clearance is queried;
+		# never per frame, and never modifies a collision object or skin pose.
+		for group in groups.values():
+			var box:=AABB(group[0],Vector3.ZERO)
+			for point:Vector3 in group:box=box.expand(point)
+			var centre:=box.get_center();var radius:=0.
+			for point:Vector3 in group:radius=maxf(radius,point.distance_to(centre))
+			results.append(Vector4(centre.x,centre.y,centre.z,radius+.006*global_transform.basis.get_scale().abs().length()/sqrt(3.)))
+
+
+const SternalLegs := preload("res://scripts/bosses/legacy_sternal_legs.gd")
+var _rest_legs:Array[Dictionary]=[]
+var _entry_rig:Transform3D
+var _entry_head_at:Vector3
+var _entry_head:Vector3
+var _entry_tail:Array[Vector3]=[]
+var _entry_limb:Array[Transform3D]=[]
+var _rest_goals:Array[Vector3]=[]
+var _entry_goals:Array[Vector3]=[]
+var _brush_contact:Array=[]
+var _sternal_entered:=false
+
+func _prepare_sternal_articulation()->void:
+	# Same visible mesh/skin objects from spawn, the lethal hit, all of the
+	# shrinking shot, and the later friendly cat. Identity bones reproduce
+	# unchanged rigid geometry during the hunt; no runtime mesh replacement.
+	for segment in _tail.size():
+		var t:=_tail[segment]
+		for mesh:MeshInstance3D in t.get_children().filter(func(n):return n is MeshInstance3D):
+			for i in mesh.mesh.get_surface_count():
+				_brush_contact.append([mesh,mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX],segment])
+	for i in 4:
+		var fore:=i<2;var side:float=-1. if i%2==0 else 1.
+		var j:=_legs[i];var mesh:=j.get_node("Snowshoe") as MeshInstance3D
+		var elbow:=Vector3(side*.07,-.81,.10 if fore else -.19)
+		var ankle:=Vector3(side*.095,-1.69,-.10 if fore else .035)
+		var sk:=Skeleton3D.new();sk.name="FoldArticulation";j.add_child(sk)
+		sk.add_bone("Upper");sk.set_bone_rest(0,Transform3D.IDENTITY);sk.reset_bone_pose(0)
+		var leg:=SternalLegs.chain(sk,0,elbow,ankle)
+		SternalLegs.add_articulation(mesh,sk,[leg],true)
+		_rest_legs.append(leg)
+
+func _begin_sternal() -> void:
+	_sternal_entered=true
+	_entry_rig=_rig.transform;_entry_head=_head.rotation;_entry_head_at=_head.position
+	_entry_tail.clear();_entry_limb.clear();_entry_goals.clear();_rest_goals.clear()
+	for t in _tail:_entry_tail.append(t.rotation)
+	for i in 4:
+		var j:=_legs[i];var mesh:=j.get_node("Snowshoe") as MeshInstance3D
+		var bounds:=mesh.mesh.get_aabb()
+		var leg:=_rest_legs[i]
+		var ankle:Vector3=leg.p
+		_entry_limb.append(j.transform)
+		var current:=(_entry_rig*j.transform)*ankle
+		_entry_goals.append(current)
+		# Rest on the sternum with the fore pads just in front of the ruff.
+		# Each stays near its own shoulder line; no wide active brace.
+		var goal:Vector3=[Vector3(-.70,0,-1.20),Vector3(.68,0,-1.36),
+			Vector3(-.57,0,.98),Vector3(.55,0,1.035)][i]
+		goal.y=ankle.y-bounds.position.y+.003
+		_rest_goals.append(goal)
+
+func _brush_floor(segment:int=-1)->float:
+	var floor_v:=INF
+	var inv:=global_transform.affine_inverse()
+	for item in _brush_contact:
+		if segment>=0 and int(item[2])!=segment:continue
+		var tr:Transform3D=inv*(item[0] as Node3D).global_transform
+		var row:=Vector3(tr.basis.x.y,tr.basis.y.y,tr.basis.z.y)
+		for p:Vector3 in item[1]:floor_v=minf(floor_v,row.dot(p)+tr.origin.y)
+	return floor_v
+
+func _settle_brush_contact()->void:
+	if _brush_floor()>=.003:return
+	var begin:=_tail[0].rotation.x
+	var lo:=begin-.48;var hi:=begin
+	_tail[0].rotation.x=lo
+	if _brush_floor()>=.003:
+		for k in 10:
+			var mid:=.5*(lo+hi);_tail[0].rotation.x=mid
+			if _brush_floor()>=.003:lo=mid
+			else:hi=mid
+	_tail[0].rotation.x=lo
+
+# Rest directions use the actual three curved legacy segments, not a
+# rigid upward plume. The base slopes off the haunch; the broad middle and
+# tip follow a relaxed lateral sweep along the floor beside the cat.
+func _brush_aim(segment:int,dir:Vector3,blend:float)->void:
+	var joint:=_tail[segment]
+	var parent:=joint.get_parent() as Node3D
+	var par_basis:Basis=(global_transform.affine_inverse()*parent.global_transform).basis.orthonormalized()
+	var rest_dir:Vector3=[Vector3(.55,.33,1.12),Vector3(.42,.76,.25),Vector3(-.20,.40,-.55)][segment]
+	var wanted:=Quaternion(rest_dir.normalized(),(par_basis.inverse()*dir).normalized())
+	var from:=Basis.from_euler(_entry_tail[segment]).get_rotation_quaternion()
+	joint.quaternion=from.slerp(wanted,blend).normalized()
+
+func _relax_brush(t:float)->void:
+	var aims:Array[Vector3]=[Vector3(.50,-.28,.96),Vector3(.86,.055,.32),Vector3(.32,-.62,-.62)]
+	for i in _tail.size():
+		var a:=SternalLegs.ease((t-.18-.035*i)/.73)
+		var d:=aims[i]
+		_brush_aim(i,d,a)
+		if a>.001 and _brush_floor(i)<.003:
+			# Raise only the lowest affected segment, not the entire cat
+			# nor the earlier support chain. Preserve lateral curvature.
+			var lo:=0.;var hi:=.85
+			_brush_aim(i,d+Vector3.UP*hi,a)
+			if _brush_floor(i)>=.003:
+				for k in 10:
+					var v:=.5*(lo+hi);_brush_aim(i,d+Vector3.UP*v,a)
+					if _brush_floor(i)>=.003:hi=v
+					else:lo=v
+			_brush_aim(i,d+Vector3.UP*hi,a)
+	# Remaining rare mid-curve brush penetration stays isolated to tail.
+	_settle_brush_contact()
+
+func _sternal(t:float)->void:
+	if not _sternal_entered:_begin_sternal()
+	var pelvis:=SternalLegs.ease((t-.065)/.60);var chest:=SternalLegs.ease((t-.22)/.63)
+	var settle:=SternalLegs.ease((t-.43)/.55)
+	var release:=SternalLegs.ease(t/.30)
+	var pitch:=.25*(pelvis-chest)+.050*settle
+	_rig.position=_entry_rig.origin.lerp(Vector3.ZERO,release)+Vector3.DOWN*(.65*pelvis+.545*chest)
+	_rig.basis=Basis(Vector3.RIGHT,pitch).scaled(_entry_rig.basis.get_scale().lerp(Vector3.ONE,release))
+	_head.position=_entry_head_at+Vector3(0,-.54*settle,-.09*settle)
+	_head.rotation=_entry_head.lerp(Vector3(-.14*chest-.12*settle,.045*settle,0),release)
+	_relax_brush(t)
+	for i in 4:
+		var j:=_legs[i];var leg:=_rest_legs[i]
+		var initial:=_entry_limb[i]
+		j.rotation=Vector3.ZERO
+		j.position.y=lerpf(initial.origin.y,_hip_heights[i],release)
+		var inv:=(_rig.transform*j.transform).affine_inverse()
+		var start:float=[.15,.23,.015,.07][i]
+		var place:=SternalLegs.ease((t-start)/(.41 if i<2 else .32))
+		var goal:=_entry_goals[i].lerp(_rest_goals[i],place)
+		goal.y+=(.11 if i<2 else .082)*sin(PI*place)
+		SternalLegs.pose(leg,inv*goal,i<2,j.position.x,(inv*Vector3(0,0,goal.z)).y,pitch,release,initial.basis.get_rotation_quaternion())
 
 func _process(delta: float) -> void:
 	delta = maxf(0.0,delta)
@@ -461,27 +655,7 @@ func _process(delta: float) -> void:
 			tail_yaw = 0.0
 	var k := 1.0-exp(-18.0*delta)
 	if _state == STATE_DEFEAT:
-		var roll := smoothstep(0.0,1.0,(_age-0.16)/0.82)
-		_rig.scale = Vector3.ONE; _rig.rotation.z = -1.40*roll
-		_head.rotation = Vector3.ZERO
-		for i in _legs.size():
-			_legs[i].rotation = Vector3.ZERO
-			_legs[i].position.y = _hip_heights[i]
-		for tail in _tail: tail.rotation = Vector3.ZERO
-		if _age-delta < 1.01:
-			# Actual vertices, not a guessed root offset: the shoulder/hip meets the
-			# floor throughout the roll, also on the last large-delta frame.
-			_rig.position.y = 0.0
-			var bottom := INF
-			var inv := global_transform.affine_inverse()
-			for entry in _supports:
-				var skin: Node3D = entry[0]
-				var tr := inv*skin.global_transform
-				var row := Vector3(tr.basis.x.y,tr.basis.y.y,tr.basis.z.y)
-				for p: Vector3 in entry[1]:
-					bottom = minf(bottom,row.dot(p)+tr.origin.y)
-			_fall_floor = -bottom
-		_rig.position.y = _fall_floor
+		_sternal(t)
 	else:
 		_rig.position.y = lerpf(_rig.position.y,lift,k)
 		_rig.scale = _rig.scale.lerp(Vector3(1,stretch,1),k)

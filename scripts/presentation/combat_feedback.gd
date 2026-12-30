@@ -6,8 +6,6 @@ extends Node3D
 ##   AttackHitbox.hit_contact_landed  the paw connected (Health accepted the hit):
 ##                               warm sparks and a small mark at the near body rim
 ##   Events.ritual_contact_landed one cold mark for a real cast hit, even in a crowd
-##   Events.enemy_hit_number     an enemy really lost health: its hit tone, rate-limited so a
-##                               sweep through a crowd sounds once, not once per enemy
 ##   Events.enemy_died           an enemy really died (once — Enemy guards it): a ring on the
 ##                               ground in the enemy's own accent, sized by its body, and the
 ##                               death tone. Position, colour and size are copied at once;
@@ -82,7 +80,6 @@ func _ready() -> void:
 	armament_feedback.name = "ArmamentFeedback"
 	add_child(armament_feedback)
 	Accessibility.changed.connect(_sync_edge)
-	Events.enemy_hit_number.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.ritual_contact_landed.connect(_on_ritual_contact)
 
@@ -135,9 +132,6 @@ func _on_paw_contact(at: Vector3, away: Vector3, amount: int, run_number: int) -
 func _on_ritual_contact(at: Vector3, _away: Vector3, run_number: int) -> void:
 	if run_number == RunState.run_number:
 		impact_marks.show_ritual(at)
-
-func _on_enemy_hit(_enemy: Node3D, amount: int) -> void:
-	AudioManager.play("enemy_hit_strong" if amount >= STRONG_AT else "enemy_hit")
 
 func _on_enemy_died(enemy: Node3D, _xp: int) -> void:
 	if not is_instance_valid(enemy):

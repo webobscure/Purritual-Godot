@@ -23,6 +23,7 @@ func _ready() -> void:
 	_build_lectern()
 	_build_footings()
 	_build_sign()
+	health.default_impact.connect(AudioManager.play_enemy_impact)
 	health.damaged.connect(_restore_slate)
 	# Defer until the sibling Player has built its actual cast and attack area.
 	_bind_player.call_deferred()

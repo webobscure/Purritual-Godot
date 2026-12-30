@@ -257,7 +257,7 @@ var _victory_started: bool = false
 var _kitten: Node3D
 var _kitten_layers := {}
 const Unbinding := preload("res://scripts/presentation/unbinding/unbinding.gd")
-const OrdinaryFeline := preload("res://scripts/presentation/unbinding/ordinary_feline.gd")
+const FreedGuardian := preload("res://scripts/presentation/unbinding/freed_guardian.gd")
 
 ## Only the genuine runtime clearing, actual actor and frozen victory snapshot can open
 ## this presentation. Practice, dev shortcuts, staged overrides and reported deaths
@@ -272,9 +272,10 @@ func _unbinding_eligible(boss: Node3D) -> bool:
 
 func _stage_unbinding(boss: Node3D) -> void:
 	var result = flow.terminal_snapshot()
+	_retire_unbound_collision(boss)
 	var film := Unbinding.new()
 	film.name = "UnbindingEpilogue"
-	_prepare_unbinding_kitten(result.boss_id)
+	_prepare_unbinding_kitten(result.boss_id, boss)
 	film.configure(result.boss_id, self, _boss_model(boss), _kitten)
 	film.unveiled.connect(func() -> void: Events.victory_beat.emit("summoned"), CONNECT_ONE_SHOT)
 	film.restored.connect(func() -> void:
@@ -283,45 +284,78 @@ func _stage_unbinding(boss: Node3D) -> void:
 	film.finished.connect(_return_from_unbinding.bind(boss), CONNECT_ONE_SHOT)
 	add_child(film)
 
-func _prepare_unbinding_kitten(id: StringName) -> void:
-	# Hand back the same one ordinary gameplay kitten as in the original sequence.
-	# Its coat, not its definition/serial/ownership or attributes, now depicts the breed.
-	var at: Vector3 = kitten_spot().land
+## The actual Health has already irreversibly entered the ordinary
+## victory. The giant's empty body may no longer collide or tick its AI;
+## its original visual child continues to animate until it is adopted.
+func _retire_unbound_collision(boss:Node3D)->void:
+	assert(_unbinding_eligible(boss))
+	boss.set_physics_process(false)
+	if boss is CharacterBody3D:
+		boss.velocity=Vector3.ZERO
+		boss.collision_layer=0;boss.collision_mask=0
+	for area in boss.find_children("*","Area3D",true,false):
+		area.monitoring=false;area.monitorable=false
+		area.collision_layer=0;area.collision_mask=0
+	for shape in boss.find_children("*","CollisionShape3D",true,false):shape.set_deferred("disabled",true)
+
+func _prepare_unbinding_kitten(id: StringName, boss: Node3D) -> void:
+	# Create the sole normal gameplay proxy as before. Its ordinary picture
+	# stays invisible forever; the exact victorious BossModel is adopted
+	# once, without respawning any visual animal or changing cat authority.
+	var at: Vector3 = unbinding_land(boss.global_position)
 	_kitten = CAT_SCENE.instantiate()
 	_kitten.hide()
 	add_child(_kitten)
 	_kitten.set_physics_process(false)
 	_kitten.global_position = at
 	_kitten.scale = Vector3.ONE * KITTEN_SCALE
-	_kitten.model_root.rotation.y = PI + KITTEN_TURN
+	_kitten.model_root.rotation.y = _boss_model(boss).global_rotation.y
 	var presentation: Node = _kitten.model_root.get_node("Presentation")
-	var coat := OrdinaryFeline.new()
-	coat.name = "RestoredBreed"
-	coat.configure(id)
-	coat.cinematic = true
-	coat.existing_view = presentation.active_view() if presentation.is_rigged() else null
-	if coat.existing_view == null: presentation.hide()
-	_kitten.model_root.add_child(coat)
-	# The existing pit's upper and lower lights use separate render layers.
-	# Show the same living coat in the gentler layer, as in the slice ending.
-	for visual in _kitten.find_children("*", "VisualInstance3D", true, false):
-		_kitten_layers[visual] = visual.layers
-	_set_kitten_layers(func(_v: VisualInstance3D) -> int: return GreatOneModel.FUR_LAYER)
+	presentation.hide()
+	var survivor := FreedGuardian.new()
+	survivor.name = "FreedGuardian"
+	survivor.configure(id,_kitten)
+	_kitten.model_root.add_child(survivor)
 	pit.fade_arcs(ARC_FADE, ARC_FADE_S)
 
-func _return_from_unbinding(boss: Node3D) -> void:
-	var coat: Node3D = _kitten.get_node("ModelRoot/RestoredBreed")
-	coat.cinematic = false
-	coat.pose.cinematic = false
-	coat.show()
+## The freed same-world cat stays exactly where the curse is lifted unless
+## a registered obstruction or the player's body makes that unsafe. Choose
+## the nearest free, lens-clear point, well within a giant cat's footprint.
+## Only the new presentation calls this; legacy trial kitten_spot is intact.
+func unbinding_land(wanted: Vector3) -> Vector3:
+	wanted.y = 0.
+	var radius := maxf(.32, Balance.cat_radius() * KITTEN_SCALE) + .04
+	var best := wanted
+	var best_cost := INF
+	var player_at := player.global_position
+	for ring in 9:
+		for step in (1 if ring==0 else 16):
+			var a := TAU*float(step)/16.
+			var p := wanted+Vector3(cos(a),0.,sin(a))*(.30*ring)
+			if not World.is_free(p,radius):continue
+			var separation := Vector2(p.x-player_at.x,p.z-player_at.z).length()
+			if separation < radius+.44:continue
+			var face := p+Vector3.UP*.28
+			var camera: Vector3 = camera_rig.camera_position_for(face,Unbinding.KITTY_BOOM)
+			var lens := _segment_distance(camera,face,player_at+Vector3.UP*.9)
+			var cost := p.distance_to(wanted) + 2.6*maxf(0.,.76-lens)
+			if cost<best_cost:best_cost=cost;best=p
+		if best_cost < float(ring+1)*.30:break
+	if is_finite(best_cost):return best
+	# Defend against an externally configured crowded scene. The tested
+	# ordinary clearing always has a near point; its legacy safe spot is
+	# preferable to creating a living cat inside a solid obstacle.
+	return kitten_spot().land
+
+func _return_from_unbinding(_boss: Node3D) -> void:
+	var survivor:Node3D = _kitten.model_root.get_node("FreedGuardian")
+	assert(survivor.adopted and is_instance_valid(survivor.guardian))
+	# The exact same visible model is now a child of the moving cat proxy.
+	# No visibility switch to CatPresentation and no corpse remains visible.
 	_kitten.show()
 	_kitten.set_physics_process(true)
-	_set_kitten_layers(func(v: VisualInstance3D) -> int: return _kitten_layers[v])
-	_kitten_layers.clear()
 	camera_rig.release(Accessibility.reduced)
 	pit.fade_arcs(1.0, VICTORY_RETURN_S)
-	var old := _boss_model(boss)
-	if old != null: old.hide()
 	Events.victory_beat.emit("release")
 	Events.victory_beat.emit("end")
 

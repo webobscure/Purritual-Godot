@@ -92,8 +92,11 @@ func initialize(owner:Node3D)->bool:
 		elif skeleton.get_bone_parent(b)!=native_bones[0] and skeleton.get_bone_parent(b)>=0:return _reject()
 	signature=native_signature(art,skeleton)
 	if signature!=EXPECTED_NATIVE_SIGNATURE:return _reject()
-	if not _cache_skin():return _reject()
 	_prepare_materials()
+	# Establish one fitted native skin at construction, before presentation.
+	# The same resources remain mounted through combat, defeat and release.
+	if not _mount_continuous_coat():return _reject()
+	if not _cache_skin():return _reject()
 	motion=Motion.new()
 	if not motion.initialize(model,self):return _reject()
 	# Only after every validation and real native setup succeeds, hide the
@@ -335,19 +338,45 @@ func apply(pose:Array[Transform3D],shift:float)->void:
 		skeleton.set_bone_pose_scale(b,local.basis.get_scale())
 	skeleton.force_update_all_bone_transforms()
 
+# The #104 bank is the same signed native positions, topology, UV, normals,
+# and authored pigment; only weights are fitted around genuine limb joints.
+# Mount once before the accepted visible model enters any state, NEVER on
+# defeat or recovery. The same skin instance/meshes persist through release.
+const RELEASE_COAT = preload("res://scripts/bosses/lunar_sternal_meshes.res")
+var release_coat_active := false
+func _mount_continuous_coat() -> bool:
+	if RELEASE_COAT.nodes.size()!=RELEASE_COAT.meshes.size():return false
+	for i in RELEASE_COAT.nodes.size():
+		var node:=art.get_node_or_null(RELEASE_COAT.nodes[i]) as MeshInstance3D
+		var fitted:ArrayMesh=RELEASE_COAT.meshes[i]
+		if node==null or fitted==null or node.mesh.get_surface_count()!=fitted.get_surface_count():return false
+		var active:Array[Material]=[]
+		for surface in node.mesh.get_surface_count():
+			var a:Array=node.mesh.surface_get_arrays(surface);var b:Array=fitted.surface_get_arrays(surface)
+			for channel in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_INDEX]:
+				if a[channel]!=b[channel]:return false
+			active.append(node.get_active_material(surface))
+		node.mesh=fitted
+		for surface in active.size():node.set_surface_override_material(surface,active[surface])
+	release_coat_active=true
+	return true
+
 func update(delta:float)->void:
 	if not is_instance_valid(art) or not model.is_visible_in_tree():return
 	var state:String=model.current_state()
 	if settled and state=="defeat":return
 	var pose:Array[Transform3D]=motion.step(state,delta)
-	var low:=floor_world_y(pose)
+	# Always evaluate the actual identical native skin, including fur and
+	# mixed rows. The resting posture cannot hide a clipping body behind
+	# an artificially grounded paw sample.
+	var low:float=floor_world_y(pose)
 	if not is_finite(low):return
-	var desired:=model.global_position.y+.006
+	var desired:=model.global_position.y+.006*(maxf(.01,model.global_basis.get_scale().abs().y) if model._freed_visual else 1.)
 	# Skinned fur/face and coat determine actual contact, including terminal
-	# collision-free side. The original hidden rig/markers/spheres remain
+	# sternal release. The original hidden rig/markers/spheres remain
 	# byte/path-identical. No vertical translation of the gameplay actor.
 	var delta_y:=desired-low
 	if motion.active:delta_y=maxf(0.,delta_y)
 	last_floor_shift=delta_y;last_visible_floor=low+delta_y
 	apply(pose,delta_y)
-	settled=state=="defeat" and model._fall_done
+	settled=state=="defeat" and model._age>=Motion.RELEASE_REST_S

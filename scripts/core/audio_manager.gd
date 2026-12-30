@@ -1,12 +1,5 @@
 extends Node
-## Placeholder audio.
-##
-## No external files are downloaded — every sound is generated at load time into an
-## AudioStreamWAV. They are crude on purpose: the architecture is the deliverable, the
-## tones only prove the events fire at the right moments.
-##
-## Replacing them later means swapping the stream on one line per event and deleting the
-## generator; no call site changes.
+## Game event mixer. All one-shots are built once from local PCM generators.
 ##
 ## Voices (Stage D5-A). The pool is small and fixed, so what plays is decided by priority:
 ## a sound takes an idle voice; with none idle it may take the voice of a sound of lower
@@ -16,6 +9,7 @@ extends Node
 ## held key cannot fill the pool with one tone. Dropping is silent and costs nothing.
 
 const SAMPLE_RATE := 22050
+const CombatSfx := preload("res://scripts/audio/combat_sfx.gd")
 const WarningSfx := preload("res://scripts/audio/hostile_warning_sfx.gd")
 
 # Only routing and bus gains are settings. Never silence the event dispatcher
@@ -112,12 +106,13 @@ const RULES := {
 	"player_hit": [Priority.MEDIUM, 2, 80],
 	"boss_hit": [Priority.MEDIUM, 2, 60],
 	"boss_swipe": [Priority.MEDIUM, 1, 0],
+	"ritual_hit": [Priority.MEDIUM, 1, 120],
 	"ritual_cast": [Priority.MEDIUM, 1, 120], # one sound on the committed manual release
 	"leash_windup": [Priority.MEDIUM, 1, 0],
 	"catch_reach": [Priority.MEDIUM, 1, 60],
 	"decoy_fade": [Priority.MEDIUM, 1, 0],
 	# LOW — the constant and the repeated.
-	"player_attack": [Priority.LOW, 2, 90],          # the auto attack, several times a second
+	"player_attack": [Priority.LOW, 2, 160],         # the auto attack, several times a second
 	"leash_refuse": [Priority.LOW, 1, 250],
 	"catch_miss": [Priority.LOW, 1, 300],
 	# Stage D5-C combat: a sweep through a crowd sounds once, never once per enemy.
@@ -176,9 +171,19 @@ func _connect_events() -> void:
 	Events.cat_sacrificed.connect(func(_c: Node3D, _e: int) -> void: play("ritual_accept"))
 	Events.ritual_stage_reached.connect(func(_s: int) -> void: play_environment("ritual_pulse"))
 	Events.boss_summon_started.connect(func() -> void: play_environment("boss_summon"))
-	Events.boss_defeated.connect(func() -> void: play("boss_defeat"))
+	Events.ritual_contact_landed.connect(_on_ritual_contact)
 	RunState.run_started.connect(_clear_warning_voices)
 	Events.level_state_changed.connect(_warning_phase_changed)
+
+func _on_ritual_contact(_at: Vector3, _away: Vector3, run: int) -> void:
+	if run == RunState.run_number:
+		play("ritual_hit")
+
+func play_enemy_impact(amount: int) -> void:
+	play("enemy_hit_strong" if amount >= CombatFeedback.STRONG_AT else "enemy_hit")
+
+func play_boss_impact(_amount: int) -> void:
+	play("boss_hit")
 
 ## Eight voices at -12 dB each can still sum past full scale; a limiter on the master
 ## keeps a crowded moment from clipping. Added once, at runtime: no bus layout file.
@@ -379,15 +384,11 @@ func _build_bank() -> void:
 	_bank["leash_windup"] = _tone(260.0, 0.22, 0.22, 160.0)
 	_bank["leash_bind"] = _tone(540.0, 0.28, 0.3, -200.0)
 	_bank["leash_refuse"] = _tone(130.0, 0.07, 0.16, -30.0)
-	_bank["player_attack"] = _tone(420.0, 0.07, 0.55, -900.0)
-	_bank["player_hit"]    = _noise(0.16, 0.7, 260.0)
 	_bank["cat_meow"]      = _tone(620.0, 0.22, 0.45, 340.0)
 	_bank["cat_throw"]     = _tone(300.0, 0.14, 0.4, 500.0)
 	_bank["ritual_accept"] = _tone(180.0, 0.45, 0.5, 240.0)
 	_bank["ritual_pulse"]  = _tone(96.0, 0.6, 0.5, 40.0)
 	_bank["boss_summon"]   = _tone(58.0, 1.8, 0.6, 26.0)
-	_bank["boss_swipe"]    = _noise(0.22, 0.55, 900.0)
-	_bank["boss_hit"]      = _tone(150.0, 0.10, 0.5, -400.0)
 	_bank["boss_defeat"]   = _tone(200.0, 1.4, 0.55, -140.0)
 	_bank["victory"]       = _tone(523.0, 0.9, 0.45, 180.0)
 	# Stage D5-A: the catch's reach and miss, and the Decoy dissolving.
@@ -399,11 +400,8 @@ func _build_bank() -> void:
 	_bank["blessing_cue"]  = _mix(_tone(392.0, 0.9, 0.34, 196.0), _tone(98.0, 0.9, 0.3, 30.0))
 	# Stage D5-C: a struck enemy (a dull knock; heavier for a strong hit), an enemy dying (a
 	# soft falling pop), a bolt leaving the hand (a thin cold chirp).
-	_bank["enemy_hit"]        = _noise(0.06, 0.35, 1400.0)
-	_bank["enemy_hit_strong"] = _mix(_noise(0.09, 0.4, 900.0), _tone(170.0, 0.09, 0.25, -60.0))
 	_bank["enemy_death"]      = _tone(300.0, 0.16, 0.3, -210.0)
 	_bank["bolt_cast"]        = _tone(1180.0, 0.07, 0.12, 380.0)
-	_bank["ritual_cast"]      = _ritual_cast_sound()
 	_bank["harmony_ready"] = _mix(_tone(880.0, 0.12, 0.18, -60.0), _tone(660.0, 0.30, 0.16, -40.0))
 
 	_bank["lunar_sickle_release"] = _armament_sfx(0, false)
@@ -412,6 +410,7 @@ func _build_bank() -> void:
 	_bank["pilgrim_censer_hit"] = _armament_sfx(1, true)
 	_bank["bell_of_the_vow_release"] = _armament_sfx(2, false)
 	_bank["bell_of_the_vow_hit"] = _armament_sfx(2, true)
+	_bank.merge(CombatSfx.build(SAMPLE_RATE))
 	_bank.merge(WarningSfx.build(SAMPLE_RATE))
 
 ## Six short one-shot sound effects (not music or a sequence of notes): airy
@@ -448,32 +447,6 @@ func _armament_sfx(style: int, accepted: bool) -> AudioStreamWAV:
 		_write_s16(data, i, sample * envelope * onset)
 	return _wav(data)
 
-## Short dry spectral whoosh: a descending impact and a filtered breath, not a second
-## bolt chirp or a long ritual-completion sound. Built once, using a local RNG so no
-## gameplay or global random stream changes.
-func _ritual_cast_sound() -> AudioStreamWAV:
-	var count := int(SAMPLE_RATE * 0.24)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 152026
-	var phase := 0.0
-	var shimmer_phase := 0.0
-	var low := 0.0
-	for i in count:
-		var t := float(i) / float(count)
-		var onset := minf(1.0, float(i) / (SAMPLE_RATE * 0.006))
-		var tail := pow(1.0 - t, 2.7)
-		phase += TAU * lerpf(258.0, 98.0, t * t) / SAMPLE_RATE
-		shimmer_phase += TAU * lerpf(920.0, 370.0, t) / SAMPLE_RATE
-		var white := rng.randf_range(-1.0, 1.0)
-		low = lerpf(low, white, 0.13)
-		var air := (white - low) * 0.20 * pow(1.0 - t, 1.4)
-		var thump := sin(phase) * 0.30 * tail
-		var shimmer := sin(shimmer_phase + sin(phase) * 0.9) * 0.13 * tail
-		_write_s16(data, i, (thump + shimmer + air) * onset)
-	return _wav(data)
-
 ## A decaying sine that slides from `freq` by `slide` Hz over its life.
 func _tone(freq: float, seconds: float, gain: float, slide: float) -> AudioStreamWAV:
 	var count := int(SAMPLE_RATE * seconds)
@@ -498,21 +471,6 @@ func _mix(a: AudioStreamWAV, b: AudioStreamWAV) -> AudioStreamWAV:
 		var va := a.data.decode_s16(i * 2) if i * 2 < a.data.size() else 0
 		var vb := b.data.decode_s16(i * 2) if i * 2 < b.data.size() else 0
 		_write_s16(data, i, float(va + vb) / 32767.0)
-	return _wav(data)
-
-## Filtered noise, for impacts.
-func _noise(seconds: float, gain: float, brightness: float) -> AudioStreamWAV:
-	var count := int(SAMPLE_RATE * seconds)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var last := 0.0
-	var k: float = clampf(brightness / float(SAMPLE_RATE), 0.0, 1.0)
-	for i in range(count):
-		var t := float(i) / float(count)
-		var white := randf() * 2.0 - 1.0
-		last = lerpf(last, white, k)
-		var envelope := pow(1.0 - t, 3.0)
-		_write_s16(data, i, last * envelope * gain)
 	return _wav(data)
 
 func _write_s16(data: PackedByteArray, index: int, value: float) -> void:

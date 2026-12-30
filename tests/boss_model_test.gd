@@ -297,6 +297,8 @@ func _check_seam() -> void:
 
 	_step(model, 0.5)
 	var rest_tip := model.paw_tip_position()
+	var hips_id := model._skeleton.find_bone("Hips")
+	var standing_hip_y := model._skeleton.get_bone_global_pose(hips_id).origin.y
 
 	# Phase 3's telegraph: the same clip, played faster, must finish in exactly 560 ms.
 	var fast := float(Balance.PHASES[2]["telegraph_ms"])
@@ -347,7 +349,13 @@ func _check_seam() -> void:
 	var down_b := model.paw_tip_position()
 	check("the defeat collapse holds its final pose", down_a.distance_to(down_b) < 0.001,
 		"drift %.4f m" % down_a.distance_to(down_b))
-	check("the collapse actually moved the boss", down_a.distance_to(rest_tip) > 0.5,
+	if model._using_standing:
+		var rest_step := model.to_local(down_a) - model.to_local(rest_tip)
+		# A quiet, deliberate reaching step is required for the lowered
+		# sternum; the old entirely planted stance hid both forepaws.
+		# The separate native full-skin fixture checks actual floor contact.
+		check("the standing boss reaches a forepaw into the lowered rest and stays quiet", standing_hip_y-model._skeleton.get_bone_global_pose(hips_id).origin.y>1.3 and rest_step.z < -.25 and rest_step.z > -.62 and absf(rest_step.x)<.12 and absf(rest_step.y)<.22, "local step %s" % rest_step)
+	else: check("legacy collapse actually moved the boss", down_a.distance_to(rest_tip) > 0.5,
 		"%.2f m from rest" % down_a.distance_to(rest_tip))
 
 func _step(model: GreatOneModel, seconds: float) -> void:

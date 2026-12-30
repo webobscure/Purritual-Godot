@@ -230,7 +230,7 @@ func _journey() -> void:
 	var carry_speed:float=p.move_speed()*p._carry_factor()
 	if not expect(carry_speed<base_speed and is_equal_approx(base_speed,balance.player_speed()) and await _spawn_boss() and p.is_carrying(),"real normal summon/LevelFlow selects released model by trial override, stock heavy carrying intact (%.2fm/s vs %.2f)"%[carry_speed,base_speed]):return
 	var hud:Node=main.get_node("HUD")
-	if not expect(boss.health.hp==balance.BENGAL_HP and boss._model!=null and boss._model.get_script().resource_path.ends_with("bengal_huntress_model.gd") and hud.boss_bar.value==balance.BENGAL_HP and hud.boss_name.tr(hud.boss_name.text)==("БЕНГАЛЬСКАЯ ОХОТНИЦА" if requested_language=="ru" else "THE BENGAL HUNTRESS"),"actual health, original model and localized boss plate"):return
+	if not expect(boss.health.hp==balance.BENGAL_HP and boss._model!=null and boss._model.get_script().resource_path.ends_with("bengal_huntress_native.gd") and boss._model.native_ok and hud.boss_bar.value==balance.BENGAL_HP and hud.boss_name.tr(hud.boss_name.text)==("БЕНГАЛЬСКАЯ ОХОТНИЦА" if requested_language=="ru" else "THE BENGAL HUNTRESS"),"actual health, signed native Bengal model and localized boss plate"):return
 	if not expect(await _wait_commit(0), "natural first approach commits real jump windup"):return
 	var landing:Vector3=boss._landing
 	var before_hp:int=p.health.hp

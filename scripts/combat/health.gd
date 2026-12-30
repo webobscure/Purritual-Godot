@@ -6,6 +6,9 @@ extends Node
 ## Value-only provenance at acceptance, before a damaged/died listener can end the run.
 ## A generic, unannotated hit is still a real wound, not the previous attacker's hit.
 signal wound_accepted(attacker_id: StringName, kind: StringName, attack_run: int)
+## Optional default impact feedback. A fan or sweep may own a shared impact
+## across receivers. Every accepted wound still emits damaged independently.
+signal default_impact(amount: int)
 signal damaged(amount: int, remaining: int, source: Node)
 ## Amount stopped by an accepted hit's target-side modifier, not a rejected hit.
 signal damage_mitigated(saved: int)
@@ -42,8 +45,8 @@ func fraction() -> float:
 
 ## Returns true when the hit actually landed. Callers use the return value rather than
 ## assuming, so i-frames cannot be bypassed by an attack that forgot to check.
-func apply_damage(amount: int, source: Node = null, origin: Vector3 = Vector3.INF) -> bool:
-	return apply_damage_amount(amount, source, origin) > 0
+func apply_damage(amount: int, source: Node = null, origin: Vector3 = Vector3.INF, default_feedback := true) -> bool:
+	return apply_damage_amount(amount, source, origin, default_feedback) > 0
 
 ## Same health gate and signal contract; attack sites supply stable, untranslated values.
 func apply_described_damage(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int, origin: Vector3 = Vector3.INF) -> bool:
@@ -51,10 +54,10 @@ func apply_described_damage(amount: int, source: Node, attacker_id: StringName, 
 
 ## The accepted amount is returned as a value, not mutable "last damage" state
 ## which could be overwritten by a synchronous secondary wound.
-func apply_damage_amount(amount: int, source: Node = null, origin: Vector3 = Vector3.INF) -> int:
-	return apply_described_damage_amount(amount, source, &"", &"unattributed", -1, origin)
+func apply_damage_amount(amount: int, source: Node = null, origin: Vector3 = Vector3.INF, default_feedback := true) -> int:
+	return apply_described_damage_amount(amount, source, &"", &"unattributed", -1, origin, default_feedback)
 
-func apply_described_damage_amount(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int, origin: Vector3 = Vector3.INF) -> int:
+func apply_described_damage_amount(amount: int, source: Node, attacker_id: StringName, kind: StringName, attack_run: int, origin: Vector3 = Vector3.INF, default_feedback := true) -> int:
 	if not is_alive() or is_invulnerable() or amount <= 0:
 		return 0
 	var actual := amount
@@ -67,6 +70,8 @@ func apply_described_damage_amount(amount: int, source: Node, attacker_id: Strin
 	wound_accepted.emit(attacker_id, kind, attack_run)
 	if actual < amount:
 		damage_mitigated.emit(amount - actual)
+	if default_feedback:
+		default_impact.emit(actual)
 	damaged.emit(actual, hp, source)
 	if hp == 0:
 		died.emit()

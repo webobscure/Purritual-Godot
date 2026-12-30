@@ -211,7 +211,7 @@ func _strike_enemies(at: Vector3, aim: Vector3, cast_run: int, cast_phase: Strin
 		# The first accepted result in the existing stable order owns the mark.
 		# Snapshot before synchronous Health callbacks can move/remove the actor.
 		var contact := ImpactContactScript.snapshot(enemy, at, aim) if not first_contact.origin.is_finite() else first_contact
-		if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player, at) and RunState.run_number == cast_run:
+		if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player, at, false) and RunState.run_number == cast_run:
 			last_hit_count += 1
 			if not first_contact.origin.is_finite():
 				first_contact = contact
@@ -256,7 +256,9 @@ func _strike_single(target: Node3D, h: Health, radius: float, at: Vector3, aim: 
 	if not h.is_alive() or not _overlaps(target.global_position, radius, at, aim):
 		return
 	var contact := ImpactContactScript.snapshot(target, at, aim)
-	if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player, at) and RunState.run_number == cast_run:
+	var pending := ImpactContactScript.capture_surface(target, contact)
+	if h.apply_damage(Balance.RITUAL_CAST_DAMAGE, player, at, false) and RunState.run_number == cast_run:
+		contact = ImpactContactScript.accepted(contact, pending)
 		last_hit_count += 1
 		# A lethal accepted hit may already have changed phase/control;
 		# only a different run invalidates its contact.

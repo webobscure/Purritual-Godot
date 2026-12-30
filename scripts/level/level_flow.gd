@@ -28,6 +28,9 @@ const GREAT_ONE := preload("res://scenes/entities/great_one.tscn")
 
 const BOSS_ROSTER_PATH := "res://scripts/bosses/boss_roster.gd"
 const StagedBosses := preload("res://scripts/bosses/staged_bosses.gd")
+const BengalPrewarm := preload("res://scripts/bosses/bengal_native_prewarm.gd")
+var _bengal_prewarm:RefCounted
+var _bengal_prewarm_report:Dictionary={}
 ## Only explicit trials allow a boss override. Ordinary RUN always uses the seeded draw.
 @export var boss_roster_trial := false
 @export var boss_trial_override: StringName = &""
@@ -145,6 +148,7 @@ func _enter(next: State) -> void:
 				_spawner.spawn_one()
 		State.RITUAL_COMPLETE:
 			_timer_ms = Balance.RITUAL_COMPLETE_HOLD_MS
+			_start_bengal_prewarm()
 			if _spawner != null:
 				_spawner.set_enabled(false)
 			if _player != null:
@@ -166,6 +170,7 @@ func _enter(next: State) -> void:
 				_player.control_enabled = false
 			AudioManager.play("victory")
 		State.DEFEAT:
+			if _bengal_prewarm!=null:_bengal_prewarm.cancel();_bengal_prewarm=null
 			# The run is over: nothing moves the player, nothing new arrives, nothing
 			# still in the air scores, and the god stops mid-swing. Restart (R) is the
 			# debug overlay's and needs nothing from here.
@@ -245,6 +250,50 @@ func _read_route_context() -> void:
 		_boss_route = StringName(choices[selected].get("id", &""))
 		_boss_zone = StringName(choices[selected].get("zone", &""))
 
+# Read-only counterpart of the original committed route read. It never writes
+# _boss_route, _boss_zone, _committed_boss_id, clocks or game state.
+func _bengal_prewarm_route_snapshot()->Array[StringName]:
+	var route:=_boss_route;var zone:=_boss_zone
+	if route!=&"" or zone!=&"" or not is_instance_valid(_pit):return [route,zone]
+	var clearing:=_pit.get_parent()
+	var omens:Node=clearing.get_node_or_null("World/ForkedOmens") if clearing!=null else null
+	if omens==null:return [route,zone]
+	if omens.has_method("last_chosen_omen"):
+		var chosen:Dictionary=omens.call("last_chosen_omen")
+		route=StringName(chosen.get("id",&""));zone=StringName(chosen.get("zone",&""))
+		if route!=&"" or zone!=&"":return [route,zone]
+	if not ("selection" in omens) or not ("options" in omens):return [route,zone]
+	var selected:=int(omens.get("selection"));var choices:Array=omens.get("options")
+	if selected>=0 and selected<choices.size() and choices[selected] is Dictionary:
+		route=StringName(choices[selected].get("id",&""));zone=StringName(choices[selected].get("zone",&""))
+	return [route,zone]
+
+func _predict_bengal_for_prewarm()->bool:
+	if RunState.is_slice():return false
+	var experimental:=boss_roster_trial or "--route-trial" in OS.get_cmdline_user_args()
+	var override_id:=&""
+	if experimental:
+		override_id=boss_trial_override
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--boss="):override_id=StringName(arg.get_slice("=",1))
+	# Explicit other/staged/invalid trials must not add warnings or loads.
+	if experimental and override_id!=&"":return override_id==BengalPrewarm.BENGAL and StagedBosses.definition(override_id).is_empty()
+	var roster=load(BOSS_ROSTER_PATH)
+	if roster==null:return false
+	var context:=_bengal_prewarm_route_snapshot()
+	# BossRoster.select makes a new tagged RNG from the immutable run seed;
+	# it consumes no shared random or serial stream. Actual selection below
+	# is still done at the original time and may choose something else.
+	return roster.select(experimental,context[0],context[1],&"")==BengalPrewarm.BENGAL
+
+func _start_bengal_prewarm()->void:
+	if not _predict_bengal_for_prewarm():return
+	var helper:=BengalPrewarm.new()
+	if helper.begin(get_tree(),RunState.run_number):_bengal_prewarm=helper
+
+func _exit_tree()->void:
+	if _bengal_prewarm!=null:_bengal_prewarm.cancel();_bengal_prewarm=null
+
 func _choose_boss_scene() -> PackedScene:
 	_committed_boss_id = &"great_one"
 	var experimental := boss_roster_trial or "--route-trial" in OS.get_cmdline_user_args()
@@ -288,7 +337,10 @@ func _begin_summon() -> void:
 		return
 	_summon_done = true
 	Events.boss_summon_started.emit()
-	boss = _choose_boss_scene().instantiate()
+	if _bengal_prewarm!=null:_bengal_prewarm.poll_ready()
+	var chosen_scene:=_choose_boss_scene()
+	if _bengal_prewarm!=null:_bengal_prewarm.match_actual(RunState.run_number,_committed_boss_id,chosen_scene)
+	boss = chosen_scene.instantiate()
 	# Connected before it enters the tree: its _ready reports its health and first phase,
 	# and the HUD's bar is filled from that report (Stage D7-A: it used to be missed, and
 	# the bar stayed empty until the first hit).
@@ -296,6 +348,8 @@ func _begin_summon() -> void:
 	boss.phase_changed.connect(func(i: int, n: String) -> void: Events.boss_phase_changed.emit(i, n))
 	boss.state_changed.connect(func(s: String) -> void: Events.boss_state_changed.emit(s))
 	get_tree().current_scene.add_child(boss)
+	if _bengal_prewarm!=null:
+		_bengal_prewarm_report=_bengal_prewarm.finish_after_spawn();_bengal_prewarm=null
 	# Starts buried in the pit and climbs out, so the scale lands as it rises.
 	boss.global_position = Vector3(0, -Balance.BOSS_RISE_HEIGHT, 0)
 	boss.set_fight_active(false)

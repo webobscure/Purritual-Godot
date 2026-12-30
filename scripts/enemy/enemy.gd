@@ -163,6 +163,7 @@ func _ready() -> void:
 	health.max_hp = definition.max_hp
 	health.hp = definition.max_hp
 	health.invulnerable_ms = 0.0
+	health.default_impact.connect(AudioManager.play_enemy_impact)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	if definition.look.get("shape") == &"bellringer":

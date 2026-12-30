@@ -145,7 +145,8 @@ def check_pck(data: bytes):
     # Exceptional original runtime material compiled to a .res by Godot. Never
     # permit arbitrary .res files, nor count this as an exported scene.
     material_paths = {"assets/models/processional/thief/hide.tres.remap": "hide",
-                      "assets/models/processional/fast/ash.tres.remap": "ash"}
+                      "assets/models/processional/fast/ash.tres.remap": "ash",
+                      "assets/models/great_one/oracle/standing/oracle_surface_tree.tres.remap": "oracle_surface_tree"}
     material_targets = set()
     scripts = {}
     for name, content in entries.items():
@@ -164,6 +165,9 @@ def check_pck(data: bytes):
                 require(re.fullmatch(r"\.godot/exported/[0-9]+/export-[0-9a-f]{32}-" + suffix + r"\.res", target)
                         and entries[target][:4] in (b"RSRC", b"RSCC"),
                         f"compiled material mismatch {name}")
+                if name.endswith("/oracle_surface_tree.tres.remap"):
+                    digest=hashlib.md5(('res://'+name.removesuffix('.remap')).encode('utf-8')).hexdigest()
+                    require(target.endswith('/export-'+digest+'-oracle_surface_tree.res'), 'standing Oracle topology remap mismatch')
                 require(target not in material_targets and target not in scene_targets,
                         f"duplicate compiled resource target: {target}")
                 material_targets.add(target)

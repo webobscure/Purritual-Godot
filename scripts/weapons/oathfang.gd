@@ -104,11 +104,13 @@ func _on_dagger_hit(raw: Node, _damage: int) -> void:
 	var bonus := _bonus
 	var phase := _phase
 	var contact := ImpactContact.snapshot(target, player.global_position, -player.model_root.global_transform.basis.z)
+	var pending := ImpactContact.capture_surface(target, contact)
 	clear_context() # before the bonus: reentrant observers cannot consume it twice
 	if not _legal() or not Targets.valid(target, phase) or loadout.level_state != phase or not h.is_alive():
 		return
 	var actual := h.apply_damage_amount(bonus, player, player.global_position)
 	if actual > 0 and RunState.run_number == _run:
+		contact = ImpactContact.accepted(contact, pending)
 		hits += 1
 		if not is_instance_valid(_effects):
 			_effects = get_tree().get_first_node_in_group("effects")

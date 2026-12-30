@@ -83,7 +83,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var state: String = model.current_state()
 	# Only the accepted native standing rig uses measured four-chain
 	# contact. Old 25-bone fallback retains its exact original pose layer.
-	if model._using_standing and model.is_visible_in_tree() and not _standing_failed:
+	if model._using_standing and not model._freed_visual and model.is_visible_in_tree() and not _standing_failed:
 		if _standing_gait == null:
 			_standing_gait = StandingGait.new()
 			if not _standing_gait.initialize(sk, model):

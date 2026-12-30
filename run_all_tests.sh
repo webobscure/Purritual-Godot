@@ -570,6 +570,7 @@ suite "SPECTRAL LEASH UPGRADES (D3)" spectral_leash_upgrade_test "\[PASS\]|\[FAI
 suite "RITUAL HARMONY / SPECTRAL DECOY (D4)" ritual_harmony_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 160 yes
 suite "CAPTURE FEEDBACK / HUD" capture_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "READABILITY (D5-A)" readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
+suite "COMBAT AUDIO" combat_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "HOSTILE WARNING AUDIO (082)" hostile_warning_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 55 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "hostile_warning_journey" =~ $ONLY ) ]]; then

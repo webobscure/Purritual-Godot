@@ -65,7 +65,7 @@ func _ready() -> void:
 	model.play_state(model.STATE_DEFEAT)
 	for ignored in 16: model._process(0.065)
 	var fallen := _vertices(meshes); var bottom := _bounds(fallen)
-	check("corpse rolls over and stays on floor",absf(bottom.position.y)<0.012 and bottom.size.y < bounds.size.y*0.78,str(bottom))
+	check("sternum lowers over the four paws, without body roll",absf(bottom.position.y)<0.012 and bottom.size.y < bounds.size.y*0.78 and absf(model._rig.rotation.z)<.001,str(bottom))
 	check("every fallen vertex covered by animated clearance",_covered(model,fallen))
 	model.play_state(model.STATE_CHASE); model.set_facing(0.0,1.0); model._process(1.0)
 	check("terminal pose cannot be overridden",model.current_state()==model.STATE_DEFEAT and model.rotation.y>0.70 and _bounds(_vertices(meshes)).is_equal_approx(bottom))
@@ -78,7 +78,25 @@ func _vertices(meshes: Array[Node]) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	for skin: MeshInstance3D in meshes:
 		var vs: PackedVector3Array = skin.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		points.append_array(skin.global_transform*vs)
+		var sk:=skin.get_node_or_null(skin.skeleton) as Skeleton3D if skin.skin!=null else null
+		if sk==null:
+			points.append_array(skin.global_transform*vs)
+			continue
+		var bones:PackedInt32Array=skin.mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES]
+		var weights:PackedFloat32Array=skin.mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS]
+		var n:=int(bones.size()/vs.size())
+		var matrix:Array[Transform3D]=[]
+		for j in skin.skin.get_bind_count():
+			var joint:=skin.skin.get_bind_bone(j)
+			if joint<0:joint=sk.find_bone(skin.skin.get_bind_name(j))
+			matrix.append(sk.global_transform*sk.get_bone_global_pose(joint)*skin.skin.get_bind_pose(j))
+		for i in vs.size():
+			var v:=Vector3.ZERO;var tw:=0.
+			for j in n:
+				var k:=i*n+j;var weight:=weights[k]
+				if weight>0.:
+					v+=(matrix[bones[k]]*vs[i])*weight;tw+=weight
+			points.append(v/tw if tw>0. else skin.global_transform*vs[i])
 	return points
 
 

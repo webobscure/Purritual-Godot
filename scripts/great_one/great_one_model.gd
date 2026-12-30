@@ -64,6 +64,7 @@ var _eye_materials: Array[BaseMaterial3D] = []
 var _flash_left: float = 0.0
 var _current_state: String = ""
 var _using_standing := false
+var _freed_visual := false
 const CHASE_STRIDE_M := 1.85
 
 # Current 25-bone realism sculpt retained the old authored defeat translation.
@@ -89,11 +90,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var chasing := _current_state == STATE_CHASE
-	if sample_ground_stride(chasing, delta, CHASE_STRIDE_M) and chasing and _anim != null:
+	var stride_m:=CHASE_STRIDE_M * maxf(.01,global_basis.get_scale().abs().z) if _freed_visual else CHASE_STRIDE_M
+	if sample_ground_stride(chasing, delta, stride_m) and chasing and _anim != null:
 		# The Fold keeps its authored GLB shuffle. Only its playback cadence
 		# follows the real closing distance; a committed attack never does.
 		var duration := _anim.get_animation(STATE_CHASE).length
-		_anim.speed_scale = clampf(ground_stride.speed*duration/CHASE_STRIDE_M, 0., 3.)
+		_anim.speed_scale = clampf(ground_stride.speed*duration/stride_m, 0., 3.)
 	if _flash_left <= 0.0:
 		return
 	_flash_left = maxf(0.0, _flash_left - delta * 1000.0)
@@ -118,6 +120,19 @@ func play_state(state: String, duration_ms: float = 0.0) -> void:
 			# clip played faster, never a second asset.
 			speed = clip.length / (duration_ms / 1000.0)
 	_anim.play(state, float(BLEND.get(state, 0.1)), speed)
+
+## Only central epilogue may hand this exact visual to the released cat.
+## Actor death/health/fight state remain terminal and unreachable from here.
+func begin_freed_visual() -> void:
+	if _current_state!=STATE_DEFEAT or not is_instance_valid(get_parent()) or not get_parent().has_meta("freed_guardian"):return
+	_freed_visual=true
+	_checked_walking_body=false;_walking_body=null;ground_stride=GroundStride.new()
+	_flash_left=0.
+	if is_instance_valid(_layer) and _layer._standing_gait!=null:_layer._standing_gait.reset()
+	# The central adapter holds/blends the exact last native resting pose.
+	# Resume ordinary clips on this same skeleton without a model swap.
+	play_state(STATE_IDLE)
+	set_process(true)
 
 func paw_tip_position() -> Vector3:
 	if _skeleton == null or _paw_tip_bone < 0:
@@ -328,6 +343,17 @@ static func _standing_signature(art: Node3D, skeleton: Skeleton3D, clips: Animat
 # cross-fade is still owned by AnimationPlayer. The shared imported resource
 # must never be edited: clone only the defeat animation and use a local library.
 func _install_defeat_contact_clip(art: Node3D) -> void:
+	if _using_standing:
+		# Signed source library was validated before this role-only replacement.
+		# Preserve shared attack/gait resources, including their original tracks.
+		var rest := preload("res://scripts/great_one/scottish_sternal.res") as Animation
+		var shared := _anim.get_animation_library(&"")
+		var role := AnimationLibrary.new()
+		for key in shared.get_animation_list():
+			role.add_animation(key, rest if key == STATE_DEFEAT else shared.get_animation(key))
+		_anim.remove_animation_library(&"")
+		_anim.add_animation_library(&"", role)
+		return
 	if _skeleton == null or _skeleton.get_bone_count() != 25 or _anim == null or not _anim.has_animation(STATE_DEFEAT):
 		return
 	var clip := _anim.get_animation(STATE_DEFEAT)

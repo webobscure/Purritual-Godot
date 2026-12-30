@@ -35,3 +35,16 @@ static func snapshot(target: Node3D, from: Vector3, aim: Vector3) -> Transform3D
 	# centimetres keep the small depth-tested ink from being embedded in the rim.
 	var at := centre - away * (radius + SURFACE_LIFT) + Vector3.UP * height
 	return Transform3D(Basis.looking_at(away, Vector3.UP), at)
+
+## Optional, display-only sample of the exact approved Oracle. Capture only the
+## current 35 bone transforms before synchronous Health listeners. Resolving
+## the surface is deliberately deferred until damage is actually accepted.
+static func capture_surface(target: Node3D, rim: Transform3D) -> Callable:
+	if not is_instance_valid(target) or not target.is_in_group("boss") or not rim.origin.is_finite():
+		return Callable()
+	var model := target.get_node_or_null("ModelRoot/VeiledOracleModel")
+	if model == null or not model.has_method("capture_hit_surface"): return Callable()
+	return model.capture_hit_surface(rim)
+
+static func accepted(rim: Transform3D, pending: Callable) -> Transform3D:
+	return pending.call() if pending.is_valid() else rim

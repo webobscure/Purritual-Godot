@@ -135,6 +135,7 @@ var _age:=0.
 var _duration:=1.
 var _flash:=0.
 var _fall_floor:=0.
+var _fall_tail_pitch:=0.
 var _phase:=Color("#e3b45e")
 var _rest_head:=Vector3(0,2.06,-1.40)
 var _pose:Dictionary={}
@@ -274,7 +275,10 @@ func _retain(parent:Node3D,label:String,art:Sculpt,mat:StandardMaterial3D,divisi
 	var seen:Dictionary={}
 	for p in art.v:seen[p]=true
 	var points:=PackedVector3Array(seen.keys())
-	_support.append([m,points])
+	# The support plane is presentation only: use the actual published skin.
+	var floor_points:Dictionary={}
+	for vertex:Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:floor_points[vertex]=true
+	_support.append([m,PackedVector3Array(floor_points.keys())])
 	var box:=original_box;var axis:=box.size.max_axis_index();var buckets:Array[PackedVector3Array]=[]
 	for i in divisions:buckets.append(PackedVector3Array())
 	for p in points:
@@ -462,8 +466,29 @@ func _pose_for(state:String,u:float)->Dictionary:
 		STATE_HIT:
 			var q:=1.-smoothstep(0.,1.,u);p.lower=-.08*q;p.head=.10*q;p.tail_yaw=.09*q
 		STATE_DEFEAT:
-			p.lower=-.10;p.head=.13;p.neck_z=.07;p.tail_yaw=-.22;p.tail_pitch=.12
-			feet[0]+=Vector3(.03,0,.38);feet[1]+=Vector3(-.03,0,.21);feet[2]+=Vector3(0,0,-.32);feet[3]+=Vector3(0,0,-.22)
+			# Actual relaxed feline sternal rest: rear haunches sit first,
+			# the elbows accept load, then the breastbone and chin settle.
+			# Match resting cat anatomy, not a simultaneous four-leg squat.
+			var pelvis := smootherstep01((u - .065) / .60)
+			var chest := smootherstep01((u - .22) / .63)
+			var settle := smootherstep01((u - .43) / .55)
+			p.lower = -.63 * pelvis - .55 * chest
+			p.pitch = .25 * (pelvis - chest) - .018 * settle
+			p.head = -.15 * chest - .14 * settle
+			p.head_y = -.34 * settle
+			p.neck_z = -.08 * chest - .055 * settle
+			p.tail_yaw = -.33 * smootherstep01((u-.15)/.82)
+			p.tail_pitch = .10 * smootherstep01((u-.19)/.78)
+			# Hind paws take two small soft placements under the haunches.
+			# Fore limbs are folded towards the sternum; asymmetric fore
+			# pads (one slightly further forward) prevent a robotic crouch.
+			for i in 4:
+				var entry:Vector3 = _from.feet[i]
+				var start:float = [.15,.23,.015,.07][i]
+				var place:=smootherstep01((u-start)/(.41 if i<2 else .32))
+				var target:Vector3 = [Vector3(-.44,.156,-1.03),Vector3(.44,.156,-1.19),Vector3(-.51,.156,1.10),Vector3(.51,.156,1.15)][i]
+				feet[i]=entry.lerp(target,place)
+				feet[i].y+=(.11 if i<2 else .082)*sin(PI*place)
 	if _walk_ready:
 		var wave:=_walk_phase*TAU
 		# Low, weighted shoulders and counterbalancing head/tail, not a vertical bounce.
@@ -475,6 +500,10 @@ func _pose_for(state:String,u:float)->Dictionary:
 		p.tail_yaw = lerpf(float(p.tail_yaw),.10*sin(wave-.75)-.065*_walk_turn,_walk_weight)
 		feet = _walk_local.duplicate()
 	p.feet=feet;return p
+
+static func smootherstep01(value:float)->float:
+	var a:=clampf(value,0.,1.)
+	return a*a*a*(a*(a*6.-15.)+10.)
 
 func _blend_pose(a:Dictionary,b:Dictionary,k:float)->Dictionary:
 	var p:=_neutral()
@@ -495,14 +524,29 @@ func _solve_leg(entry:Dictionary,wanted:Vector3)->void:
 	var bend:=Vector3(0,0,1. if entry.front else -1.).slide(dir).normalized()
 	if bend.length_squared()<.5:bend=Vector3.RIGHT.slide(dir).normalized()
 	var q:float=(l1*l1-l2*l2+d*d)/(2.*d)
-	var knee:=hip+q*dir+bend*sqrt(maxf(0.,l1*l1-q*q))
+	var radius := sqrt(maxf(0.,l1*l1-q*q))
+	var centre := hip + q * dir
+	if _state == STATE_DEFEAT and radius > .001 and centre.y + bend.y * radius < .29:
+		var up := Vector3.UP.slide(dir)
+		var umag := up.length()
+		if umag > .001:
+			up /= umag
+			var across := dir.cross(up)
+			if across.x * hip.x < 0.: across = -across
+			var k := clampf((.29-centre.y)/(radius*umag),-1.,1.)
+			bend = k * up + sqrt(maxf(0.,1.-k*k)) * across
+	var knee:=centre+bend*radius
 	_segment(entry.upper,hip,knee,l1);_segment(entry.lower,knee,ankle,l2)
 	(entry.pad as Node3D).position=ankle
 
 func _apply(p:Dictionary)->void:
 	_body.position.y=float(p.lower);_body.rotation.x=float(p.pitch);_body.rotation.z=float(p.roll)
 	_head.position=_rest_head+Vector3(0,float(p.head_y),float(p.neck_z));_head.rotation.x=float(p.head)
-	for i in 4:_solve_leg(_legs[i],p.feet[i])
+	for i in 4:
+		_solve_leg(_legs[i],p.feet[i])
+		if _state==STATE_DEFEAT:
+			var a:=smootherstep01((_age/_duration-.20)/.60)
+			(_legs[i].pad as Node3D).rotation.y=(.12 if i%2 else -.12)*a
 	for i in _tail.size():
 		_tail[i].rotation.y=float(p.tail_yaw)*(1.-.105*i)
 		_tail[i].rotation.x=float(p.tail_pitch)*(1.-.13*i)
@@ -514,6 +558,21 @@ func play_state(state:String,duration_ms:float=0.)->void:
 	_from=_pose.duplicate(true);_state=state;_age=0.
 	_duration=maxf(.025,duration_ms*.001) if duration_ms>0. else (1.0 if state==STATE_DEFEAT else .75)
 	if state==STATE_HIT:flash_hit()
+
+## Only the director's friendly presentation wrapper may thaw the same
+## defeated instance. The combat-facing play_state guard remains terminal.
+func begin_freed_visual()->void:
+	if _state!=STATE_DEFEAT or get_parent()==null or not get_parent().has_meta("freed_guardian"):return
+	_state=STATE_IDLE;_age=0.;_duration=.75;_flash=0.;_fall_floor=0.
+	_rig.transform=Transform3D.IDENTITY
+	_checked_walking_body=false;_walking_body=null
+	_measured_stride=false;_walk_ready=false;_walk_weight=0.;_walk_phase=0.;_walk_turn=0.
+	_walk_anchor.clear();_walk_world.clear();_walk_goal.clear();_walk_local.clear()
+	for leg:Dictionary in _legs:(leg.pad as Node3D).rotation=Vector3.ZERO
+	_pose=_neutral();_from=_pose.duplicate(true);_apply(_pose)
+	for mat in [_coat,_fur]:
+		mat.emission_enabled=false
+		mat.emission_energy_multiplier=0.
 
 func current_state()->String:return _state
 func set_facing(yaw:float,delta:float)->void:
@@ -533,15 +592,35 @@ func body_points()->Array[Vector4]:
 		out.append(Vector4(centre.x,centre.y,centre.z,float(part[2])*maxf(s.x,maxf(s.y,s.z))))
 	return out
 
-func _ground_fall()->void:
-	# Actual lowest local vertex, so the corpse touches but never sinks into
-	# the floor, independent of facing yaw or final delta. Model root never moves.
-	_rig.position.y=0.;var floor_v:=INF;var inv:=global_transform.affine_inverse()
+func _actual_contact(part:int=0)->float:
+	var low:=INF;var inv:=global_transform.affine_inverse()
 	for item in _support:
-		var tr:Transform3D=inv*(item[0] as Node3D).global_transform
+		var mesh:Node3D=item[0]
+		var is_tail:=_tail[0].is_ancestor_of(mesh)
+		if (part==1 and is_tail) or (part==2 and not is_tail):continue
+		var tr:Transform3D=inv*mesh.global_transform
 		var row:=Vector3(tr.basis.x.y,tr.basis.y.y,tr.basis.z.y)
-		for p:Vector3 in item[1]:floor_v=minf(floor_v,row.dot(p)+tr.origin.y)
-	_fall_floor=-floor_v;_rig.position.y=_fall_floor
+		for p:Vector3 in item[1]:low=minf(low,row.dot(p)+tr.origin.y)
+	return low
+
+func _ground_fall()->void:
+	# A relaxed tail following the hip must not lever the cat off its paws.
+	# Clamp only the brush joint to the actual body contact plane.
+	_rig.position.y=0.
+	var contact:=_actual_contact(1);var tail_floor:=_actual_contact(2)
+	if tail_floor<contact+.006:
+		var begin:=_tail[0].rotation.x
+		var lo:=begin-.48;var hi:=begin
+		_tail[0].rotation.x=lo
+		if _actual_contact(2)>=contact+.006:
+			for k in 10:
+				var mid:=.5*(lo+hi);_tail[0].rotation.x=mid
+				if _actual_contact(2)>=contact+.006:lo=mid
+				else:hi=mid
+		_tail[0].rotation.x=lo
+	_fall_floor=-minf(contact,_actual_contact(2))*smootherstep01(_age/.16)
+	_fall_tail_pitch=_tail[0].rotation.x
+	_rig.position.y=_fall_floor
 
 func _process(delta:float)->void:
 	delta=maxf(0.,delta);_age+=delta
@@ -552,9 +631,11 @@ func _process(delta:float)->void:
 	var blend:=smoothstep(0.,.21,u) if _state not in [STATE_CHASE,STATE_IDLE] else clampf(_age/.16,0.,1.)
 	_pose=_blend_pose(_from,wanted,blend);_apply(_pose)
 	if _state==STATE_DEFEAT:
-		_rig.rotation.z=-1.42*smoothstep(0.,1.,u)
+		_rig.rotation.z=0.
 		if _age-delta<_duration:_ground_fall()
-		else:_rig.position.y=_fall_floor
+		else:
+			_rig.position.y=_fall_floor
+			_tail[0].rotation.x=_fall_tail_pitch
 	if _flash>0.:
 		_flash=maxf(0.,_flash-delta)
 		for mat in [_coat,_fur]:

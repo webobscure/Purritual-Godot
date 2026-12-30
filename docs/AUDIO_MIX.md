@@ -6,10 +6,34 @@ Open **Pause → Settings → Audio** (Пауза → Настройки → З�
 
 ## Implementation
 
-`AudioManager` uses two child buses, `Ritual Environment` and `Ritual Effects`, sent to `Master`. Existing sound streams, relative voice levels, cap and priority, pause ownership and the master limiter are unchanged. The *caller* selects a world cue via `play_environment`; ordinary `play` selects an effect. This matters when an altar stage and an Oracle attack use the same pulse. There is no music. District beds are separate, quiet nonmelodic room tone, not event voices. Every admitted voice is assigned a bus before playing, including reused pool slots. Zero uses the mixer mute bit, not a bypass of events or combat.
+`AudioManager` uses three child buses, `Ritual Environment`, `Ritual Effects` and `Ritual Music`, sent to `Master`. The eight event voices share one pool and the master limiter. The *caller* selects a world cue via `play_environment`; ordinary `play` selects an effect. This matters when an altar stage and an Oracle attack use the same pulse. The [score](RITUAL_SCORE.md) has independent gain. District beds are separate, quiet nonmelodic room tone, not event voices. Every admitted voice is assigned a bus before playing, including reused pool slots. Zero uses the mixer mute bit, not a bypass of events or combat.
 
 On Linux, `ONLY=audio_mix_journey GODOT=/path/to/godot ./run_all_tests.sh` runs independent F5 launches on a disposable preferences file. It checks localized controls, real bus levels and routing, cold restart, silent vs normal telegraph geometry, attack timing and actual damage. The headless test does not measure speaker output or perceived loudness.
 
+
+## Combat · Боевые эффекты
+
+The accepted attack starts one airy sweep. Its LOW voice has a 160 ms
+minimum interval and a two-voice cap. Health publishes a default impact
+only on acceptance. The hitbox requests one per open window even across
+different damage amounts. Practice, ordinary enemies and bosses use the
+same gate. Player injury still follows the player's own damaged listener.
+
+The fan suppresses default knocks and sends one existing ritual contact
+after the first accepted hit, including a lethal one. The release and
+impact are separate events. The impact PCM starts with 68 ms of silence
+for clarity. No timer changes damage or schedules a delayed callback.
+Each boss already owns its defeat cue. The level notification only drives
+the state change and victory feedback.
+
+`scripts/audio/combat_sfx.gd` synthesizes eight original mono PCM16 effects
+at startup using local seeded noise, filters and decaying resonances.
+No recordings, external services, score edits, new assets or runtime
+manifest entries. The existing warning bank keeps its priority and −10 dB
+gain over −12 dB ordinary effects.
+
+Run `ONLY='combat_audio|impact_feedback|combat_feedback|hostile_warning|audio_priority' ./run_all_tests.sh`.
+PCM bounds and event counts supplement listening to the exported pack.
 
 ## District ambience (081) · Звуковая среда районов
 

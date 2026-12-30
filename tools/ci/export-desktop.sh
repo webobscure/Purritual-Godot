@@ -112,7 +112,7 @@ python3 "$root/tools/ci/verify-desktop-archives.py" "$work/packages" --report "$
 tar -C "$work/unpacked" -xzf "$work/packages/$lin"
 # All three validated PCKs must be identical. Audit the actual extracted
 # archive resource set and per-asset provenance before publishing.
-python3 "$root/tools/ci/audit-packed-assets.py" "$work/unpacked/PURRITUAL.pck" --report "$work/asset-license-audit.json"
+python3 "$root/tools/ci/audit-packed-assets.py" "$work/unpacked/PURRITUAL.pck" --source-root "$root" --report "$work/asset-license-audit.json"
 (cd "$work/empty" && checked boot timeout 90s env HOME="$work/test-home" \
   XDG_DATA_HOME="$work/test-home/data" XDG_CONFIG_HOME="$work/test-home/config" XDG_CACHE_HOME="$work/test-home/cache" \
   "$work/unpacked/PURRITUAL" --headless --fixed-fps 60 --quit-after 600)

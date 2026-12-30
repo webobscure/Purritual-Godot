@@ -6,10 +6,11 @@ const View := preload("res://scripts/presentation/cat_model_view.gd")
 const Look := preload("res://scripts/presentation/cat_c2_look.gd")
 const Relief := preload("res://scripts/bosses/feline_surface.gd")
 const Bony := preload("res://scripts/presentation/unbinding/breed_pose.gd")
+const LivingRest := preload("res://scripts/presentation/unbinding/living_rest.gd")
 const PIGMENT := "res://assets/models/cats/unbinding/export/"
 const TABBY := "res://assets/models/cats/c2_cat/export/orange_tabby_mask.png"
 const LOOK := {
-	&"great_one": [0,"#c4ac92","#ab8a6c","#8f7057","#bba46d",Vector3(1.08,.97,1.00),TABBY],
+	&"great_one": [0,"#73747a","#6a6b71","#49494f","#bba46d",Vector3(1.08,.97,1.00),TABBY],
 	&"veiled_oracle": [1,"#a28882","#8d716b","#7e6260","#93a181",Vector3(.80,1.055,1.02),PIGMENT+"sphynx_pigment.png"],
 	&"briar_regent": [2,"#8e8275","#6a615c","#424244","#afaa7c",Vector3(1.18,1.025,1.12),TABBY],
 	&"bengal_huntress": [3,"#b98b60","#99714e","#4e433d","#aabc84",Vector3(.91,.99,1.11),PIGMENT+"bengal_pigment.png"],
@@ -23,6 +24,7 @@ var pose:SkeletonModifier3D
 var skeleton:Skeleton3D
 var body:MeshInstance3D
 var existing_view:Node3D
+var rest_pose := LivingRest.new()
 
 func configure(id:StringName)->void:
 	assert(not is_inside_tree() and LOOK.has(id));boss_id=id
@@ -70,8 +72,22 @@ func _process(dt:float)->void:
 	if not cinematic:
 		age+=dt;pose.moment=age
 
+func prepare_rest() -> void:
+	rest_pose.prepare(rig,skeleton)
+	pose.rest_amount=1.
+
 func gesture(t:float)->void:
 	pose.moment=t
+	if cinematic:
+		var amount := 1. - smoothstep(4.65,6.35,t)
+		if Accessibility.reduced: amount = 0.
+		rest_pose.set_amount(amount)
+		pose.rest_amount = amount
+
+func finish_rest() -> void:
+	rest_pose.finish()
+	pose.rest_amount = 0.
+
 
 ## Guard-hair forms rooted in the original +Z C2 rest-space skin. The
 ## hair bends back from the temples/ears. No collar, spikes or ornaments.

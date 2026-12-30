@@ -77,7 +77,7 @@ func _journey() -> void:
 	if not expect(at.is_finite() and await _walk_to(p,at+away*4.1,false),"actual input to a free open ground patch away from altar"):return
 	var lamp: Node3D=main.enemy_spawner.spawn(def,at)
 	var view: Node=lamp.get_node("ModelRoot/View")
-	if not expect(view.has_node("Pivot/CagedLantern/LampCore") and view.get_node("Pivot/CagedLantern").get_child_count()>=8 and view.get_node("Pivot/Hood").mesh!=null,"real new hood/caged lamp/ragged body actor"):return
+	if not expect(view.has_node("Pivot/CagedLantern/LampCore") and view.has_node("Pivot/CagedLantern/LanternFrame") and view.get_node("Pivot/CagedLantern/LanternFrame").mesh is ArrayMesh and view.get_node("Pivot/CagedLantern/LanternFrame").mesh.get_aabb().size.y>.5 and view.get_node("Pivot/Hood").mesh!=null,"real new hood/caged lamp/ragged body actor"):return
 	var ph: Node=p.get_node("Health")
 	ph.wound_accepted.connect(func(id: StringName,kind: StringName,run: int):
 		wounds.append([id,kind,run])

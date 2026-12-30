@@ -196,10 +196,12 @@ func _physics_process(delta: float) -> void:
 		var amount: int = mark.boss_damage if phase == "BOSS_FIGHT" else mark.damage
 		var id := target.get_instance_id()
 		var contact := Contact.snapshot(target, origin, Vector3.FORWARD)
+		var pending := Contact.capture_surface(target, contact)
 		var actual := h.apply_damage_amount(amount, loadout.player, origin)
 		if actual > 0:
 			_hide(mark) # only spend a mark for an accepted wound
 			if RunState.run_number == _run:
+				contact = Contact.accepted(contact, pending)
 				hits += 1
 				Events.armament_cue.emit(&"pilgrim_censer", true, contact.origin, actual, _run)
 			if not _legal() or phase != loadout.level_state:

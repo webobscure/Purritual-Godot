@@ -340,6 +340,8 @@ func _build_tail()->void:
 		[STEEL,BLUE,STEEL,SILVER,SILVER],10,Vector3.RIGHT,.21)
 	_retain(tip,"LongTaperedTail",b,_fur,3)
 
+var _freed_visual := false
+
 func play_state(state:String,duration_ms:float=0.) -> void:
 	if _state==STATE_DEFEAT:return
 	if state not in [STATE_IDLE,STATE_CHASE,STATE_WINDUP,STATE_RELEASE,STATE_RECOVERY,STATE_HIT,STATE_DEFEAT]:return
@@ -348,6 +350,19 @@ func play_state(state:String,duration_ms:float=0.) -> void:
 	if state==STATE_WINDUP:_variant=_next_variant
 	if state==STATE_HIT:flash_hit()
 	if state==STATE_DEFEAT:_flash=0.;_fall_done=false
+
+## A visual-only handoff, permitted only on the same defeated model
+## reparented by the director under its freed-guardian adapter.
+func begin_freed_visual() -> void:
+	if _state!=STATE_DEFEAT or not is_instance_valid(get_parent()) or not get_parent().has_meta("freed_guardian"):return
+	_freed_visual=true
+	_checked_walking_body=false;_walking_body=null;ground_stride=GroundStride.new()
+	_state=STATE_IDLE;_age=0.;_fall_done=false;_flash=0.;_measured_stride=false
+	if _using_continuous:
+		_continuous.settled=false
+		_continuous.motion.release_from.clear()
+		_continuous.motion.active=false;_continuous.motion.tracked=false;_continuous.motion.transition_remaining=0.
+	set_process(true)
 
 func current_state()->String:return _state
 
@@ -491,7 +506,8 @@ func _fall(delta:float)->void:
 
 func _process(delta:float)->void:
 	delta=maxf(0.,delta);_age+=delta
-	_measured_stride = sample_ground_stride(_state == STATE_CHASE, delta, STRIDE_M)
+	var stride_m:=STRIDE_M*maxf(.01,global_basis.get_scale().abs().z) if _freed_visual else STRIDE_M
+	_measured_stride = sample_ground_stride(_state == STATE_CHASE, delta, stride_m)
 	if _state==STATE_DEFEAT:
 		_fall(delta)
 	else:_set_pose(delta)

@@ -4,6 +4,9 @@ extends BossModel
 ## stay independent of the sculpt. No runtime mesh generation or changes to combat.
 const FUR_LAYER := 1 << 11
 const GLB := preload("res://assets/models/great_one/oracle/oracle_natural.glb")
+const Standing:=preload("veiled_oracle_standing.gd")
+var _standing:RefCounted
+var _using_standing:=false
 var _rig: Node3D
 var _head: Node3D
 var _tail: Node3D
@@ -125,6 +128,14 @@ func _ready() -> void:
 	_aura.shadow_enabled = false
 	add_child(_aura)
 	set_phase_aura(Balance.ORACLE_PHASES[0]["aura"])
+	# Preserve the old art and all legacy authority. The new display
+	# activates only on the exact imported anatomical skin contract.
+	_standing=Standing.new()
+	_using_standing=_standing.initialize(self)
+	if _using_standing:
+		_art.visible=false
+		_standing.set_phase(_aura.light_color)
+	else:_standing=null
 
 func play_state(state: String, duration_ms: float = 0.0) -> void:
 	_state = state
@@ -132,6 +143,18 @@ func play_state(state: String, duration_ms: float = 0.0) -> void:
 	if state != STATE_DEFEAT and is_instance_valid(_art): _art.position = _art_rest
 	_elapsed = 0.0
 	_total = maxf(0.01, duration_ms / 1000.0) if duration_ms > 0.0 else 1.2
+
+# Transition only a reparented, already released visual. Never revive a
+# live fight actor or change its Health, rewards, collision, or run flags.
+func begin_freed_visual() -> bool:
+	var holder:=get_parent()
+	if not is_instance_valid(holder) or not holder.has_meta(&"freed_guardian") or _state!=STATE_DEFEAT or not _using_standing or _standing==null:return false
+	_checked_walking_body=false
+	_walking_body=null
+	_standing.gait.reset()
+	_standing.settled=false
+	play_state(STATE_IDLE)
+	return true
 
 func current_state() -> String:
 	return _state
@@ -147,6 +170,7 @@ func set_phase_aura(colour: Color) -> void:
 		_aura.light_color = colour
 	if _eye != null:
 		_eye.emission = Color(1.0, 0.78, 0.28).lerp(colour, 0.30)
+	if _using_standing:_standing.set_phase(colour)
 
 func flash_hit() -> void:
 	_flash = Balance.BOSS_HIT_REACTION_MS / 1000.0
@@ -373,7 +397,7 @@ func _process(delta: float) -> void:
 			if i >= 3 and i <= 6:
 				var height := _legs[i-3].position.y - _hip_heights[i-3]
 				_skeleton.set_bone_pose_position(_bones[i], _skeleton.get_bone_rest(_bones[i]).origin + Vector3.UP*height)
-	if _state == STATE_DEFEAT: _ground_fallen_skin()
+	if _state == STATE_DEFEAT and not _using_standing: _ground_fallen_skin()
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		var intensity := _flash / (Balance.BOSS_HIT_REACTION_MS / 1000.0)
@@ -381,3 +405,11 @@ func _process(delta: float) -> void:
 			mat.emission_enabled = _flash > 0.0
 			mat.emission = Color.WHITE
 			mat.emission_energy_multiplier = intensity * 0.85 * Accessibility.flash_gain()
+
+	if _using_standing:
+		_standing.set_flash(_flash/(Balance.BOSS_HIT_REACTION_MS/1000.))
+		_standing.update(delta)
+
+func capture_hit_surface(rim: Transform3D) -> Callable:
+	if not _using_standing or not _standing.contact_enabled: return Callable()
+	return _standing.capture_contact(rim)
