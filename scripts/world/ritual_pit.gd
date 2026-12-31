@@ -53,13 +53,19 @@ var _rng: RandomNumberGenerator
 var presentation: RitualPresentation
 const AltarBreath := preload("res://scripts/presentation/altar_breathing.gd")
 var breathing: AltarBreath
+const Stonework:=preload("res://scripts/presentation/altar_stonework.gd")
+var _stonework:Stonework
 
 func _ready() -> void:
 	add_to_group("ritual_pit")
 	pit_radius = Balance.pit_radius()
 	target_energy = RunState.ritual_target()
 	_rng = World.layout.rng_for("pit")    # the rim stones come from the world's seed
+	_stonework=Stonework.new()
+	_stonework.name="AltarStonework"
+	add_child(_stonework)
 	_build()
+	_stonework.build(pit_radius)
 	breathing = AltarBreath.new()
 	breathing.name = "AltarBreathing"
 	add_child(breathing)
@@ -74,6 +80,8 @@ func _ready() -> void:
 	Accessibility.graphics_changed.connect(_sync_graphics_shadow)
 	_sync_graphics_shadow()
 	Accessibility.changed.connect(func() -> void:
+		_sync_hunt_embers()
+		_stonework.advance(0.,_pre_summon())
 		if _summoning: set_summon_progress(_summon_t)
 		elif _pre_summon(): _refresh_breathing(0.0))
 
@@ -82,6 +90,7 @@ func _sync_graphics_shadow()->void:
 
 func _on_level_state(state_name: String) -> void:
 	_level_state = state_name
+	_sync_hunt_embers()
 	if is_instance_valid(breathing): breathing.visible = _pre_summon()
 	var height := FIGHT_ARC_HEIGHT if state_name in ["BOSS_FIGHT", "VICTORY"] else 1.0
 	if _arc_tween != null:
@@ -201,6 +210,7 @@ func _swallow(cat: Node3D, source: StringName = &"manual_throw") -> bool:
 	if not result["duplicate"] and presentation != null:
 		presentation.accept_gift_receipt(RunState.run_number, offering_id,
 			offering["species"], offering["effect"], source, RunState.ledger.offerings)
+		_stonework.receipt(self,RunState.run_number,offering_id,RunState.ledger.offerings,source)
 	if result["echo"] != &"":
 		reward_labels.append_array(_echo(result["echo"]))
 	# The ledger and legacy signals retain their original ordering and values.
@@ -313,12 +323,18 @@ func _check_stage() -> void:
 ## Receipt-time particle population and the legacy summon/fight spin scale.
 ## Visual light, core and runtime rune transitions are applied separately from
 ## the authoritative meter and cannot affect any receipt or threshold signal.
+func _sync_hunt_embers()->void:
+	if not is_instance_valid(_embers):return
+	_embers.emitting=not Accessibility.reduced
+	_embers.visible=not Accessibility.reduced
+
 func _apply_stage_visuals(f: float) -> void:
 	if _summoning:
 		return
 	_intensity = 1.0 + f * 3.0
 	if _embers != null:
-		_embers.amount = int(60 + f * 150.0)
+		_embers.amount = int(12 + f * 18.0)
+		_sync_hunt_embers()
 	if _column != null:
 		_column.emitting = f >= 1.0
 
@@ -341,6 +357,7 @@ func _refresh_breathing(delta: float) -> void:
 		if mat != null: mat.emission_energy_multiplier = 0.8 + breathing.shown * 2.6
 
 func _process(delta: float) -> void:
+	_stonework.advance(delta,_pre_summon())
 	# During ordinary play the rim, light and upright arcs breathe together.
 	# At the final hold the signal is steady; the existing cinematic and fight
 	# continue owning the legacy materials after the summon starts.
@@ -355,7 +372,7 @@ func _process(delta: float) -> void:
 	var spin_boost := 1.0 + _summon_t * 14.0 if _summoning and not Accessibility.reduced else 1.0
 	for i in range(_rings.size()):
 		var dir := 1.0 if i % 2 == 0 else -1.0
-		_rings[i].rotation.y += delta * 0.12 * dir * _intensity * spin_boost
+		if not Accessibility.reduced:_rings[i].rotation.y += delta * 0.12 * dir * _intensity * spin_boost
 	if _core_material != null and not _summoning:
 		var f := fraction()
 		var beat := 0.5 if Accessibility.reduced else 0.5 + 0.5 * sin(_pulse * (1.4 + f * 3.0))
@@ -373,6 +390,7 @@ func _build() -> void:
 		var shade := Palette.RITUAL_DEEP.lerp(Color(0.10, 0.05, 0.06), 1.0 - t)
 		var ring := Stylized.cylinder(r, r * 0.92, depth / 5.0, shade)
 		Stylized.place(self, ring, Vector3(0, -0.25 - t * (depth / 5.0), 0))
+		if i==0:ring.material_override=_stonework.cap_material()
 
 	# The glowing core at the bottom.
 	_core = Stylized.cylinder(pit_radius * 0.55, pit_radius * 0.55, 0.05, Palette.RITUAL_WARM)
@@ -384,9 +402,8 @@ func _build() -> void:
 	# Rim stones.
 	for i in range(14):
 		var a := TAU * float(i) / 14.0
-		var stone := Stylized.box(
-			Vector3(_rng.randf_range(0.30, 0.48), _rng.randf_range(0.34, 0.60), _rng.randf_range(0.30, 0.48)),
-			Palette.STONE)
+		var stone := _stonework.rim_stone(
+			Vector3(_rng.randf_range(0.30, 0.48), _rng.randf_range(0.34, 0.60), _rng.randf_range(0.30, 0.48)),i)
 		Stylized.place(self, stone,
 			Vector3(cos(a) * (pit_radius + 0.38), 0.12, sin(a) * (pit_radius + 0.38)),
 			Vector3.ONE, Vector3(0, a + _rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.12, 0.12)))
@@ -394,9 +411,13 @@ func _build() -> void:
 	# Concentric rings, counter-rotating.
 	for i in range(3):
 		var rr := pit_radius + 1.25 + float(i) * 1.15
-		var ring_mesh := Stylized.torus(rr - 0.06, rr + 0.06, Palette.RITUAL_WARM, 1.0)
+		var ring_mesh:=MeshInstance3D.new()
+		ring_mesh.name="WornRitualArc%d"%i
+		ring_mesh.mesh=_stonework.arc_mesh(rr,i)
+		ring_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Each ring brightens independently with ritual progress.
-		var rmat := Stylized.unique_emissive(Palette.RITUAL_WARM, 1.0)
+		var rmat := Stylized.unique_emissive(Color("6c4a3b"), 1.0)
+		rmat.cull_mode=BaseMaterial3D.CULL_DISABLED
 		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		rmat.albedo_color.a = _ring_alpha(i)
 		ring_mesh.material_override = rmat
@@ -409,7 +430,12 @@ func _build() -> void:
 		var r2 := pit_radius + 3.7
 		var rune := Stylized.box(Vector3(0.16, 0.02, 0.70), Palette.RITUAL_RUNE)
 		# Runes light in groups as energy rises, so each needs its own material.
-		var rune_mat := Stylized.unique_emissive(Palette.RITUAL_RUNE, 0.15)
+		var rune_mat := Stylized.unique_emissive(Color("695347"), 0.15)
+		rune_mat.albedo_texture=Stonework.GRAIN
+		rune_mat.uv1_triplanar=true
+		rune_mat.uv1_world_triplanar=true
+		rune_mat.uv1_scale=Vector3(1.7,1.7,1.7)
+		rune_mat.roughness=.92
 		rune.material_override = rune_mat
 		_rune_materials.append(rune_mat)
 		Stylized.place(self, rune, Vector3(cos(a2) * r2, 0.04, sin(a2) * r2), Vector3.ONE, Vector3(0, -a2, 0))
@@ -443,10 +469,10 @@ func _build() -> void:
 	_fur_light.position = Vector3(0, -depth * 1.4, 0)
 	_sync_fur_light()
 
-	_embers = _make_particles(Palette.RITUAL_WARM, 60, 3.4, pit_radius * 0.8, 2.1, 0.35)
+	_embers = _make_particles(Color("784938"), 12, 3.0, pit_radius * 0.72, 0.68, 0.10)
 	add_child(_embers)
 	_embers.position = Vector3(0, 0.3, 0)
-	_embers.emitting = true
+	_sync_hunt_embers()
 
 	# The column only runs when the ritual is full.
 	_column = _make_particles(Palette.RITUAL_CHARGED, 160, 2.2, pit_radius * 0.5, 9.0, 1.2)

@@ -64,9 +64,11 @@ const UPPER := ["spine", "head", "hood_tip", "arm_L", "arm_R"]
 const CARRY_BONES := ["spine", "head", "arm_L", "arm_R", "dagger"]
 const RIGHT_SWING := ["spine", "head", "arm_R"]
 ## Original ritual sign, in the spine's local axes (+Z front in this GLB). The left arm
-## rises outside the hood, then sweeps outward/down. Bone +Y points along the arm.
-const RITUAL_GATHER_DIR := Vector3(-0.70, 0.57, 0.43)
-const RITUAL_OPEN_DIR := Vector3(-0.86, -0.05, 0.51)
+## gathers beside the ribcage, then lowers from the shoulder. Bone +Y points along the arm.
+## The real rig has one arm bone, so bend the existing shoulder and keep
+## the glove attachment exact instead of inventing an elbow or altering other bones.
+const RITUAL_GATHER_DIR := Vector3(-0.63, -0.22, 0.74)
+const RITUAL_OPEN_DIR := Vector3(-0.62, -0.60, 0.50)
 const RITUAL_GATHER_FRACTION := 0.65
 const RITUAL_OPEN_S := 0.045
 const RITUAL_HOLD_S := 0.07
@@ -348,10 +350,21 @@ func _place_staff() -> void:
 		# Point the crown toward the ACTUAL accepted ritual aim, but keep the
 		# shaft predominantly upright/outside the hood and never swing the rig.
 		var aim := ritual_staff.aim if ritual_staff.aim.length_squared() > 0.001 else front
-		var cast_tilt := outward * 0.65 + aim * 0.68
+		# A moderated diagonal wrist angle: the existing sleeve and mitten
+		# travel with the supported shoulder. Do not force the shaft almost
+		# horizontal (the lower ferrule would cross the cuff on a dash).
+		# Release follow-through belongs to the existing free-arm clip.
+		var cast_tilt := outward * 0.30 + aim * 0.90
+		# A forward-diagonal lean compounds the outward tilt and drives the
+		# lower ferrule backwards into the flared gold hem. Counterbalance
+		# only that direction; a purely lateral cast keeps its full wrist
+		# sweep. Smooth before charging so both gather and recovery stay
+		# continuous, and retain the actual fixed glove/handle attachment.
 		var side := cast_tilt.dot(outward)
-		if side < 0.35:
-			cast_tilt += outward * (0.35 - side)
+		var side_limit := lerpf(1.20, 0.42, smoothstep(0.05, 0.50, cast_tilt.dot(front)))
+		var safe_side := clampf(side, 0.42, side_limit)
+		if safe_side != side:
+			cast_tilt += outward * (safe_side - side)
 		tilt = tilt.lerp(cast_tilt, ritual_staff.charge)
 	elif pose == POSE_DASH:
 		tilt -= front * 0.16

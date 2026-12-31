@@ -106,6 +106,13 @@ func refresh_windup_muzzle() -> void:
 	if phase == Phase.WINDUP and is_inside_tree() and not is_queued_for_deletion():
 		_sample_muzzle()
 
+## RitualCast first locks the true release. Its already-connected visual
+## signals then move the hand/staff to the release configuration before
+## Health is touched. Resample exactly once, in that same synchronous beat.
+func refresh_release_muzzle() -> void:
+	if phase == Phase.RELEASED and age == 0.0:
+		_sample_muzzle()
+
 func _sample_muzzle() -> void:
 	var local := Vector3(0.0, 0.72, 0.0)
 	if muzzle_source.is_valid():
@@ -131,6 +138,7 @@ func _update_ink() -> void:
 		ink.set_shader_parameter("after_release", age)
 	# Keep the attack shape legible while lowering its brief peak.
 	ink.set_shader_parameter("strength", intensity * (0.65 if Accessibility.reduced else 1.0))
+	ink.set_shader_parameter("reduced", Accessibility.reduced)
 
 ## A fixed polar surface (one draw). UV.x is angle across the fan and UV.y is
 ## normalized distance. This base pose also gives a useful CPU geometry reference;

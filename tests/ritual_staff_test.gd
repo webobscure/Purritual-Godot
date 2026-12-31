@@ -143,11 +143,11 @@ func _projection() -> Vector2:
 func _model_and_projection() -> void:
 	var aabb := staff.mesh.get_aabb()
 	var triangles := staff.mesh.get_faces().size()/3
-	check("one rigid four-surface staff, two gloves and eight skinned body parts", staff.mesh.get_surface_count() == 4 \
+	check("one rigid four-surface staff, two gloves and eight skinned body parts, explicit V4 <=1800-triangle budget", staff.mesh.get_surface_count() == 4 \
 		and v._model.find_children("*","MeshInstance3D",true,false).size() == 8 \
 		and v.find_children("*","MeshInstance3D",true,false).size() == 11 \
 		and staff.skin == null and staff.find_children("*","CollisionObject3D",true,false).is_empty() \
-		and v.parts == 8 and triangles < 1000 and triangles > 100, "staff triangles %d" % triangles)
+		and v.parts == 8 and triangles <= 1800 and triangles > 100, "staff triangles %d" % triangles)
 	check("real model has readable grip-to-crown dimensions, flat finite geometry and no added light", absf(aabb.position.y - Staff.BOTTOM_Y)<0.002 \
 		and absf(aabb.end.y-Staff.TIP_Y)<0.002 and aabb.size.x > 0.26 and aabb.size.z > 0.25 \
 		and staff.find_children("*","Light3D",true,false).is_empty(), str(aabb))

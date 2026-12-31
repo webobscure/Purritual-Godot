@@ -172,6 +172,8 @@ func _ready() -> void:
 	# of a hit/offer interrupting the existing arm gesture. No gameplay reads it.
 	ritual_cast.gesture_windup.connect(func(windup_s: float) -> void: _view.begin_staff_cast(windup_s, ritual_cast.direction))
 	ritual_cast.gesture_release.connect(_view.release_staff_cast)
+	# Update only the frozen visual socket after the staff has read the actual release.
+	ritual_cast.gesture_release.connect(cast_view.refresh_release_muzzle)
 	ritual_cast.gesture_cancelled.connect(_view.cancel_staff_cast)
 	add_child(ritual_cast)
 	_catch_feedback = CatchFeedback.new()

@@ -6,8 +6,8 @@ extends Node3D
 const CADENCE: Array[float] = [0.20, 0.31, 0.45, 0.45] # cycles/sec; never strobe
 const FRACTION_RATE := 0.80
 const STAGE_RATE := 1.45
-const PALE := Color("e4b575")
-const DORMANT := Color("654735")
+const PALE := Color("9b7762")
+const DORMANT := Color("49352e")
 const EMBOSS := Color("27201f")
 const MARKS := 6
 var shown := 0.0
@@ -30,18 +30,23 @@ static func authoritative_stage(fraction: float) -> int:
 func build(radius: float) -> void:
 	_radius = radius
 	var mesh := ArrayMesh.new()
-	# Flat faceted metal inlay: rounded-cut brass lip, inset eye-shaped field.
-	# Both surfaces are authored geometry; no decal/shader or screen overlay.
-	_face(mesh, PackedVector2Array([Vector2(-.37,0),Vector2(-.22,-.235),Vector2(.22,-.235),Vector2(.37,0),Vector2(.22,.235),Vector2(-.22,.235)]), 0.0)
-	_face(mesh, PackedVector2Array([Vector2(-.29,0),Vector2(-.115,-.125),Vector2(0,-.17),Vector2(.115,-.125),Vector2(.29,0),Vector2(.115,.125),Vector2(0,.17),Vector2(-.115,.125)]), .009)
+	# Six worn brass lancets set into the physical cap, not polygon gems
+	# floating above it. The original controller and staged material cadence
+	# remain. Both layers are thin, transparent and under .071 m absolute.
+	_face(mesh,PackedVector2Array([Vector2(-.21,-.046),Vector2(-.083,-.059),Vector2(.041,-.027),Vector2(.188,-.040),Vector2(.206,.017),Vector2(.056,.044),Vector2(-.022,.025),Vector2(-.174,.051)]),0.)
+	_face(mesh,PackedVector2Array([Vector2(-.167,-.018),Vector2(-.061,-.026),Vector2(.044,-.010),Vector2(.156,-.023),Vector2(.164,.008),Vector2(.057,.018),Vector2(-.043,.009),Vector2(-.143,.025)]),.00003)
 	var rim := StandardMaterial3D.new()
-	rim.albedo_color = EMBOSS
+	rim.albedo_color = Color(.12,.095,.082,.95)
+	rim.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	rim.render_priority=3
 	rim.cull_mode = BaseMaterial3D.CULL_DISABLED
 	rim.roughness = 0.78
 	for i in 3:
 		var mat := Stylized.unique_emissive(DORMANT, 0.10)
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.roughness = 0.70
+		mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.render_priority=4
 		_ink.append(mat)
 	for i in MARKS:
 		var mark := MeshInstance3D.new()
@@ -94,15 +99,16 @@ func _refresh_marks() -> void:
 	for pair in 3:
 		var on := _activation(pair)
 		var mat := _ink[pair]
-		mat.albedo_color = DORMANT.lerp(PALE, on * (0.67 + 0.23 * strength))
+		mat.albedo_color = DORMANT.lerp(PALE, on * (0.50 + 0.20 * strength))
+		mat.albedo_color.a=.93
 		mat.emission = mat.albedo_color
 		mat.emission_energy_multiplier = 0.08 + on * (0.25 + 0.30 * strength + 0.17 * beat)
 	for i in MARKS:
 		var mark := _marks[i]
 		var on := _activation(i % 3)
 		var a := mark.rotation.y
-		var r := _radius - 0.40 + on * swell * (0.06 + 0.08 * strength)
-		var y := 0.14 + on * swell * (0.035 + 0.060 * strength)
+		var r := _radius * .685 + on * swell * (.012 + .014 * strength)
+		var y := .07094
 		mark.position = Vector3(sin(a) * r, y, cos(a) * r)
 
 ## Light and movement share the same bounded breath. The actual world light
