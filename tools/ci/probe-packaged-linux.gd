@@ -172,13 +172,24 @@ func _journey()->void:
 	if not expect(title._play.is_visible_in_tree() and not title._settings.visible,"return to title with keyboard"):return
 	state.requested_seed=42
 	if not await click(title._play):return
+	# Start now admits the real staged resource loader immediately and yields
+	# between PackedScene/film preparation phases. Assert its visible, focused
+	# cancellation control before waiting on actual film readiness, never a
+	# fixed-tick guess or the half-assembled cinematic object.
+	var loader:Node=title.get_node_or_null("ThresholdLoading")
+	if not expect(is_instance_valid(loader) and loader.visible and title._busy and loader._cancel.is_visible_in_tree() and not loader._cancel.disabled and root.get_visible_rect().grow(1).encloses(loader._cancel.get_global_rect()),"actual packed Start presents cancellable staged loading"):return
 	if stage=="first":
-		if not expect(is_instance_valid(title._cinematic) and title._cinematic.visible,"cold Play opens actual packed prologue"):return
+		var deadline:=Time.get_ticks_msec()+30000
+		while is_instance_valid(title) and (not is_instance_valid(title._cinematic) or not title._cinematic.running) and Time.get_ticks_msec()<deadline:
+			await process_frame
+		if not expect(is_instance_valid(title) and is_instance_valid(title._cinematic) and title._cinematic.running and title._cinematic.visible and not loader.visible,"cold Play opens actual packed prologue"):return
 		var fold:Node3D=title._cinematic.stage.boss
 		if not expect(is_instance_valid(fold) and fold._using_standing and fold._skeleton.get_bone_count()==35 and absf(fold.position.y-.03188)<.00001,"actual packed prologue uses reviewed standing Fold, not legacy fallback, on corrected floor mount"):return
 		await key(KEY_ESCAPE)
 	for i in 300:
 		if current_scene!=null and current_scene.scene_file_path==MAIN:break
+		if stage=="relaunch" and is_instance_valid(title) and is_instance_valid(title._cinematic):
+			if not expect(false,"seen Play does not instantiate the prologue"):return
 		await ticks(1)
 	game=current_scene
 	if not expect(game!=null and game.scene_file_path==MAIN and state.run_seed==42,"Play entered actual packed clearing with exact seed"):return
