@@ -45,9 +45,9 @@ const PAGES := [
 	},
 	{
 		"chapter": "V  /  THE AWAKENING", "title": "Break the seal.",
-		"body": "Read the weapon. Dodge the hammer or spear sideways. Turn on Boss attack markers in Settings for help. Defeat the monster to free a cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing.",
+		"body": "Hammer or spear: dodge sideways. Staff: leave the disc or enter the ring's centre. Jump: leave the landing mark; watch for a second leap. Bow: use the gap between arrows.\n\nSecond hunt: offer your marked cat and earn the first blessing.",
 		"key": "YOU ARE READY", "action": "Find the freed guardians in the Bestiary.",
-		"note": "During a hunt, press {pause}. Choose Practice Clearing to train or How to Play to reread the grimoire.",
+		"note": "Toggle marks: Settings. {pause}: Practice Clearing / How to Play.",
 		"caption": "BROKEN SEALS LEAVE ECHOES"
 	}
 ]

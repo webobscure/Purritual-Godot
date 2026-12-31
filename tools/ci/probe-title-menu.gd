@@ -54,6 +54,19 @@ func shot(suffix:String)->void:
 	var actual:=root.get_texture().get_image()
 	if not test(actual!=null and actual.save_png(prefix+"-"+suffix+".png")==OK,"wrote actual viewport "+suffix):return
 
+# Loading now spans real process frames; preserve each original native
+# assertion, allowing actual staged preparation to finish before checking.
+func await_film() -> void:
+	var deadline:=Time.get_ticks_msec()+30000
+	while is_instance_valid(menu) and (not is_instance_valid(menu._cinematic) or not menu._cinematic.running) and Time.get_ticks_msec()<deadline:
+		await process_frame
+
+func await_game() -> void:
+	var deadline:=Time.get_ticks_msec()+30000
+	while (not is_instance_valid(current_scene) or current_scene.scene_file_path!=GAME) and Time.get_ticks_msec()<deadline:
+		await process_frame
+	await ticks(3)
+
 func _journey()->void:
 	var phase:=OS.get_environment("PURRITUAL_TITLE_PHASE")
 	if not test(phase in ["first","return","quit","dev-env"] and ProjectSettings.get_setting("application/run/main_scene")==TITLE,"actual configured title"):return
@@ -82,7 +95,7 @@ func _journey()->void:
 	if phase=="return":
 		if not test(lang.current=="ru" and access.reduced and access.large_text and access.large_cursor and not access.graphics_enabled(&"graphics_shadows") and audio.volume(&"master")==90 and menu._seen(),"fresh process restores five preference types and film completion"):return
 		await key(KEY_ENTER)
-		await ticks(12)
+		await await_game()
 		if not test(is_instance_valid(current_scene) and current_scene.scene_file_path==GAME and not is_instance_valid(menu),"second Play enters clearing directly"):return
 	else:
 		await shot("title")
@@ -119,15 +132,17 @@ func _journey()->void:
 		if not test(menu._home.visible and root.gui_get_focus_owner()==menu._settings_button,"controller back restores title focus"):return
 		await shot("title-ru")
 		if not await click(menu._replay):return
+		await await_film()
 		if not test(is_instance_valid(menu._cinematic) and menu._cinematic.running and menu._cinematic.reduced_motion,"Replay opens real reduced-motion cinematic"):return
 		var replay_fold:Node3D=menu._cinematic.stage.boss
 		if not test(is_instance_valid(replay_fold) and replay_fold._using_standing and replay_fold._skeleton.get_bone_count()==35 and absf(replay_fold.position.y-.03188)<.00001,"actual source prologue uses reviewed standing Fold and corrected floor mount"):return
 		await pad(JOY_BUTTON_B)
 		if not test(menu._home.visible and root.gui_get_focus_owner()==menu._replay and not menu._seen() and not FileAccess.file_exists(menu.SEEN_FILE),"skip replay returns to same title without consuming first Play"):return
 		if not await click(menu._play):return
+		await await_film()
 		if not test(is_instance_valid(menu._cinematic) and menu._cinematic.running and not menu._home.visible,"first Play owns actual intro"):return
 		await key(KEY_ESCAPE)
-		await ticks(20)
+		await await_game()
 		if not test(is_instance_valid(current_scene) and current_scene.scene_file_path==GAME and FileAccess.file_exists("user://procession_intro_v1.json"),"skip Play starts actual clearing and persists first view"):return
 		var guide:=get_first_node_in_group("first_run_guide")
 		if not test(is_instance_valid(guide) and guide.is_open() and paused,"first-run game grimoire remains in place after prologue"):return

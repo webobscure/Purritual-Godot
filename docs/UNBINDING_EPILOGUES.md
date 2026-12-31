@@ -44,7 +44,7 @@ The held meshes in `scripts/presentation/monsters/relic.gd` share the shell mate
 
 Player movement takes the impulse from the attacking controller only on accepted damage. Existing attack windows, wound IDs and health gates still apply. The arrows share one swept crescent with a safe gap.
 
-Both settings menus offer **Boss attack markers**. The default is off. The switch masks the floor preview via rendering layers so changing it cannot invalidate a committed landing or a wave. Released spells and arrows remain visible.
+Both settings menus offer **Boss attack markers**. For a new profile or one without the marker preference, the default is on. A stored explicit on/off choice is preserved. The switch masks the floor preview via rendering layers so changing it cannot invalidate a committed landing or a wave. Released spells and arrows remain visible.
 
 On release, `relic_effects.gd` draws a single mesh in world space with the weapon's rune colour. The hammer splits the ground at the locked strike point. The staff sends crystals outward across the disc or inward through the annulus. Thorns follow the Regent's travelled path. Each katana leaves a ribbon sampled from its blade. The bow volley follows the current band and leaves the safe gap open. Reduced motion dims the effects, shortens ribbons and omits debris and thorns. Interrupting the attack clears the mesh.
 

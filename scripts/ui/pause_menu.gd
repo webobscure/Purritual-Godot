@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 const FolioStyle := preload("res://scripts/ui/field_ui_style.gd")
+const MenuStyle := preload("res://scripts/ui/menu_liturgy.gd")
 # Resolve locally: Project Manager Run can reuse a pre-update class cache.
 const PilgrimJournal := preload("res://scripts/world/pilgrim_map_state.gd")
 const PadMenu := preload("res://scripts/ui/pad_menu.gd")
@@ -83,6 +84,11 @@ var _replay: Button
 var _restart: Button
 var _title: Label
 var _hint: Label
+var _phase_label: Label
+var _health_line: Label
+var _ritual_line: Label
+var _health_meter: ProgressBar
+var _ritual_meter: ProgressBar
 
 ## How often the panel was opened, for tests.
 var opened: int = 0
@@ -184,6 +190,7 @@ func open() -> void:
 	_guide.focus_neighbor_bottom = (_practice if _practice.visible else _bestiary).get_path()
 	_bestiary.focus_neighbor_top = (_practice if _practice.visible else _guide).get_path()
 	_restart.text = "NEW RUN" if _replay.visible else "RESTART RUN"
+	_refresh_phase()
 	_layout()
 	_resume.grab_focus()
 
@@ -216,17 +223,52 @@ func _on_level_state(s: String) -> void:
 	if is_open() and not s in PLAY_STATES:
 		resume()
 
-## Bigger on a small window: the canvas is stretched from 1600 x 900, so an 800 x 600
-## window shows it at half size; the panel takes up to x1.45 to stay readable.
+## Use authored logical size independently of the 3D viewport. Rects and
+## font size are native layout, not scaled texture or painted hit targets.
 func _layout() -> void:
-	var on_screen: float = _root.get_viewport().get_final_transform().get_scale().x
-	var k := clampf(0.85 / maxf(on_screen, 0.01), 1.0, 1.45)
-	_title.add_theme_font_size_override("font_size", Accessibility.type_px(46 * k))
+	var viewport_width := _root.get_viewport_rect().size.x
+	_menu.custom_minimum_size.x = minf(1090.,viewport_width-100.)
+	_settings_page.custom_minimum_size.x = minf(1040.,viewport_width-100.)
+	_title.add_theme_font_size_override("font_size",Accessibility.type_px(47))
+	_phase_label.add_theme_font_size_override("font_size",Accessibility.type_px(25))
+	_health_line.add_theme_font_size_override("font_size",Accessibility.type_px(20))
+	_ritual_line.add_theme_font_size_override("font_size",Accessibility.type_px(20))
 	for b in [_resume, _guide, _practice, _bestiary, _map_button, _trials_button, _equipment, _history_button, _run_history_button, _settings, _restart, _replay]:
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		b.custom_minimum_size = Vector2(300, 53) * k
-		b.add_theme_font_size_override("font_size", Accessibility.type_px(22 * k))
-	_hint.add_theme_font_size_override("font_size", Accessibility.type_px(16 * k))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var is_tile: bool = b in [_bestiary,_map_button,_trials_button,_equipment,_history_button,_run_history_button]
+		b.custom_minimum_size = Vector2(0,80 if b==_resume else (72 if is_tile else 56))
+		b.add_theme_font_size_override("font_size",Accessibility.type_px(32 if b==_resume else (23 if is_tile else 26)))
+	_hint.add_theme_font_size_override("font_size",Accessibility.type_px(20))
+
+func _refresh_phase() -> void:
+	_phase_label.text = {"HUNT":"Hunt in progress","RITUAL_COMPLETE":"Ritual complete","BOSS_SUMMON":"Guardian approaches","BOSS_FIGHT":"Guardian fight"}.get(_state,"Hunt in progress")
+	# Read-only snapshot of the actual paused player and ritual. No simulation
+	# writes, fake values, extra pause reason or per-frame updates.
+	var hero:=get_parent().get_node_or_null("Player")
+	var health:=hero.get_node_or_null("Health") if hero!=null else null
+	var altar:=get_parent().get_node_or_null("RitualPit")
+	_health_line.get_parent().visible=health!=null and altar!=null
+	if health==null or altar==null:return
+	_health_meter.max_value=maxi(1,int(health.get("max_hp")))
+	_health_meter.value=clampi(int(health.get("hp")),0,int(_health_meter.max_value))
+	_health_line.text=tr("HP  %d / %d") % [int(_health_meter.value),int(_health_meter.max_value)]
+	_ritual_meter.max_value=maxi(1,int(altar.get("target_energy")))
+	_ritual_meter.value=clampi(int(altar.get("energy")),0,int(_ritual_meter.max_value))
+	_ritual_line.text=tr("ENERGY  %d / %d") % [int(_ritual_meter.value),int(_ritual_meter.max_value)]
+
+func _status_meter(col: VBoxContainer,title: Label,tint: Color)->ProgressBar:
+	title.auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
+	title.add_theme_color_override("font_color",MenuStyle.LOW)
+	col.add_child(title)
+	var meter:=ProgressBar.new()
+	meter.show_percentage=false;meter.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	meter.custom_minimum_size.y=9.
+	var rail:=StyleBoxFlat.new();rail.bg_color=Color("#14282d")
+	var fill:=StyleBoxFlat.new();fill.bg_color=tint
+	meter.add_theme_stylebox_override("background",rail)
+	meter.add_theme_stylebox_override("fill",fill)
+	col.add_child(meter)
+	return meter
 
 func _build() -> void:
 	_root = Control.new()
@@ -236,7 +278,7 @@ func _build() -> void:
 	add_child(_root)
 	var dusk := ColorRect.new()
 	dusk.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dusk.color = Color(FolioStyle.WELL,0.68)
+	dusk.color = Color(MenuStyle.NIGHT,0.38)
 	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dusk)
 	var centre := CenterContainer.new()
@@ -247,40 +289,66 @@ func _build() -> void:
 	var col := VBoxContainer.new()
 	_menu = col
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override("separation", 6)
 	centre.add_child(col)
+	MenuStyle.mount_frame(col)
 	_title = Label.new()
 	_title.text = "PAUSED"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_color_override("font_color", AMBER)
-	_title.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.3, 0.95))
-	_title.add_theme_constant_override("outline_size", 10)
-	col.add_child(_title)
+	_title.add_theme_color_override("font_color",MenuStyle.BONE)
+	_phase_label = Label.new()
+	_phase_label.add_theme_color_override("font_color",MenuStyle.GOLD)
+	MenuStyle.header(col,_title,_phase_label)
+	MenuStyle.separator(col)
 	_resume = _button("RESUME")
-	FolioStyle.paint(_resume,Vector4(2,2,2,2),true)
+	MenuStyle.paint(_resume,"Resume",true)
 	_resume.pressed.connect(resume)
 	col.add_child(_resume)
 	_guide = _button("HOW TO PLAY")
+	MenuStyle.paint(_guide,"Guide",false,true)
 	_guide.pressed.connect(_open_guide)
-	col.add_child(_guide)
+	var dispatch:=HBoxContainer.new()
+	dispatch.add_theme_constant_override("separation",16)
+	col.add_child(dispatch)
+	var field_actions:=VBoxContainer.new()
+	field_actions.add_theme_constant_override("separation",6)
+	field_actions.custom_minimum_size.x=530.
+	dispatch.add_child(field_actions)
+	field_actions.add_child(_guide)
 	_practice = _button("PRACTICE CLEARING")
+	MenuStyle.paint(_practice,"Practice",false,true)
 	_practice.name = "PracticeClearing"
 	_practice.pressed.connect(_open_practice)
-	col.add_child(_practice)
+	field_actions.add_child(_practice)
+	var status:=VBoxContainer.new()
+	status.name="PausedRunStatus"
+	status.add_theme_constant_override("separation",7)
+	status.alignment=BoxContainer.ALIGNMENT_CENTER
+	status.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	dispatch.add_child(status)
+	_health_line=Label.new()
+	_health_line.name="HealthReadout"
+	_health_meter=_status_meter(status,_health_line,Color("#d49c7a"))
+	_ritual_line=Label.new()
+	_ritual_line.name="RitualReadout"
+	_ritual_meter=_status_meter(status,_ritual_line,Color("#81baa9"))
 	_bestiary = _button("BESTIARY")
+	MenuStyle.tile(_bestiary,"Bestiary")
 	_bestiary.pressed.connect(_open_bestiary)
+	MenuStyle.separator(col)
 	var library := HBoxContainer.new()
 	library.alignment = BoxContainer.ALIGNMENT_CENTER
 	library.add_theme_constant_override("separation", 12)
 	col.add_child(library)
 	library.add_child(_bestiary)
 	_map_button = _button("PILGRIM MAP")
+	MenuStyle.tile(_map_button,"Map")
 	_map_button.name = "PilgrimMapButton"
 	_map_button.hide()
 	_map_button.pressed.connect(_open_map)
 	library.add_child(_map_button)
 	# Three optional folio entries in this horizontal row; no extra menu height.
 	_trials_button=_button("PERSONAL TRIALS")
+	MenuStyle.tile(_trials_button,"Trials")
 	_trials_button.name="PersonalTrialsButton"
 	_trials_button.hide()
 	_trials_button.pressed.connect(_open_trials)
@@ -293,6 +361,7 @@ func _build() -> void:
 	_centre.add_child(_map_page)
 	_map_page.closed.connect(_close_map)
 	_equipment = _button("EQUIPMENT")
+	MenuStyle.tile(_equipment,"Equipment")
 	_equipment.name = "Equipment"
 	_equipment.pressed.connect(_open_loadout)
 	# Keep pause as short as before: a second horizontal folio entry, not a
@@ -303,6 +372,7 @@ func _build() -> void:
 	col.add_child(folios)
 	folios.add_child(_equipment)
 	_history_button = _button("LAST OFFERINGS")
+	MenuStyle.tile(_history_button,"Offerings")
 	_history_button.name = "OfferingHistoryButton"
 	_history_button.hide()
 	_history_button.pressed.connect(_open_history)
@@ -310,29 +380,37 @@ func _build() -> void:
 	_history_button.focus_neighbor_left = _equipment.get_path()
 	# A third horizontal folio entry; no additional pause-menu line.
 	_run_history_button = _button("RUN HISTORY")
+	MenuStyle.tile(_run_history_button,"History")
 	_run_history_button.name="RunHistoryButton"
 	_run_history_button.hide()
 	_run_history_button.pressed.connect(_open_run_history)
 	folios.add_child(_run_history_button)
 	_run_history_button.focus_neighbor_left=_history_button.get_path()
+	MenuStyle.separator(col)
 	_settings = _button("SETTINGS")
+	MenuStyle.paint(_settings,"Settings",false,true)
 	_settings.name = "Settings"
 	_settings.pressed.connect(_open_settings)
 	col.add_child(_settings)
 	_restart = _button("RESTART RUN")
+	MenuStyle.paint(_restart,"Restart",false,true)
 	_restart.pressed.connect(restart_run)
-	col.add_child(_restart)
+	var run_actions:=HBoxContainer.new()
+	run_actions.add_theme_constant_override("separation",12)
+	col.add_child(run_actions)
+	run_actions.add_child(_restart)
 	_replay = _button("REPLAY THIS CLEARING")
+	MenuStyle.paint(_replay,"Replay",false,true)
 	_replay.name = "ReplayClearing"
 	_replay.tooltip_text = "Same paths and seals. Start again with full health and no upgrades."
 	_replay.pressed.connect(func() -> void: RunState.replay_clearing(RunState.run_seed))
-	col.add_child(_replay)
+	run_actions.add_child(_replay)
 	_replay.hide()
 	_hint = Label.new()
 	_hint.text = Hints.text("{PAUSE} — resume")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 16)
-	_hint.add_theme_color_override("font_color", Color(0.85, 0.75, 1.0, 0.7))
+	_hint.add_theme_color_override("font_color",MenuStyle.LOW)
 	col.add_child(_hint)
 	_resume.focus_neighbor_bottom = _guide.get_path()
 	_guide.focus_neighbor_top = _resume.get_path()
@@ -349,7 +427,9 @@ func _build() -> void:
 	_settings.focus_neighbor_top = _equipment.get_path()
 	_settings.focus_neighbor_bottom = _restart.get_path()
 	_restart.focus_neighbor_top = _settings.get_path()
-	_replay.focus_neighbor_top = _restart.get_path()
+	_replay.focus_neighbor_top = _settings.get_path()
+	_replay.focus_neighbor_left = _restart.get_path()
+	_restart.focus_neighbor_right = _replay.get_path()
 	_loadout = Loadout.new()
 	_centre.add_child(_loadout)
 	_loadout.closed.connect(_close_loadout)
@@ -479,7 +559,7 @@ func _button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
-	FolioStyle.paint(b,Vector4(2,2,2,2))
+	MenuStyle.paint(b)
 	return b
 
 # This is a page of the existing pause, never another reason that could unpause a run.
@@ -489,11 +569,13 @@ func _build_settings() -> void:
 	_settings_page.add_theme_constant_override("separation", 6)
 	_settings_page.custom_minimum_size.x = 360
 	_centre.add_child(_settings_page)
+	MenuStyle.mount_frame(_settings_page)
 	var title := Label.new()
 	title.text = "SETTINGS"
 	HudStyle.label(title, FolioStyle.BRASS, 38)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settings_page.add_child(title)
+	MenuStyle.header(_settings_page,title)
+	MenuStyle.separator(_settings_page)
 	var caption := Label.new()
 	caption.text = "Interface language"
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -502,7 +584,15 @@ func _build_settings() -> void:
 	var group := ButtonGroup.new()
 	_english = _language_choice("English", "en", group)
 	_russian = _language_choice("Русский", "ru", group)
+	var languages := HBoxContainer.new()
+	languages.add_theme_constant_override("separation",12)
+	_settings_page.add_child(languages)
+	for language_button in [_english,_russian]:
+		language_button.reparent(languages)
+		language_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		MenuStyle.paint(language_button)
 	_controls = _button("CONTROLS")
+	MenuStyle.paint(_controls,"Controls",false,true)
 	_controls.name = "Controls"
 	_controls.custom_minimum_size.y = 54
 	_controls.add_theme_font_size_override("font_size", 24)
@@ -525,8 +615,9 @@ func _build_settings() -> void:
 	# A compact, optional reference, off the gameplay HUD. Standard face positions
 	# also apply to a pad with different symbols printed on its buttons.
 	_sound = _button("Audio")
+	MenuStyle.tile(_sound,"Audio")
 	_sound.name = "AudioOptions"
-	_sound.custom_minimum_size.y = 48
+	_sound.custom_minimum_size.y = 64
 	_sound.add_theme_font_size_override("font_size", 24)
 	_sound.pressed.connect(_open_sound)
 	var local_row:=HBoxContainer.new()
@@ -535,8 +626,9 @@ func _build_settings() -> void:
 	_sound.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	local_row.add_child(_sound)
 	_graphics_button=_button("Graphics")
+	MenuStyle.tile(_graphics_button,"Graphics")
 	_graphics_button.name="GraphicsOptions"
-	_graphics_button.custom_minimum_size.y=48
+	_graphics_button.custom_minimum_size.y=64
 	_graphics_button.add_theme_font_size_override("font_size",24)
 	_graphics_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_graphics_button.pressed.connect(_open_graphics)
@@ -545,8 +637,9 @@ func _build_settings() -> void:
 	_centre.add_child(_graphics_page)
 	_graphics_page.closed.connect(_close_graphics)
 	_profile_button=_button("Local profile")
+	MenuStyle.tile(_profile_button,"Profile")
 	_profile_button.name="ProfileOptions"
-	_profile_button.custom_minimum_size.y=48
+	_profile_button.custom_minimum_size.y=64
 	_profile_button.add_theme_font_size_override("font_size",24)
 	_profile_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_profile_button.pressed.connect(_open_profile)
@@ -567,7 +660,7 @@ func _build_settings() -> void:
 	var pad := Label.new()
 	pad.name = "GamepadReference"
 	pad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	HudStyle.label(pad, HudStyle.BONE, 22)
+	HudStyle.label(pad, HudStyle.BONE, 20)
 	pad.text = "Gamepad · Left stick: move · Right stick: aim\nA: catch / throw · B: dash · RB: dagger · LB: magic\nX: leash · Y: decoy · Start: pause"
 	_settings_page.add_child(pad)
 	_build_cursor_choice()
@@ -576,6 +669,7 @@ func _build_settings() -> void:
 	bottom.add_theme_constant_override("separation",12)
 	_settings_page.add_child(bottom)
 	_credits_button = _button("Credits")
+	MenuStyle.paint(_credits_button,"Credits")
 	_credits_button.name = "CreditsOptions"
 	_credits_button.custom_minimum_size.y = 56
 	_credits_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -583,17 +677,19 @@ func _build_settings() -> void:
 	_credits_button.pressed.connect(_open_credits)
 	bottom.add_child(_credits_button)
 	var back := _button("RETURN TO PAUSE")
+	MenuStyle.paint(back,"Back",false,true)
 	back.name = "SettingsReturn"
 	back.custom_minimum_size.y = 56
+	back.add_theme_font_size_override("font_size",24)
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(_close_settings)
 	bottom.add_child(back)
 	_credits_page = CreditsPage.new()
 	_centre.add_child(_credits_page)
 	_credits_page.closed.connect(_close_credits)
-	FolioStyle.native_settings(_settings_page)
+	MenuStyle.sheet(_settings_page)
 	for sheet in [_bindings,_sound_page,_graphics_page]:
-		FolioStyle.native_settings(sheet)
+		MenuStyle.sheet(sheet)
 	_settings_page.hide()
 
 func _language_choice(native_name: String, code: String, group: ButtonGroup) -> CheckBox:
@@ -613,6 +709,7 @@ func _refresh_hint() -> void:
 
 func _sync_language() -> void:
 	_refresh_hint()
+	if is_open():_refresh_phase()
 	_english.set_pressed_no_signal(Language.current == "en")
 	_russian.set_pressed_no_signal(Language.current == "ru")
 	_storage_hint.text = "Language changed for this session only." if Language.last_save_error != OK else ""
@@ -665,6 +762,7 @@ func _build_cursor_choice() -> void:
 	choice.text = "Larger, high-contrast cursor"
 	choice.tooltip_text = "A larger black-and-white pointer. The tip still aims and clicks."
 	choice.custom_minimum_size.y = 48
+	MenuStyle.paint(choice)
 	choice.add_theme_font_size_override("font_size", 24)
 	choice.set_pressed_no_signal(Accessibility.large_cursor)
 	choice.toggled.connect(Accessibility.choose_large_cursor)
@@ -680,6 +778,7 @@ func _build_motion_setting() -> void:
 	_motion.tooltip_text = "No camera shake. Softer effects. Attack warnings stay visible."
 	_motion.add_theme_font_size_override("font_size", 24)
 	_motion.custom_minimum_size.y = 48
+	MenuStyle.paint(_motion)
 	_motion.toggled.connect(Accessibility.choose_reduced)
 	_settings_page.add_child(_motion)
 	_motion_note = Label.new()
@@ -710,6 +809,7 @@ func _build_large_text_setting() -> void:
 	_large_text.text = "Large text"
 	_large_text.add_theme_font_size_override("font_size", 24)
 	_large_text.custom_minimum_size.y = 48
+	MenuStyle.paint(_large_text)
 	_large_text.toggled.connect(Accessibility.choose_large_text)
 	var aids := HBoxContainer.new()
 	aids.add_theme_constant_override("separation", 12)
@@ -720,6 +820,7 @@ func _build_large_text_setting() -> void:
 	marks.name = "BossMarks"
 	marks.text = "Boss attack markers"
 	marks.custom_minimum_size.y = 48
+	MenuStyle.paint(marks)
 	marks.add_theme_font_size_override("font_size", 24)
 	marks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	marks.set_pressed_no_signal(Accessibility.boss_marks)

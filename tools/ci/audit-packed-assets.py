@@ -21,7 +21,20 @@ verifier=importlib.util.module_from_spec(spec);spec.loader.exec_module(verifier)
 CC='CC BY 3.0 source derivative; credit Jonas Dichelle; see CREDITS_LICENSE_AUDIT.md; original LICENSE.html preservation outstanding'
 PROJECT='Project-authored procedural asset; repository design/build provenance (not independent authorship certification)'
 LOGO='assets/ui/purritual_mark.svg.import'
+THRESHOLD_ART="assets/ui/threshold_night.svg.import"
+CINEMATIC_ART="assets/ui/threshold_cinematic.png.import"
+CINEMATIC_SOURCE_SHA256="ec97cbd733523b1006ed5a73f13caa37cd4713b277d1c464660aef7deb81ee8d"
+CINEMATIC_TEXTURE_SHA256="7cea8575d55dc3fca6acc03ecf0ab7ee466d87d940d33995d7053691ec79df91"
+THRESHOLD_SOURCE_SHA256="ee98f6e814a52641168fc182030be9454a3b41c9411fb34b90119eca28ab4f2c"
 SCORE={f'assets/audio/score/{name}.ogg.import' for name in ('threshold','ashen_crown','first_breath')}
+B2_FOLEY_SHA256={
+    'assets/audio/unbinding_b2/armor_blades.res':'08275af0ab726cb8cd978a35dbbf4c33a3c1d20d8d14b34cbcea4d8603f6a954',
+    'assets/audio/unbinding_b2/armor_briar.res':'b42f587ea53ce49a72d2c00dd307f4ee921a92a8f51adbf54d171bb371d2d84f',
+    'assets/audio/unbinding_b2/armor_crystal.res':'c07646319f73ed156d7124c5bd3b191adfb9cc37c74e8032eb12c53ea2083b20',
+    'assets/audio/unbinding_b2/armor_iron.res':'fcecbadfe95d1b2fe044556f64d09e8388cfc11829888d96165dcb42ebd104ba',
+    'assets/audio/unbinding_b2/armor_moon.res':'eff173db7690bee066039f3f4a26d8955a1cf42edcb8a5e81718344fbfbb89a0',
+    'assets/audio/unbinding_b2/kitten_call.res':'9b18a594e5280f202f653c3cd84ce2647d4bebc672f6287678a8802c270d1aee',
+}
 ASSETS={
  **{path:PROJECT+'; original score, additive synthesis and composed events in tools/audio/render_ritual_score.py; no external samples' for path in SCORE},
  LOGO:PROJECT+'; exact original landing-page mark, see TITLE_MENU.md',
@@ -53,7 +66,12 @@ ASSETS={
 }
 M_FERRYMAN_SOURCE='assets/models/marsh_lantern/export/ferryman.res'
 M_FERRYMAN_SHA='ff13bb57f0ebecb6d202ac22ea1ded0f5c1b55da97cf01939c677586bf9ad369'
-HISTORICAL_MISSING=SCORE|{LOGO,'assets/models/marsh_lantern/export/ferryman.res','assets/models/rootwood/export/rootwood.res','assets/models/cats/c2_cat/export/ground_footfalls.res','assets/models/processional/export/actors.res','assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}
+ASSETS.update({p:PROJECT+'; original nonmusical guardian B2 foley, baked using tools/audio/bake_guardian_foley_b2.py plus native lossless bake; reviewed exact native SHA256 '+d for p,d in B2_FOLEY_SHA256.items()})
+ASSETS[THRESHOLD_ART]=PROJECT+"; original hand-authored vector threshold and pilgrim illustration, see MENU_LITURGY.md; reviewed SVG SHA256 "+THRESHOLD_SOURCE_SHA256
+HISTORICAL_MISSING=SCORE|{LOGO,'assets/models/marsh_lantern/export/ferryman.res','assets/models/rootwood/export/rootwood.res','assets/models/cats/c2_cat/export/ground_footfalls.res','assets/models/processional/export/actors.res','assets/models/cats/unbinding/export/bengal_pigment.png.import','assets/models/cats/unbinding/export/sphynx_pigment.png.import','assets/models/cats/c2_cat/export/ritual_feline_detail.png.import','assets/models/great_one/export/great_one_Original_Fold_FurMicrograin.png.import','assets/models/great_one/oracle/oracle_natural.glb.import','assets/models/great_one/export/boss_feline_anatomy.res'}|set(B2_FOLEY_SHA256)
+HISTORICAL_MISSING.add(THRESHOLD_ART)
+ASSETS[CINEMATIC_ART]=PROJECT+"; original generated cinematic key art derived from repository cultist/terrain design references, built-in ImageGen V2.1 local dorsal staff-glove correction; reviewed PNG SHA256 "+CINEMATIC_SOURCE_SHA256
+HISTORICAL_MISSING.add(CINEMATIC_ART)
 
 
 # Original Tiny Demon V2. Release exports convert the .tres to a .remap;
@@ -142,6 +160,36 @@ for source, digest in TERRAIN_SOURCE_SHA.items():
     name=source+'.import'
     ASSETS[name]=PROJECT+'; original tileable environment grain authored in tools/art/bake_pilgrim_soil.py; reviewed source PNG SHA256 '+digest
     HISTORICAL_MISSING.add(name)
+
+# These six original generated inlays ship in the exact current role materials.
+# Bind each to its own compressed texture target and reviewed source PNG.
+MONSTER_INLAY_SOURCE_SHA256={
+    'assets/models/great_one/inlays/bengal_huntress.png':'9d9ec280380bac09e7a910bcc2d922cbce388185cf60a655e5dda835ac7d620a',
+    'assets/models/great_one/inlays/briar_regent.png':'1d954d67aa17a61a72f186b2b80c4688d9d33d4618e4fa812075581bf17542d3',
+    'assets/models/great_one/inlays/great_one.png':'7cb85661ade4495acec1d01cb0da57cf4fa86724cc4a96f988b049ec65bee4e2',
+    'assets/models/great_one/inlays/lunar_guardian.png':'d1f4c6f1b8e34e5b5e6db3992770c0f1797ff627aa3dd77dcebfbd1bf2530551',
+    'assets/models/great_one/inlays/veiled_oracle.png':'7358416bb5799b7622c8152b025e9db5655a439adcb354d6693ee8ee1ced2063',
+    'assets/models/great_one/inlays/wear.png':'917db1bbda9d95cc389c299db053f13c48532c27d7716edace51ea89eeeaf0bd',
+}
+MONSTER_INLAY_ART={
+    source+'.import':PROJECT+'; original procedural armour inlay and wear masks from tools/make_monster_inlays.py; reviewed source PNG SHA256 '+digest
+    for source,digest in MONSTER_INLAY_SOURCE_SHA256.items()
+}
+ASSETS.update(MONSTER_INLAY_ART)
+HISTORICAL_MISSING.update(MONSTER_INLAY_ART)
+
+
+def check_monster_inlay_payload(name,paths,files):
+    if name not in MONSTER_INLAY_ART:
+        return
+    source=name.removesuffix('.import')
+    digest=hashlib.md5(('res://'+source).encode('utf-8')).hexdigest()
+    expected=f'.godot/imported/{Path(source).name}-{digest}.ctex'
+    verifier.require(paths==[expected] and files.get(expected,b'')[:4]==b'GST2'
+                     and re.findall(rb'^type="([^"\r\n]+)"',files[name],flags=re.MULTILINE)==[b'CompressedTexture2D']
+                     and re.findall(rb'^importer="([^"\r\n]+)"',files[name],flags=re.MULTILINE)==[b'texture'],
+                     'invalid original monster inlay imported payload: '+name)
+
 
 def check_pilgrim_soil(name,paths,files):
     source=name.removesuffix('.import')
@@ -241,6 +289,40 @@ def check_standing_oracle_payload(name,paths,files):
                      'invalid standing Oracle imported role payload: '+name)
 
 
+def check_threshold_art(name,paths,files):
+    if name!=THRESHOLD_ART:
+        return
+    source=name.removesuffix('.import')
+    digest=hashlib.md5(('res://'+source).encode('utf-8')).hexdigest()
+    expected=f'.godot/imported/{Path(source).name}-{digest}.ctex'
+    sidecar=files[name]
+    verifier.require(paths==[expected] and files.get(expected,b'')[:4]==b'GST2'
+                     and re.findall(rb'^type="([^"\r\n]+)"',sidecar,flags=re.MULTILINE)==[b'CompressedTexture2D']
+                     and re.findall(rb'^importer="([^"\r\n]+)"',sidecar,flags=re.MULTILINE)==[b'texture']
+                     and hashlib.sha256(files[expected]).hexdigest()=='28c858ef6f83f66dee295d12957ee304e2d9b96ec465029feae52523ee2a90e0',
+                     'invalid original threshold illustration payload')
+    local=HERE.parents[1]/source
+    if local.is_file():
+        verifier.require(hashlib.sha256(local.read_bytes()).hexdigest()==THRESHOLD_SOURCE_SHA256,
+                         'unreviewed threshold SVG source')
+
+def check_cinematic_art(name,paths,files):
+    if name!=CINEMATIC_ART:
+        return
+    source=name.removesuffix('.import')
+    digest=hashlib.md5(('res://'+source).encode('utf-8')).hexdigest()
+    expected=f'.godot/imported/{Path(source).name}-{digest}.ctex'
+    sidecar=files[name]
+    verifier.require(paths==[expected] and files.get(expected,b'')[:4]==b'GST2'
+                     and re.findall(rb'^type="([^"\r\n]+)"',sidecar,flags=re.MULTILINE)==[b'CompressedTexture2D']
+                     and re.findall(rb'^importer="([^"\r\n]+)"',sidecar,flags=re.MULTILINE)==[b'texture']
+                     and hashlib.sha256(files[expected]).hexdigest()==CINEMATIC_TEXTURE_SHA256,
+                     'invalid original cinematic art import')
+    local=HERE.parents[1]/source
+    if local.is_file():
+        verifier.require(hashlib.sha256(local.read_bytes()).hexdigest()==CINEMATIC_SOURCE_SHA256,
+                         'unreviewed cinematic art source')
+
 def check_standing_fold_payload(name,paths,files):
     # Strictly bind new role imports to the corresponding named generated payload.
     # Do not let an alias to another already reviewed import, compiled scene, or
@@ -292,11 +374,16 @@ def audit(pck, historical=False):
             paths=[s.decode('utf-8') for s in re.findall(rb'^path="res://([^"\r\n]+)"',files[name],flags=re.MULTILINE)]
             verifier.require(len(paths)==1 and paths[0] in files and paths[0].startswith('.godot/exported/') and paths[0].endswith('.res'),
                              'unreviewed or missing compiled Fast Shadow material: '+name)
+        check_threshold_art(name,paths,files)
+        check_cinematic_art(name,paths,files)
         check_standing_fold_payload(name,paths,files)
         check_lunar_continuous_payload(name,paths,files)
         check_standing_oracle_payload(name,paths,files)
         check_standing_bengal_payload(name,paths,files)
         check_pilgrim_soil(name,paths,files)
+        check_monster_inlay_payload(name,paths,files)
+        if name in B2_FOLEY_SHA256:
+            verifier.require(files[name][:4] in (b'RSRC',b'RSCC') and hashlib.sha256(files[name]).hexdigest()==B2_FOLEY_SHA256[name],'guardian B2 native SFX differs from exact reviewed source: '+name)
         if name==M_FERRYMAN_SOURCE:
             verifier.require(hashlib.sha256(files[name]).hexdigest()==M_FERRYMAN_SHA,'ferryman resource differs from exact reviewed V1.3')
         if name==STANDING_FOLD_MOTION:
@@ -338,9 +425,23 @@ def audit(pck, historical=False):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('pck',type=Path);parser.add_argument('--historical-092',action='store_true');parser.add_argument('--report',type=Path)
-    parser.add_argument('--source-root',type=Path,help='verify exact reviewed source Oracle geometry, maps and baked data against the exporting checkout')
+    parser.add_argument('--source-root',type=Path,help='verify reviewed source geometry, textures and baked data against the exporting checkout')
     args=parser.parse_args();report=audit(args.pck,args.historical_092)
     if args.source_root:
+        if not args.historical_092:
+            for path,digest in B2_FOLEY_SHA256.items():
+                f=args.source_root/path
+                verifier.require(f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==digest,'guardian B2 source bytes differ: '+path)
+            report['guardian_b2_source_verified']=B2_FOLEY_SHA256
+        threshold=THRESHOLD_ART.removesuffix('.import')
+        f=args.source_root/threshold
+        if not args.historical_092:
+            verifier.require(f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==THRESHOLD_SOURCE_SHA256,'threshold art source bytes differ')
+            report['threshold_art_source_verified']={threshold:THRESHOLD_SOURCE_SHA256}
+            cinematic=CINEMATIC_ART.removesuffix('.import')
+            f=args.source_root/cinematic
+            verifier.require(f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==CINEMATIC_SOURCE_SHA256,'cinematic source bytes differ')
+            report['cinematic_art_source_verified']={cinematic:CINEMATIC_SOURCE_SHA256}
         verifier.require(not args.historical_092,'do not check a historical package against a current source checkout')
         sources={path.removesuffix('.import'):value for path,value in STANDING_ORACLE_SOURCE_SHA256.items()}
         sources[STANDING_ORACLE_TREE.removesuffix('.remap')]=STANDING_ORACLE_TREE_SHA256
@@ -353,6 +454,10 @@ if __name__=='__main__':
             f=args.source_root/path
             verifier.require(f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==digest,'standing Bengal source bytes differ: '+path)
         report['standing_bengal_source_verified']=bengal_sources
+        for path,digest in MONSTER_INLAY_SOURCE_SHA256.items():
+            f=args.source_root/path
+            verifier.require(f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest()==digest,'monster inlay source bytes differ: '+path)
+        report['monster_inlay_source_verified']=MONSTER_INLAY_SOURCE_SHA256
         cache_path='scripts/bosses/bengal_native_support_cache.res'
         cache_digest='e5993e7f4a4e9854c89ae75f80ce411a67b8a966194b8085dd414fadeb2cb1e5'
         verifier.require((args.source_root/cache_path).is_file() and hashlib.sha256((args.source_root/cache_path).read_bytes()).hexdigest()==cache_digest,'standing Bengal immutable support cache differs')

@@ -25,7 +25,7 @@ const CATALOG := [
 		"scene": "res://scenes/entities/bosses/bengal_huntress.tscn", "trial_only": false,
 		"routes": [], "zones": [&"forest"]},
 	{"id": LUNAR, "name": "The Lunar Guardian", "breed": "Russian Blue",
-		"description": "The lunar bow fires a crescent of arrows. Find the gap. In phase two, narrow volleys hit harder and travel faster.",
+		"description": "The lunar bow fires a crescent of arrows. Find the gap. In phase two, narrow volleys travel faster and push you farther.",
 		"scene": "res://scenes/entities/bosses/lunar_guardian.tscn", "trial_only": false,
 		"routes": [], "zones": [&"ruins"]},
 ]

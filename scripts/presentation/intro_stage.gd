@@ -37,6 +37,28 @@ var _face_key: OmniLight3D
 
 
 func assemble() -> void:
+	_assemble_begin()
+	for i in 2:_assemble_pair(i)
+	_assemble_boss()
+	_assemble_end()
+
+## The title loader yields only between complete native presentation stages.
+## No encounter node enters a worker thread; normal direct film tests use assemble().
+func assemble_loading(owner:CanvasLayer) -> bool:
+	_assemble_begin()
+	await get_tree().process_frame
+	if owner.cancelled:return false
+	for i in 2:
+		_assemble_pair(i)
+		await get_tree().process_frame
+		if owner.cancelled:return false
+	_assemble_boss()
+	await get_tree().process_frame
+	if owner.cancelled:return false
+	_assemble_end()
+	return true
+
+func _assemble_begin() -> void:
 	land = Roads.new()
 	add_child(land)
 	land.build()
@@ -54,25 +76,28 @@ func assemble() -> void:
 	left_socket = _socket("StaffSocket","arm_L")
 	blade = hero.dagger_hand
 	staff = hero.ritual_staff
-	for i in 2:
-		var foe := Feral.instantiate() as Node3D
-		foe.name = "Feral%d" % (i + 1)
-		add_child(foe)
-		foe.scale = Vector3.ONE * (.79 if i == 0 else .88)
-		for child in foe.find_children("*","MeshInstance3D",true,false):
-			var mesh := child as MeshInstance3D
-			for s in mesh.mesh.get_surface_count():
-				var slot := mesh.mesh.surface_get_material(s).resource_name.trim_prefix("FR_")
-				mesh.set_surface_override_material(s, FeralReadabilityView.material_for(slot, "ash"))
-		_register(foe)
-		foes.append(foe)
-		var cat := StoryCat.new()
-		cat.name = "PilgrimCat%d" % (i + 1)
-		cat.look_id = &"orange_cat" if i == 0 else &"normal_cat"
-		cat.look = CatRegistry.get_species(cat.look_id).look
-		add_child(cat)
-		cat._show(true)
-		cats.append(cat)
+
+func _assemble_pair(i:int) -> void:
+	var foe := Feral.instantiate() as Node3D
+	foe.name = "Feral%d" % (i + 1)
+	add_child(foe)
+	foe.scale = Vector3.ONE * (.79 if i == 0 else .88)
+	for child in foe.find_children("*","MeshInstance3D",true,false):
+		var mesh := child as MeshInstance3D
+		for s in mesh.mesh.get_surface_count():
+			var slot := mesh.mesh.surface_get_material(s).resource_name.trim_prefix("FR_")
+			mesh.set_surface_override_material(s, FeralReadabilityView.material_for(slot, "ash"))
+	_register(foe)
+	foes.append(foe)
+	var cat := StoryCat.new()
+	cat.name = "PilgrimCat%d" % (i + 1)
+	cat.look_id = &"orange_cat" if i == 0 else &"normal_cat"
+	cat.look = CatRegistry.get_species(cat.look_id).look
+	add_child(cat)
+	cat._show(true)
+	cats.append(cat)
+
+func _assemble_boss() -> void:
 	boss = GreatOne.new()
 	boss.name = "TheGreatOne"
 	add_child(boss)
@@ -93,6 +118,8 @@ func assemble() -> void:
 	# the legacy fallback, camera, scale, story beats and live actor stay.
 	var boss_floor_y := FLOOR - .006 * boss.scale.y if fold._using_standing else -.045
 	boss.position = Vector3(.6, boss_floor_y, -6.7)
+
+func _assemble_end() -> void:
 	_face_key = OmniLight3D.new()
 	_face_key.name = "MoonThroughGate"
 	_face_key.light_color = Color("c4d2ec")

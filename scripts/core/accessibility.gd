@@ -5,7 +5,9 @@ const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 signal changed
 signal cursor_changed
 signal boss_marks_changed
-var boss_marks := false
+## A visible warning is the safe default for both new and pre-marker profiles.
+## A stored explicit opt-out is always respected.
+var boss_marks := true
 var boss_marks_save_error := OK
 ## Independent render workload preferences; never a motion/accessibility signal.
 signal graphics_changed
@@ -47,7 +49,7 @@ func _load_saved() -> void:
 	_read_only = loaded.read_only
 	_saved_sha = loaded.sha
 	_fields = loaded.data if loaded.data is Dictionary else {}
-	boss_marks = _fields["boss_marks"] if _fields.get("boss_marks") is bool else false
+	boss_marks = _fields["boss_marks"] if _fields.get("boss_marks") is bool else true
 	if _fields.get("large_cursor") is bool: large_cursor = _fields["large_cursor"]
 	if _fields.get("large_text") is bool: large_text = _fields["large_text"]
 	if _fields.get("reduced") is bool: reduced = _fields["reduced"]

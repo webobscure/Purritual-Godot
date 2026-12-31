@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#0e1116"/><stop offset=".54" stop-color="#1b2029"/><stop offset="1" stop-color="#120e18"/></linearGradient>
+ <radialGradient id="air"><stop stop-color="#6b5549" stop-opacity=".75"/><stop offset=".42" stop-color="#473b3f" stop-opacity=".65"/><stop offset="1" stop-color="#141019" stop-opacity="0"/></radialGradient>
+ <radialGradient id="moon"><stop stop-color="#d8c19a"/><stop offset=".53" stop-color="#a88a64"/><stop offset="1" stop-color="#6e5348"/></radialGradient>
+ <linearGradient id="stone" x2=".83" y2=".6"><stop stop-color="#826b55"/><stop offset=".24" stop-color="#4f4240"/><stop offset=".51" stop-color="#29262d"/><stop offset="1" stop-color="#16171e"/></linearGradient>
+ <linearGradient id="rim"><stop stop-color="#9b7b59"/><stop offset=".44" stop-color="#544947"/><stop offset="1" stop-color="#221d28"/></linearGradient>
+ <linearGradient id="cloth" x2=".95" y2=".5"><stop stop-color="#645557"/><stop offset=".27" stop-color="#3d313c"/><stop offset=".58" stop-color="#211c28"/><stop offset="1" stop-color="#121319"/></linearGradient>
+ <linearGradient id="fold" x2="1" y2=".2"><stop stop-color="#302834"/><stop offset=".26" stop-color="#7a5d5c"/><stop offset=".57" stop-color="#3c303a"/><stop offset="1" stop-color="#171821"/></linearGradient>
+ <linearGradient id="fade"><stop stop-color="#101217"/><stop offset=".45" stop-color="#101217" stop-opacity=".98"/><stop offset=".69" stop-color="#131319" stop-opacity=".56"/><stop offset="1" stop-color="#111217" stop-opacity="0"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#33333a"/><stop offset="1" stop-color="#0e1219"/></linearGradient>
+ <linearGradient id="fog"><stop stop-color="#b49e8c" stop-opacity="0"/><stop offset=".5" stop-color="#a0a5a0" stop-opacity=".16"/><stop offset="1" stop-color="#737b78" stop-opacity="0"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+<ellipse cx="1130" cy="310" rx="570" ry="540" fill="url(#air)"/>
+<circle cx="1176" cy="258" r="205" fill="none" stroke="#88735b" stroke-opacity=".20" stroke-width="1"/>
+<circle cx="1176" cy="258" r="192" fill="none" stroke="#88735b" stroke-opacity=".45" stroke-width="1.5"/>
+<circle cx="1176" cy="258" r="178" fill="url(#moon)"/>
+<g fill="#4a3f40" opacity=".25">
+ <path d="M1023 240q50-65 99-62t89 41q-31-15-64-9t-69 4q-35 4-55 26z"/>
+ <path d="M1188 100q92 15 139 87-46-27-67-11-40 12-73-76z"/>
+ <path d="M1062 324q55-43 112-18t121 8q-8 39-41 47t-89-17-103-20z"/>
+ <path d="M1300 267q-12-34-47-39 49-18 83 21-7 22-36 18z"/>
+</g>
+<g fill="none" stroke="#bfa584" stroke-opacity=".3">
+ <path d="M1009 260a167 167 0 0 0 334 0M998 258a178 178 0 0 1 356 0"/>
+ <path d="M1071 126q99-57 202-2m-169 253q81 31 153-2"/>
+</g>
+<!-- Distant silence, uneven firs and ruined ridge. -->
+<path fill="#464346" d="M0 560 100 496 200 512 300 448 426 478 510 434 603 468 690 402 764 453 818 432 866 477 947 411 1003 447 1090 375 1152 414 1216 387 1294 414 1386 438 1464 404 1600 463V900H0z"/>
+<path fill="#34363d" d="M0 604 134 520 227 576 342 515 434 557 523 467 609 529 695 469 768 521 850 488 943 550 1022 486 1091 511 1204 470 1317 555 1395 497 1485 522 1600 470V900H0z"/>
+<g fill="#252832">
+ <path d="M675 625l24-131 6 80 21-39 20 65-19-19 27 44zM764 557l17-145 12 86 18-31 16 70-18-11 20 31zM834 613l29-138 6 74 22-31 24 95zM1354 601l17-155 14 84 19-44 23 115zM1473 615l35-185 10 101 27-48 38 132z"/>
+ <path d="M765 666l15-74 13 32 20-30 20 72zM1543 646l32-118 25 73v45z"/>
+</g>
+<!-- Pointed ritual gate, irregular masonry and carved ribs. -->
+<path fill="#10141a" d="M848 685V339Q845 185 1089 43 1397 167 1417 339v346h-90V359q-7-119-237-251-198 126-200 253v324z"/>
+<path fill="url(#stone)" d="M869 690V342Q868 200 1091 66 1372 185 1391 343v347h-67V357q-6-111-234-233-178 110-177 224v342z"/>
+<path fill="none" stroke="url(#rim)" stroke-width="12" d="M879 681V344Q871 211 1092 76 1367 199 1381 346v340"/>
+<path fill="none" stroke="#746150" stroke-opacity=".8" stroke-width="3" d="M896 681V344Q887 216 1090 96 1341 214 1364 352v334"/>
+<path fill="none" stroke="#191d23" stroke-width="2" d="M918 681V346Q914 235 1090 124 1315 241 1320 362v324"/>
+<g fill="none" stroke="#10151b" stroke-width="3" opacity=".82">
+ <path d="m873 402 40 4m-43 46 43-6m-43 63 43 2m-43 53 43-7m-45 65 45 4M1323 410l66-3m-66 50 67 5m-67 52 67-8m-67 57 67 9m-67 55 67-6"/>
+ <path d="m891 253 36 21m-5-81 19 39m38-91 20 40m62-99 18 42m67-34-11 47m79-12-21 45m74-6-23 42m66 5-28 41m64 13-38 25"/>
+</g>
+<g fill="#a38a6a" opacity=".37">
+ <path d="M877 403h31v3h-31zm0 47 31-3v2l-31 4zm0 60 31 2v3l-31-2zm452-96 54-3v2l-54 4zm0 45 54 4v3l-54-4zm0 57 54-7v2l-54 8z"/>
+ <path d="m895 250 32 17-2 2-31-14zm87-110 18 33-3 2-18-32zm226-20-20 38-1-3 18-39z"/>
+</g>
+<!-- Outer stones and deep forecourt. -->
+<path fill="#22232b" d="M0 692q233-60 429-40t484-31l288-25 399 66v238H0z"/>
+<path fill="url(#ground)" d="M0 746q383-122 690-62 232-62 450-58l460 90v184H0z"/>
+<g stroke="#61554b" stroke-opacity=".5" fill="#22242b">
+ <path d="m919 660 209-19 199 23-218 13z"/>
+ <path d="m881 687 241-26 245 37-257 18z"/>
+ <path d="m841 727 282-41 268 46-292 43z"/>
+ <path d="m776 778 348-51 321 59-337 45z"/>
+ <path d="M779 803l327 33 333-43-4 30-332 50-327-27z"/>
+</g>
+<g fill="none" stroke="#514843" stroke-opacity=".6">
+ <path d="m923 735 116 11 42-16m85 31 70-17 68 18M822 835l112-12 73 32m178-29 86-19 92 8m-362-130 21 5 64-7"/>
+ <path d="m1510 771-85 25 79 9 44-12m-128 36 30 25 151 9M1410 876l-23-20-93 8-47 21"/>
+</g>
+<!-- Left and right shattered walls. -->
+<g fill="url(#stone)">
+ <path d="m814 674 12-171 36-9 12 42-7 43 8 102z"/>
+ <path d="m1400 671 18-267 23 32 20-13 16 46-9 40 30 35-27 145z"/>
+ <path d="m1480 742 21-86 49 9 14-50 36 36v118z"/>
+</g>
+<g fill="none" stroke="#342e31" stroke-width="3"><path d="m825 551 45-10m-48 64 48-5m549-114 51 9m-53 53 57 15m-61 57 68 2m19 76 90 5"/></g>
+<g fill="url(#fog)"><path d="M675 457q160-45 327-4t441-1l157 24v48q-250-48-465 3t-460-70z"/><path d="M685 570q172-19 359 11t435-11l121 39v29q-284-30-484-5t-431-63z"/></g>
+<!-- Pilgrim: original back-lit silhouette, layered robe, exposed hands, steel blade and ritual staff. -->
+<g>
+ <path d="M1128 412q-37-4-48 42l-16 46 2 76-61 161q45 21 87 7l45 11 71-9-53-191 9-64-15-52q-7-26-21-27z" fill="#0f1219" stroke="#17141c" stroke-width="8"/>
+ <path d="M1126 409q-20-12-43 21l-18 59-7 57-46 172 31 12 49 11 42-9 71 8-46-176 5-77-22-62q-6-9-16-16z" fill="url(#cloth)" stroke="#51444a" stroke-width="1.6"/>
+ <path d="M1124 405q-34 7-49 57l-14 40 38 16 42-11 26-21-20-56z" fill="url(#fold)" stroke="#95756a" stroke-opacity=".60" stroke-width="2.4"/>
+ <path d="M1120 421q-26 10-40 40l-6 28 24 11 22-4 14-18-6-36z" fill="#201c28"/>
+ <path d="M1127 418q11 18 14 44 3 22 17 26m-67-28 8 32-16-10m10 22 17 8 34-13" fill="none" stroke="#9c7d68" stroke-opacity=".65" stroke-width="2.1"/>
+ <path d="M1062 493q-35 12-56 49l-30 69 18 18 38-43 32-38 18-18z" fill="url(#cloth)" stroke="#796057" stroke-width="1.5"/>
+ <path d="M1010 542l-16 65 18-12 49-67-14 43" fill="none" stroke="#917365" stroke-opacity=".65" stroke-width="2"/>
+ <path d="M1159 489q32 12 45 41l19 55-16 20-38-48-17-33z" fill="url(#cloth)" stroke="#66545a" stroke-width="1.5"/>
+ <path d="M1194 534l13 53-19-16-21-41" fill="none" stroke="#927361" stroke-opacity=".68" stroke-width="2"/>
+ <path d="m979 614-13 17 14 12 15-17-7-11-4 10zM1210 587l11-3 10 10-4 16-10 2-4-17z" fill="#94735f" stroke="#302a30" stroke-width="2"/>
+ <path d="M1066 549q44 17 89-3l1 14q-42 20-94 4z" fill="#392f30" stroke="#806246" stroke-width="2"/>
+ <path d="m1096 561 14 0 3 19-17 0z" fill="#7f634d" stroke="#b99a73"/>
+ <path d="M1059 566q-15 80-40 150l40 15 17-5 18-148-24 76z" fill="url(#fold)" stroke="#69505a" stroke-opacity=".68"/>
+ <path d="M1097 580q-6 76-22 150l18 11 37-9-9-140-8 60z" fill="#302834"/>
+ <path d="M1131 575q-3 91 23 157l49 8-42-125-16-48z" fill="url(#fold)" stroke="#6b5358" stroke-opacity=".7"/>
+ <g fill="none" stroke="#a1846b" stroke-opacity=".38" stroke-width="1.4"><path d="M1039 712l16-25 10-31m-4 69q26-25 30-71m51 24 11 50m12-21 22 23M1064 574q31 12 57 1m-15-57-14 20m45-27 8 33"/></g>
+ <path d="m1041 736-4 11 31 6 10-11zm96 6-2 13h35l-11-17z" fill="#151820" stroke="#6b554a" stroke-width="1.3"/>
+ <!-- slim curved katana and worn wrapped hilt, pointing below left hand -->
+ <path d="M968 635 978 645 899 740q-13 14-47 23 24-19 37-35l65-91z" fill="#bcb1a0" stroke="#5d6668" stroke-width="1.4"/>
+ <path d="M970 647 898 741 859 759" fill="none" stroke="#eee2c9" stroke-opacity=".8" stroke-width="1.1"/>
+ <path d="m961 639 20 17 4-5-20-17z" fill="#a7875d" stroke="#342b25"/>
+ <path d="m973 643 24-31-8-7-24 32z" fill="#483539" stroke="#917357"/>
+ <!-- staff made of knotted wood and restrained amber crown -->
+ <path d="M1224 610 1256 376l4-13 5 14-32 233-15 117-6 17-3-18z" fill="#6d5142" stroke="#9d7b56" stroke-width="1.1"/>
+ <g fill="none" stroke="#c09a6b" stroke-width="2.3"><path d="m1258 383-21-29 13-38 23 8 12 30-27 29zm-8-67 9-21 14 29m-36 30 51-5m-30 34 8-36z"/></g>
+ <path d="m1256 329 15-4 10 21-17 21-13-20z" fill="#b99361" stroke="#edc98d" stroke-width="1.6" opacity=".85"/>
+ <path d="m1222 593 11 3m-12 6 11 2m-12 6 11 2m-13 6 11 3" stroke="#bca27b" stroke-width="2"/>
+</g>
+<!-- A small ordinary cat at the pilgrim's feet; silhouette like an attentive resting cat. -->
+<g transform="translate(1278 739)">
+ <ellipse cx="2" cy="21" rx="48" ry="10" fill="#0f1219" opacity=".85"/>
+ <path d="M-23 19q-4-23 13-28 18-4 31 7l7-21 8 10 9-9 6 28q-8 19-22 14l-32 3-17-4q-28 15-36-5-5-10 10-16-6 12 1 16 10 4 22-9z" fill="#1e2228" stroke="#746052" stroke-width="1.2"/>
+ <path d="M33 1q4-3 7 0l-2 3z" fill="#c19b6c"/><path d="M28 17l-15 4-9-3" fill="none" stroke="#79614e" stroke-width="1.4"/>
+</g>
+<g fill="#ba9976" opacity=".68"><circle cx="926" cy="573" r="1.5"/><circle cx="1310" cy="422" r="1.6"/><circle cx="1290" cy="473" r="1"/><circle cx="996" cy="609" r="1.3"/><circle cx="1406" cy="642" r="1.1"/><circle cx="1350" cy="548" r="2"/><circle cx="1033" cy="339" r="1.4"/><circle cx="1239" cy="475" r="1.3"/></g>
+<path fill="url(#fade)" d="M0 0H1070V900H0z"/>
+</svg>

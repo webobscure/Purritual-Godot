@@ -10,6 +10,7 @@ const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 const FolioStyle := preload("res://scripts/ui/field_ui_style.gd")
 const Pad := preload("res://scripts/ui/pad_menu.gd")
 const Engraving := preload("res://scripts/ui/title_engraving.gd")
+const MenuStyle := preload("res://scripts/ui/menu_liturgy.gd")
 const SHEETS := {
 	"Audio":preload("res://scripts/ui/audio_settings.gd"),
 	"Graphics":preload("res://scripts/ui/graphics_settings.gd"),
@@ -44,6 +45,8 @@ var _save_note: Label
 var _alert: Label
 var _cinematic: Node
 var _busy := false
+var _loading: CanvasLayer
+const ThresholdLoading := preload("res://scripts/ui/threshold_loading.gd")
 
 func _ready() -> void:
 	# Explicit command-line seeded runs / developer missions still open the
@@ -70,35 +73,37 @@ func _ready() -> void:
 	add_child(_home)
 	_home.name = "Threshold"
 	_home.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_home.anchor_left = .079
-	_home.anchor_right = .495
+	_home.anchor_left = .055
+	_home.anchor_right = .475
 	_home.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_book.add_theme_constant_override("separation",10)
+	_book.add_theme_constant_override("separation",8)
 	_home.add_child(_book)
-	var folio := _label(_book,"The midnight grimoire",23,BRASS)
-	folio.uppercase = true
-	var wordmark := _label(_book,"PURRITUAL",99,IVORY)
+	var crest := Label.new()
+	crest.text = "The stolen dawn";crest.uppercase=true
+	crest.add_theme_font_size_override("font_size",22)
+	crest.add_theme_color_override("font_color",MenuStyle.GOLD)
+	var nameplate:=MenuStyle.header(_book,crest)
+	(nameplate.get_node("MenuSeal") as TextureRect).custom_minimum_size=Vector2(78,78)
+	var wordmark := _label(_book,"PURRITUAL",90,MenuStyle.BONE)
 	wordmark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	wordmark.add_theme_font_override("font",_portrait)
-	var tagline := _label(_book,"The altar waits. The shadows are already hunting.",30,MUTED)
+	var tagline := _label(_book,"FIVE GUARDIANS. FIVE SEALS.",24,MenuStyle.LOW)
 	tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_space(_book,17)
+	_space(_book,29)
 	_play = _choice(_book,"Play","Begin the ritual",_begin.bind(false),true)
+	MenuStyle.nav(_play,"Play",true)
+	_space(_book,13)
 	_settings_button = _choice(_book,"Settings","Settings",_show_settings)
 	_replay = _choice(_book,"ReplayIntro","Watch the prologue",_begin.bind(true))
 	_quit = _choice(_book,"Quit","Quit game",_quit_game)
-	_quit.flat = true
-	_quit.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_quit.custom_minimum_size = Vector2(155,46)
-	_quit.add_theme_font_size_override("font_size",22)
-	_quit.add_theme_color_override("font_color",MUTED)
-	_quit.add_theme_color_override("font_focus_color",IVORY)
-	_quit.add_theme_stylebox_override("normal",FolioStyle.surface(Color.TRANSPARENT,Color.TRANSPARENT,0,Vector4(22,8,22,8)))
+	_quit.add_theme_font_size_override("font_size",25)
+	for b in [_settings_button,_replay,_quit]:
+		MenuStyle.nav(b,String(b.name))
 	_alert = _label(_book,"",22,BRASS)
 	_alert.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_alert.hide()
 	_veil.name = "SettingVeil"
-	_veil.color = Color(FolioStyle.WELL,.90)
+	_veil.color = Color(MenuStyle.NIGHT,.68)
 	add_child(_veil)
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.hide()
@@ -120,8 +125,8 @@ func _ready() -> void:
 
 func _layout() -> void:
 	if not is_instance_valid(_play): return
-	_book.custom_minimum_size.x = size.x * .401
-	_settings.custom_minimum_size.x = minf(1050.,size.x-110.)
+	_book.custom_minimum_size.x = minf(680.,size.x * .45)
+	_settings.custom_minimum_size.x = minf(1060.,size.x-104.)
 
 func _fit() -> void:
 	Accessibility.fit_static_text(_book)
@@ -147,11 +152,11 @@ func _space(parent: Control, px: int) -> void:
 func _choice(parent: Control,id: String,words: String,cb: Callable,major := false) -> Button:
 	var b := Button.new()
 	b.name = id; b.text = words
-	b.custom_minimum_size.y = 63 if major else 57
+	b.custom_minimum_size.y = 88 if major else 58
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size",30 if major else 26)
-	FolioStyle.paint(b,Vector4(22,8,22,8),major)
+	b.add_theme_font_size_override("font_size",34 if major else 28)
+	MenuStyle.paint(b,id,major)
 	parent.add_child(b)
 	b.pressed.connect(cb)
 	return b
@@ -159,12 +164,16 @@ func _choice(parent: Control,id: String,words: String,cb: Callable,major := fals
 func _build_settings() -> void:
 	_center.add_child(_settings)
 	_settings.name="Preferences"
-	_settings.add_theme_stylebox_override("panel",FolioStyle.panel(Vector4(34,23,34,23)))
+	_settings.add_theme_stylebox_override("panel",MenuStyle.plate(Vector4(34,24,34,24)))
 	var stack:=VBoxContainer.new()
-	stack.add_theme_constant_override("separation",9)
+	stack.add_theme_constant_override("separation",6)
 	_settings.add_child(stack)
-	var label:=_label(stack,"SETTINGS",47,IVORY)
+	var label:=Label.new();label.text="SETTINGS"
+	label.add_theme_font_size_override("font_size",47)
+	label.add_theme_color_override("font_color",IVORY)
 	label.add_theme_font_override("font",_portrait)
+	MenuStyle.header(stack,label)
+	MenuStyle.separator(stack)
 	_label(stack,"Interface language",23,BRASS)
 	var row:=_row(stack)
 	var lang_group:=ButtonGroup.new()
@@ -172,6 +181,7 @@ func _build_settings() -> void:
 	_russian=_choice(row,"Russian","Русский",Language.choose.bind("ru"))
 	for btn in [_english,_russian]:
 		btn.toggle_mode=true;btn.button_group=lang_group;btn.auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
+	MenuStyle.separator(stack)
 	var row_a:=_row(stack)
 	_sheet_button(row_a,"Audio","Audio")
 	_sheet_button(row_a,"Graphics","Graphics")
@@ -179,7 +189,7 @@ func _build_settings() -> void:
 	var row_b:=_row(stack)
 	_sheet_button(row_b,"Profile","Local profile")
 	_sheet_button(row_b,"Credits","Credits")
-	_space(stack,3)
+	MenuStyle.separator(stack)
 	_motion=_toggle(stack,"Motion","Reduce shake and flashes",Accessibility.choose_reduced)
 	var aids := _row(stack)
 	_large_text=_toggle(aids,"Text","Large text",Accessibility.choose_large_text)
@@ -199,12 +209,13 @@ func _row(host:Control)->HBoxContainer:
 func _sheet_button(host:Control,id:String,words:String)->void:
 	var button:=_choice(host,id,words,_open_sheet.bind(id))
 	button.set_meta(&"sheet_id",id)
+	MenuStyle.tile(button,id)
 
 func _toggle(host:Control,id:String,words:String,cb:Callable)->CheckButton:
 	var b:=CheckButton.new()
 	b.name=id; b.text=words
 	b.add_theme_font_size_override("font_size",26);b.custom_minimum_size.y=48
-	FolioStyle.paint(b,FolioStyle.padding(b))
+	MenuStyle.paint(b)
 	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	host.add_child(b);b.toggled.connect(cb)
 	return b
@@ -236,7 +247,7 @@ func _open_sheet(id:String) -> void:
 	_page=id
 	_center.add_child(_active_sheet)
 	if id in ["Audio","Graphics","Controls"]:
-		FolioStyle.native_settings(_active_sheet)
+		MenuStyle.sheet(_active_sheet)
 	_active_sheet.connect("closed",_close_sheet)
 	Accessibility.fit_static_text(_active_sheet)
 	_active_sheet.call("open")
@@ -293,26 +304,56 @@ func _remember()->void:
 	data["version"]=1;data["seen"]=true
 	SafeFile.commit(SEEN_FILE,JSON.stringify(data),4096,_decode_seen,loaded.sha)
 
+func _loader() -> CanvasLayer:
+	if not is_instance_valid(_loading):
+		_loading=ThresholdLoading.new()
+		_loading.name="ThresholdLoading"
+		add_child(_loading)
+	return _loading
+
+func _restore_title(replay:bool, message:String="") -> void:
+	_busy=false
+	if is_instance_valid(_loading):
+		_loading.hide()
+		_loading.release_prepared()
+	_home.show()
+	if not message.is_empty():
+		_alert.text=message;_alert.show()
+	else:_alert.hide()
+	(_replay if replay else _play).grab_focus()
+
 func _begin(replay:bool) -> void:
 	if _busy:return
 	_busy=true
+	_alert.hide()
 	if not replay and _seen():
 		_enter_clearing.call_deferred();return
-	var film:PackedScene=load(INTRO) as PackedScene if ResourceLoader.exists(INTRO,"PackedScene") else null
+	var loader:=_loader()
+	loader.open("Preparing the prologue…","Подготовка пролога…")
+	var film:PackedScene=await loader.load_scene(INTRO)
+	if loader.cancelled:_restore_title(replay);return
 	if film!=null:
 		_cinematic=film.instantiate()
 	if not is_instance_valid(_cinematic) or not _cinematic.has_method("start") or not _cinematic.has_signal("finished"):
 		if is_instance_valid(_cinematic):_cinematic.free();_cinematic=null
 		if not replay:_enter_clearing.call_deferred();return
-		_busy=false;_alert.text="The prologue could not be opened.";_alert.show();_replay.grab_focus();return
-	_home.hide()
+		_restore_title(true,"The prologue could not be opened.");return
 	_cinematic.connect("finished",_film_finished.bind(replay),CONNECT_ONE_SHOT)
 	add_child(_cinematic)
+	loader.stage("Preparing the story…","Подготовка истории…",80.0)
+	var prepared:bool=await _cinematic.prepare(loader)
+	if not prepared or loader.cancelled:
+		_cinematic.queue_free();_cinematic=null
+		_restore_title(replay)
+		return
+	_home.hide()
+	loader.hide()
 	_cinematic.call("start", Accessibility.reduced)
 
 func _film_finished(_skipped:bool,replay:bool)->void:
 	if is_instance_valid(_cinematic):_cinematic.queue_free();_cinematic=null
 	if replay:
+		if is_instance_valid(_loading):_loading.release_prepared()
 		_busy=false;_home.show();_replay.grab_focus()
 	else:
 		_remember();_enter_clearing.call_deferred()
@@ -320,11 +361,32 @@ func _film_finished(_skipped:bool,replay:bool)->void:
 func _quit_game() -> void:
 	if _busy or _page!="home":return
 	_busy=true
+	if is_instance_valid(_loading):_loading.release_prepared()
 	get_tree().quit()
 
 func _enter_clearing() -> void:
-	var err:=get_tree().change_scene_to_file(CLEARING)
-	if err!=OK:
-		_busy=false
-		if is_instance_valid(_alert):
-			_home.show();_alert.text="The clearing could not be opened.";_alert.show();_play.grab_focus()
+	# Explicit developer/seeded entries keep their direct contract: no menu
+	# exists in that boot path, and its test/route semantics stay unchanged.
+	if not is_instance_valid(_play):
+		get_tree().change_scene_to_file(CLEARING)
+		return
+	_busy=true
+	var loader:=_loader()
+	loader.open("Preparing the clearing…","Подготовка поляны…")
+	var packed:PackedScene=await loader.load_scene(CLEARING)
+	if loader.cancelled:
+		_restore_title(false);return
+	if packed==null:
+		_restore_title(false,"The clearing could not be opened.");return
+	loader.commit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var tree:=get_tree()
+	# Keep the already visible plate alive until the new real scene arrives.
+	loader.reparent(tree.root)
+	var err:=tree.change_scene_to_packed(packed)
+	if err==OK:
+		loader.cleanup_after_scene()
+	else:
+		loader.reparent(self)
+		_restore_title(false,"The clearing could not be opened.")

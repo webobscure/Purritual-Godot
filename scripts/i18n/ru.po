@@ -1563,8 +1563,8 @@ msgstr "Эта кнопка недоступна. Выбери другую ил
 msgid "Dagger  ·  Ritual cast  ·  {DASH} dash"
 msgstr "Кинжал  ·  Заклинание  ·  {DASH} — рывок"
 
-msgid "During a hunt, press {pause}. Choose Practice Clearing to train or How to Play to reread the grimoire."
-msgstr "Во время охоты нажми {pause}: «Учебная поляна» для тренировки, «Как играть» для гримуара."
+msgid "Toggle marks: Settings. {pause}: Practice Clearing / How to Play."
+msgstr "Разметка вкл./выкл. в настройках. {pause}: «Учебная поляна» / «Как играть»."
 
 msgid "GAME PAUSED   ·   ← →  pages   ·   {pause}  close   ·   Tab / Enter  select"
 msgstr "ПАУЗА   ·   ← →  страницы   ·   {pause}  закрыть   ·   Tab / Enter  выбрать"
@@ -2151,8 +2151,8 @@ msgid "THE CHANGING MOON"
 msgstr "ПЕРЕМЕНЧИВАЯ ЛУНА"
 
 # 068 — released Lunar Guardian field folio
-msgid "The lunar bow fires a crescent of arrows. Find the gap. In phase two, narrow volleys hit harder and travel faster."
-msgstr "Лунный лук выпускает веер стрел. Ищи просвет. Во второй фазе узкие залпы летят быстрее и сильнее отбрасывают."
+msgid "The lunar bow fires a crescent of arrows. Find the gap. In phase two, narrow volleys travel faster and push you farther."
+msgstr "Лунный лук выпускает веер стрел. Ищи просвет. Во второй фазе узкие залпы летят быстрее и отбрасывают дальше."
 
 msgid "Move through the gap between arrows. In phase two the faster volley leaves a narrower gap."
 msgstr "Пройди в просвет между стрелами. Во второй фазе у быстрого залпа просвет уже."
@@ -2708,8 +2708,8 @@ msgstr "Ищи спасённых хранителей в бестиарии."
 msgid "BROKEN SEALS LEAVE ECHOES"
 msgstr "ДАЖЕ У СНЯТОЙ ПЕЧАТИ ЕСТЬ ЭХО"
 
-msgid "Read the weapon. Dodge the hammer or spear sideways. Turn on Boss attack markers in Settings for help. Defeat the monster to free a cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing."
-msgstr "Следи за оружием. От молота и копья уходи вбок. В настройках можно включить разметку атак боссов. Победи монстра и освободи кота.\n\nДля второй охоты поднеси меченого кота и получи первое благословение."
+msgid "Hammer or spear: dodge sideways. Staff: leave the disc or enter the ring's centre. Jump: leave the landing mark; watch for a second leap. Bow: use the gap between arrows.\n\nSecond hunt: offer your marked cat and earn the first blessing."
+msgstr "Молот и копьё: уходи вбок. Посох: из круга наружу, из кольца в центр. Прыжок: выйди за метку, берегись повторного прыжка. Лук: ищи просвет между стрелами.\n\nВторая охота: поднеси меченого кота и получи первое благословение."
 
 msgid "I   /   Five demons stole the dawn."
 msgstr "I   /   Пять демонов украли рассвет."
@@ -2761,3 +2761,21 @@ msgstr "Печать снята: %s"
 
 msgid "Boss attack markers"
 msgstr "Разметка атак боссов"
+
+msgid "Hunt in progress"
+msgstr "Охота продолжается"
+
+msgid "Ritual complete"
+msgstr "Ритуал завершён"
+
+msgid "Guardian approaches"
+msgstr "Хранитель пробуждается"
+
+msgid "Guardian fight"
+msgstr "Битва с хранителем"
+
+msgid "PURRITUAL"
+msgstr "PURRITUAL"
+
+msgid "The stolen dawn"
+msgstr "Украденный рассвет"

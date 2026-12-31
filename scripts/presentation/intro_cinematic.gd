@@ -67,6 +67,25 @@ func _input(event: InputEvent) -> void:
 		skip()
 
 func _build() -> void:
+	_build_screen()
+	stage.assemble()
+	_build_finish()
+
+func prepare(owner:CanvasLayer) -> bool:
+	if is_instance_valid(stage):return true
+	_build_screen()
+	# Paused presentation while partially assembled: no native idle clocks
+	# advance in the hidden staging world before the authored first pose.
+	stage.process_mode=Node.PROCESS_MODE_DISABLED
+	await get_tree().process_frame
+	if owner.cancelled:return false
+	if not await stage.assemble_loading(owner):return false
+	_build_finish()
+	stage.process_mode=Node.PROCESS_MODE_INHERIT
+	return true
+
+
+func _build_screen() -> void:
 	_screen = ColorRect.new()
 	_screen.name = "Film"
 	(_screen as ColorRect).color = Color("101321")
@@ -83,7 +102,8 @@ func _build() -> void:
 	stage = Stage.new()
 	stage.name = "Procession"
 	cinema.add_child(stage)
-	stage.assemble()
+
+func _build_finish() -> void:
 	var picture := TextureRect.new()
 	picture.name = "Picture"
 	picture.texture = cinema.get_texture()

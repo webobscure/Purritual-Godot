@@ -29,6 +29,19 @@
 /assets/models/cats/c2_cat/export/ground_footfalls.res
 /assets/models/cultist/export/cultist.glb*
 /assets/models/great_one/export/great_one.glb*
+# Original role-specific engraved boss armour masks and shared wear field.
+/assets/models/great_one/inlays/bengal_huntress.png
+/assets/models/great_one/inlays/bengal_huntress.png.import
+/assets/models/great_one/inlays/briar_regent.png
+/assets/models/great_one/inlays/briar_regent.png.import
+/assets/models/great_one/inlays/great_one.png
+/assets/models/great_one/inlays/great_one.png.import
+/assets/models/great_one/inlays/lunar_guardian.png
+/assets/models/great_one/inlays/lunar_guardian.png.import
+/assets/models/great_one/inlays/veiled_oracle.png
+/assets/models/great_one/inlays/veiled_oracle.png.import
+/assets/models/great_one/inlays/wear.png
+/assets/models/great_one/inlays/wear.png.import
 # Lova Dahn CC BY 4.0 geometry derivative, original project rig/motion/fur.
 # Explicit runtime-only files; never fetch the high-poly source or review assets.
 /assets/models/great_one/standing/great_one_standing.glb
@@ -79,11 +92,25 @@
 # Original looped district environmental PCM (081).
 /assets/audio/districts/*.res
 
+# Original B2 guardian destruction and gentle kitten (six exact native PCM resources).
+/assets/audio/unbinding_b2/armor_blades.res
+/assets/audio/unbinding_b2/armor_briar.res
+/assets/audio/unbinding_b2/armor_crystal.res
+/assets/audio/unbinding_b2/armor_iron.res
+/assets/audio/unbinding_b2/armor_moon.res
+/assets/audio/unbinding_b2/kitten_call.res
+
 # Offline playtest instructions, excluded from game PCK (096).
 /docs/playtest/
 
 # Original website sigil, exact logo only.
 /assets/ui/purritual_mark.svg*
+# Original illustrated threshold, exact reviewed source and importer only.
+/assets/ui/threshold_night.svg
+/assets/ui/threshold_night.svg.import
+# V2 original cinematic key art, explicit source and sidecar.
+/assets/ui/threshold_cinematic.png
+/assets/ui/threshold_cinematic.png.import
 
 # Original scored Ogg/Vorbis streams and importer configuration.
 /assets/audio/score/*.ogg*

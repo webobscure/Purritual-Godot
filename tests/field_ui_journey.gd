@@ -70,8 +70,14 @@ func _journey() -> void:
 	if not expect(title._settings.visible and controls.has_focus(),"bindings Back restores focus"):return
 	await press_pad(JOY_BUTTON_B)
 	if not await click(title._play):return
-	await ticks(7)
-	if is_instance_valid(title) and is_instance_valid(title._cinematic):await key(KEY_ESCAPE)
+	# Native ResourceLoader is wall-clock asynchronous, even in a fixed-FPS
+	# test. Skip only a real running film, not the new cancellation screen.
+	var deadline:=Time.get_ticks_msec()+30000
+	while is_instance_valid(title) and (not is_instance_valid(title._cinematic) or not title._cinematic.running) and Time.get_ticks_msec()<deadline:
+		await process_frame
+	if is_instance_valid(title) and is_instance_valid(title._cinematic) and title._cinematic.running:await key(KEY_ESCAPE)
+	while is_instance_valid(title) and Time.get_ticks_msec()<deadline:
+		await process_frame
 	var main:=await arrival(MAIN)
 	if main==null:return
 	await ticks(5)
