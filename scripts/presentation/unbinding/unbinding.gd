@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Directs the existing clearing after its result is committed. This node owns
 ## captions and local presentation only: no new viewport, actor, world or
-## gameplay state. The same defeated actor visibly becomes the living cat.
+## gameplay state. The shell opens around the same living cat rig.
+const MonsterShell := preload("res://scripts/presentation/monsters/monster_shell.gd")
 const Seal := preload("res://scripts/presentation/unbinding/broken_seal.gd")
 const Geometry := preload("res://scripts/presentation/unbinding/visible_geometry.gd")
 const RenderedFloor := preload("res://scripts/presentation/unbinding/rendered_floor.gd")
@@ -21,12 +22,16 @@ signal restored
 signal finished
 var boss_id: StringName
 var age := 0.
+var _fractured := false
+var _called := false
 var _revealed := false
 var _restored := false
 var done := false
 var reduced := false
 var _game: Node3D
 var _god: Node3D
+var _shell: MonsterShell
+var _kitten_key: OmniLight3D
 var _cat: Node3D
 var _kitten: Node3D
 var _cam: Camera3D
@@ -38,7 +43,7 @@ var _skip: Button
 var _hud_visibility: Dictionary = {}
 var _shot := -1
 var _shard_insert := false # No scene insert hides both animals.
-var _ghost := Drift.new()
+var _ghost: Drift
 var _god_alpha := 1. # The actual body is never faded.
 var _cat_alpha := 0. # No second animal is rendered.
 var _adopted:=false
@@ -69,18 +74,26 @@ var _shadow_viewport: Viewport
 var _saved_moon_distance := 0.
 var _saved_quad0 := 0
 
-const SHRINK_BEGIN := 2.05
+const SHRINK_BEGIN := MonsterShell.BREAK_AT
 const MORPH_END := 4.05
 const FADE_END := 4.55 # Curse glow ends, NOT an animal fade.
 const CAT_AT_TIME := FADE_END
 const ADULT_BODY := {&"great_one":.52,&"veiled_oracle":.48,&"briar_regent":.64,&"bengal_huntress":.55,&"lunar_guardian":.49}
-const KITTY_BOOM := 1.95 # Original protected close portrait distance.
+const SHELL_BOOM := 12.4
+const KITTY_BOOM := 1.79
+const EMERGE := SHRINK_BEGIN + MonsterShell.BREAK_SECONDS*MonsterShell.SHOW_CAT
+# First glimpse between the plates, then a short push off the stones.
+const TAKEOFF := EMERGE + .29
+const HOP_HEIGHT := {Roster.GREAT_ONE:.42, Roster.ORACLE:.49, Roster.REGENT:.52,
+	Roster.BENGAL:.60, Roster.LUNAR:.55}
 
 func configure(id: StringName, clearing: Node3D, model: Node3D, kitten: Node3D) -> void:
 	assert(not is_inside_tree() and Sheet.has(id))
 	boss_id = id
 	_game = clearing
 	_god = model
+	_shell = model.get_node_or_null("../MonsterShell")
+	if _shell: _shell.direct_release()
 	_kitten = kitten
 	_cat = kitten.get_node("ModelRoot/FreedGuardian")
 	_cam = clearing.camera_rig.camera
@@ -99,8 +112,17 @@ func _ready() -> void:
 	# actor into a cinematic stage. Clean it up even on a mid-scene restart.
 	_game.add_child(_seal)
 	_seal.configure(_god.global_position, Sheet[boss_id][0])
+	_ghost = Drift.new()
 	_ghost.name = "DispersingCurse"
 	_game.add_child(_ghost)
+	if _shell:
+		_kitten_key = OmniLight3D.new()
+		_kitten_key.name = "ReleasedCatKey"
+		_kitten_key.light_cull_mask = GreatOneModel.FUR_LAYER
+		_kitten_key.light_color = Color("#ffebd4")
+		_kitten_key.omni_range = 2.
+		_kitten_key.light_energy = 0.
+		_game.add_child(_kitten_key)
 	_ui = Control.new()
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_ui)
@@ -130,11 +152,13 @@ func _ready() -> void:
 	_pose()
 
 func _exit_tree() -> void:
+	if not done: AudioManager.stop_unbinding()
 	_restore_shadows()
 	for item in _hud_visibility:
 		if is_instance_valid(item): item.visible = _hud_visibility[item]
 	if is_instance_valid(_seal): _seal.queue_free()
 	if is_instance_valid(_ghost): _ghost.queue_free()
+	if is_instance_valid(_kitten_key): _kitten_key.queue_free()
 	# A successful adoption must NOT restore the giant or its curse.
 	if not _adopted:
 		_restore_boss_visual()
@@ -255,6 +279,12 @@ func _settle() -> void:
 	for node in _god.find_children("*","AnimationPlayer",true,false):
 		var p:=node as AnimationPlayer
 		if p.current_animation=="defeat": p.pause()
+	# Freeze the monster first. While the native animal is still concealed,
+	# orient it towards the near side of the clearing for its short exit.
+	if _shell:
+		_shell.separate(0., reduced)
+		_god.global_rotation.y = PI-.63
+		_kitten.model_root.rotation.y = _god.global_rotation.y
 	_terminal_transform=_god.global_transform
 	var anchors:=Geometry.head_and_rump(_god)
 	var direction:=Vector3.ZERO
@@ -265,6 +295,10 @@ func _settle() -> void:
 	_terminal_bounds=Geometry.bounds(_god,[],false,direction,projected,support)
 	_floor_anchor=_terminal_bounds.get_center()
 	_floor_anchor.y=_terminal_bounds.position.y
+	if _shell:
+		# A long tail can move the bounds centre well outside the chest.
+		_floor_anchor.x = _terminal_transform.origin.x
+		_floor_anchor.z = _terminal_transform.origin.z
 	# Adult body length excludes the tail and follows this actual posed
 	# model. Real head-to-tail-base axis plus the visible nose projection.
 	var fallback:=.68*maxf(_terminal_bounds.size.x,_terminal_bounds.size.z)
@@ -272,7 +306,10 @@ func _settle() -> void:
 	if _measured_body_length<.50:_measured_body_length=fallback
 	_target_scale=clampf(float(ADULT_BODY[boss_id])/maxf(.001,_measured_body_length),.025,.35)
 	_small_body_length=_measured_body_length*_target_scale
-	_kitten.global_position=_game.unbinding_land(_floor_anchor)
+	var landing := _floor_anchor
+	if _shell:
+		landing = _terminal_transform.origin - _terminal_transform.basis.z.normalized()*.82
+	_kitten.global_position=_game.unbinding_land(landing)
 	_land_shift=_kitten.global_position-_floor_anchor
 	_land_shift.y=0.
 	# Only actual low posed vertices could hit the raised top, even at
@@ -301,6 +338,7 @@ func _rest_floor_delta(scale_now:float,u:float)->float:
 	var delta:=RenderedFloor.CLEARANCE-_floor_anchor.y
 	var centre:=_floor_anchor+_land_shift*u
 	var radius:=Vector2(_terminal_bounds.size.x,_terminal_bounds.size.z).length()*.5*scale_now+.02
+	radius += Vector2(_floor_anchor.x-_terminal_bounds.get_center().x,_floor_anchor.z-_terminal_bounds.get_center().z).length()*scale_now
 	var flat:=_terrain.uniform_at(Vector2(centre.x,centre.z),radius)
 	if is_finite(flat):return flat+delta
 	var margin:=RenderedFloor.SHRINK_GRID*sqrt(2.)*scale_now+.012
@@ -316,7 +354,13 @@ func _prelift(t:float)->void:
 
 func _shrink(t: float,quiet:=false) -> void:
 	var u:=smoothstep(SHRINK_BEGIN,MORPH_END,t)
-	_visual_scale=exp(lerpf(0.,log(_target_scale),u))
+	var size_progress := u
+	if _shell:
+		_shell.separate((t-SHRINK_BEGIN)/MonsterShell.BREAK_SECONDS, quiet)
+		# The full-sized biped opens around an already small cat.
+		size_progress = smoothstep(SHRINK_BEGIN,EMERGE,t)
+		u = smoothstep(TAKEOFF,MORPH_END,t)
+	_visual_scale=exp(lerpf(0.,log(_target_scale),size_progress))
 	var xf:=_terminal_transform
 	xf.basis*= _visual_scale
 	xf.origin=_floor_anchor+(_terminal_transform.origin-_floor_anchor)*_visual_scale+_land_shift*u
@@ -326,9 +370,16 @@ func _shrink(t: float,quiet:=false) -> void:
 	# required positive clearance applies immediately to avoid clipping.
 	if not quiet:
 		_floor_delta=maxf(_floor_delta,lerpf(maxf(0.,_settle_entry_delta),_floor_delta,smoothstep(SHRINK_BEGIN,SHRINK_BEGIN+.24,t)))
+	if _shell:
+		if not quiet:
+			xf.origin.y += float(HOP_HEIGHT[boss_id]) * 4. * u * (1.-u)
+			# Nose up on takeoff, tuck on descent, level at both contacts.
+			xf = xf.rotated_local(Vector3.RIGHT,.23*sin(TAU*u))
+		_kitten_key.global_position = _floor_anchor+_land_shift*u+Vector3(-.38,.73,.60)
+		_kitten_key.light_energy = (2.1 if boss_id==Roster.BENGAL else 3.8)*size_progress
 	xf.origin.y+=_floor_delta
 	_god.global_transform=xf
-	# The same native body is always visible, even at ordinary size.
+	# The shell restores the native render layers only at cat size.
 	_god.visible=true;_kitten.visible=false
 	_god_alpha=1.;_cat_alpha=0.
 	var curse:=1.-smoothstep(SHRINK_BEGIN,FADE_END,t)
@@ -358,8 +409,20 @@ func _restore_boss_visual() -> void:
 	for row in _quiet_modifiers:
 		if is_instance_valid(row.modifier):row.modifier.active=row.active
 
+# Sample the same clock as the armour and the hop. In reduced motion the
+# kitten appears on the second still. Never catch up a missed crash over it.
+func _sound_at(t: float) -> void:
+	var call_at := CAT_AT_TIME if reduced else TAKEOFF
+	if not _fractured and t >= SHRINK_BEGIN:
+		_fractured = true
+		if t < call_at: AudioManager.play_armor_break(boss_id)
+	if not _called and t >= call_at:
+		_called = true
+		if t < call_at+.65: AudioManager.play_kitten(boss_id)
+
 func _pose() -> void:
 	var t := age * (TOTAL / QUIET_TOTAL if reduced else 1.)
+	if _shell: _sound_at(t)
 	if not _revealed and t >= 1.55: _reveal()
 	if not _settled:
 		_prelift(t)
@@ -371,8 +434,7 @@ func _pose() -> void:
 	var witness: Vector3 = _game.player.global_position-at
 	witness.y=0.
 	if reduced:
-		# Two STILL poses of the identical native model. Accessibility can
-		# finish a partial shrink, but never grows it back into a giant.
+		# Two stills show the kneeling monster and the released cat.
 		var shot := 2 if t>=CAT_AT_TIME or _visual_scale<.999 else 0
 		if shot!=_shot:
 			_shot=shot;_ghost.hide();_god.visible=true;_kitten.visible=false
@@ -386,19 +448,23 @@ func _pose() -> void:
 		if t<SHRINK_BEGIN:
 			_shot=0
 			_god.visible=true;_kitten.visible=false
-			_game.camera_rig.showcase(at+witness.limit_length(7.5)*.29+Vector3.UP*1.15,15.8)
+			var kneel := smoothstep(.1,SHRINK_BEGIN,t)
+			var target := at+witness.limit_length(7.5)*lerpf(.29,.19,kneel)+Vector3.UP*1.15
+			_game.camera_rig.showcase(target,lerpf(15.8,SHELL_BOOM,kneel))
 		else:
 			_shrink(t)
 			_shot=2 if t>=MORPH_END else 0
 			var u:=smoothstep(SHRINK_BEGIN,MORPH_END,t)
-			var centre:=_floor_anchor+_land_shift*u
+			var travel := smoothstep(TAKEOFF,MORPH_END,t) if _shell else u
+			var centre:=_floor_anchor+_land_shift*travel
 			centre.y+=_floor_delta+_terminal_bounds.size.y*_visual_scale*.48
-			var focus:=centre+witness.limit_length(7.5)*.29*(1.-u)
-			var boom:=exp(lerpf(log(15.8),log(KITTY_BOOM),u))
+			if _shell: centre.y += float(HOP_HEIGHT[boss_id])*4.*travel*(1.-travel) + .75*(1.-u)
+			var focus:=centre+witness.limit_length(7.5)*.19*(1.-u)
+			var boom:=exp(lerpf(log(SHELL_BOOM),log(KITTY_BOOM),u))
 			var progress:=clampf((t-SHRINK_BEGIN)/(MORPH_END-SHRINK_BEGIN),0.,1.)
 			var derivative:=6.*progress*(1.-progress)/(MORPH_END-SHRINK_BEGIN)
-			var velocity:=boom*log(KITTY_BOOM/15.8)*derivative
-			boom=clampf(boom+velocity/maxf(.1,_game.camera_rig.showcase_smoothing),KITTY_BOOM,15.8)
+			var velocity:=boom*log(KITTY_BOOM/SHELL_BOOM)*derivative
+			boom=clampf(boom+velocity/maxf(.1,_game.camera_rig.showcase_smoothing),KITTY_BOOM,SHELL_BOOM)
 			_game.camera_rig.showcase(focus,boom)
 			if t>=MORPH_END:_cat.gesture(t-MORPH_END)
 	var polish_near:bool=not reduced and _settled and _game.camera_rig.current_boom()<=7.0 and Accessibility.graphics_enabled(&"graphics_shadows")
@@ -416,6 +482,7 @@ func _restore()->void:
 func skip()->void:
 	if done or get_tree().paused:return
 	done=true
+	AudioManager.stop_unbinding()
 	_restore_shadows()
 	if not _settled:
 		_quiet_fall()

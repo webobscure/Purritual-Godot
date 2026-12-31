@@ -339,6 +339,10 @@ func _continuous_contract()->void:
 	if not new._using_continuous:a.free();b.free();return
 	var hidden:=true
 	for item in new._supports:hidden=hidden and not item[0].visible
+	var shell:Node3D=b.get_node("ModelRoot/MonsterShell")
+	check("the fighting guardian conceals the native skin",shell.visible and new._continuous.art.find_children("*","MeshInstance3D",true,false).all(func(m):return m.layers==0))
+	shell.direct_release()
+	shell.separate(1.,true)
 	var n_surfaces:=0;var layered:=true
 	for me:MeshInstance3D in new._continuous.art.find_children("*","MeshInstance3D",true,false):
 		hidden=hidden and me.is_visible_in_tree()
@@ -349,7 +353,7 @@ func _continuous_contract()->void:
 			if array[Mesh.ARRAY_COLOR]!=null and not (array[Mesh.ARRAY_COLOR] as PackedColorArray).is_empty():
 				var owned:=me.get_active_material(si) as StandardMaterial3D
 				layered=layered and owned!=null and owned.vertex_color_use_as_albedo and not owned.vertex_color_is_srgb
-	check("old proxy only, all visible native Lunar skin/coat render on boss layer",hidden and layered and n_surfaces==13)
+	check("after release only the native Lunar skin and coat render on the original layer",hidden and layered and n_surfaces==13)
 	check("actual native coat and guard per-instance flash, iris-only phase",new._continuous.flash_materials.size()==2 and new._continuous.phase_materials.size()==1)
 	for i in 12:old._process(1./60.);new._process(1./60.)
 	check("initial actual full weighted floor",absf(_actual_skin_floor(new)-.006)<.002)

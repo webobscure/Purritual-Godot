@@ -1,6 +1,7 @@
-extends Node3D
+extends "res://scripts/presentation/boss_preview.gd"
 ## Pure view of the committed crescent footprint. The controller supplies the
 ## same angular gap and swept radial interval it tests for contact. No hitboxes.
+const Relic := preload("res://scripts/presentation/monsters/relic.gd")
 enum Mode { HIDDEN, WINDUP, ACTIVE }
 const STEPS := 96
 const LIFT := .075
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_draw)
 	hide_tell()
+	bind_preview()
 
 func begin(origin: Vector3, heading: float, half: float, start: float, limit: float, aura: Color,
 		thickness: float = .85, kind: StringName = &"wide") -> void:
@@ -47,6 +49,7 @@ func begin(origin: Vector3, heading: float, half: float, start: float, limit: fl
 	_aura = aura
 	progress = 0.0
 	mode = Mode.WINDUP
+	set_released_spell(false)
 	inner_radius = start
 	outer_radius = limit
 	show()
@@ -64,6 +67,7 @@ func set_aura(value: Color) -> void:
 func mark_active(inner: float, outer: float) -> void:
 	if mode == Mode.HIDDEN:return
 	mode = Mode.ACTIVE
+	set_released_spell(true)
 	progress = 1.0
 	inner_radius = inner
 	outer_radius = outer
@@ -71,6 +75,7 @@ func mark_active(inner: float, outer: float) -> void:
 
 func hide_tell() -> void:
 	mode = Mode.HIDDEN
+	set_released_spell(false)
 	progress = 0.0
 	inner_radius = 0.0
 	outer_radius = 0.0
@@ -95,6 +100,18 @@ func _strip(lo: float, hi: float, a: float, b: float, steps: int, colour: Color,
 		_vertex(hi,p,lift,colour)
 		_vertex(lo,q,lift,colour)
 		_vertex(lo,p,lift,colour)
+	# Arrowheads travel with the actual damaging strip. Keep the unmarked
+	# corridor open and do not widen even the last clipped sliver.
+	if mode == Mode.ACTIVE and lift == 0. and hi - lo > EDGE:
+		var count := 26 if variant == &"narrow" else 19
+		var half := minf(.062, .20 / hi)
+		for j in count:
+			var angle := lerpf(a, b, (j + .5) / count)
+			var ink := Color(.72, .97, 1., .94)
+			for side in [-1., 1.]:
+				_vertex(hi, angle, .018, ink)
+				_vertex(lo, angle + half * side, .018, ink)
+				_vertex(lerpf(lo, hi, .34), angle, .018, ink)
 	_mesh.surface_end()
 
 func _redraw() -> void:
@@ -105,8 +122,8 @@ func _redraw() -> void:
 	var active := mode == Mode.ACTIVE
 	# Reduced mode changes emphasis, not danger dimensions, endpoints or gap.
 	var reduced: bool = Accessibility.reduced
-	var edge := MOON.lerp(_aura,.25)
-	var fill := _aura.lerp(MOON,.40)
+	var edge := MOON.lerp(Relic.BOW_RUNE if active else _aura,.52 if active else .25)
+	var fill := Relic.BOW_RUNE.lerp(_aura,.24) if active else _aura.lerp(MOON,.40)
 	var alpha := .56 if active else (.22 if reduced else lerpf(.14,.28,progress))
 	_strip(inner_radius,outer_radius,a,b,STEPS,Color(fill,alpha),0.)
 	var band := minf(EDGE,(outer_radius-inner_radius)*.5)

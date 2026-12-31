@@ -61,7 +61,7 @@ func _measured(id:String,large:bool,res:Vector2i)->bool:
 			if l.visible:valid=valid and not Rect2(l.position,l.size).intersects(picture)
 	var heading:="Пример пути · следи за меткой" if requested_language=="ru" else "Example arrows · follow live marks"
 	var expected:Dictionary={
-		"boss/great_one":["Удар лапой" if requested_language=="ru" else "Paw box"],
+		"boss/great_one":["Удар молотом" if requested_language=="ru" else "Hammer strike"],
 		"boss/veiled_oracle":["Диск" if requested_language=="ru" else "Disc","Кольцо" if requested_language=="ru" else "Ring"],
 		"boss/briar_regent":["Полоса" if requested_language=="ru" else "Lane"],
 		"boss/bengal_huntress":["Прыжок" if requested_language=="ru" else "Leap","Ответ" if requested_language=="ru" else "Counter"],

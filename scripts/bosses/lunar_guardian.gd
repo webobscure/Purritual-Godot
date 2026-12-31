@@ -27,6 +27,7 @@ var _wave_live := false
 var _wave_attempted := false
 var _wave_age := 0.0
 var _previous_player := Vector3.ZERO
+var volley_gap_side := 1.
 var _prefer_left := true
 var _last_band := Vector2.ZERO
 # Alternation advances on actual release only; a phase change or an inquiry
@@ -61,8 +62,23 @@ func _ready() -> void:
 	state_changed.emit(_state)
 	hp_changed.emit(health.hp,health.max_hp)
 
+func weapon_impulse(at: Vector3) -> Vector3:
+	var origin: Vector3 = _commit.get("origin", global_position)
+	var radial := Vector3(at.x - origin.x, 0., at.z - origin.z)
+	var piercing := StringName(_commit.get("kind", &"wide")) == &"narrow"
+	return radial.normalized() * (Balance.PIERCING_VOLLEY_PUSH if piercing else Balance.VOLLEY_PUSH)
+
 func boss_id() -> StringName:return &"lunar_guardian"
 func boss_marker_height() -> float:return Balance.LUNAR_GUARDIAN_HEIGHT+.48
+## Read-only phase clock for presentation. Each committed phase spans one unit.
+func attack_progress() -> float:
+	if not _wave_live and _state != "recovery": return -1.
+	match _state:
+		"arc_windup": return 1. - _left / float(_commit.windup)
+		"arc_active": return 1. + _wave_age * float(_commit.speed) / (float(_commit.limit) - float(_commit.start))
+		"recovery": return 3. - _left / _committed_recovery
+	return -1.
+
 func current_state_name() -> String:return _state
 func phase_name() -> String:return Balance.LUNAR_GUARDIAN_RHYTHM_NAME if phase_index>0 else "THE LUNAR GUARDIAN"
 func preferred_range() -> float:return Balance.LUNAR_GUARDIAN_PREFERRED
@@ -129,6 +145,7 @@ func _physics_process(delta: float) -> void:
 			if not _wave_live:
 				_begin_recovery(_committed_recovery)
 				return
+			AudioManager.weapon_windup("bow_draw", _left, delta)
 			_left = maxf(0.,_left-delta)
 			_tell.set_progress(1.-_left/float(_commit.windup))
 			if _left<=0.:_release()
@@ -219,6 +236,10 @@ func _begin_wave() -> void:
 		if _model.has_method("set_wave_variant"):_model.call("set_wave_variant",StringName(_commit.kind))
 		_model.set_phase_aura(_wave_aura(StringName(_commit.kind)))
 		var toward := target.global_position-global_position
+		# A zero side signals the centred gap fallback to the archer.
+		var gap := Vector3(cos(_commit.heading),0.,sin(_commit.heading))
+		var side := toward.normalized().cross(gap).y
+		volley_gap_side = 0. if absf(side) < .01 else signf(side)
 		_model.set_facing(atan2(-toward.x,-toward.z),1.)
 	_play(BossModel.STATE_WINDUP,_left)
 	_tell.begin(_commit.origin,float(_commit.heading),float(_commit.gap_half),float(_commit.start),float(_commit.limit),
@@ -238,7 +259,7 @@ func _release() -> void:
 		return
 	var duration := (float(_commit.limit)-float(_commit.start))/float(_commit.speed)
 	_play(BossModel.STATE_RELEASE,duration)
-	AudioManager.play("ritual_pulse")
+	AudioManager.play("bow_loose")
 	Events.camera_shake.emit(.25)
 	if not _can_fight() or _state!="arc_active" or not _wave_live:return
 	if not is_instance_valid(_tell) or not _tell.is_visible_in_tree() or _tell.mode!=_tell.Mode.WINDUP:

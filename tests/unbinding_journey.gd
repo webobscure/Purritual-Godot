@@ -3,6 +3,7 @@ extends "res://tests/newcomer_journey.gd"
 ## Only in test main loop, never installed in game. Shorten hunt with supplied
 ## ritual energy and deliver one lethal accepted hit to the real seeded actor.
 ## No direct victory-state/snapshot/scene assignment. All files disposable.
+const Geometry := preload("res://scripts/presentation/unbinding/visible_geometry.gd")
 var beats:Array[String]=[]
 var terminal_count:=0
 var captures:=0
@@ -62,10 +63,19 @@ func _journey()->void:
 	var boss:Node3D=game.flow.boss
 	if not expect(game.flow.state_name()=="BOSS_FIGHT" and boss.health.is_alive(),"normal meter, summon and combat state"):return
 	if not expect(game.flow.selected_boss_id()==expected,"ordinary roster selected %s"%expected):return
+	if rendering and OS.get_environment("UNBINDING_BATTLE_STILL")=="1":
+		# Let the encounter take its normal facing before the review hit.
+		await ticks(70)
+		RenderingServer.render_loop_enabled=true
+		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled=false
+		if not expect(root.get_texture().get_image().save_jpg("user://battle.jpg",.94)==OK,"live battle still"):return
 	var fight_camera := root.get_camera_3d()
 	var boss_instance := game._boss_model(boss) as Node3D
 	var world_before := boss_instance.get_world_3d()
-	var native_rows:=_native_rows(boss_instance)
+	var shell:Node3D=boss.get_node("ModelRoot/MonsterShell")
+	var native_rows:=_native_rows(boss_instance,shell)
+	if not expect(shell.is_visible_in_tree() and shell.get_child_count()==19 and native_rows.all(func(row):return row.node.layers==0),"biped is visible and the inner cat is concealed"):return
 	if not expect(native_rows.size()>0,"actual boss mesh and Skin identities before the lethal hit"):return
 	var moon: DirectionalLight3D = game.get_node("Lighting/Moonlight")
 	var before_shadow_values := [moon.directional_shadow_max_distance, root.positional_shadow_atlas_size, root.positional_shadow_atlas_quad_0, moon.shadow_enabled,
@@ -73,13 +83,15 @@ func _journey()->void:
 	if not expect(boss.health.apply_damage(boss.health.max_hp,game.player),"accepted Health hit on the actual boss"):return
 	await ticks(4)
 	var film:Node=game.get_node_or_null("UnbindingEpilogue")
+	var mix:=root.get_node("AudioManager")
 	if how in ["trial","dev"]:
 		if not expect(film==null and not run_state.is_ordinary_clearing() and hist.saved==0,"trial/dev exclusions"):return
 		_pass(how);return
 	# Keep simulation at 60 ticks even on a software renderer. Render only
 	# sampled instants, always through the genuine current game camera.
 	var stills := rendering and OS.get_environment("UNBINDING_STILLS_ONLY")=="1"
-	var instants := [.27,1.30,2.95,4.35,6.65]
+	var instants := [.27,1.30,2.75,3.16,3.56,4.35,6.65]
+	var capture_rate := 24. if OS.get_environment("UNBINDING_BATTLE_STILL")=="1" else 8.
 	var snap:RefCounted=game.flow.terminal_snapshot()
 	if not expect(film!=null and snap!=null and game.flow.state_name()=="VICTORY" and film.boss_id==expected and terminal_count==1 and hist.saved==1,"cinematic exists only after one genuine durable outcome"):return
 	if not expect(snap.boss_id==expected and film._god==boss_instance and film._cat.boss_id==expected and _same_native(native_rows,boss_instance),"one exact defeated guardian geometry, same scene and resources"):return
@@ -139,7 +151,15 @@ func _journey()->void:
 		var saw_cat:=false
 		var saw_near_shadows:=false
 		var shadow_preference_ok:=true
+		var expected_break: float = film.SHRINK_BEGIN
+		var expected_call: float = film.CAT_AT_TIME if film.reduced else film.TAKEOFF
+		var crash_at := -1.
+		var call_at := -1.
+		var crash: String = mix.UnbindingSfx.BREAKS[expected]
 		while is_instance_valid(film) and not film.done and frame<980:
+			var seconds: float = film.age*(film.TOTAL/film.QUIET_TOTAL if film.reduced else 1.)
+			if crash_at<0. and mix.instances(crash)>0: crash_at=seconds
+			if call_at<0. and mix.instances("kitten_call")>0: call_at=seconds
 			var marked:bool=film._seal.is_visible_in_tree()
 			if film._settled:
 				adult_size_ok=adult_size_ok and film._small_body_length>=.40 and film._small_body_length<=.80
@@ -158,7 +178,7 @@ func _journey()->void:
 			saw_cat=saw_cat or (film._settled and absf(relative-film._target_scale)<.001)
 			saw_near_shadows=saw_near_shadows or film._near_shadow_active
 			shadow_preference_ok=shadow_preference_ok and moon.shadow_enabled==before_shadow_values[3] and root.positional_shadow_atlas_size==before_shadow_values[1] and root.positional_shadow_atlas_quad_1==before_shadow_values[4] and root.positional_shadow_atlas_quad_2==before_shadow_values[5] and root.positional_shadow_atlas_quad_3==before_shadow_values[6]
-			var due: bool = captures<instants.size() and film.age>=instants[captures] if stills else film.age*8.>=captures
+			var due: bool = captures<instants.size() and film.age>=instants[captures] if stills else film.age*capture_rate>=captures
 			if how in ["shadows_off", "quiet"]:
 				shadow_preference_ok = shadow_preference_ok and moon.directional_shadow_max_distance==before_shadow_values[0] and root.positional_shadow_atlas_quad_0==before_shadow_values[2]
 			if rendering and due:
@@ -170,16 +190,20 @@ func _journey()->void:
 					img.resize(768,432,Image.INTERPOLATE_LANCZOS)
 					if not expect(img.save_jpg("user://epilogue_%03d.jpg"%captures,.88)==OK,"rendered frame %d"%captures):return
 					captures+=1
-			if how=="quiet" and film._restored:
+			if how=="quiet" and film._restored and saw_cat:
 				if not expect(film.reduced and film._skip.text==("Продолжить" if ru else "Continue") and (not ru or film._folio.text.begins_with("ЭПИЛОГ")),"quiet two-view version and localized Continue"):return
 				if not await click(film._skip):return
 				break
 			await ticks(1); frame+=1
 		if not expect(adult_size_ok,"actual same guardian body measured to adult cat dimensions"):return
+		if not expect(absf(crash_at-expected_break)<.06 and absf(call_at-expected_call)<.06,
+			"armour and kitten follow the visible beats at %.3f and %.3f"%[crash_at,call_at]):return
 		if not expect(seal_ok and seal_finished and drew_seal==(how!="quiet"),"original five-glyph inscription stays fixed under the same world actor; it ebbs before hand-off, and is omitted for reduced motion"):return
 		if not expect(shadow_preference_ok and saw_near_shadows==(how not in ["shadows_off","quiet"]),"near shadow fitting respects shadows-off and quiet; no shadow enablement toggles"):return
 		if not expect(anatomy_ok and saw_fall and saw_cat and saw_shrink,"continuous same-model floor-pivot scale, no visible second animal, quiet uses same two stills"):return
 	await ticks(6)
+	if not expect(mix.instances("kitten_call")==0 and mix.instances(mix.UnbindingSfx.BREAKS[expected])==0,
+		"no ending voices after skip or handoff"):return
 	if not expect(beats==["fall","summoned","kitten","release","end"] and game.flow.terminal_snapshot()==snap and terminal_count==1 and hist.saved==1,"one ordered complete release for skip, continue and natural ending; same snapshot"):return
 	if not expect(game.player.control_enabled and not paused and not root.disable_3d and not game.has_node("UnbindingEpilogue") and game.get_node("RunRecap").visible and game._kitten.is_physics_processing(),"released player, same gameplay kitten, recap entry"):return
 	if not expect([moon.directional_shadow_max_distance, root.positional_shadow_atlas_size, root.positional_shadow_atlas_quad_0, moon.shadow_enabled,
@@ -187,7 +211,10 @@ func _journey()->void:
 	if not expect(game._kitten==kitten and game._kitten.serial==serial and root.get_camera_3d()==fight_camera and not game.camera_rig.is_showcasing() and not game.has_node("BrokenWitnessSeal"),"identical cat instance, camera and world returned, transient seal discarded"):return
 	var survivor:Node3D=game._kitten.get_node("ModelRoot/FreedGuardian")
 	if not expect(survivor.boss_id==expected and survivor.guardian==boss_instance and game._boss_model(boss)==null and game._kitten.is_ancestor_of(boss_instance) and _same_native(native_rows,boss_instance) and not game._kitten.get_node("ModelRoot/Presentation").visible,"same real boss model remains as one ordinary gameplay cat after handoff"):return
-	var actual_floor:float=load("res://scripts/presentation/unbinding/visible_geometry.gd").bounds(boss_instance).position.y
+	if not expect(not shell.visible and native_rows.all(func(row):return row.node.layers==(1<<11)),"only the ordinary cat is drawn after release"):return
+	var ground=load("res://scripts/presentation/unbinding/rendered_floor.gd").new()
+	ground.read(game)
+	var actual_floor:=_clearance(boss_instance,ground)
 	if not expect(actual_floor>=-.025 and actual_floor<=.035 and boss.collision_layer==0 and boss.collision_mask==0 and not boss.health.is_alive(),"same visible adult-size cat remains grounded and old hostile body disabled"):return
 	if not expect(survivor._floor.rows_count>0,"same native skinned/rigid floor support cache, not a proxy capsule"):return
 	if how=="natural":
@@ -201,7 +228,8 @@ func _journey()->void:
 			if Vector2(diff.x,diff.z).length()>.65:movement(diff)
 			else:_stop_moving()
 			await ticks(5)
-			var actual:float=load("res://scripts/presentation/unbinding/visible_geometry.gd").bounds(boss_instance).position.y
+			var actual:=_clearance(boss_instance,ground)
+			if actual<-.025 or actual>.040:print("Release clearance ",actual," at ",kitten.global_position," tick ",follow)
 			floor_ok=floor_ok and actual>=-.025 and actual<=.040 and _same_native(native_rows,boss_instance)
 		_stop_moving()
 		if not expect(floor_ok and game.player.health.hp==start_hp and game._kitten==kitten and kitten.serial==serial and terminal_count==1 and hist.saved==1,"actual rise/motion remains on floor and same model, no hostile attack or new victory"):return
@@ -210,10 +238,22 @@ func _journey()->void:
 	print("UNBINDING ",expected," case=",how," logical=",root.get_visible_rect()," frames=",captures)
 	_pass(how)
 
-func _native_rows(model:Node3D)->Array[Dictionary]:
+# Measure against the actual opaque floor, including the raised pit lid.
+# Use every posed vertex independently of the runtime support cache.
+func _clearance(model:Node3D,ground:RefCounted)->float:
+	var support:Array[Vector3]=[Vector3.INF]
+	var box:AABB=Geometry.bounds(model,[],false,Vector3.ZERO,[],support)
+	var gap:=box.position.y
+	for i in range(1,support.size()):
+		var p:=support[i]
+		if p.y<gap+ground.max_height:
+			gap=minf(gap,p.y-ground.height_at(Vector2(p.x,p.z)))
+	return gap
+
+func _native_rows(model:Node3D,shell:Node3D)->Array[Dictionary]:
 	var rows:Array[Dictionary]=[]
 	for m in model.find_children("*","MeshInstance3D",true,false):
-		if m.mesh==null or not m.is_visible_in_tree() or m.layers!=(1<<11):continue
+		if m.mesh==null or not m.is_visible_in_tree() or not shell._cat_layers.has(m):continue
 		var name_key:=String(m.name).to_lower()
 		if "collar" in name_key or "sigil" in name_key or "rune" in name_key or "aura" in name_key:continue
 		var sk:=m.get_node_or_null(m.skeleton) as Skeleton3D if m.skin!=null else null

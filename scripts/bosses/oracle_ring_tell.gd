@@ -1,6 +1,7 @@
-extends Node3D
+extends "res://scripts/presentation/boss_preview.gd"
 ## Presentation of the Oracle's two exact committed X/Z footprints. The controller
 ## owns the origin, countdown, active window and cancellation. Nothing here hurts.
+const Relic := preload("res://scripts/presentation/monsters/relic.gd")
 enum Mode { HIDDEN, WINDUP, ACTIVE }
 var mode := Mode.HIDDEN
 var inner_radius := 0.0
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_build(0.0, Balance.ORACLE_INNER_RADIUS)
 	_build(Balance.ORACLE_INNER_RADIUS, Balance.ORACLE_OUTER_RADIUS)
 	hide_tell()
+	bind_preview()
 
 func _ink() -> StandardMaterial3D:
 	var ink := StandardMaterial3D.new()
@@ -89,6 +91,7 @@ func begin(origin: Vector3, annulus: bool, aura: Color) -> void:
 	_aura = aura
 	progress = 0.0
 	mode = Mode.WINDUP
+	set_released_spell(false)
 	for i in _nodes.size():
 		_nodes[i].visible = i == _chosen
 	show()
@@ -108,11 +111,13 @@ func mark_active() -> void:
 	if mode != Mode.WINDUP:
 		return
 	mode = Mode.ACTIVE
+	set_released_spell(true)
 	progress = 1.0
 	_update_ink()
 
 func hide_tell() -> void:
 	mode = Mode.HIDDEN
+	set_released_spell(false)
 	progress = 0.0
 	_chosen = -1
 	hide()
@@ -123,11 +128,12 @@ func _update_ink() -> void:
 	if _chosen < 0:
 		return
 	var inks: Array = _inks[_chosen]
-	var hot := BONE.lerp(_aura, 0.36)
 	var active := mode == Mode.ACTIVE
+	var tint := Relic.STAFF_RUNE if active else _aura
+	var hot := tint.lerp(Color.WHITE,.28) if active else BONE.lerp(tint,.36)
 	var flare := smoothstep(0.57, 1.0, progress)
-	inks[0].albedo_color = Color(_aura, 0.39 if active else lerpf(0.14, 0.27, flare))
+	inks[0].albedo_color = Color(tint, 0.32 if active else lerpf(0.14, 0.27, flare))
 	inks[1].albedo_color = Color(hot, 1.0 if active else lerpf(0.82, 0.98, flare))
 	for i in 4:
 		var fill := smoothstep(float(i) / 4.0, float(i + 1) / 4.0, progress)
-		inks[i + 2].albedo_color = Color(BONE.lerp(_aura, 0.30), 1.0 if active else lerpf(0.34, 0.98, fill))
+		inks[i + 2].albedo_color = Color(tint if active else BONE.lerp(_aura, 0.30), 1.0 if active else lerpf(0.34, 0.98, fill))

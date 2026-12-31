@@ -278,9 +278,7 @@ func _stage_unbinding(boss: Node3D) -> void:
 	_prepare_unbinding_kitten(result.boss_id, boss)
 	film.configure(result.boss_id, self, _boss_model(boss), _kitten)
 	film.unveiled.connect(func() -> void: Events.victory_beat.emit("summoned"), CONNECT_ONE_SHOT)
-	film.restored.connect(func() -> void:
-		AudioManager.play_environment("cat_meow")
-		Events.victory_beat.emit("kitten"), CONNECT_ONE_SHOT)
+	film.restored.connect(func() -> void: Events.victory_beat.emit("kitten"), CONNECT_ONE_SHOT)
 	film.finished.connect(_return_from_unbinding.bind(boss), CONNECT_ONE_SHOT)
 	add_child(film)
 
@@ -332,6 +330,10 @@ func unbinding_land(wanted: Vector3) -> Vector3:
 		for step in (1 if ring==0 else 16):
 			var a := TAU*float(step)/16.
 			var p := wanted+Vector3(cos(a),0.,sin(a))*(.30*ring)
+			# The ring of raised rim stones is decorative, so World.is_free
+			# alone could place the rescued animal inside a stone.
+			var pit_distance := Vector2(p.x-pit.global_position.x,p.z-pit.global_position.z).length()
+			if absf(pit_distance-(pit.pit_radius+.38)) < radius+.39:continue
 			if not World.is_free(p,radius):continue
 			var separation := Vector2(p.x-player_at.x,p.z-player_at.z).length()
 			if separation < radius+.44:continue
@@ -416,7 +418,7 @@ func _reveal_kitten() -> void:
 		at.y = sin(u * PI) * VICTORY_HOP_HEIGHT
 		_kitten.global_position = at, 0.0, 1.0, VICTORY_HOP_S)
 	tween.tween_callback(func() -> void:
-		AudioManager.play_environment("cat_meow")
+		AudioManager.play_kitten(flow.selected_boss_id())
 		Events.victory_beat.emit("kitten"))
 	tween.tween_interval(VICTORY_CLOSEUP_S)
 	tween.tween_callback(func() -> void:

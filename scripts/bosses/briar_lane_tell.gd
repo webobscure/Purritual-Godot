@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://scripts/presentation/boss_preview.gd"
 ## Retained, depth-tested ground ink. The live paw is the only damage authority.
 enum Mode { HIDDEN, WINDUP, ACTIVE }
 const R := Balance.BRIAR_LANE_RADIUS
@@ -53,6 +53,7 @@ func _ready() -> void:
 	for i in 3:
 		_marks.append(_piece("Direction%d" % i, arrow))
 	hide_tell()
+	bind_preview()
 
 static func _rect(x0: float, x1: float, y: float) -> PackedVector3Array:
 	return PackedVector3Array([Vector3(x0,y,0), Vector3(x1,y,0), Vector3(x1,y,-1),

@@ -51,12 +51,25 @@ func _ready() -> void:
 	state_changed.emit(_state)
 	hp_changed.emit(health.hp, health.max_hp)
 
+func weapon_impulse(at: Vector3) -> Vector3:
+	var radial := Vector3(at.x - _attack_origin.x, 0., at.z - _attack_origin.z)
+	var force := -Balance.SCEPTRE_PULL if _committed_annulus else Balance.SCEPTRE_PUSH
+	return radial.normalized() * force
+
 func boss_id() -> StringName:
 	return &"veiled_oracle"
 
 ## World-space glyph sits just above the highest living Oracle silhouette.
 func boss_marker_height() -> float:
 	return Balance.ORACLE_HEIGHT + 0.18
+
+## Read-only phase clock for presentation. Each committed phase spans one unit.
+func attack_progress() -> float:
+	match _state:
+		"pulse_windup": return 1. - _left / _windup_total
+		"pulse_active": return 1. + 1. - _left / Balance.ORACLE_ACTIVE_S
+		"recovery": return 3. - _left / _recovery_total
+	return -1.
 
 func current_state_name() -> String:
 	return _state
@@ -130,6 +143,7 @@ func _physics_process(delta: float) -> void:
 		"idle", "chase":
 			_tick_approach(target, delta)
 		"pulse_windup":
+			AudioManager.weapon_windup("staff_swing", _left, delta)
 			_left = maxf(0.0, _left - delta)
 			_tell.set_progress(1.0 - _left / maxf(_windup_total, 0.001))
 			if _left <= 0.0:
@@ -211,7 +225,7 @@ func _release() -> void:
 	pulse_releases += 1
 	_tell.mark_active()
 	_play(BossModel.STATE_RELEASE, _left)
-	AudioManager.play("ritual_pulse")
+	AudioManager.play("staff_pull" if _committed_annulus else "staff_plant")
 	Events.camera_shake.emit(0.42)
 	# The initial active tick counts just like an AttackHitbox.open().
 	# Lethal synchronous callbacks can close the fight here; never re-show after that.

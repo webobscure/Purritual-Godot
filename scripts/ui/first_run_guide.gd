@@ -45,7 +45,7 @@ const PAGES := [
 	},
 	{
 		"chapter": "V  /  THE AWAKENING", "title": "Break the seal.",
-		"body": "Avoid the paw. Leave a filled disc, enter a hollow ring or sidestep a charge. Strike when the mark fades. A fallen demon leaves a living cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing.",
+		"body": "Read the weapon. Dodge the hammer or spear sideways. Turn on Boss attack markers in Settings for help. Defeat the monster to free a cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing.",
 		"key": "YOU ARE READY", "action": "Find the freed guardians in the Bestiary.",
 		"note": "During a hunt, press {pause}. Choose Practice Clearing to train or How to Play to reread the grimoire.",
 		"caption": "BROKEN SEALS LEAVE ECHOES"

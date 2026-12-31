@@ -55,12 +55,23 @@ func _ready() -> void:
 	state_changed.emit(_state)
 	hp_changed.emit(health.hp, health.max_hp)
 
+func weapon_impulse(_at: Vector3) -> Vector3:
+	return _charge_dir * Balance.LANCE_PUSH
+
 func boss_id() -> StringName:
 	return &"briar_regent"
 
 ## World-space glyph sits just above the highest living Regent silhouette.
 func boss_marker_height() -> float:
 	return Balance.BRIAR_HEIGHT + 0.50
+
+## Read-only phase clock for presentation. Each committed phase spans one unit.
+func attack_progress() -> float:
+	match _state:
+		"charge_windup": return 1. - _left / _windup_total
+		"charge_active": return 1. + global_position.distance_to(_body_start) / maxf(.001, _body_start.distance_to(_body_end))
+		"recovery": return 3. - _left / _recovery_total
+	return -1.
 
 func current_state_name() -> String:
 	return _state
@@ -134,6 +145,7 @@ func _physics_process(delta: float) -> void:
 		"idle", "chase":
 			_tick_approach(target, delta)
 		"charge_windup":
+			AudioManager.weapon_windup("lance_swing", _left, delta)
 			_left = maxf(0.0, _left - delta)
 			_tell.set_progress(1.0 - _left / maxf(_windup_total, 0.001))
 			if _left <= 0.0:
@@ -226,7 +238,7 @@ func _release() -> void:
 	_tell.mark_active()
 	var duration := _body_start.distance_to(_body_end) / maxf(_charge_speed, 0.01)
 	_play(BossModel.STATE_RELEASE, maxf(1.0 / Engine.physics_ticks_per_second, duration))
-	AudioManager.play("boss_swipe")
+	AudioManager.play("lance_rush")
 	Events.camera_shake.emit(0.33)
 	_try_trample(_attack_origin, _attack_origin)
 

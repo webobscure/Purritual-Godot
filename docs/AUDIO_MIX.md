@@ -6,7 +6,7 @@ Open **Pause → Settings → Audio** (Пауза → Настройки → З�
 
 ## Implementation
 
-`AudioManager` uses three child buses, `Ritual Environment`, `Ritual Effects` and `Ritual Music`, sent to `Master`. The eight event voices share one pool and the master limiter. The *caller* selects a world cue via `play_environment`; ordinary `play` selects an effect. This matters when an altar stage and an Oracle attack use the same pulse. The [score](RITUAL_SCORE.md) has independent gain. District beds are separate, quiet nonmelodic room tone, not event voices. Every admitted voice is assigned a bus before playing, including reused pool slots. Zero uses the mixer mute bit, not a bypass of events or combat.
+`AudioManager` uses three child buses, `Ritual Environment`, `Ritual Effects` and `Ritual Music`, sent to `Master`. The eight event voices share one pool and the master limiter. The *caller* selects a world cue via `play_environment`; ordinary `play` selects an effect. The altar stage uses Environment. The Oracle's staff uses Effects. The [score](RITUAL_SCORE.md) has independent gain. District beds are separate, quiet nonmelodic room tone, not event voices. Every admitted voice is assigned a bus before playing, including reused pool slots. Zero uses the mixer mute bit, not a bypass of events or combat.
 
 On Linux, `ONLY=audio_mix_journey GODOT=/path/to/godot ./run_all_tests.sh` runs independent F5 launches on a disposable preferences file. It checks localized controls, real bus levels and routing, cold restart, silent vs normal telegraph geometry, attack timing and actual damage. The headless test does not measure speaker output or perceived loudness.
 
@@ -34,6 +34,36 @@ gain over −12 dB ordinary effects.
 
 Run `ONLY='combat_audio|impact_feedback|combat_feedback|hostile_warning|audio_priority' ./run_all_tests.sh`.
 PCM bounds and event counts supplement listening to the exported pack.
+
+## Boss weapons · Оружие боссов
+
+The existing [warning](HOSTILE_WARNING_AUDIO.md) plays once when an attack commits.
+The controller checks the remaining time on each physics tick. Crossing the lead
+time starts the weapon swing. A skipped windup cannot queue a late sound.
+
+| Weapon | Lead | Release | Accepted contact |
+|---|---:|---|---|
+| Hammer | 225 ms | Iron and stone on hitbox opening | Dense low knock |
+| Staff | 310 ms | Hollow plant for the disc, inward rush for the ring | Brittle crack |
+| Lance | 320 ms | Air and flexing wood on charge start | Splitting shaft |
+| Twin katanas | 245 ms before landing | Two edges on grounded touchdown | Closely spaced cuts |
+| Bow | 720 ms | String snap on wave launch | Arrow strike |
+
+The player's `Health.wound_accepted` selects the weapon contact by encounter,
+wound kind and run. It is layered with the common injury response. The
+contact has 52 ms of attack separation inside its PCM. A dodge or an
+invulnerable player still hears the weapon release. Damage, cancellation and
+the landing or projectile clocks belong entirely to the controllers.
+
+`scripts/audio/boss_weapon_sfx.gd` renders the 16 original one-shots at
+startup using private seeded noise, short reflections and damped resonances.
+All use the existing Effects pool. Critical warnings retain priority over
+HIGH swings and releases and MEDIUM contact layers. No score, recording,
+external generator, new bus or sparse-checkout entry is required.
+
+Run `ONLY='boss_weapon_audio|combat_audio|hostile_warning' ./run_all_tests.sh`.
+The boss suite exercises the five live controllers with and without
+invulnerability and verifies contact order, voice counts and Effects routing.
 
 ## District ambience (081) · Звуковая среда районов
 

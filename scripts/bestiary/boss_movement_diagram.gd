@@ -85,7 +85,7 @@ func set_folio(id: StringName, revealed: bool) -> void:
 
 func _caption(s: Dictionary) -> String:
 	match s.kind:
-		&"box": return tr("Paw box %.1f × %.1f m") % [2.*float(s.half),float(s.end)-float(s.start)]
+		&"box": return tr("Hammer strike %.1f × %.1f m") % [2.*float(s.half),float(s.end)-float(s.start)]
 		&"disc": return tr("Disc R %.1f m") % float(s.outer)
 		&"ring": return tr("Ring %.1f–%.1f m") % [s.inner,s.outer]
 		&"capsule": return tr("Lane: up to %.1f m") % (float(s.end)-float(s.start))

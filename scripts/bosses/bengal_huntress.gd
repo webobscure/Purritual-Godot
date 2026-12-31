@@ -86,8 +86,24 @@ func _exit_tree() -> void:
 	if RunState.run_started.is_connected(_on_run_started):
 		RunState.run_started.disconnect(_on_run_started)
 
+func weapon_impulse(_at: Vector3) -> Vector3:
+	# The counter cuts back across the primary slash.
+	var side := -1. if _jump_kind == COUNTER_WOUND else 1.
+	return _face_dir.cross(Vector3.UP) * side * Balance.KATANA_PUSH
+
 func boss_id() -> StringName: return ID
 func boss_marker_height() -> float: return Balance.BENGAL_HEIGHT + 0.3
+## Read-only phase clock for presentation. Each committed phase spans one unit.
+func attack_progress() -> float:
+	match _state:
+		"jump_windup": return 1. - _left / _windup_total
+		"jump_air": return 1. + _jump_elapsed / _flight_total
+		"recovery": return 3. - _left / _recovery_total
+	return -1.
+
+func counter_jump() -> bool:
+	return _jump_kind == COUNTER_WOUND
+
 func current_state_name() -> String: return _state
 func phase_name() -> String: return String(Balance.BENGAL_PHASES[phase_index]["name"])
 func preferred_range() -> float: return Balance.BENGAL_PREFERRED
@@ -326,12 +342,12 @@ func _lift() -> void:
 	if not _can_fight() or _state != "jump_air": return
 	jump_releases += 1
 	_play(BossModel.STATE_RELEASE, _flight_total)
-	AudioManager.play("boss_swipe")
 
 func _step_air(delta: float) -> void:
 	if _impact_done or not _tell.owns_commit(_landing, _impact_radius, _mark_pattern):
 		_cancel_jump()
 		return
+	AudioManager.weapon_windup("katana_swing", _flight_total - _jump_elapsed, delta)
 	_jump_elapsed = minf(_flight_total, _jump_elapsed + delta)
 	var u := clampf(_jump_elapsed / maxf(_flight_total, 0.001), 0.0, 1.0)
 	var intended := arc_point(_jump_from, _landing, _peak, u)
@@ -369,6 +385,7 @@ func _touchdown() -> void:
 	_set_state("recovery")
 	if not _can_fight() or _state != "recovery": return
 	_play(BossModel.STATE_RECOVERY, _recovery_total)
+	AudioManager.play("katana_cut")
 	Events.camera_shake.emit(0.38)
 	var target := get_target()
 	if target == null or not target.is_in_group("player"): return

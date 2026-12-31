@@ -5,7 +5,7 @@
       "events": [
         {
           "event": "state",
-          "frame": 3453,
+          "frame": 1452,
           "game": "SPAWNING",
           "speed": 0.0,
           "tick": 1453,
@@ -13,7 +13,7 @@
         },
         {
           "event": "state",
-          "frame": 3494,
+          "frame": 1474,
           "game": "IDLE",
           "speed": 0.0,
           "tick": 1475,
@@ -21,7 +21,7 @@
         },
         {
           "event": "state",
-          "frame": 3497,
+          "frame": 1475,
           "game": "NOTICE",
           "speed": 0.0,
           "tick": 1476,
@@ -29,7 +29,7 @@
         },
         {
           "event": "state",
-          "frame": 3546,
+          "frame": 1495,
           "game": "CHASE",
           "speed": 0.0,
           "tick": 1496,
@@ -37,7 +37,7 @@
         },
         {
           "event": "state",
-          "frame": 3548,
+          "frame": 1496,
           "game": "WINDUP",
           "speed": 0.0,
           "tick": 1497,
@@ -45,14 +45,14 @@
         },
         {
           "event": "strike",
-          "frame": 3597,
+          "frame": 1516,
           "outcome": "hit",
           "tick": 1517,
           "visual_sample": 0.5
         },
         {
           "event": "state",
-          "frame": 3597,
+          "frame": 1516,
           "game": "RECOVER",
           "speed": 0.0,
           "tick": 1517,
@@ -60,7 +60,7 @@
         },
         {
           "event": "state",
-          "frame": 3635,
+          "frame": 1532,
           "game": "CHASE",
           "speed": 0.0,
           "tick": 1533,
@@ -68,7 +68,7 @@
         },
         {
           "event": "state",
-          "frame": 3638,
+          "frame": 1533,
           "game": "CHASE",
           "speed": 0.499992370605469,
           "tick": 1534,
@@ -76,7 +76,7 @@
         },
         {
           "event": "state",
-          "frame": 3647,
+          "frame": 1537,
           "game": "CHASE",
           "speed": 2.49999046325684,
           "tick": 1538,
@@ -84,7 +84,7 @@
         },
         {
           "event": "state",
-          "frame": 3698,
+          "frame": 1558,
           "game": "CHASE",
           "speed": 0.0,
           "tick": 1559,
@@ -92,7 +92,7 @@
         },
         {
           "event": "state",
-          "frame": 3759,
+          "frame": 1583,
           "game": "WINDUP",
           "speed": 0.0,
           "tick": 1584,
@@ -100,14 +100,14 @@
         },
         {
           "event": "strike",
-          "frame": 3807,
+          "frame": 1603,
           "outcome": "out_of_reach",
           "tick": 1604,
           "visual_sample": 0.5
         },
         {
           "event": "state",
-          "frame": 3807,
+          "frame": 1603,
           "game": "RECOVER",
           "speed": 0.0,
           "tick": 1604,
@@ -118,19 +118,21 @@
     {
       "anchor_error_m": 0.0,
       "case": "six_physical_contacts",
-      "contacts": 4183,
-      "max_lock_error_m": 0.0000241321758949198,
-      "min_skinned_sole_clearance_m": 0.00241818651556969,
+      "contacts": 4284,
+      "max_lock_error_m": 0.0000167316120496253,
+      "min_skinned_sole_clearance_m": 0.00241813436150551,
       "slide_collision_observations": 0,
       "stale": 0
     },
     {
       "case": "existing_obstacle",
-      "min_body_clearance_m": 0.000822064876556394,
-      "obstacle": "(-22.75103, 6.084784, 0.264174)",
-      "travel_m": 3.07317876815796
+      "direct_path_blocked": true,
+      "min_body_clearance_m": 0.000129727125167844,
+      "obstacle": "(-18.90088, -1.585979, 0.337094)",
+      "registered_count": 630,
+      "travel_m": 3.20174241065979
     }
   ],
-  "checks": 33,
+  "checks": 34,
   "failures": 0
 }

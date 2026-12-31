@@ -10,6 +10,7 @@ signal phase_changed(index: int, name: String)
 signal state_changed(state_name: String)
 signal defeated
 
+const SwipeState := preload("states/paw_swipe_state.gd")
 const PawTellScript := preload("res://scripts/presentation/boss_paw_tell.gd")
 
 @onready var model_root: Node3D = $ModelRoot
@@ -175,6 +176,8 @@ func _build_telegraph(width: float, depth: float, centre: Vector3) -> void:
 	_paw_tell.name = "PawTell"
 	telegraph.add_child(_paw_tell)
 	_paw_tell.configure(width, depth)
+	Accessibility.boss_marks_changed.connect(_sync_markings)
+	_sync_markings()
 	telegraph.visible = false
 
 func open_hitbox() -> void:
@@ -189,6 +192,10 @@ func close_hitbox() -> void:
 	# The rest of the release animation and recovery cannot hurt. Show no
 	# danger there, rather than asking the player to dodge for another 600 ms.
 	show_telegraph(false)
+
+func _sync_markings() -> void:
+	telegraph.layers = 1 if Accessibility.boss_marks else 0
+	_paw_tell.layers = telegraph.layers
 
 func show_telegraph(on: bool) -> void:
 	# Presentation cannot reappear in an inactive or defeated fight.
@@ -214,10 +221,7 @@ func set_telegraph_intensity(t: float, progress: float = 0.0) -> void:
 
 func on_swipe_released() -> void:
 	Events.camera_shake.emit(0.55)
-	AudioManager.play("boss_swipe")
-	var fx := get_tree().get_first_node_in_group("effects")
-	if fx and fx.has_method("paw_impact") and _model != null:
-		fx.paw_impact(_model.paw_tip_position())
+	AudioManager.play("hammer_slam")
 
 func on_defeated() -> void:
 	AudioManager.play("boss_defeat")
@@ -249,8 +253,15 @@ func _enter(next_state: String) -> void:
 	_current.enter(previous)
 	state_changed.emit(next_state)
 
+func attack_progress() -> float:
+	return _current.attack_progress() if _current is SwipeState else -1.
+
 func current_state_name() -> String:
 	return _current_name
+
+func weapon_impulse(_at: Vector3) -> Vector3:
+	# The flat of the hammer drives the victim down the committed strike.
+	return Vector3.FORWARD.rotated(Vector3.UP, attack_yaw) * Balance.HAMMER_PUSH
 
 func boss_id() -> StringName:
 	return &"great_one"

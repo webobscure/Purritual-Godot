@@ -64,6 +64,9 @@ suite "PAWSWIPE PROBE" probe "HITBOX|state ->|cycle ran|hitbox opened|defeat is 
 suite "TITLE FILM: ASH ROAD" intro_cinematic_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
 suite "PAWSWIPE DIRECTION" paw_swipe_direction_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 24 no
 suite "BOSS PAW TELL" boss_tell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 100 yes
+suite "MONSTER SHELL" monster_shell_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
+suite "ARMOR BREAK" armor_break_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
+suite "RELIC EFFECTS" relic_effects_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
 suite "BOSS ROSTER TRIAL" boss_roster_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 120 yes
 suite "BOSS TERRAIN PREDICTION SEEDS" boss_terrain_prediction_seed_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 180 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "boss_terrain_prediction_journey" =~ $ONLY ) ]]; then
@@ -571,6 +574,8 @@ suite "RITUAL HARMONY / SPECTRAL DECOY (D4)" ritual_harmony_test "\[PASS\]|\[FAI
 suite "CAPTURE FEEDBACK / HUD" capture_feedback_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 130 yes
 suite "READABILITY (D5-A)" readability_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 60 yes
 suite "COMBAT AUDIO" combat_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
+suite "BOSS WEAPON AUDIO" boss_weapon_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 100 yes
+suite "UNBINDING AUDIO" unbinding_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 45 yes
 suite "AUDIO PRIORITY / VOICE LIMITS (D5-A)" audio_priority_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 40 yes
 suite "HOSTILE WARNING AUDIO (082)" hostile_warning_audio_test "\[PASS\]|\[FAIL\]|checks:|RESULT:" 55 yes
 if [[ "$(uname -s)" == Linux && ( -z "${ONLY:-}" || "hostile_warning_journey" =~ $ONLY ) ]]; then

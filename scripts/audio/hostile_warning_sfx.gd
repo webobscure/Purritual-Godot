@@ -63,30 +63,34 @@ static func _one_shot(style: int, rate: int) -> AudioStreamWAV:
 				var e:=_burst(t,.13,.08)+.4*_burst(t,.57,.13)
 				var knock:=sin(TAU*287.*s)*.10+sin(TAU*654.3*s)*.07+sin(TAU*1168.6*s)*.045
 				value=(.45*wood+.25*soft+.16*air)*e+knock*exp(-s*18.)
-			7: # heavier paw wedge: two broad bassy scrapes
+			7: # hammer lifted, two loose iron collars
 				var e:=.65*_burst(t,.16,.13)+.80*_burst(t,.64,.22)
-				value=(.65*wood+.31*soft+.16*air)*e
+				var collar := .18*sin(1849.*s)+.12*sin(3962.*s)+.069*sin(9262.*s)
+				value=(.68*wood+1.37*soft+.067*air+collar)*e
 			8: # briar lane: gritty deep acceleration ending in a rasp
 				var e:=pow(t,.5)*pow(1.-t,.38)*1.5
-				value=(.58*wood+.34*soft+lerpf(.05,.46,t)*air)*e
+				var haft := (.21*sin(1376.*s)+.13*sin(2865.*s))*_burst(t,.27,.12)
+				value=(.68*wood+.94*soft+lerpf(.04,.19,t)*air)*e+haft
 			9: # leap: open airy intake with one thick sharp terminal crest
 				var e:=.38*_burst(t,.29,.23)+.80*_burst(t,.75,.15)
-				value=(.50*air+.40*wood+.17*soft)*e
+				var steel := .10*sin(7574.*s)+.068*sin(12361.*s)
+				value=(.21*air+.60*wood+.61*soft+steel)*e
 			10: # counter pounce: two fast snaps, different rhythm than first jump
 				var e:=.86*_burst(t,.16,.07)+.9*_burst(t,.63,.115)
-				value=(.52*air+.59*wood+.12*soft)*e
+				value=(.27*air+.6*wood+.51*soft+.137*sin(5951.*s))*e
 			11: # inner disc: close abrupt sand hiss, falling into low breath
 				var e:=pow(1.-t,1.3)*minf(1.,t/.10)
-				value=(lerpf(.52*air,.72*soft,t)+.23*wood)*e
+				value=(lerpf(.19*air,1.52*soft,t)+.43*wood+.13*sin(1722.*s)+.061*sin(3914.*s))*e
 			12: # outer ring: spreading / hollow broad hiss, no pitched motif
 				var e:=.74*_burst(t,.47,.30)+.48*_burst(t,.83,.09)
-				value=(.54*air+.24*wood-.26*soft)*e
+				value=(.19*air+.42*wood+1.3*soft+.12*sin(1722.*s)+.05*sin(7193.*s))*e
 			13: # wide lunar crescent: low soft swell, wider slower duration
 				var e:=pow(maxf(0.,sin(PI*t)),.8)
-				value=(.65*soft+.32*wood+.14*air)*e
+				var nock := _burst(t,.16,.054)*(.31*sin(2871.*s)+.16*sin(5720.*s)+.42*air)
+				value=(1.34*soft+.42*wood+.041*air)*e+nock
 			14: # narrow lunar crescent: short bright tearing rush
 				var e:=.7*_burst(t,.22,.12)+.86*_burst(t,.68,.13)
-				value=(.72*air+.34*wood+.055*soft)*e
+				value=(.39*air+.48*wood+.38*soft+.14*sin(5720.*s))*e
 		# Every waveform begins/ends at exact zero and has a smooth attack and
 		# release. No DC offset / clipped transient enters the game mix.
 		var fade := smoothstep(0.,.025,t)*smoothstep(0.,.075,1.-t)

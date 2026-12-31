@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/bosses/lunar_guardian.gd" id="1_boss"]
 [ext_resource type="Script" path="res://scripts/bosses/lunar_guardian_model.gd" id="2_model"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/presentation/monsters/monster_shell.gd" id="10_shell"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_lunar"]
 height = 3.65
@@ -25,3 +26,6 @@ script = ExtResource("2_model")
 [node name="Health" type="Node" parent="."]
 script = ExtResource("3_health")
 max_hp = 3400
+
+[node name="MonsterShell" type="Node3D" parent="ModelRoot"]
+script = ExtResource("10_shell")

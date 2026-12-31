@@ -168,7 +168,9 @@ func _ready() -> void:
 	Events.dash_changed.connect(_on_dash_changed)
 	Events.boss_spawned.connect(func(_b: Node3D) -> void: boss_panel.visible = true)
 	Events.boss_hp_changed.connect(_on_boss_hp)
-	Events.boss_phase_changed.connect(func(_i: int, n: String) -> void: boss_name.text = n)
+	# Keep the original phase payload stable for combat listeners.
+	Events.boss_phase_changed.connect(func(_i: int, n: String) -> void:
+		boss_name.text = "THE AWAKENED BEAST" if n == "THE AWAKENED CAT" else n)
 	Events.boss_defeated.connect(func() -> void: boss_panel.visible = false)
 	Events.level_state_changed.connect(_on_level_state)
 	Events.victory_beat.connect(_on_victory_beat)

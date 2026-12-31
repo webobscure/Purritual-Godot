@@ -697,7 +697,10 @@ func _sync_display_notice() -> void:
 	var motion_failed := Accessibility.last_save_error != OK
 	var cursor_failed := Accessibility.cursor_save_error != OK
 	_motion_note.visible = motion_failed or cursor_failed
-	if motion_failed and cursor_failed: _motion_note.text = "Display settings changed for this session only."
+	if Accessibility.boss_marks_save_error != OK:
+		_motion_note.visible = true
+		_motion_note.text = "Display settings changed for this session only."
+	elif motion_failed and cursor_failed: _motion_note.text = "Display settings changed for this session only."
 	elif cursor_failed: _motion_note.text = "Cursor changed for this session only."
 	else: _motion_note.text = "Effects changed for this session only."
 
@@ -708,7 +711,23 @@ func _build_large_text_setting() -> void:
 	_large_text.add_theme_font_size_override("font_size", 24)
 	_large_text.custom_minimum_size.y = 48
 	_large_text.toggled.connect(Accessibility.choose_large_text)
-	_settings_page.add_child(_large_text)
+	var aids := HBoxContainer.new()
+	aids.add_theme_constant_override("separation", 12)
+	_settings_page.add_child(aids)
+	_large_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aids.add_child(_large_text)
+	var marks := CheckButton.new()
+	marks.name = "BossMarks"
+	marks.text = "Boss attack markers"
+	marks.custom_minimum_size.y = 48
+	marks.add_theme_font_size_override("font_size", 24)
+	marks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	marks.set_pressed_no_signal(Accessibility.boss_marks)
+	marks.toggled.connect(Accessibility.choose_boss_marks)
+	Accessibility.boss_marks_changed.connect(func() -> void:
+		marks.set_pressed_no_signal(Accessibility.boss_marks)
+		_sync_display_notice())
+	aids.add_child(marks)
 	_text_note = Label.new()
 	_text_note.text = "Text size changed for this session only."
 	_text_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

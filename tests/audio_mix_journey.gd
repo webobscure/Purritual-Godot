@@ -134,7 +134,7 @@ func _journey() -> void:
 	main.player.auto_attack = false
 	mix.stop_all()
 	# Cross one true altar stage (energy is a fixture). Its real stage event uses
-	# the Environment bus; the actual Oracle uses the same stream on Effects.
+	# the Environment bus; the Oracle's staff has a separate transient on Effects.
 	main.pit.add_energy(ceili(float(main.pit.target_energy) * float(root.get_node("Balance").RITUAL_STAGES[0])))
 	var voice := _find_voice("ritual_pulse")
 	if not expect(voice != null and voice.bus == SOUND_BUSES[1] and main.pit._stage >= 1, "real altar stage fires its environmental pulse"): return
@@ -161,8 +161,8 @@ func _journey() -> void:
 		if state == "pulse_windup" and first_tick < 0: first_tick = i
 		if state == "pulse_active" and release < 0:
 			release = i
-			var v := _find_voice("ritual_pulse")
-			actual_routing = v != null and v.bus == SOUND_BUSES[2] and v.stream == mix._bank["ritual_pulse"]
+			var v := _find_voice("staff_plant")
+			actual_routing = v != null and v.bus == SOUND_BUSES[2] and v.stream == mix._bank["staff_plant"]
 		if state == "recovery":
 			end = i
 			break

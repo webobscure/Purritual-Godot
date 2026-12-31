@@ -13,11 +13,11 @@ no sound decides damage, range, cooldown, spawn, target, phase, or safe ground.
 | Rootsnarer fixed circle | wood splitting / root crackle | 270 ms |
 | Marsh Lantern reserved circle | low wet sputter | 300 ms |
 | Bellringer's visible invocation glyphs | hollow inharmonic knock | 250 ms |
-| Great One paw wedge | heavier two paw rasps | 250 ms |
+| Great One hammer lane | two heavy iron collar scrapes | 250 ms |
 | Regent committed lane | low gritty acceleration | 290 ms |
-| Bengal primary and counter landing | one intake / two short snaps | 310 / 220 ms |
-| Oracle disc and annulus | close falling hiss / broad spreading hiss | 240 / 280 ms |
-| Lunar Guardian wide and narrow crescent | slow low swell / short bright rush | 320 / 200 ms |
+| Bengal primary and counter landing | steel intake / two short snaps | 310 / 220 ms |
+| Oracle disc and annulus | hollow close hiss / spreading metallic air | 240 / 280 ms |
+| Lunar Guardian wide and narrow crescent | nock and low swell / short bright rush | 320 / 200 ms |
 
 Each waveform is generated once at startup as 22,050 Hz mono signed PCM16 in
 `hostile_warning_sfx.gd`: local seeded noise, filtered bands, short inharmonic
@@ -44,14 +44,15 @@ rejected/retired/hidden marks and off-screen sources are not announced as
 player danger. For the gods, the actual controller's already fixed ground
 tell triggers its own cue after successful commit. Bengal counter and Lunar
 narrow use the committed pattern, not a phase changed halfway through it.
-The existing release/impact sounds are unchanged. No movement, timing, hitbox,
-RNG or attack eligibility was modified.
+The [weapon sounds](AUDIO_MIX.md) follow the committed warning. The controllers
+retain authority over movement, attack timing, hitboxes and eligibility.
 
 A one-shot can be heard while its danger is being read, but never repeats
 when its visual progresses. Pause freezes the existing voice clock and attack
 simulation. Reduced effects and master/Effects mute leave actual danger
-geometry and gameplay intact. On a new run or closed fight, only remaining
-warning voices and warning cooldowns are cleared (old payoffs untouched).
+geometry and gameplay intact. On a new run or closed fight, the mixer clears
+remaining warnings, their cooldowns and weapon windups. Release and contact
+tails keep playing.
 
 ## Verification
 

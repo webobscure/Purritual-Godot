@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://scripts/presentation/boss_preview.gd"
 ## Retained ground engraving: this is the exact committed landing disc, not
 ## the airborne cat, its shadow, or an approximation that follows the player.
 ## All marks are inside the disc. The controller alone can award damage.
@@ -44,6 +44,7 @@ func _ready() -> void:
 	_build_counter()
 	Accessibility.changed.connect(_sync)
 	hide_tell()
+	bind_preview()
 
 ## Same exact disc boundary, but six angular inward V's and a central
 ## hexagonal engraving. Readable without relying on colour, even reduced motion.

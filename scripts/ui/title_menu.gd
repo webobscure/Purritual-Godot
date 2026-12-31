@@ -39,6 +39,7 @@ var _russian: Button
 var _motion: CheckButton
 var _large_text: CheckButton
 var _cursor: CheckButton
+var _boss_marks: CheckButton
 var _save_note: Label
 var _alert: Label
 var _cinematic: Node
@@ -110,6 +111,7 @@ func _ready() -> void:
 	Language.changed.connect(_sync)
 	Accessibility.changed.connect(_sync)
 	Accessibility.cursor_changed.connect(_sync)
+	Accessibility.boss_marks_changed.connect(_sync)
 	Accessibility.text_size_changed.connect(_fit)
 	resized.connect(_layout)
 	_sync()
@@ -179,7 +181,11 @@ func _build_settings() -> void:
 	_sheet_button(row_b,"Credits","Credits")
 	_space(stack,3)
 	_motion=_toggle(stack,"Motion","Reduce shake and flashes",Accessibility.choose_reduced)
-	_large_text=_toggle(stack,"Text","Large text",Accessibility.choose_large_text)
+	var aids := _row(stack)
+	_large_text=_toggle(aids,"Text","Large text",Accessibility.choose_large_text)
+	_boss_marks=_toggle(aids,"BossMarks","Boss attack markers",Accessibility.choose_boss_marks)
+	for toggle in [_large_text, _boss_marks]:
+		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cursor=_toggle(stack,"Cursor","Larger, high-contrast cursor",Accessibility.choose_large_cursor)
 	_save_note=_label(stack,"Changes apply for this session only.",22,BRASS)
 	_choice(stack,"Back","Back to title",_show_home)
@@ -210,7 +216,8 @@ func _sync() -> void:
 	_motion.set_pressed_no_signal(Accessibility.reduced)
 	_large_text.set_pressed_no_signal(Accessibility.large_text)
 	_cursor.set_pressed_no_signal(Accessibility.large_cursor)
-	_save_note.visible=Language.last_save_error!=OK or Accessibility.last_save_error!=OK or Accessibility.text_save_error!=OK or Accessibility.cursor_save_error!=OK
+	_boss_marks.set_pressed_no_signal(Accessibility.boss_marks)
+	_save_note.visible=Language.last_save_error!=OK or Accessibility.last_save_error!=OK or Accessibility.text_save_error!=OK or Accessibility.cursor_save_error!=OK or Accessibility.boss_marks_save_error!=OK
 
 func _show_settings() -> void:
 	if _busy:return

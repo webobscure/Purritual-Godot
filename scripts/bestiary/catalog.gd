@@ -36,11 +36,11 @@ const HINTS := {
 	"marsh_lantern": "Avoid burning islands. Stay off crossed ground until the marks fade.",
 	"graveyard_bellringer": "Strike during the ringing sigils to stop its call for help. One hit interrupts it.",
 	"ruins_sentinel": "The front shield lessens damage. Step around the committed swing and hit the exposed back.",
-	"great_one": "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands.",
-	"veiled_oracle": "When the disc lights up, step outside it. When only the ring lights up, the middle is safe.",
-	"briar_regent": "When the strip lights up, step aside. Strike while the Regent recovers from its charge.",
-	"bengal_huntress": "Leave the landing mark. In phase two, watch for the second pounce.",
-	"lunar_guardian": "Move into the open gap of each crescent. In phase two, the faster wave has a narrower gap; read the next mark."
+	"great_one": "Dodge sideways as the hammer rises. Strike while the Great One recovers.",
+	"veiled_oracle": "The staff alternates a blast and a pull. Leave the disc, then return to the centre of the ring.",
+	"briar_regent": "Sidestep the spear. Attack while the Regent recovers from its charge.",
+	"bengal_huntress": "Dodge the blades as the Huntress lands. Expect a return cut in phase two.",
+	"lunar_guardian": "Move through the gap between arrows. In phase two the faster volley leaves a narrower gap."
 }
 const NOTES := {
 	"shadow_creature": "The ash kept the shape of the animal after the animal had gone.",

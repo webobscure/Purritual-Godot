@@ -131,8 +131,8 @@ msgstr "Прихожанин в единственном числе. Всё ещ
 msgid "A fast ritual and a powerful fighter are different builds. Your choices change how the run feels."
 msgstr "Ускорить ритуал или стать сильнее в бою? Один и тот же путь можно пройти по-разному."
 
-msgid "A hairless keeper of seals. Alternates a marked inner blast with a marked outer ring. Move to the unmarked ground."
-msgstr "Бесшёрстный хранитель печатей. Чередует взрыв в центре и удар внешним кольцом. Уходите за пределы подсвеченной зоны."
+msgid "The staff blasts the inner circle, then pulls from the outer ring. Step out, then in."
+msgstr "Посох Оракула отталкивает из круга, затем притягивает с кольца. Отойди, потом приблизься."
 
 msgid "A pulse of warding slows enemies around you"
 msgstr "Импульс замедляет врагов вокруг вас"
@@ -1043,6 +1043,9 @@ msgstr "Замедление сильнее и дольше: 25% → 35%"
 msgid "Structurally a beanbag. Emotionally a landlord. Weighs like an apology."
 msgstr "По форме — кресло-мешок. По характеру — домовладелец. По весу — тяжесть вины."
 
+msgid "THE AWAKENED BEAST"
+msgstr "ПРОБУЖДЁННЫЙ ЗВЕРЬ"
+
 msgid "THE AWAKENED CAT"
 msgstr "ПРОБУЖДЁННЫЙ КОТ"
 
@@ -1106,8 +1109,8 @@ msgstr "Полевой бестиарий"
 msgid "The Great One"
 msgstr "Великий"
 
-msgid "When the disc lights up, step outside it. When only the ring lights up, the middle is safe."
-msgstr "Если светится круг, выйди за его край. Если горит только кольцо, в середине безопасно."
+msgid "The staff alternates a blast and a pull. Leave the disc, then return to the centre of the ring."
+msgstr "Посох то отталкивает, то притягивает. Выйди из круга, затем вернись в центр кольца."
 
 msgid "No one saw the Sphynx draw its first circle. The stone remembers every one since."
 msgstr "Никто не видел, как сфинкс начертил первый круг. Камень помнит все последующие."
@@ -1115,14 +1118,14 @@ msgstr "Никто не видел, как сфинкс начертил пер�
 msgid "The Veiled Oracle"
 msgstr "Сокрытый Оракул"
 
-msgid "The altar's answer is a paw, not a blessing. Leave the marked ground before the swipe lands."
-msgstr "Ответ алтаря — лапа, а не благословение. Покиньте отмеченную зону до удара."
+msgid "Dodge sideways as the hammer rises. Strike while the Great One recovers."
+msgstr "Когда молот поднимется, отскочи в сторону. Пока Великий приходит в себя, атакуй."
 
 msgid "The ash kept the shape of the animal after the animal had gone."
 msgstr "Пепел сохранил облик зверя даже после его исчезновения."
 
-msgid "The enormous god of the pit. Step clear of its marked paw strikes, then return to the fight."
-msgstr "Огромный бог ямы. Уходите из отмеченной зоны удара лапой, затем возвращайтесь в бой."
+msgid "The Great One slams its hammer straight ahead. Sidestep the blow or get thrown back."
+msgstr "Великий бьёт молотом перед собой. Шагни в сторону, иначе тебя отбросит."
 
 msgid "The margins of this page are full of tiny, paw-shaped corrections."
 msgstr "На полях страницы полно крошечных исправлений в форме лапок."
@@ -1298,8 +1301,8 @@ msgstr "Терновый владыка"
 msgid "Maine Coon"
 msgstr "Мейн-кун"
 
-msgid "A forest sovereign crowned with thorns. Step out of the lit lane before it charges."
-msgstr "Лесной владыка в терновом венце. Уйди с подсвеченной полосы, пока он не бросился вперёд."
+msgid "A spear charge drives you back. Sidestep when the Regent lowers the point."
+msgstr "Регент отбрасывает тебя копьём. Шагни вбок, когда он опустит остриё."
 
 msgid "THE BRIAR REGENT"
 msgstr "ТЕРНОВЫЙ ВЛАДЫКА"
@@ -1310,8 +1313,8 @@ msgstr "В ТЕРНОВОМ ПЛЕНУ"
 msgid "CROWN OF THORNS"
 msgstr "ТЕРНОВЫЙ ВЕНЕЦ"
 
-msgid "When the strip lights up, step aside. Strike while the Regent recovers from its charge."
-msgstr "Вспыхнула полоса? Шагни в сторону. Бей владыку, пока он приходит в себя после рывка."
+msgid "Sidestep the spear. Attack while the Regent recovers from its charge."
+msgstr "Уйди в сторону от копья. Бей, пока Регент приходит в себя после рывка."
 
 msgid "Its crown takes root wherever its paws break the earth."
 msgstr "Где его лапы вспарывают землю, там пускает корни его венец."
@@ -1340,8 +1343,8 @@ msgstr "Выпад"
 msgid "Magic bolt"
 msgstr "Магический заряд"
 
-msgid "Paw swipe"
-msgstr "Удар лапой"
+msgid "Hammer slam"
+msgstr "Удар молотом"
 
 msgid "Disc pulse"
 msgstr "Импульс по кругу"
@@ -1349,8 +1352,8 @@ msgstr "Импульс по кругу"
 msgid "Ring pulse"
 msgstr "Кольцевой импульс"
 
-msgid "Trampling charge"
-msgstr "Таран"
+msgid "Spear charge"
+msgstr "Рывок с копьём"
 
 msgid "Copy run report"
 msgstr "Скопировать отчёт о забеге"
@@ -2135,11 +2138,11 @@ msgstr "Приземление повторного прыжка"
 msgid "Bengal"
 msgstr "Бенгальская кошка"
 
-msgid "A spotted hunter. Leave the fixed landing mark; watch for a follow-up pounce in her second phase."
-msgstr "Пятнистая охотница. Покиньте метку приземления; во второй фазе остерегайтесь повторного прыжка."
+msgid "Twin katanas slash on landing. Dodge sideways and watch for a return cut in phase two."
+msgstr "Охотница бьёт парными катанами при приземлении. Увернись и жди обратного удара во второй фазе."
 
-msgid "Leave the landing mark. In phase two, watch for the second pounce."
-msgstr "Покинь метку приземления. Во второй фазе жди повторного прыжка."
+msgid "Dodge the blades as the Huntress lands. Expect a return cut in phase two."
+msgstr "Уклоняйся от клинков в момент приземления. Во второй фазе жди обратного удара."
 
 msgid "Her spots are the footprints of a forest that learned to hunt."
 msgstr "Её пятна — следы леса, научившегося охотиться."
@@ -2148,11 +2151,11 @@ msgid "THE CHANGING MOON"
 msgstr "ПЕРЕМЕНЧИВАЯ ЛУНА"
 
 # 068 — released Lunar Guardian field folio
-msgid "A silver guardian of ancient seals. Follow the open gap in each expanding crescent; phase two alternates swift narrow waves with broad ones."
-msgstr "Серебристый хранитель древних печатей. Ищите разрыв каждого расширяющегося серпа; во второй фазе быстрые узкие волны чередуются с широкими."
+msgid "The lunar bow fires a crescent of arrows. Find the gap. In phase two, narrow volleys hit harder and travel faster."
+msgstr "Лунный лук выпускает веер стрел. Ищи просвет. Во второй фазе узкие залпы летят быстрее и сильнее отбрасывают."
 
-msgid "Move into the open gap of each crescent. In phase two, the faster wave has a narrower gap; read the next mark."
-msgstr "Уходи в разрыв каждого серпа. Во второй фазе у быстрой волны проход уже; следи за новой меткой."
+msgid "Move through the gap between arrows. In phase two the faster volley leaves a narrower gap."
+msgstr "Пройди в просвет между стрелами. Во второй фазе у быстрого залпа просвет уже."
 
 msgid "Silver fur holds the light of a moon that never set over the ruined seals."
 msgstr "Серебристая шерсть хранит свет луны, не зашедшей над разрушенными печатями."
@@ -2187,8 +2190,8 @@ msgstr "Отметки чтения недоступны. Изменять их 
 msgid "Example arrows · follow live marks"
 msgstr "Пример пути · следи за меткой"
 
-msgid "Paw box %.1f × %.1f m"
-msgstr "Удар лапой %.1f × %.1f м"
+msgid "Hammer strike %.1f × %.1f m"
+msgstr "Удар молотом %.1f × %.1f м"
 
 msgid "Disc R %.1f m"
 msgstr "Диск R %.1f м"
@@ -2705,8 +2708,8 @@ msgstr "Ищи спасённых хранителей в бестиарии."
 msgid "BROKEN SEALS LEAVE ECHOES"
 msgstr "ДАЖЕ У СНЯТОЙ ПЕЧАТИ ЕСТЬ ЭХО"
 
-msgid "Avoid the paw. Leave a filled disc, enter a hollow ring or sidestep a charge. Strike when the mark fades. A fallen demon leaves a living cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing."
-msgstr "Уйди из-под лапы, из сплошного круга или с пути рывка. У кольца безопасна середина. Бей, когда метка погаснет. Демон падёт, а кот выживет.\n\nДля второй охоты поднеси меченого кота и получи первое благословение."
+msgid "Read the weapon. Dodge the hammer or spear sideways. Turn on Boss attack markers in Settings for help. Defeat the monster to free a cat.\n\nFor a second hunt, offer your marked cat and earn the first blessing."
+msgstr "Следи за оружием. От молота и копья уходи вбок. В настройках можно включить разметку атак боссов. Победи монстра и освободи кота.\n\nДля второй охоты поднеси меченого кота и получи первое благословение."
 
 msgid "I   /   Five demons stole the dawn."
 msgstr "I   /   Пять демонов украли рассвет."
@@ -2755,3 +2758,6 @@ msgstr "Рассвет вернулся · Охота на эхо"
 
 msgid "Seal broken: %s"
 msgstr "Печать снята: %s"
+
+msgid "Boss attack markers"
+msgstr "Разметка атак боссов"

@@ -36,6 +36,12 @@ func enter(_previous: String) -> void:
 	boss.show_telegraph(true)
 	if boss.telegraph.is_visible_in_tree(): AudioManager.play_warning("warn_paw",boss)
 
+func attack_progress() -> float:
+	match _phase:
+		Phase.WINDUP: return 1. - _left_ms / _windup_total_ms
+		Phase.RELEASE: return 2. - _left_ms / Balance.PAW_RELEASE_MS
+	return 3. - _left_ms / Balance.PAW_RECOVERY_MS
+
 func exit() -> void:
 	boss.close_hitbox()
 	boss.show_telegraph(false)
@@ -48,6 +54,7 @@ func physics_update(delta: float) -> void:
 			# what it shows and where the wedge lands cannot disagree.
 			boss.face_attack(delta)
 			boss.drive(Vector3.ZERO, 0.0, delta)
+			AudioManager.weapon_windup("hammer_swing", _left_ms * .001, delta)
 			_left_ms -= ms
 			# The telegraph flares in the final stretch, so the release is readable.
 			var flare: float = 1.0 - clampf(_left_ms / Balance.BOSS_TELEGRAPH_FLARE_MS, 0.0, 1.0)

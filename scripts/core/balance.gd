@@ -134,6 +134,15 @@ const ORANGE_BURST_SPEED_MULTIPLIER := 1.38
 const ORANGE_REST_S := 1.15
 
 # --- THE GREAT ONE (BossRegistry + GameConfig.finalBoss) ------------------------------
+# Weapon impulses in m/s, applied once by Player on accepted damage.
+const HAMMER_PUSH := 12.0
+const SCEPTRE_PUSH := 8.0
+const SCEPTRE_PULL := 9.0
+const LANCE_PUSH := 10.5
+const KATANA_PUSH := 7.5
+const VOLLEY_PUSH := 5.0
+const PIERCING_VOLLEY_PUSH := 9.0
+
 const BOSS_MAX_HP: int = 4000                 # GameConfig.boss.maxHp
 const BOSS_BODY_RADIUS_PX: float = 150.0      # bodyRadius 150 px
 const BOSS_CONTACT_DAMAGE: int = 1            # contactDamage 1

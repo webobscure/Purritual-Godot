@@ -75,20 +75,33 @@ func gesture(moment:float)->void:
 	if not is_instance_valid(guardian) or _rest.is_empty() or Accessibility.reduced:return
 	# Gentle living glance around an actually posed, grounded neck. No
 	# bobbing/translating body, so the four feet and chest stay where placed.
-	var amount:=.035*sin(moment*1.17)*smoothstep(0.,.55,moment)
+	var envelope := smoothstep(.05,.46,moment)*(1.-smoothstep(2.22,3.05,moment))
+	var amount := .11*sin(moment*1.67)*envelope
+	# Look up as the last fragments clear the head. Apply relative to
+	# the captured rest pose so the neck cannot accumulate rotation.
+	var lift := .24*smoothstep(.04,.78,moment)*(1.-smoothstep(1.86,3.05,moment))
+	# Small, breed-specific responses to the last falling fragments.
+	match boss_id:
+		&"great_one": lift -= .15*sin(minf(PI,moment*3.9))
+		&"veiled_oracle": amount = -.29*sin(moment*2.15)*envelope
+		&"briar_regent": amount += .25*sin(moment*17.)*smoothstep(.6,.81,moment)*(1.-smoothstep(.84,1.28,moment))
+		&"bengal_huntress": amount = .31*cos(moment*2.68)*envelope
+		&"lunar_guardian": lift += .16*envelope
+	var right := guardian.global_basis.x.normalized()
 	if is_instance_valid(_head_skeleton) and _head_bone>=0:
 		var sk:=_head_skeleton
 		var parent:=sk.get_bone_parent(_head_bone)
 		var world_up:=sk.global_transform.basis.orthonormalized().inverse()*Vector3.UP
 		var basis:=sk.get_bone_global_pose(parent).basis.orthonormalized() if parent>=0 else Basis.IDENTITY
 		var local:=basis.inverse()*world_up
+		var pitch := basis.inverse()*sk.global_basis.orthonormalized().inverse()*right
 		var row:Array=_rest.bones[sk][_head_bone]
-		sk.set_bone_pose_rotation(_head_bone,(Quaternion(local.normalized(),amount)*row[1]).normalized())
+		sk.set_bone_pose_rotation(_head_bone,(Quaternion(local.normalized(),amount)*Quaternion(pitch.normalized(),lift)*row[1]).normalized())
 		sk.force_update_all_bone_transforms()
 	elif is_instance_valid(_head_node) and _rest.nodes.has(_head_node):
 		var xf:Transform3D=_rest.nodes[_head_node]
 		var up:=(_head_node.get_parent() as Node3D).global_transform.basis.orthonormalized().inverse()*Vector3.UP
-		xf.basis=Basis(Quaternion(up.normalized(),amount))*xf.basis
+		xf.basis=Basis(Quaternion(up.normalized(),amount))*xf.basis*Basis(Vector3.RIGHT,lift)
 		_head_node.transform=xf
 
 func adopt(model:Node3D,small_scale:float,curse_materials:Array[Dictionary],quiet_modifiers:Array[Dictionary],floor_bias:=0.)->void:

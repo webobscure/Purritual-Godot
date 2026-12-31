@@ -10,6 +10,8 @@ extends Node
 
 const SAMPLE_RATE := 22050
 const CombatSfx := preload("res://scripts/audio/combat_sfx.gd")
+const UnbindingSfx := preload("res://scripts/audio/unbinding_sfx.gd")
+const WeaponSfx := preload("res://scripts/audio/boss_weapon_sfx.gd")
 const WarningSfx := preload("res://scripts/audio/hostile_warning_sfx.gd")
 
 # Only routing and bus gains are settings. Never silence the event dispatcher
@@ -76,6 +78,12 @@ const RULES := {
 	"boss_summon": [Priority.CRITICAL, 1, 0],
 	"boss_defeat": [Priority.CRITICAL, 1, 0],
 	"victory": [Priority.CRITICAL, 1, 0],
+	"armor_iron": [Priority.CRITICAL, 1, 0],
+	"armor_crystal": [Priority.CRITICAL, 1, 0],
+	"armor_briar": [Priority.CRITICAL, 1, 0],
+	"armor_blades": [Priority.CRITICAL, 1, 0],
+	"armor_moon": [Priority.CRITICAL, 1, 0],
+	"kitten_call": [Priority.HIGH, 1, 0],
 	"ritual_pulse": [Priority.CRITICAL, 2, 120],     # ritual stage, Decoy raised, announcements
 	"leash_unlock": [Priority.CRITICAL, 1, 0],
 	"blessing_cue": [Priority.CRITICAL, 1, 0],       # a Blessing taken (Stage D5-B)
@@ -97,12 +105,29 @@ const RULES := {
 	"warn_arc_wide": [Priority.CRITICAL, 1, 0],
 	"warn_arc_narrow": [Priority.CRITICAL, 1, 0],
 	# HIGH — the loop's payoffs: a catch, an offering, a throw, a Leash binding.
-	"cat_meow": [Priority.HIGH, 3, 60],              # caught, sacrificed, the victory kitten
+	"cat_meow": [Priority.HIGH, 3, 60],              # caught or sacrificed
 	"ritual_accept": [Priority.HIGH, 2, 60],
 	"cat_throw": [Priority.HIGH, 2, 0],
 	"leash_bind": [Priority.HIGH, 2, 0],
 	"harmony_ready": [Priority.HIGH, 1, 0],          # Ritual Harmony charged (Stage D5-B)
+	# Committed weapon motion and release sit below the critical tells.
+	"hammer_swing": [Priority.HIGH, 1, 0],
+	"hammer_slam": [Priority.HIGH, 1, 0],
+	"staff_swing": [Priority.HIGH, 1, 0],
+	"staff_plant": [Priority.HIGH, 1, 0],
+	"staff_pull": [Priority.HIGH, 1, 0],
+	"lance_swing": [Priority.HIGH, 1, 0],
+	"lance_rush": [Priority.HIGH, 1, 0],
+	"katana_swing": [Priority.HIGH, 1, 0],
+	"katana_cut": [Priority.HIGH, 1, 0],
+	"bow_draw": [Priority.HIGH, 1, 0],
+	"bow_loose": [Priority.HIGH, 1, 0],
 	# MEDIUM — combat and abilities.
+	"hammer_hit": [Priority.MEDIUM, 1, 80],
+	"staff_hit": [Priority.MEDIUM, 1, 80],
+	"lance_hit": [Priority.MEDIUM, 1, 80],
+	"katana_hit": [Priority.MEDIUM, 1, 80],
+	"arrow_hit": [Priority.MEDIUM, 1, 80],
 	"player_hit": [Priority.MEDIUM, 2, 80],
 	"boss_hit": [Priority.MEDIUM, 2, 60],
 	"boss_swipe": [Priority.MEDIUM, 1, 0],
@@ -173,11 +198,26 @@ func _connect_events() -> void:
 	Events.boss_summon_started.connect(func() -> void: play_environment("boss_summon"))
 	Events.ritual_contact_landed.connect(_on_ritual_contact)
 	RunState.run_started.connect(_clear_warning_voices)
+	RunState.run_started.connect(stop_unbinding)
 	Events.level_state_changed.connect(_warning_phase_changed)
 
 func _on_ritual_contact(_at: Vector3, _away: Vector3, run: int) -> void:
 	if run == RunState.run_number:
 		play("ritual_hit")
+
+## Crossing in the live countdown, once. No callback survives a cancelled
+## attack. If a hitch skips the entire swing, only play the release.
+func weapon_windup(event: String, remaining: float, delta: float) -> void:
+	var lead: float = WeaponSfx.LEAD[event]
+	if remaining > lead and remaining - delta <= lead and remaining > delta:
+		play(event)
+
+## A weapon bite is separate from the player's universal hurt response.
+## Only the player's Health emits this connection, including on lethal hits.
+func play_weapon_contact(attacker: StringName, kind: StringName, run: int) -> void:
+	if run != RunState.run_number or not WeaponSfx.CONTACTS.has(attacker): return
+	var cue: String = WeaponSfx.CONTACTS[attacker].get(kind, "")
+	if not cue.is_empty(): play(cue)
 
 func play_enemy_impact(amount: int) -> void:
 	play("enemy_hit_strong" if amount >= CombatFeedback.STRONG_AT else "enemy_hit")
@@ -235,12 +275,28 @@ func _clear_warning_voices() -> void:
 	# New scene / closed fight cannot carry old warning sound into new danger.
 	# Other payoff/release voices and 081 ambience stay untouched.
 	for i in _voices.size():
-		if String(_voices[i].get("event","")) not in WarningSfx.NAMES: continue
+		var event := String(_voices[i].get("event",""))
+		if event not in WarningSfx.NAMES and event not in WeaponSfx.LEAD: continue
 		_players[i].stop()
 		_voices[i] = {}
 	for name in WarningSfx.NAMES: _last_start.erase(name)
 
-func _play_on(event_name: String, group: StringName) -> bool:
+func play_armor_break(id: StringName) -> void:
+	if UnbindingSfx.BREAKS.has(id): play(UnbindingSfx.BREAKS[id])
+
+func play_kitten(id: StringName) -> void:
+	_play_on("kitten_call", &"environment", UnbindingSfx.PITCH.get(id,1.))
+
+## Skip and restart retire only this ending's voices, including the impact
+## if the skip came on the first frame. A reused slot is left alone.
+func stop_unbinding() -> void:
+	for i in _voices.size():
+		var event := String(_voices[i].get("event",""))
+		if event in ["boss_defeat","victory","kitten_call"] or event in UnbindingSfx.BREAKS.values():
+			_players[i].stop()
+			_voices[i] = {}
+
+func _play_on(event_name: String, group: StringName, pitch := 1.) -> bool:
 	if not _enabled or not _bank.has(event_name):
 		return false
 	var rule: Array = RULES.get(event_name, [Priority.MEDIUM, 0, 0])
@@ -263,10 +319,11 @@ func _play_on(event_name: String, group: StringName) -> bool:
 	var stream: AudioStreamWAV = _bank[event_name]
 	p.bus = BUS_NAMES[group]
 	p.stream = stream
+	p.pitch_scale = pitch
 	p.volume_db = -10.0 if event_name in WarningSfx.NAMES else -12.0
 	p.play()
 	_voices[slot] = {"event": event_name, "priority": priority, "start": now,
-		"end": now + (voice_ms_override if voice_ms_override >= 0 else int(stream.get_length() * 1000.0))}
+		"end": now + (voice_ms_override if voice_ms_override >= 0 else int(stream.get_length() * 1000.0 / pitch))}
 	_last_start[event_name] = now
 	admitted += 1
 	voice_admitted.emit(priority)
@@ -389,8 +446,7 @@ func _build_bank() -> void:
 	_bank["ritual_accept"] = _tone(180.0, 0.45, 0.5, 240.0)
 	_bank["ritual_pulse"]  = _tone(96.0, 0.6, 0.5, 40.0)
 	_bank["boss_summon"]   = _tone(58.0, 1.8, 0.6, 26.0)
-	_bank["boss_defeat"]   = _tone(200.0, 1.4, 0.55, -140.0)
-	_bank["victory"]       = _tone(523.0, 0.9, 0.45, 180.0)
+	_bank.merge(UnbindingSfx.build(SAMPLE_RATE))
 	# Stage D5-A: the catch's reach and miss, and the Decoy dissolving.
 	_bank["catch_reach"]   = _tone(480.0, 0.06, 0.22, 260.0)
 	_bank["catch_miss"]    = _tone(210.0, 0.09, 0.2, -90.0)
@@ -411,6 +467,7 @@ func _build_bank() -> void:
 	_bank["bell_of_the_vow_release"] = _armament_sfx(2, false)
 	_bank["bell_of_the_vow_hit"] = _armament_sfx(2, true)
 	_bank.merge(CombatSfx.build(SAMPLE_RATE))
+	_bank.merge(WeaponSfx.build(SAMPLE_RATE))
 	_bank.merge(WarningSfx.build(SAMPLE_RATE))
 
 ## Six short one-shot sound effects (not music or a sequence of notes): airy

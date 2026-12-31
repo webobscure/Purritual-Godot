@@ -4,6 +4,9 @@ const CursorAppearance := preload("res://scripts/ui/ritual_cursor.gd")
 const SafeFile := preload("res://scripts/core/safe_profile_file.gd")
 signal changed
 signal cursor_changed
+signal boss_marks_changed
+var boss_marks := false
+var boss_marks_save_error := OK
 ## Independent render workload preferences; never a motion/accessibility signal.
 signal graphics_changed
 const GRAPHICS_KEYS := [&"graphics_background_particles", &"graphics_shadows", &"graphics_dense_decor"]
@@ -44,6 +47,7 @@ func _load_saved() -> void:
 	_read_only = loaded.read_only
 	_saved_sha = loaded.sha
 	_fields = loaded.data if loaded.data is Dictionary else {}
+	boss_marks = _fields["boss_marks"] if _fields.get("boss_marks") is bool else false
 	if _fields.get("large_cursor") is bool: large_cursor = _fields["large_cursor"]
 	if _fields.get("large_text") is bool: large_text = _fields["large_text"]
 	if _fields.get("reduced") is bool: reduced = _fields["reduced"]
@@ -91,6 +95,12 @@ func fit_static_text(root: Node) -> void:
 		elif c.has_theme_font_size_override("font_size"):
 			c.remove_theme_font_size_override("font_size")
 	for child in root.get_children(): fit_static_text(child)
+
+func choose_boss_marks(value: bool) -> Error:
+	boss_marks = value
+	boss_marks_save_error = _save_option("boss_marks", value)
+	boss_marks_changed.emit()
+	return boss_marks_save_error
 
 func choose_reduced(value: bool) -> Error:
 	# A player can always opt out for this session, even on a read-only profile.

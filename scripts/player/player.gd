@@ -137,6 +137,7 @@ func _ready() -> void:
 	health.max_hp = _max_hp_stat()
 	health.invulnerable_ms = Balance.PLAYER_IFRAMES_MS
 	health.hp = health.max_hp
+	health.wound_accepted.connect(AudioManager.play_weapon_contact)
 	health.damaged.connect(_on_damaged)
 	health.healed.connect(_on_healed)
 	health.died.connect(_on_died)
@@ -953,7 +954,9 @@ func _on_damaged(amount: int, remaining: int, source: Node) -> void:
 	# shows none: `damaged` comes before `died`, and the death that follows is the feedback.
 	if remaining > 0 and _view != null:
 		_view.hurt()
-	if source is Node3D:
+	if is_instance_valid(source) and source.has_method("weapon_impulse"):
+		_knockback = source.weapon_impulse(global_position)
+	elif source is Node3D:
 		apply_knockback((source as Node3D).global_position)
 
 func _publish_hp(remaining: int) -> void:
